@@ -9,7 +9,10 @@ import {
 import { formatDateVN, formatFullDateVN } from '../utils/dates';
 import { ConfirmModal } from './ConfirmModal';
 import { DisplayPreferences } from '../hooks/useDisplayPrefs';
-import { compareMembersByNameAZ, getDefaultGroupFilter } from '../utils/sort';
+import {
+  compareGroupsNatural,
+  compareMembersByGroupThenNameAZ,
+} from '../utils/sort';
 
 interface MembersTabProps {
   members: Member[];
@@ -47,14 +50,17 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   userKey = 'guest',
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [groupFilter, setGroupFilter] = useState<string>(() => {
-    if (!roleReady) return 'Tổ 1';
-    if (isLeader && assignedGroups.length > 0) return assignedGroups[0];
-    return getDefaultGroupFilter(groups);
-  });
-  const hasInitializedFilterRef = useRef<boolean>(
-    roleReady && (isLeader ? assignedGroups.length > 0 : groups.length > 0)
+  const sortedGroups = useMemo(
+    () => [...groups].sort(compareGroupsNatural),
+    [groups]
   );
+
+  const [groupFilter, setGroupFilter] = useState<string>(() => {
+    if (!roleReady) return 'ALL';
+    if (isLeader && assignedGroups.length > 0) return assignedGroups[0];
+    return 'ALL';
+  });
+  const hasInitializedFilterRef = useRef<boolean>(roleReady);
   const lastUserKeyRef = useRef<string>(userKey);
 
   useEffect(() => {
@@ -63,15 +69,12 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       hasInitializedFilterRef.current = false;
     }
     if (!roleReady || hasInitializedFilterRef.current) return;
-    if (!isLeader && groups.length === 0) return;
 
     const nextDefault =
-      isLeader && assignedGroups.length > 0
-        ? assignedGroups[0]
-        : getDefaultGroupFilter(groups);
+      isLeader && assignedGroups.length > 0 ? assignedGroups[0] : 'ALL';
     setGroupFilter(nextDefault);
     hasInitializedFilterRef.current = true;
-  }, [roleReady, userKey, isLeader, assignedGroups, groups]);
+  }, [roleReady, userKey, isLeader, assignedGroups]);
 
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | MemberCategory>('ALL');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -99,7 +102,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         }
         return true;
       })
-      .sort(compareMembersByNameAZ);
+      .sort(compareMembersByGroupThenNameAZ);
   }, [members, searchQuery, groupFilter, categoryFilter]);
 
   const allVisibleSelected =
@@ -199,7 +202,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 className="w-full sm:w-auto min-h-[40px] rounded-lg border border-slate-200 bg-white px-2.5 sm:px-3 text-xs sm:text-sm font-medium text-slate-700 focus:border-[#1E3A5F] focus:outline-none"
               >
                 <option value="ALL">Tất cả các tổ</option>
-                {groups.map((g) => (
+                {sortedGroups.map((g) => (
                   <option key={g} value={g}>
                     {g}
                   </option>

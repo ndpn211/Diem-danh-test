@@ -53,6 +53,7 @@ import {
   WorkspaceMeta,
 } from '../types';
 import { getWeekInfoFromKey, shiftWeekKey } from '../utils/dates';
+import { compareGroupsNatural } from '../utils/sort';
 
 const LOCAL_STORAGE_KEY = 'diem_danh_tan_phu_v2';
 
@@ -352,16 +353,7 @@ export function useAppData() {
       'Người mới',
       'Chưa phân tổ',
     ])
-  ).sort((a, b) => {
-    const ma = a.match(/^Tổ\s+(\d+)$/i);
-    const mb = b.match(/^Tổ\s+(\d+)$/i);
-    if (ma && mb) return Number(ma[1]) - Number(mb[1]);
-    if (ma) return -1;
-    if (mb) return 1;
-    if (a === 'Người mới') return -1;
-    if (b === 'Người mới') return 1;
-    return a.localeCompare(b, 'vi');
-  });
+  ).sort(compareGroupsNatural);
 
   const isAdmin =
     userRole === 'admin' && syncStatus.mode === 'cloud' && !!workspace;

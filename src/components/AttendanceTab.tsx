@@ -29,7 +29,10 @@ import {
 } from '../utils/dates';
 import { DisplayPreferences } from '../hooks/useDisplayPrefs';
 import type { AttendanceHistoryEntry } from '../hooks/useAppData';
-import { compareMembersByNameAZ } from '../utils/sort';
+import {
+  compareGroupsNatural,
+  compareMembersByGroupThenNameAZ,
+} from '../utils/sort';
 import { ConfirmModal } from './ConfirmModal';
 
 interface AttendanceTabProps {
@@ -173,13 +176,10 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [undoCount, onUndoAttendance, handleUndo]);
 
-  const assignedGroupsKey = assignedGroups.join('|');
-  useEffect(() => {
-    if (isLeader && assignedGroups.length > 0) {
-      setGroupFilter(assignedGroups[0]);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLeader, assignedGroupsKey]);
+  const sortedGroups = useMemo(
+    () => [...groups].sort(compareGroupsNatural),
+    [groups]
+  );
 
   const weekInfo = getWeekInfoFromKey(selectedWeekKey);
   const weekDoc = attendance[selectedWeekKey];
@@ -199,7 +199,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
         }
         return true;
       })
-      .sort(compareMembersByNameAZ);
+      .sort(compareMembersByGroupThenNameAZ);
   }, [members, groupFilter, searchQuery]);
 
   const editableFilteredIds = useMemo(
@@ -337,7 +337,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               className="w-full sm:w-auto min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 focus:border-[#1E3A5F] focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/15"
             >
               <option value="ALL">Tất cả các tổ</option>
-              {groups.map((g) => (
+              {sortedGroups.map((g) => (
                 <option key={g} value={g}>
                   {g}
                 </option>

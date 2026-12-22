@@ -71,7 +71,7 @@ service cloud.firestore {
 
     function canReadSharedTanPhu(workspaceId) {
       return workspaceId == 'tan-phu'
-        && (isAssignedAdmin() || isLeader() || isViewer());
+        && (isSignedIn() || isAssignedAdmin() || isLeader() || isViewer());
     }
 
     function isValidId(id) {
@@ -320,7 +320,7 @@ service cloud.firestore {
       // Unconditional full access for root admin ndpn211@gmail.com (no get/exists)
       allow read, write: if isAdmin();
 
-      allow get: if isVerifiedUser()
+      allow get: if isSignedIn()
         && isValidId(workspaceId)
         && canReadSharedTanPhu(workspaceId);
       allow list: if false;

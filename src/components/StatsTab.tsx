@@ -74,7 +74,7 @@ function formatSignedNumber(n: number): string {
 const DeltaText: React.FC<{ delta: DeltaInfo; compact?: boolean }> = ({ delta, compact }) => {
   if (delta.direction === 'up') {
     return (
-      <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 tabular-nums whitespace-nowrap">
+      <span className="inline-flex items-center gap-1 font-semibold text-m3-primary tabular-nums whitespace-nowrap">
         <span>▲ {formatSignedNumber(delta.diff)}</span>
         {!compact && <span>({formatSignedNumber(delta.percent)}%)</span>}
       </span>
@@ -82,14 +82,14 @@ const DeltaText: React.FC<{ delta: DeltaInfo; compact?: boolean }> = ({ delta, c
   }
   if (delta.direction === 'down') {
     return (
-      <span className="inline-flex items-center gap-1 font-semibold text-red-600 tabular-nums whitespace-nowrap">
+      <span className="inline-flex items-center gap-1 font-semibold text-m3-error tabular-nums whitespace-nowrap">
         <span>▼ {formatSignedNumber(delta.diff)}</span>
         {!compact && <span>({formatSignedNumber(delta.percent)}%)</span>}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 font-medium text-slate-500 tabular-nums whitespace-nowrap">
+    <span className="inline-flex items-center gap-1 font-medium text-m3-on-variant tabular-nums whitespace-nowrap">
       <span>— 0</span>
       {!compact && <span>(0%)</span>}
     </span>
@@ -209,8 +209,8 @@ export const StatsTab: React.FC<StatsTabProps> = ({
       }
 
       const safeTitle = snapshot.periodLabel.replace(/[^a-zA-Z0-9\u00C0-\u024F\u1EA0-\u1EF9_-]/g, '-');
-      await exportSectionsToPDF(pages, `BaoCao_TanPhu_${safeTitle}.pdf`);
-      onToast('Đã xuất PDF trọn vẹn 1 trang A4 ngang (KPI, bảng so sánh & 4 biểu đồ).');
+      await exportSectionsToPDF(pages, `BaoCao_ThongKe_PNTanPhu_${safeTitle}.pdf`);
+      onToast('Đã xuất PDF Báo cáo thống kê (1 trang A4 ngang: KPI, bảng so sánh & 4 biểu đồ).');
     } catch (err) {
       console.error(err);
       onToast('Không thể xuất PDF trên trình duyệt này.', 'error');
@@ -246,6 +246,44 @@ export const StatsTab: React.FC<StatsTabProps> = ({
     const prevColTitle =
       mode === 'month' ? 'TB Tháng trước' : 'TB Năm trước';
 
+    const p = isForExport
+      ? {
+          border: '#CBD5E1',
+          text: '#0F172A',
+          muted: '#475569',
+          subtle: '#64748B',
+          empty: '#94A3B8',
+          headBg: '#F1F5F9',
+          subHeadBg: '#F8FAFC',
+          rowBg: '#FFFFFF',
+          rowAltBg: '#FAFBFD',
+          accentBg: '#E8F0FE',
+          accentText: '#1E3A8A',
+          accentSubText: '#3B5EA8',
+          warmBg: '#FDF3E3',
+          warmText: '#8C5319',
+          up: '#15803D',
+          down: '#DC2626',
+        }
+      : {
+          border: 'var(--m3-outline-variant)',
+          text: 'var(--m3-on-surface)',
+          muted: 'var(--m3-on-surface-variant)',
+          subtle: 'var(--m3-on-surface-variant)',
+          empty: 'var(--m3-outline)',
+          headBg: 'var(--m3-surface)',
+          subHeadBg: 'var(--m3-surface-low)',
+          rowBg: 'var(--m3-surface-low)',
+          rowAltBg: 'var(--m3-surface)',
+          accentBg: 'var(--m3-primary-container)',
+          accentText: 'var(--m3-on-primary-container)',
+          accentSubText: 'var(--m3-on-primary-container)',
+          warmBg: 'var(--m3-tertiary-container)',
+          warmText: 'var(--m3-on-tertiary-container)',
+          up: 'var(--m3-primary)',
+          down: 'var(--m3-error)',
+        };
+
     return (
       <table
         style={{
@@ -265,17 +303,17 @@ export const StatsTab: React.FC<StatsTabProps> = ({
           lineHeight: isForExport ? 1.32 : undefined,
           letterSpacing: isForExport ? '0px' : undefined,
           fontVariantNumeric: isForExport ? 'tabular-nums' : undefined,
-          color: '#111827',
-          backgroundColor: '#FFFFFF',
+          color: p.text,
+          backgroundColor: p.rowBg,
         }}
       >
         <thead>
           <tr>
             <th
               style={{
-                border: '1px solid #CBD5E1',
-                backgroundColor: '#F1F5F9',
-                color: '#0F172A',
+                border: `1px solid ${p.border}`,
+                backgroundColor: p.headBg,
+                color: p.text,
                 fontWeight: 700,
                 textAlign: 'left',
                 padding: firstHeadPad,
@@ -284,7 +322,6 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 left: 0,
                 zIndex: 10,
                 whiteSpace: 'nowrap',
-                boxShadow: stickyFirst ? '2px 0 4px -2px rgba(15, 23, 42, 0.14)' : undefined,
               }}
             >
               Hạng mục
@@ -294,9 +331,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
               <>
                 <th
                   style={{
-                    border: '1px solid #CBD5E1',
-                    backgroundColor: '#E8F0FE',
-                    color: '#1E3A8A',
+                    border: `1px solid ${p.border}`,
+                    backgroundColor: p.accentBg,
+                    color: p.accentText,
                     fontWeight: 700,
                     textAlign: 'center',
                     padding: headPad,
@@ -306,7 +343,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 >
                   <div>Tuần này</div>
                   {snapshot.columns[0]?.subLabel && (
-                    <div style={{ fontSize: '10.5px', fontWeight: 500, color: '#3B5EA8' }}>
+                    <div style={{ fontSize: '10.5px', fontWeight: 500, color: p.accentSubText, opacity: 0.85 }}>
                       {snapshot.columns[0].subLabel}
                     </div>
                   )}
@@ -315,9 +352,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                   <>
                     <th
                       style={{
-                        border: '1px solid #CBD5E1',
-                        backgroundColor: '#F8FAFC',
-                        color: '#475569',
+                        border: `1px solid ${p.border}`,
+                        backgroundColor: p.subHeadBg,
+                        color: p.muted,
                         fontWeight: 600,
                         textAlign: 'center',
                         padding: headPad,
@@ -327,16 +364,16 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                     >
                       <div>Tuần trước</div>
                       {snapshot.columns[1]?.subLabel && (
-                        <div style={{ fontSize: '10.5px', fontWeight: 500, color: '#64748B' }}>
+                        <div style={{ fontSize: '10.5px', fontWeight: 500, color: p.subtle, opacity: 0.85 }}>
                           {snapshot.columns[1].subLabel}
                         </div>
                       )}
                     </th>
                     <th
                       style={{
-                        border: '1px solid #CBD5E1',
-                        backgroundColor: '#F8FAFC',
-                        color: '#0F172A',
+                        border: `1px solid ${p.border}`,
+                        backgroundColor: p.subHeadBg,
+                        color: p.text,
                         fontWeight: 700,
                         textAlign: 'center',
                         padding: headPad,
@@ -348,9 +385,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                     </th>
                     <th
                       style={{
-                        border: '1px solid #CBD5E1',
-                        backgroundColor: '#F8FAFC',
-                        color: '#0F172A',
+                        border: `1px solid ${p.border}`,
+                        backgroundColor: p.subHeadBg,
+                        color: p.text,
                         fontWeight: 700,
                         textAlign: 'center',
                         padding: headPad,
@@ -364,9 +401,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 )}
                 <th
                   style={{
-                    border: '1px solid #CBD5E1',
-                    backgroundColor: '#FDF3E3',
-                    color: '#8C5319',
+                    border: `1px solid ${p.border}`,
+                    backgroundColor: p.warmBg,
+                    color: p.warmText,
                     fontWeight: 700,
                     textAlign: 'center',
                     padding: headPad,
@@ -384,9 +421,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                     <th
                       key={col.id}
                       style={{
-                        border: '1px solid #CBD5E1',
-                        backgroundColor: '#F8FAFC',
-                        color: '#1E293B',
+                        border: `1px solid ${p.border}`,
+                        backgroundColor: p.subHeadBg,
+                        color: p.text,
                         fontWeight: 600,
                         textAlign: 'center',
                         padding: headPad,
@@ -409,7 +446,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                           style={{
                             fontSize: isForExport ? '8.5px' : '9.5px',
                             fontWeight: 400,
-                            color: '#64748B',
+                            color: p.subtle,
                             marginTop: '1px',
                             lineHeight: 1.25,
                           }}
@@ -428,9 +465,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                   ))}
                 <th
                   style={{
-                    border: '1px solid #CBD5E1',
-                    backgroundColor: '#E8F0FE',
-                    color: '#1E3A8A',
+                    border: `1px solid ${p.border}`,
+                    backgroundColor: p.accentBg,
+                    color: p.accentText,
                     fontWeight: 700,
                     textAlign: 'center',
                     padding: headPad,
@@ -444,9 +481,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                   <>
                     <th
                       style={{
-                        border: '1px solid #CBD5E1',
-                        backgroundColor: '#F1F5F9',
-                        color: '#475569',
+                        border: `1px solid ${p.border}`,
+                        backgroundColor: p.headBg,
+                        color: p.muted,
                         fontWeight: 600,
                         textAlign: 'center',
                         padding: headPad,
@@ -458,9 +495,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                     </th>
                     <th
                       style={{
-                        border: '1px solid #CBD5E1',
-                        backgroundColor: '#F8FAFC',
-                        color: '#0F172A',
+                        border: `1px solid ${p.border}`,
+                        backgroundColor: p.subHeadBg,
+                        color: p.text,
                         fontWeight: 700,
                         textAlign: 'center',
                         padding: headPad,
@@ -472,9 +509,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                     </th>
                     <th
                       style={{
-                        border: '1px solid #CBD5E1',
-                        backgroundColor: '#F8FAFC',
-                        color: '#0F172A',
+                        border: `1px solid ${p.border}`,
+                        backgroundColor: p.subHeadBg,
+                        color: p.text,
                         fontWeight: 700,
                         textAlign: 'center',
                         padding: headPad,
@@ -489,9 +526,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 {mode === 'year' && (
                   <th
                     style={{
-                      border: '1px solid #CBD5E1',
-                      backgroundColor: '#FDF3E3',
-                      color: '#8C5319',
+                      border: `1px solid ${p.border}`,
+                      backgroundColor: p.warmBg,
+                      color: p.warmText,
                       fontWeight: 700,
                       textAlign: 'center',
                       padding: headPad,
@@ -509,13 +546,13 @@ export const StatsTab: React.FC<StatsTabProps> = ({
         <tbody>
           {snapshot.rows.map((row, idx) => {
             const isEven = idx % 2 === 1;
-            const rowBg = isEven ? '#FAFBFD' : '#FFFFFF';
+            const rowBg = isEven ? p.rowAltBg : p.rowBg;
             const dColor =
               row.delta.direction === 'up'
-                ? '#15803D'
+                ? p.up
                 : row.delta.direction === 'down'
-                ? '#DC2626'
-                : '#64748B';
+                ? p.down
+                : p.subtle;
             const arrow =
               row.delta.direction === 'up'
                 ? '▲'
@@ -527,16 +564,15 @@ export const StatsTab: React.FC<StatsTabProps> = ({
               <tr key={row.key}>
                 <td
                   style={{
-                    border: '1px solid #CBD5E1',
+                    border: `1px solid ${p.border}`,
                     backgroundColor: rowBg,
-                    color: '#0F172A',
+                    color: p.text,
                     fontWeight: 600,
                     padding: firstCellPad,
                     position: stickyFirst ? 'sticky' : 'static',
                     left: 0,
                     zIndex: 5,
                     whiteSpace: 'nowrap',
-                    boxShadow: stickyFirst ? '2px 0 4px -2px rgba(15, 23, 42, 0.1)' : undefined,
                   }}
                 >
                   {row.label}
@@ -547,9 +583,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                     <td
                       className="tabular-nums"
                       style={{
-                        border: '1px solid #CBD5E1',
-                        backgroundColor: '#E8F0FE',
-                        color: '#1E3A8A',
+                        border: `1px solid ${p.border}`,
+                        backgroundColor: p.accentBg,
+                        color: p.accentText,
                         fontWeight: 700,
                         textAlign: 'center',
                         padding: cellPad,
@@ -562,9 +598,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                         <td
                           className="tabular-nums"
                           style={{
-                            border: '1px solid #CBD5E1',
+                            border: `1px solid ${p.border}`,
                             backgroundColor: rowBg,
-                            color: '#475569',
+                            color: p.muted,
                             fontWeight: 500,
                             textAlign: 'center',
                             padding: cellPad,
@@ -575,7 +611,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                         <td
                           className="tabular-nums"
                           style={{
-                            border: '1px solid #CBD5E1',
+                            border: `1px solid ${p.border}`,
                             backgroundColor: rowBg,
                             color: dColor,
                             fontWeight: 700,
@@ -589,7 +625,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                         <td
                           className="tabular-nums"
                           style={{
-                            border: '1px solid #CBD5E1',
+                            border: `1px solid ${p.border}`,
                             backgroundColor: rowBg,
                             color: dColor,
                             fontWeight: 700,
@@ -607,9 +643,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                     <td
                       className="tabular-nums"
                       style={{
-                        border: '1px solid #CBD5E1',
-                        backgroundColor: '#FDF3E3',
-                        color: '#8C5319',
+                        border: `1px solid ${p.border}`,
+                        backgroundColor: p.warmBg,
+                        color: p.warmText,
                         fontWeight: 700,
                         textAlign: 'center',
                         padding: cellPad,
@@ -626,9 +662,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                           key={cIdx}
                           className="tabular-nums"
                           style={{
-                            border: '1px solid #CBD5E1',
+                            border: `1px solid ${p.border}`,
                             backgroundColor: rowBg,
-                            color: val === null ? '#94A3B8' : '#1E293B',
+                            color: val === null ? p.empty : p.text,
                             fontWeight: 500,
                             textAlign: 'center',
                             padding: cellPad,
@@ -640,9 +676,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                     <td
                       className="tabular-nums"
                       style={{
-                        border: '1px solid #CBD5E1',
-                        backgroundColor: '#E8F0FE',
-                        color: '#1E3A8A',
+                        border: `1px solid ${p.border}`,
+                        backgroundColor: p.accentBg,
+                        color: p.accentText,
                         fontWeight: 700,
                         textAlign: 'center',
                         padding: cellPad,
@@ -655,9 +691,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                         <td
                           className="tabular-nums"
                           style={{
-                            border: '1px solid #CBD5E1',
-                            backgroundColor: '#F8FAFC',
-                            color: '#475569',
+                            border: `1px solid ${p.border}`,
+                            backgroundColor: p.subHeadBg,
+                            color: p.muted,
                             fontWeight: 500,
                             textAlign: 'center',
                             padding: cellPad,
@@ -668,7 +704,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                         <td
                           className="tabular-nums"
                           style={{
-                            border: '1px solid #CBD5E1',
+                            border: `1px solid ${p.border}`,
                             backgroundColor: rowBg,
                             color: dColor,
                             fontWeight: 700,
@@ -682,7 +718,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                         <td
                           className="tabular-nums"
                           style={{
-                            border: '1px solid #CBD5E1',
+                            border: `1px solid ${p.border}`,
                             backgroundColor: rowBg,
                             color: dColor,
                             fontWeight: 700,
@@ -701,9 +737,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                       <td
                         className="tabular-nums"
                         style={{
-                          border: '1px solid #CBD5E1',
-                          backgroundColor: '#FDF3E3',
-                          color: '#8C5319',
+                          border: `1px solid ${p.border}`,
+                          backgroundColor: p.warmBg,
+                          color: p.warmText,
                           fontWeight: 700,
                           textAlign: 'center',
                           padding: cellPad,
@@ -725,13 +761,13 @@ export const StatsTab: React.FC<StatsTabProps> = ({
   return (
     <div className="space-y-4">
       {/* 1. Control Bar */}
-      <div className="print-hidden bg-white border border-slate-200 rounded-xl p-3 sm:p-4 space-y-3">
+      <div className="print-hidden bg-m3-surface-low rounded-2xl p-3.5 sm:p-4 space-y-3 m3-transition">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
           {/* 3-mode switch: Theo Tuần | Theo Tháng | Theo Năm */}
           <div
             role="tablist"
             aria-label="Chế độ xem thống kê"
-            className="grid grid-cols-3 w-full sm:w-auto sm:inline-flex items-center p-1 bg-slate-100 rounded-lg"
+            className="grid grid-cols-3 w-full sm:w-auto sm:inline-flex items-center p-1 bg-m3-surface-high rounded-full"
           >
             {MODE_BUTTONS.map((btn) => {
               const active = mode === btn.id;
@@ -742,10 +778,10 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setMode(btn.id)}
-                  className={`min-h-[38px] px-2 sm:px-4 rounded-md text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[38px] px-2.5 sm:px-4 rounded-full text-xs sm:text-sm font-semibold m3-transition whitespace-nowrap shrink-0 ${
                     active
-                      ? 'bg-[#1E3A5F] text-white'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-m3-primary text-m3-on-primary'
+                      : 'text-m3-on-variant hover:text-m3-on-surface'
                   }`}
                 >
                   {btn.label}
@@ -755,48 +791,48 @@ export const StatsTab: React.FC<StatsTabProps> = ({
           </div>
 
           {/* Export buttons (PRESERVED intact) */}
-          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 shrink-0 w-full sm:w-auto">
             <button
               type="button"
               disabled={exportingPdf}
               onClick={() => void handleExportPDF()}
-              className="min-h-[40px] inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg bg-[#8C5319] px-3 sm:px-4 text-xs sm:text-sm font-medium text-white hover:bg-[#734312] disabled:opacity-60 transition-colors whitespace-nowrap"
+              className="min-h-[42px] inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-full bg-m3-tertiary px-4 text-xs sm:text-sm font-medium text-white dark:text-[#2A1604] hover:brightness-95 disabled:opacity-60 m3-transition whitespace-nowrap"
             >
               {exportingPdf ? (
                 <Loader2 className="w-4 h-4 animate-spin shrink-0" />
               ) : (
                 <FileDown className="w-4 h-4 shrink-0" />
               )}
-              <span>{exportingPdf ? 'Đang tạo...' : 'Xuất PDF'}</span>
+              <span>{exportingPdf ? 'Đang tạo...' : 'Xuất PDF Báo cáo thống kê'}</span>
             </button>
             <button
               type="button"
               onClick={() => setExcelModalOpen(true)}
-              className="min-h-[40px] inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg border border-slate-300 bg-white px-3 sm:px-4 text-xs sm:text-sm font-medium text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap"
+              className="min-h-[42px] inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-full bg-m3-secondary-container px-4 text-xs sm:text-sm font-medium text-m3-on-secondary-container hover:brightness-95 dark:hover:brightness-110 m3-transition whitespace-nowrap"
             >
-              <FileSpreadsheet className="w-4 h-4 text-emerald-700 shrink-0" />
-              <span className="sm:hidden">Xuất Excel</span>
+              <FileSpreadsheet className="w-4 h-4 text-m3-primary shrink-0" />
+              <span className="sm:hidden">Xuất Excel báo cáo tháng</span>
               <span className="hidden sm:inline">Xuất Excel báo cáo tháng (.xlsx)</span>
             </button>
           </div>
         </div>
 
         {/* Time picker + Compare toggle + Group filter */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:flex-wrap pt-2.5 border-t border-slate-100">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:flex-wrap pt-2.5 border-t border-m3-outline-variant/60">
           {mode === 'week' && (
             <div className="flex items-center gap-1.5 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => handleShiftWeek(-1)}
                 aria-label="Tuần trước"
-                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shrink-0"
+                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <select
                 value={selectedWeekKey}
                 onChange={(e) => handleSelectWeekOption(e.target.value)}
-                className="flex-1 min-w-0 sm:flex-none min-h-[40px] rounded-lg border border-slate-200 bg-white px-2.5 text-xs sm:text-sm font-medium text-slate-800 focus:border-[#1E3A5F] focus:outline-none sm:max-w-[220px]"
+                className="flex-1 min-w-0 sm:flex-none min-h-[40px] rounded-full bg-m3-surface-high px-4 text-xs sm:text-sm font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 sm:max-w-[230px]"
               >
                 {yearWeekOptions.map((w) => (
                   <option key={w.weekKey} value={w.weekKey}>
@@ -808,7 +844,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 type="button"
                 onClick={() => handleShiftWeek(1)}
                 aria-label="Tuần sau"
-                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shrink-0"
+                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -820,7 +856,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
               <select
                 value={selectedMonth}
                 onChange={(e) => onSelectMonth(Number(e.target.value))}
-                className="w-full sm:w-auto min-h-[40px] rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-800 focus:border-[#1E3A5F] focus:outline-none tabular-nums"
+                className="w-full sm:w-auto min-h-[40px] rounded-full bg-m3-surface-high px-4 text-sm font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
               >
                 {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                   <option key={m} value={m}>
@@ -831,7 +867,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
               <select
                 value={selectedYear}
                 onChange={(e) => onSelectYear(Number(e.target.value))}
-                className="w-full sm:w-auto min-h-[40px] rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-800 focus:border-[#1E3A5F] focus:outline-none tabular-nums"
+                className="w-full sm:w-auto min-h-[40px] rounded-full bg-m3-surface-high px-4 text-sm font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
               >
                 {[2025, 2026, 2027, 2028].map((y) => (
                   <option key={y} value={y}>
@@ -847,7 +883,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
               <select
                 value={selectedYear}
                 onChange={(e) => onSelectYear(Number(e.target.value))}
-                className="w-full sm:w-auto min-h-[40px] rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-800 focus:border-[#1E3A5F] focus:outline-none tabular-nums"
+                className="w-full sm:w-auto min-h-[40px] rounded-full bg-m3-surface-high px-4 text-sm font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
               >
                 {[2025, 2026, 2027, 2028].map((y) => (
                   <option key={y} value={y}>
@@ -855,14 +891,14 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                   </option>
                 ))}
               </select>
-              <div className="grid grid-cols-2 sm:inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200 w-full sm:w-auto">
+              <div className="grid grid-cols-2 sm:inline-flex items-center p-1 bg-m3-surface-high rounded-full w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setYearGranularity('quarter')}
-                  className={`min-h-[34px] px-2.5 rounded-md text-xs font-medium whitespace-nowrap ${
+                  className={`min-h-[34px] px-3 rounded-full text-xs font-medium whitespace-nowrap m3-transition ${
                     yearGranularity === 'quarter'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
+                      : 'text-m3-on-variant hover:text-m3-on-surface'
                   }`}
                 >
                   4 Quý (Q1–Q4)
@@ -870,10 +906,10 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setYearGranularity('month')}
-                  className={`min-h-[34px] px-2.5 rounded-md text-xs font-medium whitespace-nowrap ${
+                  className={`min-h-[34px] px-3 rounded-full text-xs font-medium whitespace-nowrap m3-transition ${
                     yearGranularity === 'month'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
+                      : 'text-m3-on-variant hover:text-m3-on-surface'
                   }`}
                 >
                   12 Tháng
@@ -886,10 +922,10 @@ export const StatsTab: React.FC<StatsTabProps> = ({
           <button
             type="button"
             onClick={() => setShowCompare((v) => !v)}
-            className={`w-full sm:w-auto min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
+            className={`w-full sm:w-auto min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-full px-4 text-xs sm:text-sm font-medium m3-transition whitespace-nowrap shrink-0 ${
               showCompare
-                ? 'border-[#1E3A5F]/40 bg-[#1E3A5F]/8 text-[#1E3A5F]'
-                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                ? 'bg-m3-primary-container text-m3-on-primary-container'
+                : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest'
             }`}
           >
             <GitCompareArrows className="w-4 h-4 shrink-0" />
@@ -898,11 +934,11 @@ export const StatsTab: React.FC<StatsTabProps> = ({
 
           {/* Tổ filter */}
           <div className="flex items-center gap-2 w-full sm:w-auto">
-            <label className="text-xs font-medium text-slate-500 shrink-0">Tổ:</label>
+            <label className="text-xs font-medium text-m3-on-variant shrink-0">Tổ:</label>
             <select
               value={groupFilter}
               onChange={(e) => setGroupFilter(e.target.value)}
-              className="flex-1 sm:flex-none min-h-[40px] rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-800 focus:border-[#1E3A5F] focus:outline-none"
+              className="flex-1 sm:flex-none min-h-[40px] rounded-full bg-m3-surface-high px-4 text-sm font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
             >
               <option value="ALL">Tất cả các tổ</option>
               {groups.map((g) => (
@@ -914,18 +950,18 @@ export const StatsTab: React.FC<StatsTabProps> = ({
           </div>
         </div>
 
-        {/* Category filter row (SV1..SV6 grouped as Sinh viên) */}
+        {/* Category filter row */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap">
-          <span className="text-xs font-medium text-slate-500 mr-1 shrink-0">Phân loại:</span>
+          <span className="text-xs font-medium text-m3-on-variant mr-1 shrink-0">Phân loại:</span>
           {STATS_CATEGORY_OPTIONS.map((opt) => (
             <button
               key={opt.id}
               type="button"
               onClick={() => setCategoryFilter(opt.id)}
-              className={`min-h-[32px] px-2.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
+              className={`min-h-[34px] px-3.5 rounded-full text-xs font-medium m3-transition whitespace-nowrap shrink-0 ${
                 categoryFilter === opt.id
-                  ? 'bg-slate-900 border-slate-900 text-white'
-                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                  ? 'bg-m3-primary text-m3-on-primary'
+                  : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest hover:text-m3-on-surface'
               }`}
             >
               {opt.label}
@@ -935,50 +971,50 @@ export const StatsTab: React.FC<StatsTabProps> = ({
       </div>
 
       {/* 2. 4 KPI Summary Cards (2x2 grid on mobile portrait) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* KPI 1: Tổng danh sách */}
-        <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 flex flex-col justify-between gap-1.5 sm:gap-2 min-w-0">
-          <div className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Tổng danh sách</div>
-          <div className="text-xl sm:text-[28px] font-bold text-slate-900 tabular-nums leading-none">
+        <div className="bg-m3-surface-lowest dark:bg-m3-surface rounded-2xl p-4 flex flex-col justify-between gap-2 min-w-0 m3-transition">
+          <div className="text-[11px] sm:text-xs font-medium text-m3-on-variant truncate">Tổng danh sách</div>
+          <div className="text-2xl sm:text-[28px] font-bold text-m3-on-surface tabular-nums leading-none">
             {snapshot.kpi.totalMembers}
           </div>
-          <div className="text-[11px] sm:text-[11.5px] text-slate-500 flex items-center gap-1 flex-wrap">
+          <div className="text-[11px] sm:text-[11.5px] text-m3-on-variant flex items-center gap-1 flex-wrap">
             <span>Báp-têm:</span>
             <DeltaText delta={snapshot.kpi.baptismsDelta} compact />
           </div>
         </div>
 
         {/* KPI 2: TB Bàn-Chúa */}
-        <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 flex flex-col justify-between gap-1.5 sm:gap-2 min-w-0">
-          <div className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">
+        <div className="bg-m3-surface-lowest dark:bg-m3-surface rounded-2xl p-4 flex flex-col justify-between gap-2 min-w-0 m3-transition">
+          <div className="text-[11px] sm:text-xs font-medium text-m3-on-variant truncate">
             {mode === 'week' ? 'Nhóm Bàn-Chúa' : 'TB Bàn-Chúa'}
           </div>
-          <div className="text-xl sm:text-[28px] font-bold text-[#1E3A5F] tabular-nums leading-none">
+          <div className="text-2xl sm:text-[28px] font-bold text-m3-primary tabular-nums leading-none">
             {snapshot.kpi.lordsTableValue}
           </div>
-          <div className="text-[11px] sm:text-[11.5px] text-slate-500 flex items-center gap-1 flex-wrap">
+          <div className="text-[11px] sm:text-[11.5px] text-m3-on-variant flex items-center gap-1 flex-wrap">
             <DeltaText delta={snapshot.kpi.lordsTableDelta} />
           </div>
         </div>
 
         {/* KPI 3: Nhóm thường xuyên */}
-        <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 flex flex-col justify-between gap-1.5 sm:gap-2 min-w-0">
-          <div className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Nhóm thường xuyên</div>
-          <div className="text-xl sm:text-[28px] font-bold text-emerald-800 tabular-nums leading-none">
+        <div className="bg-m3-surface-lowest dark:bg-m3-surface rounded-2xl p-4 flex flex-col justify-between gap-2 min-w-0 m3-transition">
+          <div className="text-[11px] sm:text-xs font-medium text-m3-on-variant truncate">Nhóm thường xuyên</div>
+          <div className="text-2xl sm:text-[28px] font-bold text-m3-secondary tabular-nums leading-none">
             {snapshot.kpi.regularValue}
           </div>
-          <div className="text-[11px] sm:text-[11.5px] text-slate-500 flex items-center gap-1 flex-wrap">
+          <div className="text-[11px] sm:text-[11.5px] text-m3-on-variant flex items-center gap-1 flex-wrap">
             <DeltaText delta={snapshot.kpi.regularDelta} />
           </div>
         </div>
 
-        {/* KPI 4: Tăng mạnh nhất / Cần chú ý */}
-        <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 flex flex-col justify-between gap-1.5 sm:gap-2 min-w-0">
-          <div className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Biến động nổi bật</div>
-          <div className="space-y-1 text-[11px] sm:text-xs">
+        {/* KPI 4: Biến động nổi bật */}
+        <div className="bg-m3-surface-lowest dark:bg-m3-surface rounded-2xl p-4 flex flex-col justify-between gap-2 min-w-0 m3-transition">
+          <div className="text-[11px] sm:text-xs font-medium text-m3-on-variant truncate">Biến động nổi bật</div>
+          <div className="space-y-1.5 text-[11px] sm:text-xs">
             <div className="flex items-center justify-between gap-1.5 min-w-0">
-              <span className="inline-flex items-center gap-1 text-emerald-700 font-medium min-w-0">
-                <TrendingUp className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+              <span className="inline-flex items-center gap-1 text-m3-primary font-medium min-w-0">
+                <TrendingUp className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">
                   {snapshot.kpi.topGainer
                     ? snapshot.kpi.topGainer.shortLabel
@@ -986,16 +1022,16 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 </span>
               </span>
               {snapshot.kpi.topGainer ? (
-                <span className="font-bold text-emerald-700 tabular-nums shrink-0">
+                <span className="font-bold text-m3-primary tabular-nums shrink-0">
                   ▲{formatSignedNumber(snapshot.kpi.topGainer.delta.percent)}%
                 </span>
               ) : (
-                <span className="text-slate-400">—</span>
+                <span className="text-m3-on-variant/60">—</span>
               )}
             </div>
-            <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-slate-100 min-w-0">
-              <span className="inline-flex items-center gap-1 text-red-600 font-medium min-w-0">
-                <TrendingDown className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+            <div className="flex items-center justify-between gap-1.5 pt-1.5 border-t border-m3-outline-variant/50 min-w-0">
+              <span className="inline-flex items-center gap-1 text-m3-error font-medium min-w-0">
+                <TrendingDown className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">
                   {snapshot.kpi.topDropper
                     ? snapshot.kpi.topDropper.shortLabel
@@ -1003,11 +1039,11 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 </span>
               </span>
               {snapshot.kpi.topDropper ? (
-                <span className="font-bold text-red-600 tabular-nums shrink-0">
+                <span className="font-bold text-m3-error tabular-nums shrink-0">
                   ▼{formatSignedNumber(snapshot.kpi.topDropper.delta.percent)}%
                 </span>
               ) : (
-                <span className="text-slate-400">—</span>
+                <span className="text-m3-on-variant/60">—</span>
               )}
             </div>
           </div>
@@ -1015,31 +1051,31 @@ export const StatsTab: React.FC<StatsTabProps> = ({
       </div>
 
       {/* 3. Multi-Dimensional Comparison Table */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-3.5 sm:px-5 py-3 sm:py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
+      <div className="bg-m3-surface-low rounded-2xl overflow-hidden m3-transition">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-m3-outline-variant/60 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
           <div className="min-w-0">
-            <h2 className="text-[14px] sm:text-base font-bold text-slate-900">
+            <h2 className="text-[14px] sm:text-base font-bold text-m3-on-surface">
               Bảng so sánh chi tiết — {snapshot.periodLabel}
             </h2>
-            <p className="mt-0.5 text-[11.5px] sm:text-xs text-slate-500">
+            <p className="mt-0.5 text-[11.5px] sm:text-xs text-m3-on-variant">
               {categoryLabel} · {groupLabel} · {snapshot.filteredMemberCount} thành viên ·{' '}
               {snapshot.recordedWeeksCount} tuần có điểm danh
               {showCompare ? ` · So với ${snapshot.prevPeriodLabel}` : ''}
             </p>
           </div>
-          <div className="flex items-center gap-3 text-[11px] flex-wrap text-slate-500 shrink-0">
-            <span className="font-semibold text-emerald-700">▲ Tăng</span>
-            <span className="font-semibold text-red-600">▼ Giảm</span>
-            <span className="font-medium text-slate-500">— Không đổi</span>
+          <div className="flex items-center gap-3 text-[11px] flex-wrap text-m3-on-variant shrink-0">
+            <span className="font-semibold text-m3-primary">▲ Tăng</span>
+            <span className="font-semibold text-m3-error">▼ Giảm</span>
+            <span className="font-medium">— Không đổi</span>
           </div>
         </div>
 
-        <div className={`w-full overflow-x-auto scroll-smooth-x ${displayPrefs.compactMobile ? 'p-2 sm:p-3' : 'p-2.5 sm:p-4'}`}>
+        <div className={`w-full overflow-x-auto scroll-smooth-x ${displayPrefs.compactMobile ? 'p-2 sm:p-3' : 'p-3 sm:p-4'}`}>
           {renderComparisonTable(false)}
         </div>
 
         {snapshot.prevRecordedWeeksCount === 0 && showCompare && (
-          <div className="px-4 sm:px-5 py-2.5 border-t border-slate-100 bg-slate-50 text-xs text-slate-500">
+          <div className="px-4 sm:px-5 py-2.5 border-t border-m3-outline-variant/50 bg-m3-surface text-xs text-m3-on-variant">
             Lưu ý: {snapshot.prevPeriodLabel} chưa có dữ liệu điểm danh trên hệ thống, nên số liệu kỳ trước hiển thị bằng 0.
           </div>
         )}
@@ -1118,7 +1154,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                   padding: 0,
                 }}
               >
-                BÁO CÁO THỐNG KÊ SO SÁNH – PHÒNG NHÓM TÂN PHÚ
+                BÁO CÁO THỐNG KÊ SO SÁNH – PN TÂN PHÚ
               </div>
               <div
                 style={{
@@ -1338,7 +1374,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 Chú thích: ▲ Xanh lá = Tăng · ▼ Đỏ = Giảm · — Xám = Không đổi
               </div>
               <div style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
-                Phòng nhóm Tân Phú — Trang 1/1
+                PN Tân Phú — Trang 1/1
               </div>
             </div>
           </div>

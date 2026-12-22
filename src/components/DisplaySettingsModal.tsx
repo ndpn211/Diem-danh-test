@@ -50,17 +50,19 @@ export const DisplaySettingsModal: React.FC<DisplaySettingsModalProps> = ({
       className="w-full min-h-[52px] flex items-center justify-between gap-4 py-3 text-left"
     >
       <div className="min-w-0">
-        <div className="text-sm font-medium text-slate-900">{title}</div>
-        <div className="mt-0.5 text-xs text-slate-500 leading-relaxed">{description}</div>
+        <div className="text-sm font-medium text-m3-on-surface">{title}</div>
+        <div className="mt-0.5 text-xs text-m3-on-surface-variant leading-relaxed">{description}</div>
       </div>
       <span
-        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-          checked ? 'bg-[#1E3A5F]' : 'bg-slate-300'
+        className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
+          checked ? 'bg-m3-primary' : 'bg-m3-surface-highest'
         }`}
       >
         <span
-          className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
-            checked ? 'translate-x-5' : 'translate-x-0.5'
+          className={`inline-block h-5 w-5 rounded-full transition-transform shadow-sm ${
+            checked
+              ? 'translate-x-6 bg-m3-on-primary'
+              : 'translate-x-1 bg-m3-outline'
           }`}
         />
       </span>
@@ -68,36 +70,36 @@ export const DisplaySettingsModal: React.FC<DisplaySettingsModalProps> = ({
   );
 
   return (
-    <div className="fixed inset-0 z-[65] flex items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-2.5 sm:p-4">
+    <div className="fixed inset-0 z-[65] flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-3 sm:p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Tùy chỉnh hiển thị và cỡ chữ"
-        className="w-[95vw] sm:w-full sm:max-w-md max-h-[85dvh] overflow-y-auto rounded-2xl bg-white shadow-xl border border-slate-200"
+        className="w-[95vw] sm:w-full sm:max-w-md max-h-[85dvh] overflow-y-auto rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-xl m3-transition"
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 bg-white border-b border-slate-100 px-4 sm:px-5 py-3.5">
-          <h2 className="text-base font-semibold text-slate-900">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 bg-m3-surface-low border-b border-m3-outline-variant/50 px-5 sm:px-6 py-4">
+          <h2 className="text-base font-semibold text-m3-on-surface">
             Hiển thị &amp; Cỡ chữ
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[40px] min-w-[40px] -mr-2 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+            className="min-h-[40px] min-w-[40px] -mr-2 flex items-center justify-center rounded-full text-m3-on-surface-variant hover:bg-m3-surface-high transition-colors"
             aria-label="Đóng"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="p-5 space-y-6">
+        <div className="p-5 sm:p-6 space-y-6">
           {/* Font Size Control */}
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                <Type className="w-4 h-4 text-[#1E3A5F]" />
+              <div className="flex items-center gap-2 text-sm font-semibold text-m3-on-surface">
+                <Type className="w-4 h-4 text-m3-primary" />
                 <span>Tăng / giảm cỡ chữ</span>
               </div>
-              <span className="font-mono text-sm font-semibold tabular-nums text-[#1E3A5F]">
+              <span className="font-mono text-sm font-semibold tabular-nums text-m3-primary">
                 {prefs.fontScale}%
               </span>
             </div>
@@ -107,7 +109,7 @@ export const DisplaySettingsModal: React.FC<DisplaySettingsModalProps> = ({
                 type="button"
                 onClick={onDecreaseFont}
                 disabled={prefs.fontScale <= MIN_FONT_SCALE}
-                className="min-h-[46px] flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-800 hover:bg-slate-50 active:bg-slate-100 disabled:opacity-40 transition-colors"
+                className="min-h-[46px] flex items-center justify-center gap-1.5 rounded-full bg-m3-surface-high text-sm font-semibold text-m3-on-surface hover:bg-m3-surface-highest disabled:opacity-40 transition-colors"
                 aria-label="Giảm cỡ chữ"
               >
                 <Minus className="w-4 h-4" />
@@ -116,7 +118,7 @@ export const DisplaySettingsModal: React.FC<DisplaySettingsModalProps> = ({
               <button
                 type="button"
                 onClick={() => onSetFontScale(100)}
-                className="min-h-[46px] flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors tabular-nums"
+                className="min-h-[46px] flex items-center justify-center rounded-full bg-m3-surface text-xs font-semibold text-m3-on-surface-variant hover:bg-m3-surface-high transition-colors tabular-nums"
               >
                 100%
               </button>
@@ -124,7 +126,7 @@ export const DisplaySettingsModal: React.FC<DisplaySettingsModalProps> = ({
                 type="button"
                 onClick={onIncreaseFont}
                 disabled={prefs.fontScale >= MAX_FONT_SCALE}
-                className="min-h-[46px] flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-800 hover:bg-slate-50 active:bg-slate-100 disabled:opacity-40 transition-colors"
+                className="min-h-[46px] flex items-center justify-center gap-1.5 rounded-full bg-m3-surface-high text-sm font-semibold text-m3-on-surface hover:bg-m3-surface-highest disabled:opacity-40 transition-colors"
                 aria-label="Tăng cỡ chữ"
               >
                 <span>A+</span>
@@ -141,10 +143,10 @@ export const DisplaySettingsModal: React.FC<DisplaySettingsModalProps> = ({
                     key={preset.value}
                     type="button"
                     onClick={() => onSetFontScale(preset.value)}
-                    className={`min-h-[36px] rounded-lg text-xs font-medium border transition-colors whitespace-nowrap ${
+                    className={`min-h-[38px] rounded-full text-xs font-medium transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-[#1E3A5F] border-[#1E3A5F] text-white'
-                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                        ? 'bg-m3-primary-container text-m3-on-primary-container'
+                        : 'bg-m3-surface text-m3-on-surface-variant hover:bg-m3-surface-high'
                     }`}
                   >
                     {preset.label}
@@ -154,14 +156,14 @@ export const DisplaySettingsModal: React.FC<DisplaySettingsModalProps> = ({
             </div>
 
             {/* Live Preview */}
-            <div className="rounded-xl border border-slate-200 bg-[#F7F8FA] p-3">
-              <div className="text-[11px] font-medium text-slate-500 mb-1">
+            <div className="rounded-2xl bg-m3-surface p-3.5">
+              <div className="text-[11px] font-medium text-m3-on-surface-variant mb-1">
                 Xem trước cỡ chữ
               </div>
-              <div className="text-base font-semibold text-slate-900">
+              <div className="text-base font-semibold text-m3-on-surface">
                 Nguyễn Minh Khôi
               </div>
-              <div className="text-xs text-slate-600 mt-0.5">
+              <div className="text-xs text-m3-on-surface-variant mt-0.5">
                 Tổ 1 · Gia đình trẻ ·{' '}
                 {prefs.shortMeetingLabels ? 'Bàn-Chúa · NCSS' : 'Nhóm Bàn-Chúa · Đọc NCSS'}
               </div>
@@ -169,13 +171,13 @@ export const DisplaySettingsModal: React.FC<DisplaySettingsModalProps> = ({
           </div>
 
           {/* Mobile View Optimizations */}
-          <div className="pt-4 border-t border-slate-100 space-y-1">
-            <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 mb-1">
-              <Smartphone className="w-4 h-4 text-[#1E3A5F]" />
+          <div className="pt-4 border-t border-m3-outline-variant/50 space-y-1">
+            <div className="flex items-center gap-2 text-sm font-semibold text-m3-on-surface mb-1">
+              <Smartphone className="w-4 h-4 text-m3-primary" />
               <span>Tối ưu xem trên điện thoại</span>
             </div>
 
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-m3-outline-variant/40">
               <ToggleRow
                 title="Chế độ gọn gàng"
                 description="Thu gọn khoảng đệm thẻ và bảng để hiển thị được nhiều người hơn trên màn hình điện thoại."
@@ -208,7 +210,7 @@ export const DisplaySettingsModal: React.FC<DisplaySettingsModalProps> = ({
             <button
               type="button"
               onClick={onResetPrefs}
-              className="min-h-[42px] inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+              className="min-h-[42px] inline-flex items-center gap-1.5 rounded-full bg-m3-surface-high px-4 text-xs font-medium text-m3-on-surface hover:bg-m3-surface-highest transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Mặc định</span>
@@ -216,7 +218,7 @@ export const DisplaySettingsModal: React.FC<DisplaySettingsModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[42px] px-6 rounded-lg bg-[#1E3A5F] text-sm font-medium text-white hover:bg-[#162C49] transition-colors"
+              className="min-h-[42px] px-6 rounded-full bg-m3-primary text-sm font-medium text-m3-on-primary hover:bg-m3-primary-hover transition-colors"
             >
               Xong
             </button>

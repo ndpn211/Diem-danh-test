@@ -213,30 +213,30 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   const hasGoogleSession = !!user && !user.isAnonymous;
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-2.5 sm:p-4">
-      <div className="w-[95vw] sm:w-full sm:max-w-xl max-h-[85dvh] overflow-y-auto rounded-2xl bg-white shadow-xl border border-slate-200">
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 bg-white border-b border-slate-100 px-4 sm:px-6 py-3.5 sm:py-4">
-          <h2 className="text-base font-semibold text-slate-900">Tài khoản &amp; Đồng bộ</h2>
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-3 sm:p-4">
+      <div className="w-[95vw] sm:w-full sm:max-w-xl max-h-[85dvh] overflow-y-auto rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-xl m3-transition">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 bg-m3-surface-low border-b border-m3-outline-variant/50 px-5 sm:px-6 py-4">
+          <h2 className="text-base font-semibold text-m3-on-surface">Tài khoản &amp; Đồng bộ</h2>
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[40px] min-w-[40px] -mr-2 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+            className="min-h-[40px] min-w-[40px] -mr-2 flex items-center justify-center rounded-full text-m3-on-surface-variant hover:bg-m3-surface-high transition-colors"
             aria-label="Đóng"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="p-4 sm:p-6 space-y-4 sm:space-y-5">
+        <div className="p-5 sm:p-6 space-y-5">
           {/* Status Summary */}
-          <div className="flex items-start gap-3 pb-4 border-b border-slate-100">
+          <div className="flex items-start gap-3 pb-4 border-b border-m3-outline-variant/50">
             <div
-              className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
+              className={`mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
                 isUnauthorized
-                  ? 'bg-amber-100 text-amber-800'
+                  ? 'bg-m3-tertiary-container text-m3-on-tertiary-container'
                   : syncStatus.mode === 'cloud'
-                  ? 'bg-[#E8F0FE] text-[#1E3A8A]'
-                  : 'bg-slate-100 text-slate-600'
+                  ? 'bg-m3-primary-container text-m3-on-primary-container'
+                  : 'bg-m3-surface-high text-m3-on-surface-variant'
               }`}
             >
               {isUnauthorized ? (
@@ -248,14 +248,14 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-sm font-semibold text-slate-900">
+              <div className="text-sm font-semibold text-m3-on-surface">
                 {hasGoogleSession
                   ? user?.displayName || 'Tài khoản Google'
                   : isPasscodeViewer
                   ? 'Chế độ Chỉ xem (Mật khẩu)'
                   : 'Chưa đăng nhập'}
               </div>
-              <div className="mt-0.5 text-xs text-slate-500 break-all">
+              <div className="mt-0.5 text-xs text-m3-on-surface-variant break-all">
                 {hasGoogleSession
                   ? user?.email
                   : isPasscodeViewer
@@ -265,20 +265,18 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               <div
                 className={`mt-1.5 text-xs font-semibold ${
                   isUnauthorized
-                    ? 'text-amber-800'
+                    ? 'text-m3-tertiary'
                     : isAdmin
-                    ? 'text-[#1E3A5F]'
+                    ? 'text-m3-primary'
                     : isLeader
-                    ? 'text-emerald-800'
-                    : isViewer
-                    ? 'text-slate-700'
-                    : 'text-slate-600'
+                    ? 'text-m3-primary'
+                    : 'text-m3-on-surface-variant'
                 }`}
               >
                 Vai trò: {roleSummaryLabel}
               </div>
               {workspace && !isUnauthorized && (
-                <div className="mt-0.5 text-[11px] text-slate-500">
+                <div className="mt-0.5 text-[11px] text-m3-on-surface-variant">
                   Kho dữ liệu: {workspace.name}
                 </div>
               )}
@@ -286,19 +284,19 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           </div>
 
           {isUnauthorized && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950 leading-relaxed">
+            <div className="rounded-2xl bg-m3-tertiary-container p-4 text-xs text-m3-on-tertiary-container leading-relaxed">
               Tài khoản chưa được cấp quyền. Vui lòng liên hệ Quản trị viên (
               <strong className="font-semibold">{BOOTSTRAP_ADMIN_EMAIL}</strong>) để được phân tổ.
             </div>
           )}
 
           {syncStatus.error && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-900">
+            <div className="rounded-2xl bg-m3-error-container p-3.5 text-xs text-m3-on-error-container">
               <div className="flex items-start gap-2">
-                <AlertTriangle className="w-4 h-4 text-red-700 shrink-0 mt-0.5" />
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <div className="min-w-0">
                   <div className="font-semibold">{syncStatus.error.summary}</div>
-                  <p className="mt-1 text-red-800 leading-relaxed break-words">
+                  <p className="mt-1 opacity-90 leading-relaxed break-words">
                     {syncStatus.error.detail}
                   </p>
                 </div>
@@ -308,7 +306,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
 
           {/* Auth CTA & Admin Data Actions */}
           {!hasGoogleSession ? (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {isPasscodeViewer && (
                 <button
                   type="button"
@@ -316,7 +314,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                     onExitPasscodeViewer?.();
                     onClose();
                   }}
-                  className="w-full min-h-[42px] flex items-center justify-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-900 hover:bg-amber-100 transition-colors"
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-full bg-m3-tertiary-container px-5 py-2.5 text-sm font-medium text-m3-on-tertiary-container hover:opacity-90 transition-opacity"
                 >
                   <LogOut className="w-4 h-4" />
                   <span>Thoát chế độ Chỉ xem</span>
@@ -325,13 +323,13 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               <button
                 type="button"
                 onClick={() => void onSignIn()}
-                className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-lg bg-[#1E3A5F] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#162C49] transition-colors"
+                className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-full bg-m3-primary px-5 py-2.5 text-sm font-medium text-m3-on-primary hover:bg-m3-primary-hover transition-colors"
               >
                 <LogIn className="w-4 h-4" />
                 <span>Đăng nhập Google (Đồng bộ Cloud)</span>
               </button>
               {!isPasscodeViewer && (
-                <p className="text-xs text-slate-500 text-center leading-relaxed">
+                <p className="text-xs text-m3-on-surface-variant text-center leading-relaxed">
                   Dữ liệu chỉ hiển thị sau khi đăng nhập bằng tài khoản Google đã được cấp quyền hoặc mật khẩu Chỉ xem.
                 </p>
               )}
@@ -343,7 +341,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   type="button"
                   disabled={syncStatus.syncing}
                   onClick={() => void onLoadDefault112()}
-                  className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-lg bg-[#1E3A5F] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#162C49] disabled:opacity-60 transition-colors"
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-full bg-m3-primary px-5 py-2.5 text-sm font-medium text-m3-on-primary hover:bg-m3-primary-hover disabled:opacity-60 transition-colors"
                 >
                   <Database className="w-4 h-4 shrink-0" />
                   <span>
@@ -358,7 +356,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   type="button"
                   disabled={syncStatus.syncing}
                   onClick={onOpenExcelImport}
-                  className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-lg border border-[#1E3A5F]/30 bg-[#E8F0FE]/50 px-4 py-2.5 text-sm font-medium text-[#1E3A5F] hover:bg-[#E8F0FE] disabled:opacity-60 transition-colors"
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-full bg-m3-primary-container px-5 py-2.5 text-sm font-medium text-m3-on-primary-container hover:opacity-90 disabled:opacity-60 transition-opacity"
                 >
                   <FileSpreadsheet className="w-4 h-4 shrink-0" />
                   <span>Nhập dữ liệu từ Excel (.xlsx / .csv)</span>
@@ -371,7 +369,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                     onExitPasscodeViewer?.();
                     onClose();
                   }}
-                  className="w-full min-h-[42px] flex items-center justify-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-900 hover:bg-amber-100 transition-colors"
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-full bg-m3-tertiary-container px-5 py-2.5 text-sm font-medium text-m3-on-tertiary-container hover:opacity-90 transition-opacity"
                 >
                   <LogOut className="w-4 h-4" />
                   <span>Thoát chế độ Chỉ xem</span>
@@ -380,7 +378,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               <button
                 type="button"
                 onClick={() => void onSignOut()}
-                className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50/50 px-4 py-2.5 text-sm font-medium text-red-700 hover:bg-red-50 transition-colors"
+                className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-full bg-m3-error-container px-5 py-2.5 text-sm font-medium text-m3-on-error-container hover:opacity-90 transition-opacity"
               >
                 <LogOut className="w-4 h-4" />
                 <span>Đăng xuất</span>
@@ -390,28 +388,28 @@ export const AccountModal: React.FC<AccountModalProps> = ({
 
           {/* RBAC Account & Group Assignment Manager (Admin Only) */}
           {isAdmin && (
-            <div className="pt-4 border-t border-slate-200 space-y-4">
+            <div className="pt-4 border-t border-m3-outline-variant/50 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-[#1E3A5F]" />
-                  <h3 className="text-sm font-semibold text-slate-900">
+                  <ShieldCheck className="w-4 h-4 text-m3-primary" />
+                  <h3 className="text-sm font-semibold text-m3-on-surface">
                     Quản lý tài khoản &amp; Phân tổ
                   </h3>
                 </div>
-                <span className="text-xs font-mono tabular-nums text-slate-500">
+                <span className="text-xs font-mono tabular-nums text-m3-on-surface-variant">
                   {displayedPermissions.length} tài khoản
                 </span>
               </div>
-              <p className="text-xs text-slate-500 leading-relaxed">
-                <strong>Tổ trưởng</strong> chỉ được điểm danh đúng tổ phụ trách (các tổ khác và tab Thống kê chỉ xem).{' '}
-                <strong>Chỉ xem</strong> được xem toàn bộ dữ liệu và xuất báo cáo nhưng không thể chỉnh sửa.
+              <p className="text-xs text-m3-on-surface-variant leading-relaxed">
+                <strong className="text-m3-on-surface">Tổ trưởng</strong> chỉ được điểm danh đúng tổ phụ trách (các tổ khác và tab Thống kê chỉ xem).{' '}
+                <strong className="text-m3-on-surface">Chỉ xem</strong> được xem toàn bộ dữ liệu và xuất báo cáo nhưng không thể chỉnh sửa.
               </p>
 
-              <form onSubmit={handleSubmitPerm} className="space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+              <form onSubmit={handleSubmitPerm} className="space-y-3 bg-m3-surface rounded-2xl p-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                      Email Google <span className="text-red-600">*</span>
+                    <label className="block text-[11px] font-semibold text-m3-on-surface-variant mb-1">
+                      Email Google <span className="text-m3-error">*</span>
                     </label>
                     <input
                       type="email"
@@ -419,11 +417,11 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                       disabled={editingEmail !== null}
                       onChange={(e) => setEmailInput(e.target.value)}
                       placeholder="vd: to1@gmail.com"
-                      className="w-full min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 disabled:bg-slate-100 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/15"
+                      className="w-full min-h-[42px] rounded-full bg-m3-surface-high px-4 text-sm text-m3-on-surface disabled:opacity-60 placeholder:text-m3-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    <label className="block text-[11px] font-semibold text-m3-on-surface-variant mb-1">
                       Tên gợi nhớ (tuỳ chọn)
                     </label>
                     <input
@@ -432,20 +430,20 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                       maxLength={80}
                       onChange={(e) => setNameInput(e.target.value)}
                       placeholder="vd: Anh Minh — Tổ 1"
-                      className="w-full min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/15"
+                      className="w-full min-h-[42px] rounded-full bg-m3-surface-high px-4 text-sm text-m3-on-surface placeholder:text-m3-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                  <label className="block text-[11px] font-semibold text-m3-on-surface-variant mb-1">
                     Vai trò
                   </label>
                   <select
                     value={roleInput}
                     disabled={editingEmail === BOOTSTRAP_ADMIN_EMAIL}
                     onChange={(e) => setRoleInput(e.target.value as UserRoleType)}
-                    className="w-full min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 disabled:bg-slate-100 focus:border-[#1E3A5F] focus:outline-none"
+                    className="w-full min-h-[42px] rounded-full bg-m3-surface-high px-4 text-sm font-medium text-m3-on-surface disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                   >
                     <option value="viewer">Chỉ xem (viewer)</option>
                     <option value="leader">Tổ trưởng (leader)</option>
@@ -456,36 +454,36 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 {roleInput === 'leader' && editingEmail !== BOOTSTRAP_ADMIN_EMAIL && (
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-[11px] font-semibold text-slate-600">
+                      <label className="text-[11px] font-semibold text-m3-on-surface-variant">
                         Tổ phụ trách ({selectedGroups.length} đã chọn)
                       </label>
                       {selectedGroups.length > 0 && (
                         <button
                           type="button"
                           onClick={() => setSelectedGroups([])}
-                          className="text-[11px] text-[#1E3A5F] hover:underline"
+                          className="text-[11px] font-medium text-m3-primary hover:underline"
                         >
                           Bỏ chọn
                         </button>
                       )}
                     </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[160px] overflow-y-auto p-1.5 bg-white rounded-lg border border-slate-200">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[160px] overflow-y-auto p-2 bg-m3-surface-low rounded-2xl">
                       {allGroups.map((g) => {
                         const checked = selectedGroups.includes(g);
                         return (
                           <label
                             key={g}
-                            className={`min-h-[40px] flex items-center gap-2 px-2.5 py-2 rounded-md text-xs font-medium cursor-pointer select-none transition-colors ${
+                            className={`min-h-[40px] flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer select-none transition-colors ${
                               checked
-                                ? 'bg-[#E8F0FE] text-[#1E3A8A]'
-                                : 'text-slate-700 hover:bg-slate-50'
+                                ? 'bg-m3-primary-container text-m3-on-primary-container'
+                                : 'text-m3-on-surface hover:bg-m3-surface-high'
                             }`}
                           >
                             <input
                               type="checkbox"
                               checked={checked}
                               onChange={() => toggleGroup(g)}
-                              className="h-4 w-4 rounded border-slate-300 text-[#1E3A5F] focus:ring-[#1E3A5F]"
+                              className="h-4 w-4 rounded accent-[#4F6D5A]"
                             />
                             <span className="truncate">{g}</span>
                           </label>
@@ -495,13 +493,13 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   </div>
                 )}
 
-                {formErr && <p className="text-xs font-medium text-red-700">{formErr}</p>}
+                {formErr && <p className="text-xs font-medium text-m3-error">{formErr}</p>}
 
                 <div className="flex items-center gap-2 pt-1">
                   <button
                     type="submit"
                     disabled={busy}
-                    className="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#1E3A5F] px-3.5 text-sm font-medium text-white hover:bg-[#162C49] disabled:opacity-50"
+                    className="flex-1 min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-4 text-sm font-medium text-m3-on-primary hover:bg-m3-primary-hover disabled:opacity-50 transition-colors"
                   >
                     <Plus className="w-4 h-4" />
                     <span>{editingEmail ? 'Cập nhật quyền' : 'Thêm / Cập nhật'}</span>
@@ -510,7 +508,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                     <button
                       type="button"
                       onClick={resetForm}
-                      className="min-h-[40px] px-3 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      className="min-h-[42px] px-4 rounded-full bg-m3-surface-high text-xs font-medium text-m3-on-surface hover:bg-m3-surface-highest transition-colors"
                     >
                       Hủy sửa
                     </button>
@@ -518,35 +516,35 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 </div>
               </form>
 
-              <ul className="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden bg-white">
+              <ul className="divide-y divide-m3-outline-variant/40 rounded-2xl overflow-hidden bg-m3-surface">
                 {displayedPermissions.map((perm) => {
                   const isRoot = perm.email === BOOTSTRAP_ADMIN_EMAIL;
                   return (
                     <li
                       key={perm.email}
-                      className="flex items-start justify-between gap-2 px-3.5 py-2.5 text-sm"
+                      className="flex items-start justify-between gap-2 px-4 py-3 text-sm"
                     >
                       <div className="min-w-0 flex-1">
-                        <div className="font-medium text-slate-900 break-all">
+                        <div className="font-medium text-m3-on-surface break-all">
                           {perm.email}
                           {perm.displayName && (
-                            <span className="ml-1.5 text-xs font-normal text-slate-500">
+                            <span className="ml-1.5 text-xs font-normal text-m3-on-surface-variant">
                               ({perm.displayName})
                             </span>
                           )}
                         </div>
-                        <div className="mt-0.5 text-xs text-slate-600">
+                        <div className="mt-0.5 text-xs text-m3-on-surface-variant">
                           {perm.role === 'admin' ? (
-                            <span className="font-semibold text-[#1E3A5F]">
+                            <span className="font-semibold text-m3-primary">
                               Quản trị viên{isRoot ? ' gốc (mặc định)' : ''}
                             </span>
                           ) : perm.role === 'viewer' ? (
-                            <span className="font-medium text-slate-700">
+                            <span className="font-medium text-m3-on-surface">
                               Chỉ xem · Toàn bộ dữ liệu (không chỉnh sửa)
                             </span>
                           ) : (
                             <span>
-                              <strong className="font-medium text-emerald-800">Tổ trưởng</strong>
+                              <strong className="font-medium text-m3-primary">Tổ trưởng</strong>
                               {' · '}
                               {perm.assignedGroups.length > 0
                                 ? perm.assignedGroups.join(', ')
@@ -561,7 +559,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                             type="button"
                             disabled={busy}
                             onClick={() => handleEditPerm(perm)}
-                            className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-[#1E3A5F]"
+                            className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full text-m3-on-surface-variant hover:bg-m3-surface-high hover:text-m3-primary transition-colors"
                             aria-label={`Chỉnh sửa ${perm.email}`}
                             title="Sửa phân quyền"
                           >
@@ -573,7 +571,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                             type="button"
                             disabled={busy}
                             onClick={() => setRevokeTarget(perm.email)}
-                            className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-700"
+                            className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full text-m3-on-surface-variant hover:bg-m3-error-container hover:text-m3-on-error-container transition-colors"
                             aria-label={`Thu hồi quyền ${perm.email}`}
                             title="Thu hồi quyền"
                           >
@@ -590,16 +588,16 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               {onSaveViewerPassword && (
                 <form
                   onSubmit={handleSaveAdminPwd}
-                  className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5"
+                  className="rounded-2xl bg-m3-surface p-4 space-y-2.5"
                 >
                   <div className="flex items-center gap-2">
-                    <KeyRound className="w-4 h-4 text-[#1E3A5F]" />
-                    <h4 className="text-xs sm:text-sm font-semibold text-slate-900">
+                    <KeyRound className="w-4 h-4 text-m3-primary" />
+                    <h4 className="text-xs sm:text-sm font-semibold text-m3-on-surface">
                       Mật khẩu chế độ Chỉ xem (dùng chung)
                     </h4>
                   </div>
-                  <p className="text-[11px] text-slate-500 leading-relaxed">
-                    Lưu tại Firestore <code className="font-mono text-slate-700">settings/appConfig</code>. Nếu chưa đặt sẽ dùng mặc định <strong>115</strong>. Để người xem đọc dữ liệu Cloud thời gian thực, hãy thêm email Google với vai trò <strong>Chỉ xem</strong> ở bảng trên.
+                  <p className="text-[11px] text-m3-on-surface-variant leading-relaxed">
+                    Lưu tại Firestore <code className="font-mono text-m3-on-surface">settings/appConfig</code>. Nếu chưa đặt sẽ dùng mặc định <strong>115</strong>. Để người xem đọc dữ liệu Cloud thời gian thực, hãy thêm email Google với vai trò <strong>Chỉ xem</strong> ở bảng trên.
                   </p>
                   <div className="flex items-center gap-2">
                     <div className="relative flex-1 min-w-0">
@@ -612,12 +610,12 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                         }}
                         maxLength={64}
                         placeholder="Nhập mật khẩu chỉ xem..."
-                        className="w-full min-h-[40px] rounded-lg border border-slate-300 bg-white pl-3 pr-9 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/15"
+                        className="w-full min-h-[42px] rounded-full bg-m3-surface-high pl-4 pr-10 text-sm text-m3-on-surface placeholder:text-m3-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                       />
                       <button
                         type="button"
                         onClick={() => setShowAdminPwd((v) => !v)}
-                        className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-m3-on-surface-variant hover:text-m3-on-surface"
                         aria-label={showAdminPwd ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                       >
                         {showAdminPwd ? (
@@ -630,14 +628,14 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                     <button
                       type="submit"
                       disabled={savingAdminPwd}
-                      className="min-h-[40px] shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-3.5 text-xs sm:text-sm font-medium text-white hover:bg-[#162C49] disabled:opacity-50 whitespace-nowrap"
+                      className="min-h-[42px] shrink-0 inline-flex items-center gap-1.5 rounded-full bg-m3-primary px-5 text-xs sm:text-sm font-medium text-m3-on-primary hover:bg-m3-primary-hover disabled:opacity-50 whitespace-nowrap transition-colors"
                     >
                       <Save className="w-3.5 h-3.5" />
                       <span>{savingAdminPwd ? 'Đang lưu...' : 'Lưu'}</span>
                     </button>
                   </div>
                   {adminPwdErr && (
-                    <p className="text-xs font-medium text-red-700">{adminPwdErr}</p>
+                    <p className="text-xs font-medium text-m3-error">{adminPwdErr}</p>
                   )}
                 </form>
               )}
@@ -646,20 +644,20 @@ export const AccountModal: React.FC<AccountModalProps> = ({
 
           {/* Display & Font Size Settings Shortcut */}
           {onOpenDisplaySettings && (
-            <div className="pt-4 border-t border-slate-100">
+            <div className="pt-4 border-t border-m3-outline-variant/50">
               <button
                 type="button"
                 onClick={onOpenDisplaySettings}
-                className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50 transition-colors"
+                className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-full bg-m3-surface-high px-5 py-2.5 text-sm font-medium text-m3-on-surface hover:bg-m3-surface-highest transition-colors"
               >
-                <Type className="w-4 h-4 text-[#1E3A5F]" />
+                <Type className="w-4 h-4 text-m3-primary" />
                 <span>Tùy chỉnh hiển thị &amp; cỡ chữ</span>
               </button>
             </div>
           )}
 
           {/* PWA Install Option */}
-          <div className="pt-4 border-t border-slate-100">
+          <div className="pt-4 border-t border-m3-outline-variant/50">
             <PWAInstallButton variant="full" />
           </div>
         </div>

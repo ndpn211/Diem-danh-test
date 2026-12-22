@@ -125,15 +125,15 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
 
   const getStatusColor = (pct: number | null) => {
     if (pct === null) {
-      return { text: 'text-slate-400', bar: 'bg-slate-200', pdfText: '#94A3B8', pdfBg: '#E2E8F0' };
+      return { text: 'text-m3-on-variant/70', bar: 'bg-m3-surface-highest', pdfText: '#94A3B8', pdfBg: '#E2E8F0' };
     }
     if (pct >= 100) {
-      return { text: 'text-emerald-700', bar: 'bg-emerald-500', pdfText: '#047857', pdfBg: '#10B981' };
+      return { text: 'text-m3-primary', bar: 'bg-m3-primary', pdfText: '#047857', pdfBg: '#10B981' };
     }
     if (pct >= 75) {
-      return { text: 'text-amber-700', bar: 'bg-amber-500', pdfText: '#B45309', pdfBg: '#F59E0B' };
+      return { text: 'text-m3-tertiary', bar: 'bg-m3-tertiary', pdfText: '#B45309', pdfBg: '#F59E0B' };
     }
-    return { text: 'text-red-600', bar: 'bg-red-500', pdfText: '#DC2626', pdfBg: '#EF4444' };
+    return { text: 'text-m3-error', bar: 'bg-m3-error', pdfText: '#DC2626', pdfBg: '#EF4444' };
   };
 
   const progressReport = useMemo(
@@ -168,8 +168,8 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
       await new Promise<void>((resolve) =>
         requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 100)))
       );
-      const fileName = `MucTieu_${selectedYear}_PhongNhomTanPhu.pdf`;
-      const title = `Mục tiêu năm ${selectedYear} – Phòng nhóm Tân Phú`;
+      const fileName = `MucTieu_${selectedYear}_PNTanPhu.pdf`;
+      const title = `Bảng mục tiêu năm ${selectedYear} – PN Tân Phú`;
       const result = await exportOrShareElementToPDF({
         element: el,
         fileName,
@@ -178,12 +178,12 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
         mode,
       });
       if (result === 'shared') {
-        onToast?.('Đã chia sẻ file PDF mục tiêu thành công.', 'success');
+        onToast?.(`Đã chia sẻ PDF Bảng mục tiêu năm ${selectedYear}.`, 'success');
       } else if (result === 'downloaded') {
         onToast?.(
           mode === 'share'
-            ? 'Trình duyệt không hỗ trợ gửi trực tiếp — đã tải file PDF để bạn gửi ngay.'
-            : `Đã tải file PDF mục tiêu năm ${selectedYear}.`,
+            ? 'Trình duyệt không hỗ trợ gửi trực tiếp — đã tải PDF Bảng mục tiêu để bạn gửi ngay.'
+            : `Đã tải PDF Bảng mục tiêu năm ${selectedYear}.`,
           'success'
         );
       }
@@ -197,14 +197,14 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-m3-surface-low rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 m3-transition">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
           <div className="flex items-center gap-2">
-            <label className="text-xs font-semibold text-slate-600 shrink-0">Năm cài đặt:</label>
+            <label className="text-xs font-semibold text-m3-on-variant shrink-0">Năm cài đặt:</label>
             <select
               value={selectedYear}
               onChange={(e) => onSelectYear(Number(e.target.value))}
-              className="flex-1 sm:flex-none min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900 focus:border-[#1E3A5F] focus:outline-none tabular-nums"
+              className="flex-1 sm:flex-none min-h-[40px] rounded-full bg-m3-surface-high px-4 text-sm font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
             >
               {[2025, 2026, 2027, 2028].map((y) => (
                 <option key={y} value={y}>
@@ -213,7 +213,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
               ))}
             </select>
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-m3-on-variant">
             Cài đặt riêng Mục tiêu Năm và Mục tiêu Tháng cho {TARGET_METRICS.length} chỉ số.
           </p>
         </div>
@@ -223,16 +223,16 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
             <button
               type="button"
               onClick={handleAutoDivideMonthly}
-              className="min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 sm:px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
+              className="min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-secondary-container px-4 text-xs font-medium text-m3-on-secondary-container hover:brightness-95 dark:hover:brightness-110 m3-transition whitespace-nowrap"
             >
-              <Calculator className="w-4 h-4 text-slate-500 shrink-0" />
+              <Calculator className="w-4 h-4 shrink-0" />
               <span>Đồng bộ tháng</span>
             </button>
             <button
               type="button"
               disabled={saving}
               onClick={() => void handleSave()}
-              className="min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#1E3A5F] px-3.5 sm:px-5 text-xs sm:text-sm font-medium text-white hover:bg-[#162C49] disabled:opacity-60 transition-colors whitespace-nowrap"
+              className="min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-5 text-xs sm:text-sm font-medium text-m3-on-primary hover:bg-m3-primary-hover disabled:opacity-60 m3-transition whitespace-nowrap"
             >
               <Save className="w-4 h-4 shrink-0" />
               <span>{saving ? 'Đang lưu...' : 'Lưu mục tiêu'}</span>
@@ -242,8 +242,8 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
       </div>
 
       {!canEdit && (
-        <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
-          <Lock className="w-3.5 h-3.5 shrink-0 text-amber-700" />
+        <div className="flex items-center gap-2 rounded-2xl bg-m3-tertiary-container px-4 py-2.5 text-xs text-m3-on-tertiary-container">
+          <Lock className="w-3.5 h-3.5 shrink-0" />
           <span>
             <strong>Chỉ xem</strong> — Chỉ Quản trị viên mới được chỉnh sửa mục tiêu.
           </span>
@@ -251,88 +251,88 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
       )}
 
       {/* Quick Share PDF */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3 sm:px-4 sm:py-3">
+      <div className="bg-m3-surface-low rounded-2xl p-3.5 sm:px-4 sm:py-3.5 m3-transition">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-[#1E3A5F] text-white flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-2xl bg-m3-primary-container text-m3-on-primary-container flex items-center justify-center shrink-0">
               <FileText className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <div className="text-xs sm:text-sm font-semibold text-slate-900 leading-tight">
-                Chia sẻ PDF mục tiêu
+              <div className="text-xs sm:text-sm font-semibold text-m3-on-surface leading-tight">
+                Xuất PDF Bảng mục tiêu năm {selectedYear}
               </div>
-              <div className="text-[11px] text-slate-500 leading-snug truncate">
-                Mục tiêu &amp; thực hiện TB năm {selectedYear} · Phòng nhóm Tân Phú (A4 dọc)
+              <div className="text-[11px] text-m3-on-variant leading-snug truncate">
+                Mục tiêu &amp; thực hiện TB năm {selectedYear} · PN Tân Phú (A4 dọc)
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0 w-full sm:w-auto">
             <button
               type="button"
               disabled={pdfAction !== null}
               onClick={() => void handleExportPdf('download')}
-              className="min-h-[40px] flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 transition-colors whitespace-nowrap"
+              className="min-h-[40px] flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-surface-high px-4 text-xs sm:text-sm font-medium text-m3-on-surface hover:bg-m3-surface-highest disabled:opacity-60 m3-transition whitespace-nowrap"
             >
               {pdfAction === 'download' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
               ) : (
-                <FileDown className="w-3.5 h-3.5 shrink-0 text-slate-500" />
+                <FileDown className="w-3.5 h-3.5 shrink-0" />
               )}
-              <span>{pdfAction === 'download' ? 'Đang xuất...' : 'Tải PDF'}</span>
+              <span>{pdfAction === 'download' ? 'Đang xuất...' : 'Tải PDF Mục tiêu'}</span>
             </button>
 
             <button
               type="button"
               disabled={pdfAction !== null}
               onClick={() => void handleExportPdf(canShareFiles ? 'share' : 'download')}
-              className="min-h-[40px] flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#1E3A5F] px-3.5 text-xs font-semibold text-white hover:bg-[#162C49] disabled:opacity-60 transition-colors whitespace-nowrap"
+              className="min-h-[40px] flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-4 text-xs sm:text-sm font-semibold text-m3-on-primary hover:bg-m3-primary-hover disabled:opacity-60 m3-transition whitespace-nowrap"
             >
               {pdfAction === 'share' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
               ) : (
                 <Share2 className="w-3.5 h-3.5 shrink-0" />
               )}
-              <span>{pdfAction === 'share' ? 'Đang tạo...' : 'Chia sẻ PDF'}</span>
+              <span>{pdfAction === 'share' ? 'Đang tạo...' : 'Chia sẻ PDF Mục tiêu'}</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* 10 Metrics Grid-Bordered Form */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      {/* Metrics Form */}
+      <div className="bg-m3-surface-low rounded-2xl overflow-hidden m3-transition">
         <div className="w-full overflow-x-auto scroll-smooth-x">
           <table className="w-full border-collapse text-xs sm:text-sm">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-slate-700">
+              <tr className="bg-m3-surface border-b border-m3-outline-variant/60 text-m3-on-surface">
                 <th className="hidden sm:table-cell w-12 px-3 py-3 text-center font-semibold">STT</th>
-                <th className="sticky left-0 z-10 bg-slate-50 border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.12)] px-3 sm:px-4 py-2.5 sm:py-3 text-left font-semibold min-w-[148px] sm:min-w-[190px]">
+                <th className="sticky left-0 z-10 bg-m3-surface border-r border-m3-outline-variant/50 px-3 sm:px-4 py-3 text-left font-semibold min-w-[148px] sm:min-w-[190px]">
                   Chỉ số ({TARGET_METRICS.length} hạng mục)
                 </th>
-                <th className="px-2 sm:px-3 py-2.5 sm:py-3 text-center font-semibold bg-[#FDF3E3] text-[#8C5319] min-w-[110px] sm:min-w-[140px]">
+                <th className="px-2 sm:px-3 py-3 text-center font-semibold bg-m3-tertiary-container text-m3-on-tertiary-container min-w-[110px] sm:min-w-[140px]">
                   Mục tiêu Năm {selectedYear}
                 </th>
-                <th className="px-2 sm:px-3 py-2.5 sm:py-3 text-center font-semibold bg-[#E8F0FE] text-[#1E3A8A] min-w-[110px] sm:min-w-[140px]">
+                <th className="px-2 sm:px-3 py-3 text-center font-semibold bg-m3-primary-container text-m3-on-primary-container min-w-[110px] sm:min-w-[140px]">
                   Mục tiêu Tháng
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-m3-outline-variant/40">
               {TARGET_METRICS.map((metric, idx) => {
                 const pair = draft.items[metric.key] ?? { annual: 0, monthly: 0 };
                 return (
-                  <tr key={metric.key} className="hover:bg-slate-50/60">
-                    <td className="hidden sm:table-cell px-3 py-2.5 text-center font-mono text-xs tabular-nums text-slate-500">
+                  <tr key={metric.key} className="hover:bg-m3-surface/65 m3-transition">
+                    <td className="hidden sm:table-cell px-3 py-2.5 text-center font-mono text-xs tabular-nums text-m3-on-variant">
                       {idx + 1}
                     </td>
-                    <td className="sticky left-0 z-10 bg-white border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)] px-3 sm:px-4 py-2 sm:py-2.5">
-                      <div className="font-medium text-slate-900">
-                        <span className="sm:hidden font-mono text-[11px] text-slate-400 mr-1 tabular-nums">
+                    <td className="sticky left-0 z-10 bg-m3-surface-low border-r border-m3-outline-variant/40 px-3 sm:px-4 py-2.5">
+                      <div className="font-medium text-m3-on-surface">
+                        <span className="sm:hidden font-mono text-[11px] text-m3-on-variant/75 mr-1 tabular-nums">
                           {idx + 1}.
                         </span>
                         {metric.label}
                       </div>
-                      <div className="text-[10.5px] sm:text-[11px] text-slate-500">
+                      <div className="text-[10.5px] sm:text-[11px] text-m3-on-variant">
                         {metric.kind === 'growth'
                           ? 'Số lượng tăng thêm trong kỳ'
                           : metric.kind === 'count'
@@ -340,7 +340,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                           : 'Trung bình người dự / tuần'}
                       </div>
                     </td>
-                    <td className="px-2 sm:px-3 py-2 sm:py-2.5 text-center bg-[#FDF3E3]/40">
+                    <td className="px-2 sm:px-3 py-2.5 text-center bg-m3-tertiary-container/30">
                       <input
                         type="number"
                         min={0}
@@ -350,10 +350,10 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                         value={pair.annual === 0 ? '' : pair.annual}
                         placeholder="0"
                         onChange={(e) => handleFieldChange(metric.key, 'annual', e.target.value)}
-                        className="w-22 sm:w-28 min-h-[42px] text-center font-mono tabular-nums rounded-lg border border-[#E2C9A2] bg-white px-2 text-sm font-semibold text-[#8C5319] disabled:opacity-65 disabled:bg-slate-50 disabled:cursor-not-allowed focus:border-[#8C5319] focus:outline-none focus:ring-2 focus:ring-[#8C5319]/15"
+                        className="w-22 sm:w-28 min-h-[42px] text-center font-mono tabular-nums rounded-full bg-m3-surface-lowest dark:bg-m3-surface-high px-3 text-sm font-semibold text-m3-tertiary disabled:opacity-65 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-m3-tertiary/50"
                       />
                     </td>
-                    <td className="px-2 sm:px-3 py-2 sm:py-2.5 text-center bg-[#E8F0FE]/40">
+                    <td className="px-2 sm:px-3 py-2.5 text-center bg-m3-primary-container/30">
                       <input
                         type="number"
                         min={0}
@@ -363,7 +363,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                         value={pair.monthly === 0 ? '' : pair.monthly}
                         placeholder="0"
                         onChange={(e) => handleFieldChange(metric.key, 'monthly', e.target.value)}
-                        className="w-22 sm:w-28 min-h-[42px] text-center font-mono tabular-nums rounded-lg border border-[#B9CCF2] bg-white px-2 text-sm font-semibold text-[#1E3A8A] disabled:opacity-65 disabled:bg-slate-50 disabled:cursor-not-allowed focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
+                        className="w-22 sm:w-28 min-h-[42px] text-center font-mono tabular-nums rounded-full bg-m3-surface-lowest dark:bg-m3-surface-high px-3 text-sm font-semibold text-m3-primary disabled:opacity-65 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-m3-primary/50"
                       />
                     </td>
                   </tr>
@@ -374,39 +374,39 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
         </div>
       </div>
 
-      <p className="text-xs text-slate-500 px-1">
+      <p className="text-xs text-m3-on-variant px-1">
         Lưu ý: Khi bạn nhập mục tiêu cho năm {selectedYear + 1} rồi lưu lại, cột{' '}
-        <strong>M.Tiêu {selectedYear + 1}</strong> sẽ tự động xuất hiện trong bảng báo cáo ở tab Thống kê.
+        <strong className="text-m3-on-surface">M.Tiêu {selectedYear + 1}</strong> sẽ tự động xuất hiện trong bảng báo cáo ở tab Thống kê.
       </p>
 
       {/* Average Monthly Performance vs Monthly Target */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-3 sm:px-4 py-3 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/70">
-          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+      <div className="bg-m3-surface-low rounded-2xl overflow-hidden m3-transition">
+        <div className="px-4 py-3.5 border-b border-m3-outline-variant/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-m3-surface">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-2xl bg-m3-primary text-m3-on-primary flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
               <BarChart3 className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-xs sm:text-sm font-semibold text-slate-900 leading-tight">
+              <h2 className="text-xs sm:text-sm font-semibold text-m3-on-surface leading-tight">
                 Thực hiện trung bình tháng so với mục tiêu tháng
               </h2>
-              <p className="text-[11px] text-slate-600 leading-snug mt-0.5">
+              <p className="text-[11px] text-m3-on-variant leading-snug mt-0.5">
                 {sampledMonthsLabel} · Tự động cập nhật khi bạn điều chỉnh số mục tiêu phía trên.
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-3 text-[10.5px] sm:text-[11px] font-medium shrink-0 flex-wrap">
-            <span className="inline-flex items-center gap-1 text-emerald-700">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+            <span className="inline-flex items-center gap-1.5 text-m3-primary">
+              <span className="w-2 h-2 rounded-full bg-m3-primary" />
               Đạt ≥100%
             </span>
-            <span className="inline-flex items-center gap-1 text-amber-700">
-              <span className="w-2 h-2 rounded-full bg-amber-500" />
+            <span className="inline-flex items-center gap-1.5 text-m3-tertiary">
+              <span className="w-2 h-2 rounded-full bg-m3-tertiary" />
               75–99%
             </span>
-            <span className="inline-flex items-center gap-1 text-red-600">
-              <span className="w-2 h-2 rounded-full bg-red-500" />
+            <span className="inline-flex items-center gap-1.5 text-m3-error">
+              <span className="w-2 h-2 rounded-full bg-m3-error" />
               &lt;75%
             </span>
           </div>
@@ -415,35 +415,35 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
         <div className="w-full overflow-x-auto scroll-smooth-x">
           <table className="w-full border-collapse text-xs sm:text-sm">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-slate-700">
-                <th className="sticky left-0 z-10 bg-slate-50 border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.12)] px-3 sm:px-4 py-2.5 text-left font-semibold min-w-[144px] sm:min-w-[190px]">
+              <tr className="bg-m3-surface border-b border-m3-outline-variant/60 text-m3-on-surface">
+                <th className="sticky left-0 z-10 bg-m3-surface border-r border-m3-outline-variant/50 px-3 sm:px-4 py-2.5 text-left font-semibold min-w-[144px] sm:min-w-[190px]">
                   Chỉ số
                 </th>
-                <th className="px-2.5 sm:px-3 py-2.5 text-center font-semibold bg-slate-100/80 text-slate-800 min-w-[100px] sm:min-w-[126px]">
+                <th className="px-2.5 sm:px-3 py-2.5 text-center font-semibold bg-m3-surface-high/60 text-m3-on-surface min-w-[100px] sm:min-w-[126px]">
                   Thực hiện TB tháng
                 </th>
-                <th className="px-2.5 sm:px-3 py-2.5 text-center font-semibold bg-[#E8F0FE] text-[#1E3A8A] min-w-[96px] sm:min-w-[120px]">
+                <th className="px-2.5 sm:px-3 py-2.5 text-center font-semibold bg-m3-primary-container text-m3-on-primary-container min-w-[96px] sm:min-w-[120px]">
                   Mục tiêu tháng
                 </th>
-                <th className="px-2.5 sm:px-3 py-2.5 text-center font-semibold bg-slate-100/80 text-slate-800 min-w-[136px] sm:min-w-[180px]">
+                <th className="px-2.5 sm:px-3 py-2.5 text-center font-semibold bg-m3-surface-high/60 text-m3-on-surface min-w-[136px] sm:min-w-[180px]">
                   So với MT tháng
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-m3-outline-variant/40">
               {visibleProgressRows.map((row, idx) => {
                 const mColor = getStatusColor(row.monthlyPercent);
                 const isGrowth = row.kind === 'growth';
                 return (
-                  <tr key={row.metricKey} className="hover:bg-slate-50/60">
-                    <td className="sticky left-0 z-10 bg-white border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)] px-3 sm:px-4 py-2.5">
-                      <div className="font-medium text-slate-900">
-                        <span className="font-mono text-[11px] text-slate-400 mr-1.5 tabular-nums">
+                  <tr key={row.metricKey} className="hover:bg-m3-surface/65 m3-transition">
+                    <td className="sticky left-0 z-10 bg-m3-surface-low border-r border-m3-outline-variant/40 px-3 sm:px-4 py-2.5">
+                      <div className="font-medium text-m3-on-surface">
+                        <span className="font-mono text-[11px] text-m3-on-variant/75 mr-1.5 tabular-nums">
                           {idx + 1}.
                         </span>
                         {row.label}
                       </div>
-                      <div className="text-[10.5px] text-slate-500">
+                      <div className="text-[10.5px] text-m3-on-variant">
                         {isGrowth
                           ? `Tổng năm ${selectedYear}: ${fmtTargetNum(row.actualForAnnual)}`
                           : row.kind === 'count'
@@ -454,24 +454,24 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                       </div>
                     </td>
 
-                    <td className="px-2.5 sm:px-3 py-2.5 text-center bg-slate-50/40 tabular-nums">
-                      <div className="text-sm sm:text-[15px] font-bold text-slate-900">
+                    <td className="px-2.5 sm:px-3 py-2.5 text-center bg-m3-surface/40 tabular-nums">
+                      <div className="text-sm sm:text-[15px] font-bold text-m3-on-surface">
                         {fmtTargetNum(row.actualMonthlyAvg)}
                       </div>
-                      <div className="text-[10px] text-slate-500">
+                      <div className="text-[10px] text-m3-on-variant">
                         {isGrowth ? '/ tháng' : row.kind === 'count' ? 'người' : 'người/tuần'}
                       </div>
                     </td>
 
-                    <td className="px-2.5 sm:px-3 py-2.5 text-center bg-[#E8F0FE]/25 tabular-nums">
-                      <div className="text-sm sm:text-[15px] font-semibold text-[#1E3A8A]">
+                    <td className="px-2.5 sm:px-3 py-2.5 text-center bg-m3-primary-container/25 tabular-nums">
+                      <div className="text-sm sm:text-[15px] font-semibold text-m3-primary">
                         {row.monthlyTarget > 0 ? fmtTargetNum(row.monthlyTarget) : '—'}
                       </div>
                     </td>
 
                     <td className="px-2.5 sm:px-3 py-2.5 text-center tabular-nums">
                       {row.monthlyPercent === null ? (
-                        <span className="text-xs text-slate-400">—</span>
+                        <span className="text-xs text-m3-on-variant/60">—</span>
                       ) : (
                         <div className="space-y-1 max-w-[160px] mx-auto">
                           <div className="flex items-center justify-between gap-2 text-xs">
@@ -482,7 +482,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                               {fmtSignedDiff(row.monthlyDiff ?? 0)}
                             </span>
                           </div>
-                          <div className="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+                          <div className="w-full h-2 bg-m3-surface-highest rounded-full overflow-hidden">
                             <div
                               className={`h-full rounded-full transition-all ${mColor.bar}`}
                               style={{ width: `${Math.min(100, Math.max(0, row.monthlyPercent))}%` }}
@@ -536,7 +536,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                 whiteSpace: 'nowrap',
               }}
             >
-              BẢNG MỤC TIÊU &amp; THỰC HIỆN NĂM {selectedYear} – PHÒNG NHÓM TÂN PHÚ
+              BẢNG MỤC TIÊU &amp; THỰC HIỆN NĂM {selectedYear} – PN TÂN PHÚ
             </div>
             <div
               style={{
@@ -898,8 +898,8 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
               lineHeight: 1.5,
             }}
           >
-            <span>Nguồn: Hệ thống Điểm Danh Tân Phú · Phòng nhóm Tân Phú</span>
-            <span>Trang 1/1</span>
+            <span style={{ whiteSpace: 'nowrap' }}>Nguồn: Hệ thống Điểm Danh Tân Phú · PN Tân Phú</span>
+            <span style={{ whiteSpace: 'nowrap' }}>Trang 1/1</span>
           </div>
         </div>
       </div>

@@ -1,12 +1,105 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Be Vietnam Pro", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Material Design 3 Tonal Surface & Color Tokens (mapped to CSS vars for Light/Dark switching) */
+  --color-m3-bg: var(--m3-bg);
+  --color-m3-surface-lowest: var(--m3-surface-lowest);
+  --color-m3-surface-low: var(--m3-surface-low);
+  --color-m3-surface: var(--m3-surface);
+  --color-m3-surface-high: var(--m3-surface-high);
+  --color-m3-surface-highest: var(--m3-surface-highest);
+  --color-m3-on-surface: var(--m3-on-surface);
+  --color-m3-on-variant: var(--m3-on-surface-variant);
+  --color-m3-outline: var(--m3-outline);
+  --color-m3-outline-variant: var(--m3-outline-variant);
+
+  --color-m3-primary: var(--m3-primary);
+  --color-m3-primary-hover: var(--m3-primary-hover);
+  --color-m3-on-primary: var(--m3-on-primary);
+  --color-m3-primary-container: var(--m3-primary-container);
+  --color-m3-on-primary-container: var(--m3-on-primary-container);
+
+  --color-m3-secondary: var(--m3-secondary);
+  --color-m3-secondary-container: var(--m3-secondary-container);
+  --color-m3-on-secondary-container: var(--m3-on-secondary-container);
+
+  --color-m3-tertiary: var(--m3-tertiary);
+  --color-m3-tertiary-container: var(--m3-tertiary-container);
+  --color-m3-on-tertiary-container: var(--m3-on-tertiary-container);
+
+  --color-m3-error: var(--m3-error);
+  --color-m3-error-container: var(--m3-error-container);
+  --color-m3-on-error-container: var(--m3-on-error-container);
 }
 
 :root {
   --app-font-scale: 1;
+
+  /* Light Mode (Default): Warm Sage (#4F6D5A) + Soft Bronze on Warm Cream (#FAF8F5) */
+  --m3-bg: #FAF8F5;
+  --m3-surface-lowest: #FFFFFF;
+  --m3-surface-low: #F4F1EC;
+  --m3-surface: #EEEAE3;
+  --m3-surface-high: #E7E2D9;
+  --m3-surface-highest: #DFD9CE;
+  --m3-on-surface: #1C1F1C;
+  --m3-on-surface-variant: #4E5650;
+  --m3-outline: #79827A;
+  --m3-outline-variant: #D7D1C6;
+
+  --m3-primary: #4F6D5A;
+  --m3-primary-hover: #415B4B;
+  --m3-on-primary: #FFFFFF;
+  --m3-primary-container: #D3E6D8;
+  --m3-on-primary-container: #143220;
+
+  --m3-secondary: #7C624C;
+  --m3-secondary-container: #EFE0D1;
+  --m3-on-secondary-container: #302013;
+
+  --m3-tertiary: #8C5319;
+  --m3-tertiary-container: #FCE6CE;
+  --m3-on-tertiary-container: #341B03;
+
+  --m3-error: #B3261E;
+  --m3-error-container: #F9DEDC;
+  --m3-on-error-container: #410E0B;
+}
+
+.dark {
+  /* Dark Mode: Deep Warm Olive-Charcoal + Soft Sage + Warm Sand */
+  --m3-bg: #121512;
+  --m3-surface-lowest: #0D100D;
+  --m3-surface-low: #181C18;
+  --m3-surface: #1F241F;
+  --m3-surface-high: #282E28;
+  --m3-surface-highest: #323932;
+  --m3-on-surface: #E6E8E4;
+  --m3-on-surface-variant: #B3BBB4;
+  --m3-outline: #7C857D;
+  --m3-outline-variant: #384039;
+
+  --m3-primary: #9AC8AA;
+  --m3-primary-hover: #B1D6BE;
+  --m3-on-primary: #0F2E1C;
+  --m3-primary-container: #2D4A38;
+  --m3-on-primary-container: #D3E6D8;
+
+  --m3-secondary: #D7B99F;
+  --m3-secondary-container: #4A3829;
+  --m3-on-secondary-container: #F0DFCE;
+
+  --m3-tertiary: #E5AF78;
+  --m3-tertiary-container: #51300E;
+  --m3-on-tertiary-container: #FCE6CE;
+
+  --m3-error: #F2B8B5;
+  --m3-error-container: #5B1E1A;
+  --m3-on-error-container: #F9DEDC;
 }
 
 @layer base {
@@ -14,21 +107,29 @@
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
-    background-color: #F7F8FA;
-    color: #111827;
+    background-color: var(--m3-bg);
+    color: var(--m3-on-surface);
     overflow-x: hidden;
     max-width: 100%;
+    transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1), color 200ms cubic-bezier(0.2, 0, 0, 1);
   }
 
   body {
     overflow-x: hidden;
     max-width: 100%;
     min-height: 100dvh;
+    background-color: var(--m3-bg);
+    color: var(--m3-on-surface);
   }
 
   button:not(:disabled),
   select:not(:disabled) {
     cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--m3-primary);
+    outline-offset: 2px;
   }
 }
 
@@ -42,6 +143,14 @@
 
 .pt-safe {
   padding-top: env(safe-area-inset-top);
+}
+
+/* M3 Smooth surface transition helper */
+.m3-transition {
+  transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1),
+    color 200ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 200ms cubic-bezier(0.2, 0, 0, 1),
+    transform 160ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 /* Custom sleek horizontal scrollbars for mobile tables */
@@ -58,14 +167,17 @@
   scrollbar-width: none;
 }
 
+/* Crisp pure-white high-contrast print styles regardless of active Dark/Light theme */
 @media print {
   @page {
     size: A4 landscape;
     margin: 10mm;
   }
 
+  html,
   body {
     background: #FFFFFF !important;
+    color: #111827 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }

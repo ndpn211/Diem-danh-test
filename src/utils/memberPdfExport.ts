@@ -870,9 +870,10 @@ export async function exportMembersListToPDF(
     }
   }
 
-  const titleText = isLandscape
-    ? 'DANH SÁCH THÀNH VIÊN & THỐNG KÊ SINH HOẠT - PN TÂN PHÚ'
-    : 'DANH SÁCH THÀNH VIÊN - PN TÂN PHÚ';
+  const titleText =
+    isLandscape && monthlyStats
+      ? `DANH SÁCH THÀNH VIÊN & THỐNG KÊ SINH HOẠT T${monthlyStats.month}/${monthlyStats.year} - PN TÂN PHÚ`
+      : 'DANH SÁCH THÀNH VIÊN - PN TÂN PHÚ';
 
   const offscreenHost = document.createElement('div');
   applyStyle(offscreenHost, {
@@ -1040,7 +1041,7 @@ export async function exportMembersListToPDF(
         : 'DanhSachThanhVien_PNTanPhu.pdf';
     const docTitle =
       isLandscape && monthlyStats
-        ? `Danh sách & thống kê Tháng ${monthlyStats.month}/${monthlyStats.year} - PN Tân Phú`
+        ? `Danh sách thành viên & Thống kê sinh hoạt T${monthlyStats.month}/${monthlyStats.year} - PN Tân Phú`
         : 'Danh sách thành viên - PN Tân Phú';
 
     if (

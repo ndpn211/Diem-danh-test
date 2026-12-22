@@ -102,25 +102,25 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-[1px] p-2.5 sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-3 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-[95vw] sm:w-full sm:max-w-lg bg-white rounded-2xl shadow-xl border border-slate-200 max-h-[85dvh] flex flex-col overflow-hidden"
+        className="w-[95vw] sm:w-full sm:max-w-lg bg-m3-surface-low text-m3-on-surface rounded-3xl shadow-xl max-h-[85dvh] flex flex-col overflow-hidden m3-transition"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200 flex items-center justify-between gap-2.5 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
-              <FileSpreadsheet className="w-5 h-5 text-emerald-700" />
+        <div className="px-5 sm:px-6 py-4 border-b border-m3-outline-variant/50 flex items-center justify-between gap-2.5 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-m3-primary-container flex items-center justify-center shrink-0">
+              <FileSpreadsheet className="w-5 h-5 text-m3-on-primary-container" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 truncate">
+              <h3 className="text-sm sm:text-base font-bold text-m3-on-surface truncate">
                 Xuất Phiếu Thống Kê Số Liệu
               </h3>
-              <p className="text-[11.5px] sm:text-xs text-slate-500 truncate">
-                Phòng nhóm <span className="font-semibold text-red-600">Tân Phú</span> · Mẫu Excel (.xlsx)
+              <p className="text-[11.5px] sm:text-xs text-m3-on-surface-variant truncate">
+                PN <span className="font-semibold text-m3-error">Tân Phú</span> · Mẫu Excel (.xlsx)
               </p>
             </div>
           </div>
@@ -128,25 +128,25 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
             type="button"
             onClick={onClose}
             aria-label="Đóng"
-            className="min-h-[40px] min-w-[40px] -mr-1.5 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors shrink-0"
+            className="min-h-[40px] min-w-[40px] -mr-2 rounded-full flex items-center justify-center text-m3-on-surface-variant hover:bg-m3-surface-high transition-colors shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="px-4 sm:px-5 py-3.5 sm:py-4 overflow-y-auto space-y-4">
+        <div className="px-5 sm:px-6 py-4 overflow-y-auto space-y-4">
           {/* Month / Year selector */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1.5">
-                <Calendar className="w-3.5 h-3.5 text-slate-400" />
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-m3-on-surface-variant mb-1.5">
+                <Calendar className="w-3.5 h-3.5 text-m3-on-surface-variant" />
                 <span>Tháng báo cáo</span>
               </label>
               <select
                 value={month}
                 onChange={(e) => setMonth(Number(e.target.value))}
-                className="w-full min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900 focus:border-[#1E3A5F] focus:outline-none tabular-nums"
+                className="w-full min-h-[42px] rounded-full bg-m3-surface-high px-4 text-sm font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
               >
                 {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                   <option key={m} value={m}>
@@ -157,13 +157,13 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label className="block text-xs font-semibold text-m3-on-surface-variant mb-1.5">
                 Năm
               </label>
               <select
                 value={year}
                 onChange={(e) => setYear(Number(e.target.value))}
-                className="w-full min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900 focus:border-[#1E3A5F] focus:outline-none tabular-nums"
+                className="w-full min-h-[42px] rounded-full bg-m3-surface-high px-4 text-sm font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
               >
                 {[2025, 2026, 2027, 2028].map((y) => (
                   <option key={y} value={y}>
@@ -175,38 +175,38 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
           </div>
 
           {/* Live Month Snapshot */}
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5 text-xs text-slate-700">
+          <div className="rounded-2xl bg-m3-surface p-3.5 space-y-2 text-xs text-m3-on-surface">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
-                <Users className="w-3.5 h-3.5 text-[#1E3A5F]" />
+              <span className="inline-flex items-center gap-1.5 font-semibold text-m3-on-surface">
+                <Users className="w-3.5 h-3.5 text-m3-primary" />
                 Số liệu tự động Tháng {month}/{year}:
               </span>
-              <span className="text-slate-500 tabular-nums">
+              <span className="text-m3-on-surface-variant tabular-nums">
                 {summary.weeks.length} tuần ({summary.recordedWeeksCount} tuần có điểm danh)
               </span>
             </div>
-            <div className="grid grid-cols-3 gap-2 pt-1 text-center">
-              <div className="rounded-lg bg-white border border-slate-200 py-1.5 px-2">
-                <div className="text-[11px] text-slate-500">Bàn-Chúa TB</div>
-                <div className="text-sm font-bold text-[#1E3A5F] tabular-nums">
+            <div className="grid grid-cols-3 gap-2 pt-0.5 text-center">
+              <div className="rounded-2xl bg-m3-surface-low py-2 px-2">
+                <div className="text-[11px] text-m3-on-surface-variant">Bàn-Chúa TB</div>
+                <div className="text-sm font-bold text-m3-primary tabular-nums">
                   {summary.averages.lordsTable}
                 </div>
               </div>
-              <div className="rounded-lg bg-white border border-slate-200 py-1.5 px-2">
-                <div className="text-[11px] text-slate-500">Nhóm TX</div>
-                <div className="text-sm font-bold text-slate-900 tabular-nums">
+              <div className="rounded-2xl bg-m3-surface-low py-2 px-2">
+                <div className="text-[11px] text-m3-on-surface-variant">Nhóm TX</div>
+                <div className="text-sm font-bold text-m3-on-surface tabular-nums">
                   {summary.regularAttendeesCount}
                 </div>
               </div>
-              <div className="rounded-lg bg-white border border-slate-200 py-1.5 px-2">
-                <div className="text-[11px] text-slate-500">Báp-têm</div>
-                <div className="text-sm font-bold text-amber-700 tabular-nums">
+              <div className="rounded-2xl bg-m3-surface-low py-2 px-2">
+                <div className="text-[11px] text-m3-on-surface-variant">Báp-têm</div>
+                <div className="text-sm font-bold text-m3-tertiary tabular-nums">
                   {summary.baptizedMembers.length}
                 </div>
               </div>
             </div>
             {prophesyingZeroWeeks > 0 && (
-              <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2 py-1 mt-1">
+              <p className="text-[11px] text-m3-on-tertiary-container bg-m3-tertiary-container rounded-xl px-3 py-1.5 mt-1">
                 Có {prophesyingZeroWeeks} tuần "Nói tiên tri" = 0 sẽ tự động tô nền vàng và bỏ qua khi tính trung bình.
               </p>
             )}
@@ -214,12 +214,12 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
 
           {/* Membership Adjustments */}
           <div className="space-y-3">
-            <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
+            <div className="text-xs font-bold uppercase tracking-wide text-m3-on-surface-variant">
               1. Điều chỉnh Tổng danh sách
             </div>
             <div className="grid grid-cols-3 gap-2">
               <div>
-                <label className="block text-[11.5px] sm:text-xs font-medium text-slate-700 mb-1">
+                <label className="block text-[11.5px] sm:text-xs font-medium text-m3-on-surface-variant mb-1">
                   Tháng trước
                 </label>
                 <input
@@ -227,11 +227,11 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
                   min={0}
                   value={previousTotal}
                   onChange={(e) => setPreviousTotal(parseNonNegativeInt(e.target.value))}
-                  className="w-full min-h-[40px] rounded-lg border border-slate-300 bg-white px-2 text-sm font-semibold text-slate-900 text-center tabular-nums focus:border-[#1E3A5F] focus:outline-none"
+                  className="w-full min-h-[42px] rounded-full bg-m3-surface-high px-2 text-sm font-semibold text-m3-on-surface text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                 />
               </div>
               <div>
-                <label className="block text-[11.5px] sm:text-xs font-medium text-slate-700 mb-1">
+                <label className="block text-[11.5px] sm:text-xs font-medium text-m3-on-surface-variant mb-1">
                   Số thêm vào
                 </label>
                 <input
@@ -239,11 +239,11 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
                   min={0}
                   value={addedCount}
                   onChange={(e) => setAddedCount(parseNonNegativeInt(e.target.value))}
-                  className="w-full min-h-[40px] rounded-lg border border-slate-300 bg-white px-2 text-sm font-semibold text-emerald-700 text-center tabular-nums focus:border-[#1E3A5F] focus:outline-none"
+                  className="w-full min-h-[42px] rounded-full bg-m3-primary-container px-2 text-sm font-semibold text-m3-on-primary-container text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                 />
               </div>
               <div>
-                <label className="block text-[11.5px] sm:text-xs font-medium text-slate-700 mb-1">
+                <label className="block text-[11.5px] sm:text-xs font-medium text-m3-on-surface-variant mb-1">
                   Số giảm đi
                 </label>
                 <input
@@ -251,23 +251,23 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
                   min={0}
                   value={removedCount}
                   onChange={(e) => setRemovedCount(parseNonNegativeInt(e.target.value))}
-                  className="w-full min-h-[40px] rounded-lg border border-slate-300 bg-white px-2 text-sm font-semibold text-red-600 text-center tabular-nums focus:border-[#1E3A5F] focus:outline-none"
+                  className="w-full min-h-[42px] rounded-full bg-m3-error-container px-2 text-sm font-semibold text-m3-on-error-container text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-m3-error/40"
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-xs">
-              <span className="font-semibold text-slate-800">
+            <div className="flex items-center justify-between px-4 py-2.5 rounded-2xl bg-m3-error-container/70 text-xs">
+              <span className="font-semibold text-m3-on-error-container">
                 Tổng DANH SÁCH tháng hiện tại (=Trước + Thêm − Giảm):
               </span>
-              <span className="text-base font-bold text-red-600 tabular-nums">
+              <span className="text-base font-bold text-m3-on-error-container tabular-nums">
                 {currentTotalCalc}
               </span>
             </div>
 
             <div className="space-y-2.5">
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label className="block text-xs font-medium text-m3-on-surface-variant mb-1">
                   Ghi chú thêm vào (nếu có)
                 </label>
                 <input
@@ -275,11 +275,11 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
                   value={addedNote}
                   onChange={(e) => setAddedNote(e.target.value)}
                   placeholder="Ví dụ: Báp-têm mới, chuyển từ phòng nhóm khác..."
-                  className="w-full min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:border-[#1E3A5F] focus:outline-none"
+                  className="w-full min-h-[42px] rounded-full bg-m3-surface-high px-4 text-sm text-m3-on-surface placeholder:text-m3-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label className="block text-xs font-medium text-m3-on-surface-variant mb-1">
                   Ghi chú giảm đi / chuyển nhóm (nếu có)
                 </label>
                 <input
@@ -287,20 +287,20 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
                   value={removedNote}
                   onChange={(e) => setRemovedNote(e.target.value)}
                   placeholder="Ví dụ: Nguyễn Văn A (chuyển công tác)..."
-                  className="w-full min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:border-[#1E3A5F] focus:outline-none"
+                  className="w-full min-h-[42px] rounded-full bg-m3-surface-high px-4 text-sm text-m3-on-surface placeholder:text-m3-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                 />
               </div>
             </div>
           </div>
 
           {/* Yellow highlight totals */}
-          <div className="space-y-2 pt-2 border-t border-slate-100">
-            <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
+          <div className="space-y-2 pt-3 border-t border-m3-outline-variant/50">
+            <div className="text-xs font-bold uppercase tracking-wide text-m3-on-surface-variant">
               2. Ô màu vàng (Hàng 9 & Hàng 10)
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label className="block text-xs font-medium text-m3-on-surface-variant mb-1">
                   Nhóm thường xuyên
                 </label>
                 <input
@@ -308,11 +308,11 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
                   min={0}
                   value={regularOverride}
                   onChange={(e) => setRegularOverride(parseNonNegativeInt(e.target.value))}
-                  className="w-full min-h-[38px] rounded-lg border border-amber-300 bg-amber-50 px-2.5 text-sm font-bold text-slate-900 text-center tabular-nums focus:border-amber-500 focus:outline-none"
+                  className="w-full min-h-[42px] rounded-full bg-m3-tertiary-container px-3 text-sm font-bold text-m3-on-tertiary-container text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-m3-tertiary/40"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label className="block text-xs font-medium text-m3-on-surface-variant mb-1">
                   Số báp-têm tháng {month}
                 </label>
                 <input
@@ -320,24 +320,24 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
                   min={0}
                   value={baptismOverride}
                   onChange={(e) => setBaptismOverride(parseNonNegativeInt(e.target.value))}
-                  className="w-full min-h-[38px] rounded-lg border border-amber-300 bg-amber-50 px-2.5 text-sm font-bold text-slate-900 text-center tabular-nums focus:border-amber-500 focus:outline-none"
+                  className="w-full min-h-[42px] rounded-full bg-m3-tertiary-container px-3 text-sm font-bold text-m3-on-tertiary-container text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-m3-tertiary/40"
                 />
               </div>
             </div>
           </div>
 
-          <div className="text-[11px] text-slate-500 break-all">
-            Tên file tải về: <span className="font-mono font-medium text-slate-700">{fileNamePreview}</span>
+          <div className="text-[11px] text-m3-on-surface-variant break-all">
+            Tên file tải về: <span className="font-mono font-medium text-m3-on-surface">{fileNamePreview}</span>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="px-4 sm:px-5 py-3 sm:py-3.5 border-t border-slate-200 bg-slate-50 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 shrink-0">
+        <div className="px-5 sm:px-6 py-3.5 border-t border-m3-outline-variant/50 bg-m3-surface flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 shrink-0">
           <button
             type="button"
             onClick={onClose}
             disabled={exporting}
-            className="w-full sm:w-auto min-h-[42px] px-4 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 transition-colors"
+            className="w-full sm:w-auto min-h-[42px] px-5 rounded-full bg-m3-surface-high text-sm font-medium text-m3-on-surface hover:bg-m3-surface-highest disabled:opacity-50 transition-colors"
           >
             Hủy
           </button>
@@ -345,7 +345,7 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
             type="button"
             onClick={() => void handleDownload()}
             disabled={exporting}
-            className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-4 rounded-lg bg-emerald-700 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 transition-colors whitespace-nowrap"
+            className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-5 rounded-full bg-m3-primary text-sm font-semibold text-m3-on-primary hover:bg-m3-primary-hover disabled:opacity-60 transition-colors whitespace-nowrap"
           >
             {exporting ? (
               <Loader2 className="w-4 h-4 animate-spin" />

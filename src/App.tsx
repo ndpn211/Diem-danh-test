@@ -11,6 +11,9 @@ import {
   Lock,
   LogIn,
   LogOut,
+  Moon,
+  Plus,
+  Sun,
   Target,
   Type,
   User,
@@ -23,6 +26,7 @@ import { getWeekInfoFromKey } from './utils/dates';
 import { DEFAULT_DEC_2026_WEEK_KEY } from './data/seedData';
 import { useAppData } from './hooks/useAppData';
 import { useDisplayPrefs } from './hooks/useDisplayPrefs';
+import { useTheme } from './hooks/useTheme';
 import { AttendanceTab } from './components/AttendanceTab';
 import { MembersTab } from './components/MembersTab';
 import { StatsTab } from './components/StatsTab';
@@ -94,6 +98,8 @@ function AppContent() {
     resetPrefs,
   } = useDisplayPrefs();
 
+  const { isDark, toggleTheme } = useTheme();
+
   const initialInfo = getWeekInfoFromKey(DEFAULT_DEC_2026_WEEK_KEY);
 
   const [activeTab, setActiveTab] = useState<TabId>('attendance');
@@ -107,6 +113,8 @@ function AppContent() {
   const [showLockPwd, setShowLockPwd] = useState(false);
   const [lockPwdErr, setLockPwdErr] = useState('');
   const [lockPwdBusy, setLockPwdBusy] = useState(false);
+  const [memberFabTrigger, setMemberFabTrigger] = useState(0);
+  const [followUpFabTrigger, setFollowUpFabTrigger] = useState(0);
 
   const hasGoogleSession = !!user && !user.isAnonymous;
   const showSignInGate = !hasGoogleSession && !isPasscodeViewer;
@@ -148,430 +156,518 @@ function AppContent() {
     ? 'Chưa cấp quyền'
     : '';
 
-  return (
-    <div className="min-h-dvh w-full max-w-full overflow-x-hidden bg-[#F7F8FA] text-[#111827] flex flex-col">
-      {/* Top Bar Contract: clean 2-row wrap on mobile portrait (360-430px), 3 single-line zones on md+ */}
-      <header className="print-hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 pt-safe">
-        <div className="max-w-7xl mx-auto px-3 py-2 md:py-0 sm:px-6 min-h-[52px] md:h-[60px] flex flex-wrap md:flex-nowrap items-center justify-between gap-x-2 gap-y-1.5 md:gap-8">
-          {/* Zone 1: Brand wordmark */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('attendance')}
-            className="text-[15px] sm:text-[16px] md:text-[17px] font-bold tracking-tight text-[#1E3A5F] whitespace-nowrap shrink-0"
-          >
-            Điểm Danh Tân Phú
-          </button>
+  // Contextual M3 FAB — strictly hidden in Read-Only Viewer mode or when user cannot edit structure
+  const showFab =
+    canAccessTabs &&
+    !isViewer &&
+    canEditStructure &&
+    (activeTab === 'members' || activeTab === 'followups');
 
-          {/* Zone 2: Desktop 5 single-line nav links */}
-          {canAccessTabs ? (
-            <nav className="hidden md:flex items-center gap-1 lg:gap-2" aria-label="Điều hướng chính">
+  const handleFabClick = () => {
+    if (activeTab === 'members') {
+      setMemberFabTrigger((n) => n + 1);
+    } else if (activeTab === 'followups') {
+      setFollowUpFabTrigger((n) => n + 1);
+    }
+  };
+
+  const fabLabel = activeTab === 'members' ? 'Thêm thành viên' : 'Thêm mục chăm sóc';
+
+  return (
+    <div className="min-h-dvh w-full max-w-full overflow-x-hidden bg-m3-bg text-m3-on-surface flex m3-transition">
+      {/* M3 Desktop Navigation Rail (Left sidebar on md+) */}
+      {canAccessTabs && (
+        <aside
+          aria-label="Điều hướng chính"
+          className="print-hidden hidden md:flex flex-col items-center justify-between w-[88px] lg:w-[96px] shrink-0 h-dvh sticky top-0 z-30 bg-m3-surface-low py-4 m3-transition"
+        >
+          <div className="flex flex-col items-center gap-5 w-full">
+            <button
+              type="button"
+              onClick={() => setActiveTab('attendance')}
+              className="w-12 h-12 rounded-2xl bg-m3-primary-container text-m3-on-primary-container font-bold text-sm tracking-tight flex items-center justify-center hover:brightness-95 active:scale-[0.96] m3-transition"
+              title="Điểm Danh Phòng Nhóm Tân Phú"
+              aria-label="Về trang Điểm danh"
+            >
+              TP
+            </button>
+
+            <nav className="flex flex-col items-center gap-3 w-full px-1.5" aria-label="Các mục chính">
               {NAV_TABS.map((tab) => {
+                const Icon = tab.icon;
                 const active = activeTab === tab.id;
                 return (
                   <button
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`px-3.5 py-2 rounded-lg text-[14px] font-medium transition-colors whitespace-nowrap shrink-0 ${
-                      active
-                        ? 'bg-[#1E3A5F]/10 text-[#1E3A5F]'
-                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
-                    }`}
+                    aria-current={active ? 'page' : undefined}
+                    className="group w-full flex flex-col items-center justify-center gap-1 py-1 focus-visible:outline-none"
                   >
-                    {tab.label}
+                    <span
+                      className={`w-14 h-8 rounded-full flex items-center justify-center m3-transition ${
+                        active
+                          ? 'bg-m3-primary-container text-m3-on-primary-container'
+                          : 'text-m3-on-variant group-hover:bg-m3-surface-high group-hover:text-m3-on-surface'
+                      }`}
+                    >
+                      <Icon className={`w-[20px] h-[20px] ${active ? 'stroke-[2.3]' : 'stroke-[1.8]'}`} />
+                    </span>
+                    <span
+                      className={`text-[11px] leading-tight whitespace-nowrap m3-transition ${
+                        active
+                          ? 'font-semibold text-m3-on-surface'
+                          : 'font-medium text-m3-on-variant group-hover:text-m3-on-surface'
+                      }`}
+                    >
+                      {tab.shortLabel}
+                    </span>
                   </button>
                 );
               })}
             </nav>
-          ) : (
-            <div className="hidden md:block" />
-          )}
+          </div>
 
-          {/* Zone 3: Compact Display (Aa) & Account action controls */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex flex-col items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="w-11 h-11 rounded-full flex items-center justify-center text-m3-on-variant hover:bg-m3-surface-high hover:text-m3-on-surface m3-transition"
+              aria-label={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+              title={isDark ? 'Chế độ sáng' : 'Chế độ tối'}
+            >
+              {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+            </button>
             <button
               type="button"
               onClick={() => setDisplayModalOpen(true)}
-              className={`min-h-[36px] min-w-[36px] sm:min-h-[38px] sm:min-w-[38px] inline-flex items-center justify-center gap-1 rounded-lg border px-2 sm:px-2.5 text-[12px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              className={`w-11 h-11 rounded-full flex items-center justify-center text-xs font-semibold m3-transition ${
                 displayPrefs.fontScale !== 100 || displayPrefs.compactMobile
-                  ? 'border-[#1E3A5F]/40 bg-[#1E3A5F]/5 text-[#1E3A5F]'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  ? 'bg-m3-secondary-container text-m3-on-secondary-container'
+                  : 'text-m3-on-variant hover:bg-m3-surface-high hover:text-m3-on-surface'
               }`}
               aria-label="Tùy chỉnh hiển thị và cỡ chữ"
               title="Hiển thị & Cỡ chữ"
             >
-              <Type className="w-4 h-4 shrink-0" />
               <span className="tabular-nums">
                 {displayPrefs.fontScale !== 100 ? `${displayPrefs.fontScale}%` : 'Aa'}
               </span>
             </button>
+          </div>
+        </aside>
+      )}
 
+      {/* Content Area */}
+      <div className="flex-1 min-w-0 flex flex-col min-h-dvh">
+        {/* M3 Top App Bar (compact tonal translucent header, rounded-full action pills) */}
+        <header className="print-hidden sticky top-0 z-20 bg-m3-bg/92 backdrop-blur-md pt-safe m3-transition">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 min-h-[54px] md:min-h-[62px] flex items-center justify-between gap-2">
             <button
               type="button"
-              onClick={() => setAccountModalOpen(true)}
-              className="min-h-[36px] sm:min-h-[38px] inline-flex items-center gap-1.5 sm:gap-2 rounded-lg border border-slate-200 bg-white px-2.5 sm:px-3 text-[12px] sm:text-[13px] font-medium text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
-              title={accountRoleLabel ? `${user?.email ?? ''} · ${accountRoleLabel}` : undefined}
+              onClick={() => canAccessTabs && setActiveTab('attendance')}
+              className="flex items-center gap-2.5 min-w-0 text-left shrink"
             >
-              {isUnauthorized ? (
-                <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-700 shrink-0" />
-              ) : syncStatus.mode === 'cloud' ? (
-                <Cloud className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1E3A8A] shrink-0" />
-              ) : (
-                <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-500 shrink-0" />
-              )}
-              <span className="max-w-[96px] sm:max-w-[200px] truncate">
-                {hasGoogleSession
-                  ? user?.displayName?.split(' ').pop() || 'Tài khoản'
-                  : isPasscodeViewer
-                  ? 'Chỉ xem'
-                  : 'Đăng nhập'}
-                {accountRoleLabel && (hasGoogleSession || !isPasscodeViewer) && (
-                  <span
-                    className={`hidden sm:inline font-normal ${
-                      isUnauthorized
-                        ? 'text-amber-700'
-                        : isLeader
-                        ? 'text-emerald-700'
-                        : isViewer
-                        ? 'text-slate-600'
-                        : 'text-[#1E3A5F]'
-                    }`}
-                  >
-                    {' · '}
-                    {accountRoleLabel}
-                  </span>
-                )}
+              <span className="md:hidden w-8 h-8 rounded-xl bg-m3-primary-container text-m3-on-primary-container text-[11px] font-bold flex items-center justify-center shrink-0">
+                TP
+              </span>
+              <span className="text-[15.5px] sm:text-[17px] md:text-[19px] font-bold tracking-tight text-m3-on-surface truncate">
+                Điểm Danh Tân Phú
               </span>
             </button>
+
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              {/* Theme Toggle (Light/Dark) */}
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full bg-m3-surface-low hover:bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface m3-transition shrink-0 md:hidden"
+                aria-label={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+                title={isDark ? 'Chế độ sáng' : 'Chế độ tối'}
+              >
+                {isDark ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
+              </button>
+
+              {/* Display / Font scale trigger */}
+              <button
+                type="button"
+                onClick={() => setDisplayModalOpen(true)}
+                className={`min-h-[40px] min-w-[40px] inline-flex items-center justify-center gap-1 rounded-full px-3 text-[12px] font-semibold m3-transition whitespace-nowrap shrink-0 md:hidden ${
+                  displayPrefs.fontScale !== 100 || displayPrefs.compactMobile
+                    ? 'bg-m3-secondary-container text-m3-on-secondary-container'
+                    : 'bg-m3-surface-low hover:bg-m3-surface-high text-m3-on-variant'
+                }`}
+                aria-label="Tùy chỉnh hiển thị và cỡ chữ"
+                title="Hiển thị & Cỡ chữ"
+              >
+                <Type className="w-4 h-4 shrink-0" />
+                <span className="tabular-nums hidden sm:inline">
+                  {displayPrefs.fontScale !== 100 ? `${displayPrefs.fontScale}%` : 'Aa'}
+                </span>
+              </button>
+
+              {/* Desktop Theme Toggle when Rail is hidden (Sign-In Gate) */}
+              {!canAccessTabs && (
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  className="hidden md:inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full bg-m3-surface-low hover:bg-m3-surface-high text-m3-on-variant m3-transition shrink-0"
+                  aria-label={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+                  title={isDark ? 'Chế độ sáng' : 'Chế độ tối'}
+                >
+                  {isDark ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
+                </button>
+              )}
+
+              {/* Account Pill Button */}
+              <button
+                type="button"
+                onClick={() => setAccountModalOpen(true)}
+                className="min-h-[40px] inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-m3-surface-low hover:bg-m3-surface-high px-3 sm:px-4 text-[12.5px] sm:text-[13px] font-medium text-m3-on-surface m3-transition whitespace-nowrap shrink-0"
+                title={accountRoleLabel ? `${user?.email ?? ''} · ${accountRoleLabel}` : undefined}
+              >
+                {isUnauthorized ? (
+                  <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-m3-tertiary shrink-0" />
+                ) : syncStatus.mode === 'cloud' ? (
+                  <Cloud className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-m3-primary shrink-0" />
+                ) : (
+                  <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-m3-on-variant shrink-0" />
+                )}
+                <span className="max-w-[92px] sm:max-w-[200px] truncate">
+                  {hasGoogleSession
+                    ? user?.displayName?.split(' ').pop() || 'Tài khoản'
+                    : isPasscodeViewer
+                    ? 'Chỉ xem'
+                    : 'Đăng nhập'}
+                  {accountRoleLabel && (hasGoogleSession || !isPasscodeViewer) && (
+                    <span className="hidden sm:inline font-normal text-m3-on-variant">
+                      {' · '}
+                      {accountRoleLabel}
+                    </span>
+                  )}
+                </span>
+              </button>
+            </div>
           </div>
 
-          {/* Mobile Row 2: Role label (Admin / Leader / Viewer / Unauthorized) when signed in */}
+          {/* Mobile subtle role sub-line when signed in */}
           {accountRoleLabel && (
-            <div className="sm:hidden w-full flex items-center justify-between gap-2 pt-1 border-t border-slate-100 text-[11px]">
-              <span
-                className={`font-medium truncate ${
-                  isUnauthorized
-                    ? 'text-amber-700'
-                    : isLeader
-                    ? 'text-emerald-700'
-                    : isViewer
-                    ? 'text-slate-600'
-                    : 'text-[#1E3A5F]'
-                }`}
-              >
-                {accountRoleLabel}
-              </span>
+            <div className="sm:hidden px-3.5 pb-1.5 flex items-center justify-between gap-2 text-[11px] text-m3-on-variant">
+              <span className="font-medium truncate text-m3-primary">{accountRoleLabel}</span>
               {user?.email && (
-                <span className="text-slate-400 truncate max-w-[55%]">
-                  {user.email}
-                </span>
+                <span className="truncate max-w-[55%] opacity-80">{user.email}</span>
               )}
             </div>
           )}
-        </div>
-      </header>
+        </header>
 
-      {/* Main Content */}
-      <main className="flex-1 min-w-0 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 sm:pt-4 pb-24 md:pb-10">
-        {syncStatus.error && (
-          <div
-            role="alert"
-            className="print-hidden mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-red-900"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-start gap-2.5 min-w-0">
-                <AlertTriangle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold text-red-900">
-                    {syncStatus.error.summary}
+        {/* Main Content */}
+        <main className="flex-1 min-w-0 max-w-[1440px] w-full mx-auto px-3 sm:px-6 pt-2 sm:pt-3 pb-28 md:pb-12">
+          {syncStatus.error && (
+            <div
+              role="alert"
+              className="print-hidden mb-4 rounded-2xl bg-m3-error-container text-m3-on-error-container p-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <AlertTriangle className="w-5 h-5 text-m3-error shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold">{syncStatus.error.summary}</div>
+                    <p className="mt-1 text-xs leading-relaxed break-words opacity-90">
+                      {syncStatus.error.detail}
+                    </p>
+                    <div className="mt-2.5 flex items-center gap-3 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => setAccountModalOpen(true)}
+                        className="text-xs font-semibold underline hover:opacity-80"
+                      >
+                        Kiểm tra tài khoản &amp; quyền phụ trách
+                      </button>
+                    </div>
                   </div>
-                  <p className="mt-1 text-xs text-red-800 leading-relaxed break-words">
-                    {syncStatus.error.detail}
-                  </p>
-                  <div className="mt-2.5 flex items-center gap-3 flex-wrap">
+                </div>
+                <button
+                  type="button"
+                  onClick={clearSyncError}
+                  className="min-h-[36px] min-w-[36px] -mr-1.5 -mt-1 flex items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 shrink-0"
+                  aria-label="Đóng thông báo lỗi"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {syncStatus.loading ? (
+            <div className="bg-m3-surface-low rounded-3xl p-8 text-center text-sm text-m3-on-variant">
+              Đang tải dữ liệu...
+            </div>
+          ) : showSignInGate ? (
+            <div className="max-w-md mx-auto mt-8 sm:mt-14 bg-m3-surface-low rounded-3xl p-6 sm:p-8 text-center space-y-5 m3-transition">
+              <div className="mx-auto w-14 h-14 rounded-2xl bg-m3-primary-container text-m3-on-primary-container flex items-center justify-center">
+                <Lock className="w-6 h-6" />
+              </div>
+              <div className="space-y-2">
+                <h1 className="text-lg sm:text-xl font-bold tracking-tight text-m3-on-surface">
+                  Đăng nhập để xem dữ liệu
+                </h1>
+                <p className="text-sm text-m3-on-variant leading-relaxed">
+                  Dữ liệu Điểm Danh Tân Phú được bảo mật trên Cloud. Vui lòng đăng nhập bằng tài khoản Google đã được cấp quyền hoặc nhập mật khẩu Chỉ xem.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleSignIn()}
+                className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-full bg-m3-primary hover:bg-m3-primary-hover px-5 text-sm font-semibold text-m3-on-primary m3-transition active:scale-[0.99]"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>Đăng nhập Google</span>
+              </button>
+
+              <form
+                onSubmit={(e) => void handleLockPasscodeSubmit(e)}
+                className="pt-4 border-t border-m3-outline-variant/60 text-left space-y-2.5"
+              >
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-m3-on-surface">
+                  <KeyRound className="w-3.5 h-3.5 text-m3-primary" />
+                  <span>Vào xem bằng mật khẩu (Chỉ xem)</span>
+                </label>
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1 min-w-0">
+                    <input
+                      type={showLockPwd ? 'text' : 'password'}
+                      value={lockPwdInput}
+                      onChange={(e) => {
+                        setLockPwdInput(e.target.value);
+                        if (lockPwdErr) setLockPwdErr('');
+                      }}
+                      maxLength={64}
+                      placeholder="Nhập mật khẩu..."
+                      autoComplete="off"
+                      className="w-full min-h-[44px] rounded-full bg-m3-surface-high pl-4 pr-10 text-sm text-m3-on-surface placeholder:text-m3-on-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                    />
                     <button
                       type="button"
-                      onClick={() => setAccountModalOpen(true)}
-                      className="text-xs font-semibold text-red-900 underline hover:text-red-700"
+                      onClick={() => setShowLockPwd((v) => !v)}
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 p-2 rounded-full text-m3-on-variant hover:text-m3-on-surface"
+                      aria-label={showLockPwd ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                     >
-                      Kiểm tra tài khoản &amp; quyền phụ trách
+                      {showLockPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={clearSyncError}
-                className="min-h-[36px] min-w-[36px] -mr-1.5 -mt-1 flex items-center justify-center rounded-lg text-red-700 hover:bg-red-100 shrink-0"
-                aria-label="Đóng thông báo lỗi"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {syncStatus.loading ? (
-          <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-sm text-slate-500">
-            Đang tải dữ liệu...
-          </div>
-        ) : showSignInGate ? (
-          <div className="max-w-md mx-auto mt-10 sm:mt-14 bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 text-center shadow-sm space-y-5">
-            <div className="mx-auto w-12 h-12 rounded-full bg-[#E8F0FE] text-[#1E3A5F] flex items-center justify-center">
-              <Lock className="w-6 h-6" />
-            </div>
-            <div className="space-y-2">
-              <h1 className="text-base sm:text-lg font-semibold text-slate-900">
-                Đăng nhập để xem dữ liệu
-              </h1>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Dữ liệu Điểm Danh Tân Phú được bảo mật trên Cloud. Vui lòng đăng nhập bằng tài khoản Google đã được cấp quyền hoặc nhập mật khẩu Chỉ xem.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => void handleSignIn()}
-              className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-lg bg-[#1E3A5F] px-5 text-sm font-medium text-white hover:bg-[#162C49] transition-colors"
-            >
-              <LogIn className="w-4 h-4" />
-              <span>Đăng nhập Google</span>
-            </button>
-
-            <form
-              onSubmit={(e) => void handleLockPasscodeSubmit(e)}
-              className="pt-4 border-t border-slate-100 text-left space-y-2"
-            >
-              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                <KeyRound className="w-3.5 h-3.5 text-[#1E3A5F]" />
-                <span>Vào xem bằng mật khẩu (Chỉ xem)</span>
-              </label>
-              <div className="flex items-center gap-2">
-                <div className="relative flex-1 min-w-0">
-                  <input
-                    type={showLockPwd ? 'text' : 'password'}
-                    value={lockPwdInput}
-                    onChange={(e) => {
-                      setLockPwdInput(e.target.value);
-                      if (lockPwdErr) setLockPwdErr('');
-                    }}
-                    maxLength={64}
-                    placeholder="Nhập mật khẩu..."
-                    autoComplete="off"
-                    className="w-full min-h-[42px] rounded-lg border border-slate-300 bg-white pl-3 pr-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/15"
-                  />
                   <button
-                    type="button"
-                    onClick={() => setShowLockPwd((v) => !v)}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700"
-                    aria-label={showLockPwd ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                    type="submit"
+                    disabled={lockPwdBusy}
+                    className="min-h-[44px] shrink-0 rounded-full bg-m3-secondary-container text-m3-on-secondary-container hover:brightness-95 px-5 text-sm font-semibold disabled:opacity-60 m3-transition whitespace-nowrap"
                   >
-                    {showLockPwd ? (
-                      <EyeOff className="w-4 h-4" />
-                    ) : (
-                      <Eye className="w-4 h-4" />
-                    )}
+                    {lockPwdBusy ? 'Đang vào...' : 'Vào xem'}
                   </button>
                 </div>
-                <button
-                  type="submit"
-                  disabled={lockPwdBusy}
-                  className="min-h-[42px] shrink-0 rounded-lg bg-slate-800 px-4 text-sm font-medium text-white hover:bg-slate-900 disabled:opacity-60 transition-colors whitespace-nowrap"
-                >
-                  {lockPwdBusy ? 'Đang vào...' : 'Vào xem'}
-                </button>
-              </div>
-              {lockPwdErr && (
-                <p className="text-xs font-medium text-red-700 leading-relaxed">{lockPwdErr}</p>
-              )}
-            </form>
+                {lockPwdErr && (
+                  <p className="text-xs font-medium text-m3-error leading-relaxed">{lockPwdErr}</p>
+                )}
+              </form>
 
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Nếu chưa có quyền truy cập, vui lòng liên hệ Quản trị viên (
-              <strong className="font-medium text-slate-700">{BOOTSTRAP_ADMIN_EMAIL}</strong>).
-            </p>
-          </div>
-        ) : showUnauthorizedGate ? (
-          <div className="max-w-md mx-auto mt-10 bg-white border border-amber-200 rounded-2xl p-6 sm:p-8 text-center shadow-sm space-y-4">
-            <div className="mx-auto w-12 h-12 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center">
-              <Lock className="w-6 h-6" />
-            </div>
-            <div className="space-y-2">
-              <h1 className="text-base sm:text-lg font-semibold text-slate-900">
-                Chưa được cấp quyền truy cập
-              </h1>
-              <p className="text-sm text-slate-700 leading-relaxed">
-                Tài khoản chưa được cấp quyền. Vui lòng liên hệ Quản trị viên (
-                <strong className="font-semibold text-slate-900">{BOOTSTRAP_ADMIN_EMAIL}</strong>) để được phân tổ.
+              <p className="text-xs text-m3-on-variant leading-relaxed">
+                Nếu chưa có quyền truy cập, vui lòng liên hệ Quản trị viên (
+                <strong className="font-semibold text-m3-on-surface">{BOOTSTRAP_ADMIN_EMAIL}</strong>).
               </p>
-              {user?.email && (
-                <p className="text-xs text-slate-500 pt-1 break-all">
-                  Đang đăng nhập: {user.email}
+            </div>
+          ) : showUnauthorizedGate ? (
+            <div className="max-w-md mx-auto mt-8 sm:mt-12 bg-m3-tertiary-container/45 rounded-3xl p-6 sm:p-8 text-center space-y-4">
+              <div className="mx-auto w-14 h-14 rounded-2xl bg-m3-tertiary-container text-m3-on-tertiary-container flex items-center justify-center">
+                <Lock className="w-6 h-6" />
+              </div>
+              <div className="space-y-2">
+                <h1 className="text-lg font-bold text-m3-on-surface">
+                  Chưa được cấp quyền truy cập
+                </h1>
+                <p className="text-sm text-m3-on-variant leading-relaxed">
+                  Tài khoản chưa được cấp quyền. Vui lòng liên hệ Quản trị viên (
+                  <strong className="font-semibold text-m3-on-surface">{BOOTSTRAP_ADMIN_EMAIL}</strong>) để được phân tổ.
                 </p>
-              )}
-            </div>
-            <form
-              onSubmit={(e) => void handleLockPasscodeSubmit(e)}
-              className="pt-2 border-t border-slate-100 text-left space-y-2"
-            >
-              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                <KeyRound className="w-3.5 h-3.5 text-[#1E3A5F]" />
-                <span>Vào xem bằng mật khẩu (Chỉ xem)</span>
-              </label>
-              <div className="flex items-center gap-2">
-                <div className="relative flex-1 min-w-0">
-                  <input
-                    type={showLockPwd ? 'text' : 'password'}
-                    value={lockPwdInput}
-                    onChange={(e) => {
-                      setLockPwdInput(e.target.value);
-                      if (lockPwdErr) setLockPwdErr('');
-                    }}
-                    maxLength={64}
-                    placeholder="Nhập mật khẩu..."
-                    autoComplete="off"
-                    className="w-full min-h-[42px] rounded-lg border border-slate-300 bg-white pl-3 pr-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/15"
-                  />
+                {user?.email && (
+                  <p className="text-xs text-m3-on-variant pt-1 break-all">
+                    Đang đăng nhập: {user.email}
+                  </p>
+                )}
+              </div>
+              <form
+                onSubmit={(e) => void handleLockPasscodeSubmit(e)}
+                className="pt-3 border-t border-m3-outline-variant/60 text-left space-y-2.5"
+              >
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-m3-on-surface">
+                  <KeyRound className="w-3.5 h-3.5 text-m3-primary" />
+                  <span>Vào xem bằng mật khẩu (Chỉ xem)</span>
+                </label>
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1 min-w-0">
+                    <input
+                      type={showLockPwd ? 'text' : 'password'}
+                      value={lockPwdInput}
+                      onChange={(e) => {
+                        setLockPwdInput(e.target.value);
+                        if (lockPwdErr) setLockPwdErr('');
+                      }}
+                      maxLength={64}
+                      placeholder="Nhập mật khẩu..."
+                      autoComplete="off"
+                      className="w-full min-h-[44px] rounded-full bg-m3-surface-lowest pl-4 pr-10 text-sm text-m3-on-surface placeholder:text-m3-on-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowLockPwd((v) => !v)}
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 p-2 rounded-full text-m3-on-variant hover:text-m3-on-surface"
+                      aria-label={showLockPwd ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                    >
+                      {showLockPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
                   <button
-                    type="button"
-                    onClick={() => setShowLockPwd((v) => !v)}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700"
-                    aria-label={showLockPwd ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                    type="submit"
+                    disabled={lockPwdBusy}
+                    className="min-h-[44px] shrink-0 rounded-full bg-m3-secondary-container text-m3-on-secondary-container hover:brightness-95 px-5 text-sm font-semibold disabled:opacity-60 m3-transition whitespace-nowrap"
                   >
-                    {showLockPwd ? (
-                      <EyeOff className="w-4 h-4" />
-                    ) : (
-                      <Eye className="w-4 h-4" />
-                    )}
+                    {lockPwdBusy ? 'Đang vào...' : 'Vào xem'}
                   </button>
                 </div>
+                {lockPwdErr && (
+                  <p className="text-xs font-medium text-m3-error leading-relaxed">{lockPwdErr}</p>
+                )}
+              </form>
+
+              <div className="pt-1 flex justify-center">
                 <button
-                  type="submit"
-                  disabled={lockPwdBusy}
-                  className="min-h-[42px] shrink-0 rounded-lg bg-slate-800 px-4 text-sm font-medium text-white hover:bg-slate-900 disabled:opacity-60 transition-colors whitespace-nowrap"
+                  type="button"
+                  onClick={() => void handleSignOut()}
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-full bg-m3-primary hover:bg-m3-primary-hover px-6 text-sm font-semibold text-m3-on-primary m3-transition"
                 >
-                  {lockPwdBusy ? 'Đang vào...' : 'Vào xem'}
+                  <LogOut className="w-4 h-4" />
+                  <span>Đăng xuất</span>
                 </button>
               </div>
-              {lockPwdErr && (
-                <p className="text-xs font-medium text-red-700 leading-relaxed">{lockPwdErr}</p>
-              )}
-            </form>
-
-            <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => void handleSignOut()}
-                className="min-h-[42px] inline-flex items-center justify-center gap-2 rounded-lg bg-[#1E3A5F] px-5 text-sm font-medium text-white hover:bg-[#162C49] transition-colors"
-              >
-                <LogOut className="w-4 h-4" />
-                <span>Đăng xuất</span>
-              </button>
             </div>
-          </div>
-        ) : (
-          <>
-            {activeTab === 'attendance' && (
-              <AttendanceTab
-                members={store.members}
-                groups={allGroups}
-                attendance={store.attendance}
-                selectedWeekKey={selectedWeekKey}
-                onSelectWeekKey={setSelectedWeekKey}
-                selectedYear={selectedYear}
-                selectedMonth={selectedMonth}
-                onSelectMonth={setSelectedMonth}
-                onToggleAttendance={(wk, mid, bit) => void toggleAttendance(wk, mid, bit)}
-                onBulkSetAttendance={(wk, mids, bit, p) =>
-                  void bulkSetAttendance(wk, mids, bit, p)
-                }
-                onCopyPreviousWeek={(wk) => void copyPreviousWeek(wk)}
-                onUndoAttendance={undoLastAttendance}
-                undoCount={attendanceUndoCount}
-                lastAction={lastAttendanceAction}
-                displayPrefs={displayPrefs}
-                isLeader={isLeader}
-                isViewer={isViewer}
-                assignedGroups={assignedGroups}
-                roleReady={!syncStatus.loading}
-                userKey={user?.email?.toLowerCase() ?? 'guest'}
-                canEditGroup={canEditGroup}
-              />
-            )}
+          ) : (
+            <>
+              {activeTab === 'attendance' && (
+                <AttendanceTab
+                  members={store.members}
+                  groups={allGroups}
+                  attendance={store.attendance}
+                  selectedWeekKey={selectedWeekKey}
+                  onSelectWeekKey={setSelectedWeekKey}
+                  selectedYear={selectedYear}
+                  selectedMonth={selectedMonth}
+                  onSelectMonth={setSelectedMonth}
+                  onToggleAttendance={(wk, mid, bit) => void toggleAttendance(wk, mid, bit)}
+                  onBulkSetAttendance={(wk, mids, bit, p) =>
+                    void bulkSetAttendance(wk, mids, bit, p)
+                  }
+                  onCopyPreviousWeek={(wk) => void copyPreviousWeek(wk)}
+                  onUndoAttendance={undoLastAttendance}
+                  undoCount={attendanceUndoCount}
+                  lastAction={lastAttendanceAction}
+                  displayPrefs={displayPrefs}
+                  isLeader={isLeader}
+                  isViewer={isViewer}
+                  assignedGroups={assignedGroups}
+                  roleReady={!syncStatus.loading}
+                  userKey={user?.email?.toLowerCase() ?? 'guest'}
+                  canEditGroup={canEditGroup}
+                />
+              )}
 
-            {activeTab === 'members' && (
-              <MembersTab
-                members={store.members}
-                groups={allGroups}
-                attendance={store.attendance}
-                onSaveMember={saveMember}
-                onDeleteMembers={deleteMembers}
-                displayPrefs={displayPrefs}
-                canEdit={canEditStructure}
-                isLeader={isLeader}
-                assignedGroups={assignedGroups}
-                roleReady={!syncStatus.loading}
-                userKey={user?.email?.toLowerCase() ?? 'guest'}
-                onToast={showToast}
-              />
-            )}
+              {activeTab === 'members' && (
+                <MembersTab
+                  members={store.members}
+                  groups={allGroups}
+                  attendance={store.attendance}
+                  onSaveMember={saveMember}
+                  onDeleteMembers={deleteMembers}
+                  displayPrefs={displayPrefs}
+                  canEdit={canEditStructure}
+                  isLeader={isLeader}
+                  assignedGroups={assignedGroups}
+                  roleReady={!syncStatus.loading}
+                  userKey={user?.email?.toLowerCase() ?? 'guest'}
+                  onToast={showToast}
+                  fabAddTrigger={memberFabTrigger}
+                />
+              )}
 
-            {activeTab === 'stats' && (
-              <StatsTab
-                members={store.members}
-                groups={allGroups}
-                attendance={store.attendance}
-                targets={store.targets}
-                followups={Object.values(store.followups)}
-                selectedWeekKey={selectedWeekKey}
-                onSelectWeekKey={setSelectedWeekKey}
-                selectedYear={selectedYear}
-                onSelectYear={setSelectedYear}
-                selectedMonth={selectedMonth}
-                onSelectMonth={setSelectedMonth}
-                onToast={showToast}
-                displayPrefs={displayPrefs}
-              />
-            )}
+              {activeTab === 'stats' && (
+                <StatsTab
+                  members={store.members}
+                  groups={allGroups}
+                  attendance={store.attendance}
+                  targets={store.targets}
+                  followups={Object.values(store.followups)}
+                  selectedWeekKey={selectedWeekKey}
+                  onSelectWeekKey={setSelectedWeekKey}
+                  selectedYear={selectedYear}
+                  onSelectYear={setSelectedYear}
+                  selectedMonth={selectedMonth}
+                  onSelectMonth={setSelectedMonth}
+                  onToast={showToast}
+                  displayPrefs={displayPrefs}
+                />
+              )}
 
-            {activeTab === 'targets' && (
-              <TargetsTab
-                targets={store.targets}
-                members={store.members}
-                attendance={store.attendance}
-                selectedYear={selectedYear}
-                onSelectYear={setSelectedYear}
-                onSaveTargets={saveTargets}
-                canEdit={canEditStructure}
-                onToast={showToast}
-              />
-            )}
+              {activeTab === 'targets' && (
+                <TargetsTab
+                  targets={store.targets}
+                  members={store.members}
+                  attendance={store.attendance}
+                  selectedYear={selectedYear}
+                  onSelectYear={setSelectedYear}
+                  onSaveTargets={saveTargets}
+                  canEdit={canEditStructure}
+                  onToast={showToast}
+                />
+              )}
 
-            {activeTab === 'followups' && (
-              <FollowUpsTab
-                members={store.members}
-                groups={allGroups}
-                attendance={store.attendance}
-                followups={store.followups}
-                selectedWeekKey={selectedWeekKey}
-                onSelectWeekKey={setSelectedWeekKey}
-                onSaveFollowUp={saveFollowUp}
-                onDeleteFollowUp={deleteFollowUp}
-                onToast={showToast}
-                displayPrefs={displayPrefs}
-                canEdit={canEditStructure}
-              />
-            )}
-          </>
-        )}
-      </main>
+              {activeTab === 'followups' && (
+                <FollowUpsTab
+                  members={store.members}
+                  groups={allGroups}
+                  attendance={store.attendance}
+                  followups={store.followups}
+                  selectedWeekKey={selectedWeekKey}
+                  onSelectWeekKey={setSelectedWeekKey}
+                  onSaveFollowUp={saveFollowUp}
+                  onDeleteFollowUp={deleteFollowUp}
+                  onToast={showToast}
+                  displayPrefs={displayPrefs}
+                  canEdit={canEditStructure}
+                  fabAddTrigger={followUpFabTrigger}
+                />
+              )}
+            </>
+          )}
+        </main>
+      </div>
 
-      {/* Mobile Fixed Bottom Tab Bar (Thumb Zone, 5 tabs, h-16 pb-safe) */}
+      {/* M3 Contextual Floating Action Button (FAB) — soft rounded-2xl, hidden in Viewer mode & print */}
+      {showFab && (
+        <button
+          type="button"
+          onClick={handleFabClick}
+          className="print-hidden fixed bottom-[82px] right-4 md:bottom-6 md:right-6 z-30 min-h-[56px] min-w-[56px] rounded-2xl bg-m3-primary-container text-m3-on-primary-container shadow-sm hover:brightness-95 active:scale-[0.96] inline-flex items-center justify-center gap-2 px-4 font-semibold text-sm m3-transition"
+          aria-label={fabLabel}
+          title={fabLabel}
+        >
+          <Plus className="w-5 h-5 stroke-[2.3] shrink-0" />
+          <span className="hidden sm:inline whitespace-nowrap">{fabLabel}</span>
+        </button>
+      )}
+
+      {/* M3 Mobile Bottom Navigation Bar (pill active indicator, tonal surface) */}
       {canAccessTabs && (
         <nav
           aria-label="Thanh điều hướng di động"
-          className="print-hidden md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-safe"
+          className="print-hidden md:hidden fixed bottom-0 left-0 right-0 z-40 bg-m3-surface-low/95 backdrop-blur-md pb-safe m3-transition"
         >
-          <div className="grid grid-cols-5 items-center h-[60px]">
+          <div className="grid grid-cols-5 items-center h-[64px]">
             {NAV_TABS.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
@@ -580,12 +676,23 @@ function AppContent() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 transition-colors ${
-                    active ? 'text-[#1E3A5F]' : 'text-slate-500 active:text-slate-800'
-                  }`}
+                  aria-current={active ? 'page' : undefined}
+                  className="min-h-[48px] flex flex-col items-center justify-center gap-1 focus-visible:outline-none"
                 >
-                  <Icon className={`w-5 h-5 ${active ? 'stroke-[2.4]' : 'stroke-[1.8]'}`} />
-                  <span className={`text-[10.5px] leading-tight whitespace-nowrap ${active ? 'font-semibold' : 'font-medium'}`}>
+                  <span
+                    className={`w-12 h-7 rounded-full flex items-center justify-center m3-transition ${
+                      active
+                        ? 'bg-m3-primary-container text-m3-on-primary-container'
+                        : 'text-m3-on-variant'
+                    }`}
+                  >
+                    <Icon className={`w-[19px] h-[19px] ${active ? 'stroke-[2.3]' : 'stroke-[1.8]'}`} />
+                  </span>
+                  <span
+                    className={`text-[10.5px] leading-tight whitespace-nowrap ${
+                      active ? 'font-semibold text-m3-on-surface' : 'font-medium text-m3-on-variant'
+                    }`}
+                  >
                     {tab.shortLabel}
                   </span>
                 </button>
@@ -653,18 +760,18 @@ function AppContent() {
         onResetPrefs={resetPrefs}
       />
 
-      {/* Toast Feedback */}
+      {/* M3 Snackbar / Toast Feedback */}
       {toast && (
-        <div className="print-hidden fixed top-[64px] left-1/2 -translate-x-1/2 z-[80] w-[calc(100%-2rem)] max-w-sm">
+        <div className="print-hidden fixed top-[68px] left-1/2 -translate-x-1/2 z-[80] w-[calc(100%-2rem)] max-w-sm">
           <button
             type="button"
             onClick={() => setToast(null)}
-            className={`w-full text-left rounded-lg px-4 py-2.5 text-xs sm:text-sm font-medium shadow-lg border transition-all ${
+            className={`w-full text-left rounded-2xl px-4 py-3 text-xs sm:text-sm font-medium shadow-md m3-transition ${
               toast.type === 'error'
-                ? 'bg-red-700 border-red-800 text-white'
+                ? 'bg-m3-error-container text-m3-on-error-container'
                 : toast.type === 'info'
-                ? 'bg-slate-800 border-slate-900 text-white'
-                : 'bg-[#1E3A5F] border-[#162C49] text-white'
+                ? 'bg-m3-on-surface text-m3-surface-lowest'
+                : 'bg-m3-primary text-m3-on-primary'
             }`}
           >
             {toast.message}

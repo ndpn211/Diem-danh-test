@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   ChevronLeft,
@@ -37,6 +37,7 @@ interface FollowUpsTabProps {
   onToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
   displayPrefs: DisplayPreferences;
   canEdit?: boolean;
+  fabAddTrigger?: number;
 }
 
 export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
@@ -51,6 +52,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
   onToast,
   displayPrefs,
   canEdit = true,
+  fabAddTrigger = 0,
 }) => {
   const [groupFilter, setGroupFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | FollowUpStatus>('ALL');
@@ -179,6 +181,15 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
     setEditModalOpen(true);
   };
 
+  const prevFabTriggerRef = useRef(fabAddTrigger);
+  useEffect(() => {
+    if (fabAddTrigger > 0 && fabAddTrigger !== prevFabTriggerRef.current && canEdit) {
+      openManualAdd();
+    }
+    prevFabTriggerRef.current = fabAddTrigger;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fabAddTrigger, canEdit]);
+
   const openEdit = (item: FollowUpItem) => {
     setEditingItem(item);
     setFormMemberId(item.memberId);
@@ -269,25 +280,25 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 space-y-3">
+      <div className="bg-m3-surface-low rounded-2xl p-3.5 sm:p-4 space-y-3 m3-transition">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
           {/* Week selector */}
           <div className="flex items-center gap-1.5 min-w-0 w-full lg:w-auto">
             <button
               type="button"
               onClick={() => onSelectWeekKey(shiftWeekKey(selectedWeekKey, -1))}
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shrink-0"
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
               aria-label="Tuần trước"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <div className="min-h-[40px] flex-1 min-w-0 lg:flex-none flex items-center justify-center px-2.5 sm:px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium text-slate-900 tabular-nums truncate">
+            <div className="min-h-[40px] flex-1 min-w-0 lg:flex-none flex items-center justify-center px-3.5 rounded-full bg-m3-surface text-xs sm:text-sm font-medium text-m3-on-surface tabular-nums truncate">
               {weekInfo.label}
             </div>
             <button
               type="button"
               onClick={() => onSelectWeekKey(shiftWeekKey(selectedWeekKey, 1))}
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shrink-0"
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
               aria-label="Tuần sau"
             >
               <ChevronRight className="w-4 h-4" />
@@ -299,7 +310,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
             <button
               type="button"
               onClick={() => void handleCopyZalo()}
-              className="flex-1 sm:flex-none min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+              className="flex-1 sm:flex-none min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-secondary-container px-4 text-xs sm:text-sm font-medium text-m3-on-secondary-container hover:brightness-95 dark:hover:brightness-110 m3-transition whitespace-nowrap"
             >
               <Copy className="w-3.5 h-3.5 shrink-0" />
               <span>Chép gửi Zalo</span>
@@ -308,7 +319,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
               <button
                 type="button"
                 onClick={openManualAdd}
-                className="flex-1 sm:flex-none min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#1E3A5F] px-3.5 sm:px-4 text-xs sm:text-sm font-medium text-white hover:bg-[#162C49] whitespace-nowrap"
+                className="flex-1 sm:flex-none min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-5 text-xs sm:text-sm font-medium text-m3-on-primary hover:bg-m3-primary-hover m3-transition whitespace-nowrap"
               >
                 <Plus className="w-4 h-4 shrink-0" />
                 <span>Thêm thủ công</span>
@@ -318,8 +329,8 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
         </div>
 
         {!canEdit && (
-          <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-            <Lock className="w-3.5 h-3.5 shrink-0 text-amber-700" />
+          <div className="flex items-center gap-2 rounded-2xl bg-m3-tertiary-container px-3.5 py-2.5 text-xs text-m3-on-tertiary-container">
+            <Lock className="w-3.5 h-3.5 shrink-0" />
             <span>
               <strong>Chỉ xem</strong> — Chỉ Quản trị viên mới được cập nhật danh sách chăm sóc. Bạn vẫn có thể chép gửi Zalo.
             </span>
@@ -327,9 +338,9 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
         )}
 
         {/* Filters */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 pt-2 border-t border-slate-100">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 pt-2.5 border-t border-m3-outline-variant/60">
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
-            <div className="grid grid-cols-3 sm:inline-flex items-center p-1 bg-slate-100 rounded-lg w-full sm:w-auto">
+            <div className="grid grid-cols-3 sm:inline-flex items-center p-1 bg-m3-surface-high rounded-full w-full sm:w-auto">
               {(
                 [
                   { id: 'ALL', label: 'Tất cả' },
@@ -341,10 +352,10 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                   key={tab.id}
                   type="button"
                   onClick={() => setStatusFilter(tab.id)}
-                  className={`min-h-[34px] px-2 sm:px-3 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                  className={`min-h-[36px] px-3 rounded-full text-xs font-medium m3-transition whitespace-nowrap ${
                     statusFilter === tab.id
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
+                      : 'text-m3-on-variant hover:text-m3-on-surface'
                   }`}
                 >
                   {tab.label}
@@ -356,7 +367,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
               <select
                 value={groupFilter}
                 onChange={(e) => setGroupFilter(e.target.value)}
-                className="w-full sm:w-auto min-h-[40px] rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-[#1E3A5F] focus:outline-none"
+                className="w-full sm:w-auto min-h-[42px] rounded-full bg-m3-surface-high px-4 text-xs font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
               >
                 <option value="ALL">Tất cả các tổ</option>
                 {visibleGroups.map((g) => (
@@ -368,7 +379,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
               <select
                 value={absenceFilter}
                 onChange={(e) => setAbsenceFilter(e.target.value as 'zero' | 'any')}
-                className="w-full sm:w-auto min-h-[40px] rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-[#1E3A5F] focus:outline-none"
+                className="w-full sm:w-auto min-h-[42px] rounded-full bg-m3-surface-high px-4 text-xs font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                 aria-label="Mức độ vắng"
               >
                 <option value="zero">0/7 buổi (vắng hết)</option>
@@ -377,51 +388,51 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
             </div>
           </div>
 
-          <div className="text-xs text-slate-500 tabular-nums">
+          <div className="text-xs text-m3-on-variant tabular-nums">
             {absenceFilter === 'zero' ? 'Mặc định: 0/7 buổi' : 'Tự lọc vắng ≥ 1 buổi'} ·{' '}
-            <strong className="text-emerald-700">{doneCount}</strong>/{combinedList.length} đã hoàn thành
+            <strong className="text-m3-primary">{doneCount}</strong>/{combinedList.length} đã hoàn thành
           </div>
         </div>
       </div>
 
-      {/* Summary Table with STT Column (Both Mobile Scrollable & Desktop Crisp) */}
+      {/* Summary Table with STT Column */}
       <div
         className={`${
           displayPrefs.mobileFollowUpCards ? 'hidden md:block' : ''
-        } bg-white border border-slate-200 rounded-xl overflow-hidden`}
+        } bg-m3-surface-low rounded-2xl overflow-hidden`}
       >
         <div className="w-full overflow-x-auto scroll-smooth-x">
           <table className="w-full border-collapse text-xs sm:text-sm">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-slate-700">
+              <tr className="bg-m3-surface border-b border-m3-outline-variant/60 text-m3-on-surface">
                 <th
                   className={`${
                     displayPrefs.stickyFirstCol ? 'sticky left-0 z-10' : ''
-                  } bg-slate-50 w-10 sm:w-12 px-2 py-2.5 sm:py-3 text-center font-semibold border-r border-slate-200`}
+                  } bg-m3-surface w-10 sm:w-12 px-2 py-3 text-center font-semibold border-r border-m3-outline-variant/40`}
                 >
                   STT
                 </th>
                 <th
                   className={`${
                     displayPrefs.stickyFirstCol
-                      ? 'sticky left-10 sm:left-12 z-10 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.12)]'
+                      ? 'sticky left-10 sm:left-12 z-10'
                       : ''
-                  } bg-slate-50 px-3 py-2.5 sm:py-3 text-left font-semibold ${
+                  } bg-m3-surface px-3 py-3 text-left font-semibold ${
                     displayPrefs.compactMobile ? 'min-w-[140px]' : 'min-w-[160px] sm:min-w-[180px]'
-                  } border-r border-slate-200`}
+                  } border-r border-m3-outline-variant/40`}
                 >
                   Họ và tên
                 </th>
-                <th className="px-3 py-3 text-left font-semibold min-w-[130px] border-r border-slate-200">
+                <th className="px-3 py-3 text-left font-semibold min-w-[130px] border-r border-m3-outline-variant/40">
                   Tình trạng vắng
                 </th>
-                <th className="px-3 py-3 text-left font-semibold min-w-[200px] border-r border-slate-200">
+                <th className="px-3 py-3 text-left font-semibold min-w-[200px] border-r border-m3-outline-variant/40">
                   Phương cách chăm sóc
                 </th>
-                <th className="px-3 py-3 text-left font-semibold min-w-[140px] border-r border-slate-200">
+                <th className="px-3 py-3 text-left font-semibold min-w-[140px] border-r border-m3-outline-variant/40">
                   Phụ trách
                 </th>
-                <th className="w-20 px-2 py-3 text-center font-semibold border-r border-slate-200">
+                <th className="w-20 px-2 py-3 text-center font-semibold border-r border-m3-outline-variant/40">
                   Xong
                 </th>
                 {canEdit && (
@@ -429,113 +440,113 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                 )}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-m3-outline-variant/40">
               {combinedList.length === 0 ? (
                 <tr>
-                  <td colSpan={canEdit ? 7 : 6} className="px-6 py-10 text-center text-sm text-slate-500">
+                  <td colSpan={canEdit ? 7 : 6} className="px-6 py-10 text-center text-sm text-m3-on-variant">
                     Chưa có mục chăm sóc nào theo bộ lọc hiện tại.
                   </td>
                 </tr>
               ) : (
                 combinedList.map((item, idx) => {
                   const isDone = item.status === 'done';
-                  const cellPy = displayPrefs.compactMobile ? 'py-1.5' : 'py-2.5';
-                  const stickyCellBg = isDone ? 'bg-[#F3FBF7]' : 'bg-white';
+                  const cellPy = displayPrefs.compactMobile ? 'py-2' : 'py-2.5';
+                  const stickyCellBg = isDone ? 'bg-m3-primary-container/40' : 'bg-m3-surface-low';
                   return (
                     <tr
                       key={item.id}
-                      className={`transition-colors ${
-                        isDone ? 'bg-emerald-50/35 text-slate-500' : 'hover:bg-slate-50/80'
+                      className={`m3-transition ${
+                        isDone ? 'bg-m3-primary-container/30 text-m3-on-variant' : 'hover:bg-m3-surface/65'
                       }`}
                     >
                       <td
                         className={`${
                           displayPrefs.stickyFirstCol ? `sticky left-0 z-10 ${stickyCellBg}` : ''
-                        } px-2 ${cellPy} text-center font-mono text-xs tabular-nums border-r border-slate-200`}
+                        } px-2 ${cellPy} text-center font-mono text-xs tabular-nums border-r border-m3-outline-variant/40`}
                       >
                         {idx + 1}
                       </td>
                       <td
                         className={`${
                           displayPrefs.stickyFirstCol
-                            ? `sticky left-10 sm:left-12 z-10 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)] ${stickyCellBg}`
+                            ? `sticky left-10 sm:left-12 z-10 ${stickyCellBg}`
                             : ''
-                        } px-3 ${cellPy} border-r border-slate-200`}
+                        } px-3 ${cellPy} border-r border-m3-outline-variant/40`}
                       >
                         <div
                           className={`font-medium whitespace-nowrap ${
-                            isDone ? 'line-through text-slate-500' : 'text-slate-900'
+                            isDone ? 'line-through text-m3-on-variant' : 'text-m3-on-surface'
                           }`}
                         >
                           {item.memberName}
                         </div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-[11px] text-m3-on-variant">
                           {item.group} · {item.category}
                           {item.source === 'manual' ? ' · Thủ công' : ''}
                         </div>
                       </td>
-                      <td className={`px-3 ${cellPy} text-xs border-r border-slate-200`}>
+                      <td className={`px-3 ${cellPy} text-xs border-r border-m3-outline-variant/40`}>
                         {item.absentCount > 0 ? (
                           <div>
-                            <div className="font-semibold text-red-700 tabular-nums">
+                            <div className="font-semibold text-m3-error tabular-nums">
                               {item.absentCount === MEETINGS.length
                                 ? '0/7 buổi (vắng hết)'
                                 : `Vắng ${item.absentCount}/7 buổi`}
                             </div>
-                            <div className="text-[11px] text-slate-500 leading-tight mt-0.5 max-w-[190px]">
+                            <div className="text-[11px] text-m3-on-variant leading-tight mt-0.5 max-w-[190px]">
                               {item.absentMeetings.join(', ')}
                             </div>
                           </div>
                         ) : (
-                          <span className="text-slate-500">Thêm thủ công</span>
+                          <span className="text-m3-on-variant">Thêm thủ công</span>
                         )}
                       </td>
-                      <td className={`px-3 ${cellPy} text-xs border-r border-slate-200`}>
+                      <td className={`px-3 ${cellPy} text-xs border-r border-m3-outline-variant/40`}>
                         <button
                           type="button"
                           disabled={!canEdit}
                           onClick={() => openEdit(item)}
-                          className={`w-full text-left min-h-[36px] flex items-center text-slate-700 ${
-                            canEdit ? 'hover:text-[#1E3A5F]' : 'cursor-default'
+                          className={`w-full text-left min-h-[36px] flex items-center text-m3-on-surface ${
+                            canEdit ? 'hover:text-m3-primary' : 'cursor-default'
                           }`}
                         >
                           {item.method || (
-                            <span className="italic text-slate-400">
+                            <span className="italic text-m3-on-variant/75">
                               {canEdit ? 'Chạm để nhập phương cách...' : '—'}
                             </span>
                           )}
                         </button>
                       </td>
-                      <td className={`px-3 ${cellPy} text-xs border-r border-slate-200`}>
+                      <td className={`px-3 ${cellPy} text-xs border-r border-m3-outline-variant/40`}>
                         <button
                           type="button"
                           disabled={!canEdit}
                           onClick={() => openEdit(item)}
-                          className={`w-full text-left min-h-[36px] flex items-center text-slate-700 ${
-                            canEdit ? 'hover:text-[#1E3A5F]' : 'cursor-default'
+                          className={`w-full text-left min-h-[36px] flex items-center text-m3-on-surface ${
+                            canEdit ? 'hover:text-m3-primary' : 'cursor-default'
                           }`}
                         >
                           {item.assignee || (
-                            <span className="italic text-slate-400">Chưa phân công</span>
+                            <span className="italic text-m3-on-variant/75">Chưa phân công</span>
                           )}
                         </button>
                       </td>
-                      <td className="p-0 text-center border-r border-slate-200">
+                      <td className="p-0 text-center border-r border-m3-outline-variant/40">
                         <button
                           type="button"
                           disabled={!canEdit}
                           onClick={() => void handleToggleDone(item)}
                           aria-label={isDone ? 'Đánh dấu chưa xong' : 'Đánh dấu hoàn thành'}
                           aria-pressed={isDone}
-                          className={`w-full min-h-[48px] flex items-center justify-center transition-colors ${
-                            canEdit ? 'hover:bg-slate-100/70' : 'opacity-60 cursor-not-allowed'
+                          className={`w-full min-h-[48px] flex items-center justify-center m3-transition ${
+                            canEdit ? 'hover:bg-m3-surface-high/60' : 'opacity-60 cursor-not-allowed'
                           }`}
                         >
                           <span
-                            className={`h-7 w-7 rounded-md flex items-center justify-center border transition-colors ${
+                            className={`h-7 w-7 rounded-full flex items-center justify-center m3-transition ${
                               isDone
-                                ? 'bg-emerald-600 border-emerald-600 text-white'
-                                : 'bg-white border-slate-300 text-transparent hover:border-emerald-600'
+                                ? 'bg-m3-primary text-m3-on-primary'
+                                : 'bg-m3-surface-high text-transparent hover:bg-m3-primary-container'
                             }`}
                           >
                             <Check className="w-4 h-4 stroke-[2.5]" />
@@ -548,7 +559,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                             <button
                               type="button"
                               onClick={() => openEdit(item)}
-                              className="min-h-[36px] min-w-[32px] flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-[#1E3A5F]"
+                              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-high hover:text-m3-primary m3-transition"
                               aria-label={`Sửa ${item.memberName}`}
                             >
                               <Pencil className="w-3.5 h-3.5" />
@@ -557,7 +568,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setDeleteTarget(item)}
-                                className="min-h-[36px] min-w-[32px] flex items-center justify-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-700"
+                                className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-error-container hover:text-m3-on-error-container m3-transition"
                                 aria-label={`Xóa ${item.memberName}`}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -577,9 +588,9 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
 
       {/* Optional Mobile Touch-First Cards (with STT 1, 2, 3...) */}
       {displayPrefs.mobileFollowUpCards && (
-        <div className={`md:hidden ${displayPrefs.compactMobile ? 'space-y-2' : 'space-y-2.5'}`}>
+        <div className={`md:hidden ${displayPrefs.compactMobile ? 'space-y-2.5' : 'space-y-3'}`}>
           {combinedList.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-sm text-slate-500">
+            <div className="bg-m3-surface-low rounded-2xl p-8 text-center text-sm text-m3-on-variant">
               Chưa có mục chăm sóc nào theo bộ lọc hiện tại.
             </div>
           ) : (
@@ -588,41 +599,41 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
               return (
                 <div
                   key={item.id}
-                  className={`rounded-xl border ${
-                    displayPrefs.compactMobile ? 'p-3 space-y-2' : 'p-3.5 space-y-2.5'
+                  className={`rounded-2xl m3-transition ${
+                    displayPrefs.compactMobile ? 'p-3.5 space-y-2' : 'p-4 space-y-2.5'
                   } ${
                     isDone
-                      ? 'bg-emerald-50/40 border-emerald-200'
-                      : 'bg-white border-slate-200'
+                      ? 'bg-m3-primary-container/50'
+                      : 'bg-m3-surface-lowest dark:bg-m3-surface'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div
                         className={`text-base font-semibold leading-snug ${
-                          isDone ? 'line-through text-slate-500' : 'text-slate-900'
+                          isDone ? 'line-through text-m3-on-variant' : 'text-m3-on-surface'
                         }`}
                       >
-                        <span className="font-mono text-xs text-slate-400 mr-1.5 tabular-nums">
+                        <span className="font-mono text-xs text-m3-on-variant/75 mr-1.5 tabular-nums">
                           {idx + 1}.
                         </span>
                         {item.memberName}
                       </div>
-                      <div className="mt-0.5 text-xs text-slate-500">
+                      <div className="mt-0.5 text-xs text-m3-on-variant">
                         {item.group} · {item.category}
                         {item.source === 'manual' ? ' · Thủ công' : ''}
                       </div>
                     </div>
                     {item.absentCount > 0 && (
-                      <span className="text-xs font-semibold text-red-700 tabular-nums shrink-0">
+                      <span className="text-xs font-semibold text-m3-error bg-m3-error-container/70 px-2.5 py-1 rounded-full tabular-nums shrink-0">
                         {item.absentCount === MEETINGS.length ? '0/7 buổi' : `Vắng ${item.absentCount}/7`}
                       </span>
                     )}
                   </div>
 
                   {item.absentCount > 0 && (
-                    <div className="text-xs text-slate-600 leading-relaxed">
-                      <span className="text-slate-500">Vắng: </span>
+                    <div className="text-xs text-m3-on-variant leading-relaxed">
+                      <span className="font-medium">Vắng: </span>
                       {item.absentMeetings.join(', ')}
                     </div>
                   )}
@@ -631,21 +642,21 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                     type="button"
                     disabled={!canEdit}
                     onClick={() => openEdit(item)}
-                    className={`w-full text-left rounded-lg bg-slate-50 border border-slate-200/80 px-3 py-2 text-xs space-y-1 ${
-                      canEdit ? 'active:bg-slate-100' : 'cursor-default'
+                    className={`w-full text-left rounded-2xl bg-m3-surface px-3.5 py-2.5 text-xs space-y-1 m3-transition ${
+                      canEdit ? 'active:bg-m3-surface-high' : 'cursor-default'
                     }`}
                   >
-                    <div className="text-slate-800">
-                      <span className="font-semibold text-slate-500">Phương cách: </span>
+                    <div className="text-m3-on-surface">
+                      <span className="font-semibold text-m3-on-variant">Phương cách: </span>
                       {item.method || (
-                        <span className="italic text-slate-400">
+                        <span className="italic text-m3-on-variant/75">
                           {canEdit ? 'Chạm để nhập...' : '—'}
                         </span>
                       )}
                     </div>
-                    <div className="text-slate-700">
-                      <span className="font-semibold text-slate-500">Phụ trách: </span>
-                      {item.assignee || <span className="italic text-slate-400">Chưa phân công</span>}
+                    <div className="text-m3-on-surface">
+                      <span className="font-semibold text-m3-on-variant">Phụ trách: </span>
+                      {item.assignee || <span className="italic text-m3-on-variant/75">Chưa phân công</span>}
                     </div>
                   </button>
 
@@ -655,10 +666,10 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                         type="button"
                         onClick={() => void handleToggleDone(item)}
                         aria-pressed={isDone}
-                        className={`min-h-[40px] flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                        className={`min-h-[42px] flex-1 inline-flex items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold m3-transition ${
                           isDone
-                            ? 'bg-emerald-600 border-emerald-600 text-white'
-                            : 'bg-white border-slate-300 text-slate-700 active:bg-slate-50'
+                            ? 'bg-m3-primary text-m3-on-primary'
+                            : 'bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest'
                         }`}
                       >
                         <Check className="w-4 h-4 stroke-[2.5]" />
@@ -668,7 +679,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                       <button
                         type="button"
                         onClick={() => openEdit(item)}
-                        className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                        className="min-h-[42px] min-w-[42px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition"
                         aria-label={`Sửa ${item.memberName}`}
                       >
                         <Pencil className="w-4 h-4" />
@@ -678,7 +689,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(item)}
-                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-red-200 bg-red-50/50 text-red-700 hover:bg-red-50"
+                          className="min-h-[42px] min-w-[42px] flex items-center justify-center rounded-full bg-m3-error-container text-m3-on-error-container hover:brightness-95 m3-transition"
                           aria-label={`Xóa ${item.memberName}`}
                         >
                           <Trash2 className="w-4 h-4" />
@@ -695,32 +706,32 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
 
       {/* Add/Edit FollowUp Modal */}
       {editModalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-2.5 sm:p-4">
-          <div className="w-[95vw] sm:w-full sm:max-w-md max-h-[85dvh] overflow-y-auto rounded-2xl bg-white shadow-xl border border-slate-200">
-            <div className="sticky top-0 z-10 flex items-center justify-between gap-4 bg-white border-b border-slate-100 px-4 sm:px-6 py-3.5 sm:py-4">
-              <h2 className="text-base font-semibold text-slate-900">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-2.5 sm:p-4">
+          <div className="w-[95vw] sm:w-full sm:max-w-md max-h-[85dvh] overflow-y-auto rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-xl">
+            <div className="sticky top-0 z-10 flex items-center justify-between gap-4 bg-m3-surface-low border-b border-m3-outline-variant/50 px-5 sm:px-6 py-4">
+              <h2 className="text-base font-semibold text-m3-on-surface">
                 {editingItem ? 'Cập nhật chăm sóc' : 'Thêm mục chăm sóc thủ công'}
               </h2>
               <button
                 type="button"
                 onClick={() => setEditModalOpen(false)}
-                className="min-h-[40px] min-w-[40px] -mr-2 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+                className="min-h-[40px] min-w-[40px] -mr-2 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-high m3-transition"
                 aria-label="Đóng"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveModal} className="p-4 sm:p-6 space-y-4">
+            <form onSubmit={handleSaveModal} className="p-5 sm:p-6 space-y-4">
               {!editingItem && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-m3-on-variant mb-1.5">
                     Chọn từ danh sách thành viên (tuỳ chọn)
                   </label>
                   <select
                     value={formMemberId}
                     onChange={(e) => handlePickExistingMember(e.target.value)}
-                    className="w-full min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                    className="w-full min-h-[44px] rounded-full bg-m3-surface-high px-4 text-sm text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                   >
                     <option value="">-- Nhập tên mới bên dưới --</option>
                     {visibleMembers.map((m) => (
@@ -733,8 +744,8 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Họ và tên <span className="text-red-600">*</span>
+                <label className="block text-xs font-semibold text-m3-on-variant mb-1.5">
+                  Họ và tên <span className="text-m3-error">*</span>
                 </label>
                 <input
                   type="text"
@@ -743,17 +754,17 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                   disabled={editingItem?.source === 'auto'}
                   maxLength={100}
                   placeholder="vd: Nguyễn Văn Bình"
-                  className="w-full min-h-[42px] rounded-lg border border-slate-300 px-3 text-sm text-slate-900 disabled:bg-slate-100 focus:border-[#1E3A5F] focus:outline-none"
+                  className="w-full min-h-[44px] rounded-full bg-m3-surface-high px-4 text-sm text-m3-on-surface placeholder:text-m3-on-variant/70 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                 />
               </div>
 
               {!editingItem && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Tổ</label>
+                  <label className="block text-xs font-semibold text-m3-on-variant mb-1.5">Tổ</label>
                   <select
                     value={formGroup}
                     onChange={(e) => setFormGroup(e.target.value)}
-                    className="w-full min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                    className="w-full min-h-[44px] rounded-full bg-m3-surface-high px-4 text-sm text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                   >
                     {visibleGroups.map((g) => (
                       <option key={g} value={g}>
@@ -765,7 +776,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-m3-on-variant mb-1.5">
                   Phương cách chăm sóc
                 </label>
                 <input
@@ -774,12 +785,12 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                   onChange={(e) => setFormMethod(e.target.value)}
                   maxLength={300}
                   placeholder="vd: Gọi điện hỏi thăm, hẹn thăm nhà, gửi bài NCSS..."
-                  className="w-full min-h-[42px] rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                  className="w-full min-h-[44px] rounded-full bg-m3-surface-high px-4 text-sm text-m3-on-surface placeholder:text-m3-on-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-m3-on-variant mb-1.5">
                   Người phụ trách
                 </label>
                 <input
@@ -788,12 +799,12 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                   onChange={(e) => setFormAssignee(e.target.value)}
                   maxLength={100}
                   placeholder="vd: Anh Minh Khôi"
-                  className="w-full min-h-[42px] rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                  className="w-full min-h-[44px] rounded-full bg-m3-surface-high px-4 text-sm text-m3-on-surface placeholder:text-m3-on-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-m3-on-variant mb-1.5">
                   Ghi chú thêm
                 </label>
                 <textarea
@@ -802,23 +813,23 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                   onChange={(e) => setFormNote(e.target.value)}
                   maxLength={300}
                   placeholder="Tình hình học tập, công việc, lịch hẹn..."
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                  className="w-full rounded-2xl bg-m3-surface-high px-4 py-2.5 text-sm text-m3-on-surface placeholder:text-m3-on-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                 />
               </div>
 
-              {formErr && <p className="text-xs font-medium text-red-700">{formErr}</p>}
+              {formErr && <p className="text-xs font-medium text-m3-error">{formErr}</p>}
 
               <div className="pt-2 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setEditModalOpen(false)}
-                  className="min-h-[42px] px-4 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                  className="min-h-[42px] px-5 rounded-full bg-m3-surface-high text-sm font-medium text-m3-on-surface hover:bg-m3-surface-highest m3-transition"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[42px] px-5 rounded-lg bg-[#1E3A5F] text-sm font-medium text-white hover:bg-[#162C49]"
+                  className="min-h-[42px] px-6 rounded-full bg-m3-primary text-sm font-medium text-m3-on-primary hover:bg-m3-primary-hover m3-transition"
                 >
                   Lưu chăm sóc
                 </button>

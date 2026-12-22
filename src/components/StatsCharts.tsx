@@ -92,31 +92,27 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
     fullTitle: string;
     color: string;
     softBg: string;
-    borderClass: string;
   }[] = [
     {
       key: 'homeMeeting',
       label: 'Tư gia',
       fullTitle: 'Nhóm Tư gia',
       color: '#0891B2',
-      softBg: 'bg-cyan-50/70',
-      borderClass: 'border-cyan-200',
+      softBg: 'bg-cyan-50/70 dark:bg-cyan-950/35',
     },
     {
       key: 'smallGroup',
       label: 'Nhóm tổ',
       fullTitle: 'Nhóm Tổ nhỏ',
-      color: '#059669',
-      softBg: 'bg-emerald-50/70',
-      borderClass: 'border-emerald-200',
+      color: '#4F6D5A',
+      softBg: 'bg-m3-primary-container/50',
     },
     {
       key: 'lordsTable',
       label: 'Bàn-Chúa',
       fullTitle: 'Nhóm Bàn-Chúa',
-      color: '#1E3A5F',
-      softBg: 'bg-slate-100/80',
-      borderClass: 'border-slate-300',
+      color: '#7C624C',
+      softBg: 'bg-m3-secondary-container/70',
     },
   ];
 
@@ -127,14 +123,14 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
       {/* Row 1: Chart 1 (BarChart) & Chart 3 (DonutChart) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
         {/* Biểu đồ 1: So sánh Kỳ này vs Kỳ trước */}
-        <div className="xl:col-span-7 bg-white border border-slate-200 rounded-xl p-3 sm:p-5 flex flex-col min-w-0">
-          <div className="mb-2.5 sm:mb-3">
-            <h3 className="text-[14px] sm:text-[15px] font-bold text-slate-900">
+        <div className="xl:col-span-7 bg-m3-surface-low rounded-2xl p-4 sm:p-5 flex flex-col min-w-0 m3-transition">
+          <div className="mb-3">
+            <h3 className="text-[14px] sm:text-[15px] font-bold text-m3-on-surface">
               1. So sánh {snapshot.periodLabel} {showCompare ? `vs ${snapshot.prevPeriodLabel}` : ''}
             </h3>
-            <p className="text-[11.5px] sm:text-xs text-slate-500 mt-0.5">
+            <p className="text-[11.5px] sm:text-xs text-m3-on-variant mt-0.5">
               {showCompare
-                ? 'Cột xanh đậm là kỳ hiện tại, cột xám nhạt là kỳ trước. Chạm vào cột để xem chênh lệch.'
+                ? 'Cột xanh rêu là kỳ hiện tại, cột nhạt là kỳ trước. Chạm vào cột để xem chênh lệch.'
                 : 'Hiển thị số liệu thực tế của từng hạng mục trong kỳ đang chọn.'}
             </p>
           </div>
@@ -146,53 +142,53 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                 margin={{ top: 8, right: 6, left: -22, bottom: 26 }}
                 barGap={3}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--m3-outline-variant)" vertical={false} />
                 <XAxis
                   dataKey="name"
-                  tick={{ fill: '#475569', fontSize: 10 }}
+                  tick={{ fill: 'var(--m3-on-surface-variant)', fontSize: 10 }}
                   tickLine={false}
-                  axisLine={{ stroke: '#CBD5E1' }}
+                  axisLine={{ stroke: 'var(--m3-outline-variant)' }}
                   interval={0}
                   angle={-30}
                   textAnchor="end"
                   height={56}
                 />
                 <YAxis
-                  tick={{ fill: '#64748B', fontSize: 10 }}
+                  tick={{ fill: 'var(--m3-on-surface-variant)', fontSize: 10 }}
                   tickLine={false}
                   axisLine={false}
                   allowDecimals={false}
                   width={42}
                 />
                 <Tooltip
-                  cursor={{ fill: '#F1F5F9' }}
+                  cursor={{ fill: 'var(--m3-surface-high)', opacity: 0.55 }}
                   content={({ active, payload }) => {
                     if (!active || !payload || payload.length === 0) return null;
                     const datum = payload[0].payload as AnalyticsSnapshot['barData'][number];
                     const deltaColor =
                       datum.direction === 'up'
-                        ? '#15803D'
+                        ? 'var(--m3-primary)'
                         : datum.direction === 'down'
-                        ? '#DC2626'
-                        : '#64748B';
+                        ? 'var(--m3-error)'
+                        : 'var(--m3-on-surface-variant)';
                     const arrow =
                       datum.direction === 'up' ? '▲' : datum.direction === 'down' ? '▼' : '—';
                     return (
-                      <div className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 shadow-lg text-xs">
-                        <div className="font-bold text-slate-900 mb-1.5">{datum.fullName}</div>
+                      <div className="rounded-2xl bg-m3-surface-lowest dark:bg-m3-surface-high border border-m3-outline-variant/60 px-3.5 py-2.5 shadow-lg text-xs">
+                        <div className="font-bold text-m3-on-surface mb-1.5">{datum.fullName}</div>
                         <div className="space-y-1 tabular-nums">
                           <div className="flex items-center justify-between gap-4">
-                            <span className="text-slate-600">{snapshot.periodLabel}:</span>
-                            <span className="font-bold text-[#1E3A5F]">{datum.current}</span>
+                            <span className="text-m3-on-variant">{snapshot.periodLabel}:</span>
+                            <span className="font-bold text-m3-primary">{datum.current}</span>
                           </div>
                           {showCompare && (
                             <>
                               <div className="flex items-center justify-between gap-4">
-                                <span className="text-slate-500">{snapshot.prevPeriodLabel}:</span>
-                                <span className="font-semibold text-slate-700">{datum.previous}</span>
+                                <span className="text-m3-on-variant">{snapshot.prevPeriodLabel}:</span>
+                                <span className="font-semibold text-m3-on-surface">{datum.previous}</span>
                               </div>
                               <div
-                                className="pt-1 mt-1 border-t border-slate-100 flex items-center justify-between gap-4 font-bold"
+                                className="pt-1 mt-1 border-t border-m3-outline-variant/50 flex items-center justify-between gap-4 font-bold"
                                 style={{ color: deltaColor }}
                               >
                                 <span>Chênh lệch:</span>
@@ -210,21 +206,21 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                 <Legend
                   verticalAlign="top"
                   height={28}
-                  wrapperStyle={{ fontSize: '12px' }}
+                  wrapperStyle={{ fontSize: '12px', color: 'var(--m3-on-surface-variant)' }}
                 />
                 <Bar
                   dataKey="current"
                   name={snapshot.periodLabel}
-                  fill="#1E3A5F"
-                  radius={[4, 4, 0, 0]}
+                  fill="#4F6D5A"
+                  radius={[6, 6, 0, 0]}
                   maxBarSize={28}
                 />
                 {showCompare && (
                   <Bar
                     dataKey="previous"
                     name={snapshot.prevPeriodLabel}
-                    fill="#CBD5E1"
-                    radius={[4, 4, 0, 0]}
+                    fill="#B9B2A5"
+                    radius={[6, 6, 0, 0]}
                     maxBarSize={28}
                   />
                 )}
@@ -234,12 +230,12 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
         </div>
 
         {/* Biểu đồ 3: Tỷ lệ đóng góp & Cơ cấu độ tuổi (DonutChart) */}
-        <div className="xl:col-span-5 bg-white border border-slate-200 rounded-xl p-3 sm:p-5 flex flex-col min-w-0">
-          <div className="mb-2.5 sm:mb-3">
-            <h3 className="text-[14px] sm:text-[15px] font-bold text-slate-900">
+        <div className="xl:col-span-5 bg-m3-surface-low rounded-2xl p-4 sm:p-5 flex flex-col min-w-0 m3-transition">
+          <div className="mb-3">
+            <h3 className="text-[14px] sm:text-[15px] font-bold text-m3-on-surface">
               3. Cơ cấu &amp; tỷ lệ đóng góp theo nhóm
             </h3>
-            <p className="text-[11.5px] sm:text-xs text-slate-500 mt-0.5">
+            <p className="text-[11.5px] sm:text-xs text-m3-on-variant mt-0.5">
               {snapshot.pieBasis === 'attendance'
                 ? 'Tính theo tổng lượt tham dự thực tế trong kỳ đang chọn (Sinh viên, TNDL, GDT, TLAO, TEEN).'
                 : 'Kỳ này chưa có điểm danh — tạm hiển thị cơ cấu danh sách thành viên hiện tại.'}
@@ -247,7 +243,7 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
           </div>
 
           {snapshot.pieData.length === 0 ? (
-            <div className="flex-1 min-h-[220px] flex items-center justify-center text-sm text-slate-400">
+            <div className="flex-1 min-h-[220px] flex items-center justify-center text-sm text-m3-on-variant">
               Chưa có dữ liệu nhóm trong bộ lọc này.
             </div>
           ) : (
@@ -264,8 +260,8 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                       innerRadius={48}
                       outerRadius={78}
                       paddingAngle={2}
-                      stroke="#FFFFFF"
-                      strokeWidth={1.5}
+                      stroke="var(--m3-surface-low)"
+                      strokeWidth={2}
                     >
                       {snapshot.pieData.map((entry) => (
                         <Cell key={entry.code} fill={entry.color} />
@@ -276,13 +272,13 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                         if (!active || !payload || payload.length === 0) return null;
                         const slice = payload[0].payload as AnalyticsSnapshot['pieData'][number];
                         return (
-                          <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-lg text-xs tabular-nums">
-                            <div className="font-bold text-slate-900 mb-1">Nhóm {slice.label}</div>
-                            <div className="text-slate-700">
+                          <div className="rounded-2xl bg-m3-surface-lowest dark:bg-m3-surface-high border border-m3-outline-variant/60 px-3 py-2 shadow-lg text-xs tabular-nums">
+                            <div className="font-bold text-m3-on-surface mb-1">Nhóm {slice.label}</div>
+                            <div className="text-m3-on-surface">
                               {snapshot.pieBasis === 'attendance' ? 'Lượt tham dự' : 'Số thành viên'}:{' '}
-                              <span className="font-bold text-[#1E3A5F]">{slice.value}</span> ({slice.percent}%)
+                              <span className="font-bold text-m3-primary">{slice.value}</span> ({slice.percent}%)
                             </div>
-                            <div className="text-slate-500 mt-0.5">
+                            <div className="text-m3-on-variant mt-0.5">
                               Tổng danh sách nhóm: {slice.memberCount} người
                             </div>
                           </div>
@@ -293,20 +289,20 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                 </ResponsiveContainer>
               </div>
 
-              <div className="w-full grid grid-cols-2 gap-x-2.5 sm:gap-x-4 gap-y-1.5 text-[11px] sm:text-xs pt-2 border-t border-slate-100">
+              <div className="w-full grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px] sm:text-xs pt-2.5 border-t border-m3-outline-variant/50">
                 {snapshot.pieData.map((s) => (
                   <div key={s.code} className="flex items-center justify-between gap-1.5 min-w-0">
-                    <span className="inline-flex items-center gap-1.5 text-slate-700 truncate min-w-0">
+                    <span className="inline-flex items-center gap-1.5 text-m3-on-surface truncate min-w-0">
                       <span
-                        className="w-2.5 h-2.5 rounded-xs shrink-0"
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
                         style={{ backgroundColor: s.color }}
                         aria-hidden="true"
                       />
                       <span className="font-medium truncate">{s.label}</span>
                     </span>
-                    <span className="tabular-nums text-slate-600 shrink-0">
-                      <strong className="text-slate-900">{s.percent}%</strong>{' '}
-                      <span className="text-slate-400">({s.value})</span>
+                    <span className="tabular-nums text-m3-on-variant shrink-0">
+                      <strong className="text-m3-on-surface">{s.percent}%</strong>{' '}
+                      <span className="opacity-70">({s.value})</span>
                     </span>
                   </div>
                 ))}
@@ -317,20 +313,20 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
       </div>
 
       {/* Row 2: Chart 2 (Xu hướng tham dự theo thời gian — AreaChart) */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-5 min-w-0">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-3 mb-2.5 sm:mb-3">
+      <div className="bg-m3-surface-low rounded-2xl p-4 sm:p-5 min-w-0 m3-transition">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-3 mb-3">
           <div>
-            <h3 className="text-[14px] sm:text-[15px] font-bold text-slate-900">
+            <h3 className="text-[14px] sm:text-[15px] font-bold text-m3-on-surface">
               2. Xu hướng tham dự theo thời gian
             </h3>
-            <p className="text-[11.5px] sm:text-xs text-slate-500 mt-0.5">
+            <p className="text-[11.5px] sm:text-xs text-m3-on-variant mt-0.5">
               {snapshot.trendSubtitle} · Chọn hạng mục bên dưới để bật/tắt đường biểu diễn.
             </p>
           </div>
           <button
             type="button"
             onClick={resetTrendKeys}
-            className="self-start lg:self-auto text-xs font-medium text-[#1E3A5F] hover:underline whitespace-nowrap"
+            className="self-start lg:self-auto text-xs font-medium text-m3-primary hover:underline whitespace-nowrap"
           >
             Đặt lại mặc định
           </button>
@@ -345,14 +341,14 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                 key={m.key}
                 type="button"
                 onClick={() => toggleTrendKey(m.key)}
-                className={`min-h-[32px] px-2.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
+                className={`min-h-[34px] px-3.5 rounded-full text-xs font-medium m3-transition whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
                   active
-                    ? 'bg-slate-900 border-slate-900 text-white'
-                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                    ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
+                    : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest'
                 }`}
               >
                 <span
-                  className="w-2 h-2 rounded-xs shrink-0"
+                  className="w-2 h-2 rounded-full shrink-0"
                   style={{ backgroundColor: m.color }}
                   aria-hidden="true"
                 />
@@ -363,7 +359,7 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
         </div>
 
         {!hasTrendData ? (
-          <div className="h-[220px] flex items-center justify-center text-sm text-slate-400 border border-dashed border-slate-200 rounded-lg">
+          <div className="h-[220px] flex items-center justify-center text-sm text-m3-on-variant bg-m3-surface rounded-2xl">
             Chưa có số liệu điểm danh cho các hạng mục đã chọn trong giai đoạn này.
           </div>
         ) : (
@@ -376,24 +372,24 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                 <defs>
                   {ANALYTICS_METRICS.map((m) => (
                     <linearGradient key={m.key} id={`grad-${m.key}`} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={m.color} stopOpacity={0.18} />
+                      <stop offset="5%" stopColor={m.color} stopOpacity={0.22} />
                       <stop offset="95%" stopColor={m.color} stopOpacity={0.01} />
                     </linearGradient>
                   ))}
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--m3-outline-variant)" vertical={false} />
                 <XAxis
                   dataKey="label"
-                  tick={{ fill: '#475569', fontSize: 10.5 }}
+                  tick={{ fill: 'var(--m3-on-surface-variant)', fontSize: 10.5 }}
                   tickLine={false}
-                  axisLine={{ stroke: '#CBD5E1' }}
+                  axisLine={{ stroke: 'var(--m3-outline-variant)' }}
                   interval={snapshot.trendData.length > 8 ? 'preserveStartEnd' : 0}
                   angle={snapshot.trendData.length > 5 ? -25 : 0}
                   textAnchor={snapshot.trendData.length > 5 ? 'end' : 'middle'}
                   height={snapshot.trendData.length > 5 ? 42 : 28}
                 />
                 <YAxis
-                  tick={{ fill: '#64748B', fontSize: 10 }}
+                  tick={{ fill: 'var(--m3-on-surface-variant)', fontSize: 10 }}
                   tickLine={false}
                   axisLine={false}
                   allowDecimals={false}
@@ -404,8 +400,8 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                     if (!active || !payload || payload.length === 0) return null;
                     const pt = payload[0].payload as AnalyticsSnapshot['trendData'][number];
                     return (
-                      <div className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 shadow-lg text-xs">
-                        <div className="font-bold text-slate-900 mb-1.5">{pt.fullLabel}</div>
+                      <div className="rounded-2xl bg-m3-surface-lowest dark:bg-m3-surface-high border border-m3-outline-variant/60 px-3.5 py-2.5 shadow-lg text-xs">
+                        <div className="font-bold text-m3-on-surface mb-1.5">{pt.fullLabel}</div>
                         <div className="space-y-1 tabular-nums">
                           {selectedTrendKeys.map((k) => {
                             const def = ANALYTICS_METRICS.find((x) => x.key === k);
@@ -413,14 +409,14 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                             const val = pt[k];
                             return (
                               <div key={k} className="flex items-center justify-between gap-4">
-                                <span className="inline-flex items-center gap-1.5 text-slate-600">
+                                <span className="inline-flex items-center gap-1.5 text-m3-on-variant">
                                   <span
-                                    className="w-2 h-2 rounded-xs"
+                                    className="w-2 h-2 rounded-full"
                                     style={{ backgroundColor: def.color }}
                                   />
                                   <span>{def.label}:</span>
                                 </span>
-                                <span className="font-bold text-slate-900">
+                                <span className="font-bold text-m3-on-surface">
                                   {val === null ? '—' : val}
                                 </span>
                               </div>
@@ -431,7 +427,7 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                     );
                   }}
                 />
-                <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '6px' }} />
+                <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '6px', color: 'var(--m3-on-surface-variant)' }} />
                 {selectedTrendKeys.map((k) => {
                   const def = ANALYTICS_METRICS.find((x) => x.key === k);
                   if (!def) return null;
@@ -444,7 +440,7 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                       stroke={def.color}
                       strokeWidth={2.2}
                       fill={`url(#grad-${k})`}
-                      dot={{ r: 3.5, strokeWidth: 1.5, fill: '#FFFFFF' }}
+                      dot={{ r: 3.5, strokeWidth: 1.5, fill: 'var(--m3-surface-lowest)' }}
                       activeDot={{ r: 5 }}
                       connectNulls={false}
                     />
@@ -455,20 +451,21 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
           </div>
         )}
       </div>
-      {/* Row 3: 3-column comparison for Tư gia, Nhóm tổ, Bàn-Chúa (all weeks vs previous month average) */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-5 min-w-0">
+
+      {/* Row 3: 3-column comparison for Tư gia, Nhóm tổ, Bàn-Chúa */}
+      <div className="bg-m3-surface-low rounded-2xl p-4 sm:p-5 min-w-0 m3-transition">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5">
           <div>
-            <h3 className="text-[14px] sm:text-[15px] font-bold text-slate-900">
+            <h3 className="text-[14px] sm:text-[15px] font-bold text-m3-on-surface">
               4. So sánh Tư gia, Nhóm tổ &amp; Bàn-Chúa theo tất cả các tuần
             </h3>
-            <p className="text-[11.5px] sm:text-xs text-slate-500 mt-0.5">
+            <p className="text-[11.5px] sm:text-xs text-m3-on-variant mt-0.5">
               Đối chiếu từng tuần của <strong>{coreCompare.monthLabel}</strong> với{' '}
-              <strong>trung bình {coreCompare.prevMonthLabel}</strong> (đường nét đứt màu cam).
+              <strong>trung bình {coreCompare.prevMonthLabel}</strong> (đường nét đứt màu đồng).
             </p>
           </div>
           {coreCompare.prevMonthRecordedWeeks === 0 && (
-            <span className="self-start sm:self-auto text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1 whitespace-nowrap">
+            <span className="self-start sm:self-auto text-[11px] font-medium text-m3-on-tertiary-container bg-m3-tertiary-container rounded-full px-3 py-1 whitespace-nowrap">
               {coreCompare.prevMonthLabel} chưa có số liệu (TB = 0)
             </span>
           )}
@@ -494,35 +491,35 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
             const yDomainMax = Math.ceil(maxVal * 1.18);
             const monthDeltaColor =
               monthDelta.direction === 'up'
-                ? 'text-emerald-700'
+                ? 'text-m3-primary'
                 : monthDelta.direction === 'down'
-                ? 'text-red-600'
-                : 'text-slate-500';
+                ? 'text-m3-error'
+                : 'text-m3-on-variant';
             const monthArrow =
               monthDelta.direction === 'up' ? '▲' : monthDelta.direction === 'down' ? '▼' : '—';
 
             return (
               <div
                 key={m.key}
-                className={`border ${m.borderClass} rounded-xl overflow-hidden flex flex-col bg-white min-w-0`}
+                className="rounded-2xl overflow-hidden flex flex-col bg-m3-surface-lowest dark:bg-m3-surface min-w-0 m3-transition"
               >
                 {/* Column Header */}
-                <div className={`px-3 py-2.5 border-b ${m.borderClass} ${m.softBg} flex items-center justify-between gap-2`}>
+                <div className={`px-3.5 py-2.5 ${m.softBg} flex items-center justify-between gap-2`}>
                   <div className="flex items-center gap-2 min-w-0">
                     <span
-                      className="w-2.5 h-2.5 rounded-xs shrink-0"
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
                       style={{ backgroundColor: m.color }}
                       aria-hidden="true"
                     />
-                    <span className="text-sm font-bold text-slate-900 truncate">
+                    <span className="text-sm font-bold text-m3-on-surface truncate">
                       {m.fullTitle}
                     </span>
                   </div>
                   <div className="text-right shrink-0 tabular-nums leading-tight">
-                    <div className="text-[10px] font-medium text-amber-800">
+                    <div className="text-[10px] font-medium text-m3-tertiary">
                       TB tháng trước
                     </div>
-                    <div className="text-xs font-bold text-slate-900">{prevAvg}</div>
+                    <div className="text-xs font-bold text-m3-on-surface">{prevAvg}</div>
                   </div>
                 </div>
 
@@ -533,17 +530,17 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                       data={weekChartData}
                       margin={{ top: 14, right: 8, left: -26, bottom: 4 }}
                     >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--m3-outline-variant)" vertical={false} />
                       <XAxis
                         dataKey="label"
-                        tick={{ fill: '#475569', fontSize: 10 }}
+                        tick={{ fill: 'var(--m3-on-surface-variant)', fontSize: 10 }}
                         tickLine={false}
-                        axisLine={{ stroke: '#CBD5E1' }}
+                        axisLine={{ stroke: 'var(--m3-outline-variant)' }}
                         interval={0}
                       />
                       <YAxis
                         domain={[0, yDomainMax]}
-                        tick={{ fill: '#64748B', fontSize: 10 }}
+                        tick={{ fill: 'var(--m3-on-surface-variant)', fontSize: 10 }}
                         tickLine={false}
                         axisLine={false}
                         allowDecimals={false}
@@ -551,41 +548,41 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                       />
                       <ReferenceLine
                         y={prevAvg}
-                        stroke="#D97706"
+                        stroke="#C27834"
                         strokeDasharray="4 3"
                         strokeWidth={1.6}
                       />
                       <Tooltip
-                        cursor={{ fill: '#F1F5F9' }}
+                        cursor={{ fill: 'var(--m3-surface-high)', opacity: 0.55 }}
                         content={({ active, payload }) => {
                           if (!active || !payload || payload.length === 0) return null;
                           const pt = payload[0].payload as (typeof weekChartData)[number];
                           const delta = getDeltaVsPrev(pt.value, prevAvg);
                           const dCol =
                             delta.direction === 'up'
-                              ? '#15803D'
+                              ? 'var(--m3-primary)'
                               : delta.direction === 'down'
-                              ? '#DC2626'
-                              : '#64748B';
+                              ? 'var(--m3-error)'
+                              : 'var(--m3-on-surface-variant)';
                           const dArrow =
                             delta.direction === 'up' ? '▲' : delta.direction === 'down' ? '▼' : '—';
                           return (
-                            <div className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 shadow-lg text-[11px] tabular-nums">
-                              <div className="font-bold text-slate-900">{pt.label}</div>
-                              <div className="text-[10px] text-slate-500 mb-1.5">{pt.dateRange}</div>
+                            <div className="rounded-2xl bg-m3-surface-lowest dark:bg-m3-surface-high border border-m3-outline-variant/60 px-3 py-2 shadow-lg text-[11px] tabular-nums">
+                              <div className="font-bold text-m3-on-surface">{pt.label}</div>
+                              <div className="text-[10px] text-m3-on-variant mb-1.5">{pt.dateRange}</div>
                               <div className="flex items-center justify-between gap-3">
-                                <span className="text-slate-600">{m.label}:</span>
+                                <span className="text-m3-on-variant">{m.label}:</span>
                                 <span className="font-bold" style={{ color: m.color }}>
                                   {pt.hasData ? pt.value : 'Chưa điểm danh'}
                                 </span>
                               </div>
                               <div className="flex items-center justify-between gap-3">
-                                <span className="text-amber-700">TB {coreCompare.prevMonthLabel}:</span>
-                                <span className="font-semibold text-slate-700">{prevAvg}</span>
+                                <span className="text-m3-tertiary">TB {coreCompare.prevMonthLabel}:</span>
+                                <span className="font-semibold text-m3-on-surface">{prevAvg}</span>
                               </div>
                               {pt.hasData && (
                                 <div
-                                  className="mt-1 pt-1 border-t border-slate-100 flex items-center justify-between gap-3 font-bold"
+                                  className="mt-1 pt-1 border-t border-m3-outline-variant/50 flex items-center justify-between gap-3 font-bold"
                                   style={{ color: dCol }}
                                 >
                                   <span>So với TB T.trước:</span>
@@ -602,7 +599,7 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                         dataKey="value"
                         name={m.label}
                         fill={m.color}
-                        radius={[3, 3, 0, 0]}
+                        radius={[5, 5, 0, 0]}
                         maxBarSize={28}
                       >
                         <LabelList
@@ -617,10 +614,10 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                 </div>
 
                 {/* Week-by-week compact comparison table */}
-                <div className="px-2.5 pb-2.5 flex-1">
+                <div className="px-3 pb-3 flex-1">
                   <table className="w-full text-[11px] border-collapse tabular-nums">
                     <thead>
-                      <tr className="border-y border-slate-200 bg-slate-50 text-slate-600">
+                      <tr className="border-y border-m3-outline-variant/50 bg-m3-surface text-m3-on-variant">
                         <th className="text-left py-1.5 px-1.5 font-semibold">Tuần</th>
                         <th className="text-center py-1.5 px-1 font-semibold">Số liệu</th>
                         <th className="text-right py-1.5 px-1.5 font-semibold whitespace-nowrap">
@@ -628,17 +625,17 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-m3-outline-variant/35">
                       {coreCompare.weeks.map((w) => {
                         const val = w[m.key];
                         const delta =
                           w.hasData && val !== null ? getDeltaVsPrev(val, prevAvg) : null;
                         const dColor =
                           delta?.direction === 'up'
-                            ? 'text-emerald-700'
+                            ? 'text-m3-primary'
                             : delta?.direction === 'down'
-                            ? 'text-red-600'
-                            : 'text-slate-500';
+                            ? 'text-m3-error'
+                            : 'text-m3-on-variant';
                         const arrow =
                           delta?.direction === 'up'
                             ? '▲'
@@ -648,19 +645,19 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                         return (
                           <tr key={w.weekKey}>
                             <td className="py-1.5 px-1.5">
-                              <div className="font-semibold text-slate-800">{w.weekLabel}</div>
-                              <div className="text-[9.5px] text-slate-400 leading-tight">
+                              <div className="font-semibold text-m3-on-surface">{w.weekLabel}</div>
+                              <div className="text-[9.5px] text-m3-on-variant/75 leading-tight">
                                 {w.dateRange}
                               </div>
                             </td>
-                            <td className="py-1.5 px-1 text-center font-bold text-slate-900">
+                            <td className="py-1.5 px-1 text-center font-bold text-m3-on-surface">
                               {w.hasData && val !== null ? val : '—'}
                             </td>
                             <td className={`py-1.5 px-1.5 text-right font-semibold whitespace-nowrap ${dColor}`}>
                               {delta ? (
                                 `${arrow} ${formatSigned(delta.diff)} (${delta.direction === 'flat' ? '0%' : `${formatSigned(delta.percent)}%`})`
                               ) : (
-                                <span className="text-slate-400 font-normal">Chưa có</span>
+                                <span className="text-m3-on-variant/60 font-normal">Chưa có</span>
                               )}
                             </td>
                           </tr>
@@ -668,8 +665,8 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                       })}
                     </tbody>
                     <tfoot>
-                      <tr className="border-t-2 border-slate-200 bg-slate-50/90">
-                        <td className="py-1.5 px-1.5 font-bold text-slate-900">
+                      <tr className="border-t border-m3-outline-variant/70 bg-m3-surface">
+                        <td className="py-1.5 px-1.5 font-bold text-m3-on-surface">
                           TB tháng này
                         </td>
                         <td className="py-1.5 px-1 text-center font-bold" style={{ color: m.color }}>

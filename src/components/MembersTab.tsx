@@ -771,16 +771,16 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                       )}
                       <div className="min-w-0 flex-1">
                         <div
-                          className="text-[12.5px] lg:text-sm font-semibold text-m3-on-surface leading-snug line-clamp-2 break-words"
+                          className="text-sm font-semibold text-m3-on-surface leading-snug line-clamp-2 break-words"
                           title={m.fullName}
                         >
-                          <span className="font-mono text-[10.5px] lg:text-[11px] font-normal text-m3-on-variant/75 mr-1 tabular-nums">
+                          <span className="font-mono text-xs font-normal text-m3-on-variant/75 mr-1 tabular-nums">
                             {idx + 1}.
                           </span>
                           {m.fullName}
                         </div>
                         <div
-                          className="mt-0.5 text-[10.5px] lg:text-[11px] text-m3-on-variant leading-tight line-clamp-1"
+                          className="mt-0.5 text-xs text-m3-on-variant leading-tight line-clamp-1"
                           title={`${m.group} · ${m.category}`}
                         >
                           {m.group} · {m.category}

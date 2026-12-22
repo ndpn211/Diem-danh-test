@@ -505,7 +505,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 <div className="flex items-start justify-between gap-2 min-w-0">
                   <div className="min-w-0 flex-1">
                     <div
-                      className="text-[15px] font-semibold text-m3-on-surface leading-snug line-clamp-2 break-words"
+                      className="text-base font-semibold text-m3-on-surface leading-snug line-clamp-2 break-words"
                       title={member.fullName}
                     >
                       <span className="text-m3-on-variant/75 font-mono text-xs mr-1.5 tabular-nums font-normal">

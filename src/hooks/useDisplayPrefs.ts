@@ -11,11 +11,11 @@ export interface DisplayPreferences {
 const STORAGE_KEY = 'diem_danh_tan_phu_display_v1';
 
 export const MIN_FONT_SCALE = 85;
-export const MAX_FONT_SCALE = 130;
+export const MAX_FONT_SCALE = 150;
 export const FONT_SCALE_STEP = 5;
 
 export const DEFAULT_DISPLAY_PREFS: DisplayPreferences = {
-  fontScale: 100,
+  fontScale: 125,
   compactMobile: false,
   shortMeetingLabels: false,
   stickyFirstCol: true,

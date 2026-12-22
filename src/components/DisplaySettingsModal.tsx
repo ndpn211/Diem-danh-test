@@ -18,10 +18,10 @@ interface DisplaySettingsModalProps {
 }
 
 const FONT_PRESETS = [
-  { label: 'Nhỏ', value: 90 },
-  { label: 'Mặc định', value: 100 },
-  { label: 'Lớn', value: 115 },
+  { label: 'Nhỏ', value: 100 },
+  { label: 'Vừa', value: 115 },
   { label: 'Rất lớn', value: 125 },
+  { label: 'Cực lớn', value: 140 },
 ];
 
 export const DisplaySettingsModal: React.FC<DisplaySettingsModalProps> = ({
@@ -117,10 +117,10 @@ export const DisplaySettingsModal: React.FC<DisplaySettingsModalProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => onSetFontScale(100)}
+                onClick={() => onSetFontScale(125)}
                 className="min-h-[46px] flex items-center justify-center rounded-full bg-m3-surface text-xs font-semibold text-m3-on-surface-variant hover:bg-m3-surface-high transition-colors tabular-nums"
               >
-                100%
+                125%
               </button>
               <button
                 type="button"

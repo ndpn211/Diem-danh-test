@@ -29,6 +29,15 @@ export const MEMBER_CATEGORIES: MemberCategory[] = [
 
 export const DEFAULT_GROUPS = ['Tổ 1', 'Tổ 2', 'Tổ 3', 'Tổ 4', 'Chưa phân tổ'];
 
+/**
+ * Groups 99 and 100 hold inactive members and are excluded from exported member lists.
+ */
+export function isExcludedInactiveGroup(group: string | undefined | null): boolean {
+  const s = (group || '').trim();
+  if (!s) return false;
+  return /(?:^|[·\-/\s])(?:tổ|to)?\s*(?:99|100)(?:\s*$)/i.test(s);
+}
+
 export type MeetingKey =
   | 'prayer'
   | 'gospel'

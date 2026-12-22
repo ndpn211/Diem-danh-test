@@ -17,6 +17,7 @@ import {
 import {
   AttendanceWeekDoc,
   DEFAULT_WORKSPACE_NAMES,
+  isExcludedInactiveGroup,
   MEETINGS,
   Member,
   TargetYearDoc,
@@ -163,6 +164,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
 
         for (const m of snap.members) {
           if (m.isActive === false) continue;
+          if (isExcludedInactiveGroup(m.group)) continue;
           if (!isStudentMember(m)) continue;
           const prefixedId = `${snap.workspaceId}_${m.id}`;
           studentIdMap.set(m.id, prefixedId);

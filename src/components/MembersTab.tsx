@@ -15,6 +15,7 @@ import {
 import {
   AttendanceWeekDoc,
   createSafeId,
+  isExcludedInactiveGroup,
   MeetingKey,
   MEETINGS,
   Member,
@@ -292,11 +293,26 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     });
   };
 
+  const pdfEligibleMembers = useMemo(() => {
+    return baseFilteredMembers.filter((m) => !isExcludedInactiveGroup(m.group));
+  }, [baseFilteredMembers]);
+
+  const pdfExcludedInactiveCount = baseFilteredMembers.length - pdfEligibleMembers.length;
+
+  const pdfCategoryCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const m of pdfEligibleMembers) {
+      const cat = getMemberCategoryKey(m);
+      map.set(cat, (map.get(cat) ?? 0) + 1);
+    }
+    return map;
+  }, [pdfEligibleMembers]);
+
   const pdfMatchedMembers = useMemo(() => {
-    return baseFilteredMembers
+    return pdfEligibleMembers
       .filter((m) => pdfCategories.has(getMemberCategoryKey(m)))
       .sort(compareMembersByGroupThenNameAZ);
-  }, [baseFilteredMembers, pdfCategories]);
+  }, [pdfEligibleMembers, pdfCategories]);
 
   const isPdfExportDisabled =
     pdfMatchedMembers.length === 0 ||
@@ -1030,6 +1046,11 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     Tìm kiếm: <strong className="text-m3-on-surface">&ldquo;{searchQuery.trim()}&rdquo;</strong>
                   </span>
                 )}
+                {pdfExcludedInactiveCount > 0 && (
+                  <span className="text-m3-tertiary font-medium">
+                    Đã tự loại trừ {pdfExcludedInactiveCount} người ở Tổ 99 / 100 (không hoạt động).
+                  </span>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -1059,7 +1080,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {availableCategories.map((cat) => {
                     const checked = pdfCategories.has(cat);
-                    const count = categoryCounts.get(cat) ?? 0;
+                    const count = pdfCategoryCounts.get(cat) ?? 0;
                     return (
                       <label
                         key={cat}

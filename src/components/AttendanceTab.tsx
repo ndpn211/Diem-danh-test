@@ -49,6 +49,7 @@ interface AttendanceTabProps {
   lastAction?: AttendanceHistoryEntry | null;
   displayPrefs: DisplayPreferences;
   isLeader?: boolean;
+  isViewer?: boolean;
   assignedGroups?: string[];
   roleReady?: boolean;
   userKey?: string;
@@ -72,6 +73,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   lastAction = null,
   displayPrefs,
   isLeader = false,
+  isViewer = false,
   assignedGroups = [],
   roleReady = true,
   userKey = 'guest',
@@ -344,8 +346,8 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           </div>
         </div>
 
-        {/* Bulk quick attendance row (only in week mode) */}
-        {viewMode === 'week' && (
+        {/* Bulk quick attendance row (only in week mode and not viewer) */}
+        {viewMode === 'week' && !isViewer && (
           <div className="pt-3 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs font-medium text-slate-500 whitespace-nowrap">
@@ -415,6 +417,15 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 <span>Chép tuần trước</span>
               </button>
             </div>
+          </div>
+        )}
+
+        {isViewer && (
+          <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <Lock className="w-3.5 h-3.5 shrink-0 text-amber-700" />
+            <span>
+              <strong>Chỉ xem</strong> — Tài khoản của bạn chỉ có quyền xem dữ liệu, không thể chỉnh sửa điểm danh.
+            </span>
           </div>
         )}
 

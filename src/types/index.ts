@@ -144,8 +144,8 @@ export interface WorkspaceMeta {
   leaderEmails: string[];
 }
 
-export type UserRoleType = 'admin' | 'leader';
-export type AppUserRole = 'guest' | 'unauthorized' | 'leader' | 'admin';
+export type UserRoleType = 'admin' | 'leader' | 'viewer';
+export type AppUserRole = 'guest' | 'unauthorized' | 'viewer' | 'leader' | 'admin';
 
 export interface UserPermissionDoc {
   email: string; // lowercase email (doc ID in /users/{email})

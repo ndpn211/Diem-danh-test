@@ -66,7 +66,7 @@ export function isValidEmail(email: string): boolean {
 }
 
 export interface ResolvedUserAccess {
-  role: 'admin' | 'leader' | 'unauthorized';
+  role: 'admin' | 'leader' | 'viewer' | 'unauthorized';
   assignedGroups: string[];
   displayName: string;
   workspace: WorkspaceMeta | null;
@@ -138,7 +138,7 @@ export async function resolveUserAccess(
     if (roleSnap.exists()) {
       const d = roleSnap.data();
       const rawRole = d.role;
-      if (rawRole === 'admin' || rawRole === 'leader') {
+      if (rawRole === 'admin' || rawRole === 'leader' || rawRole === 'viewer') {
         const groups = Array.isArray(d.assignedGroups)
           ? d.assignedGroups
               .map((g) => clip(String(g), 40))
@@ -197,7 +197,8 @@ export function subscribeUserPermissions(
       const list: UserPermissionDoc[] = snap.docs
         .map((d) => {
           const v = d.data();
-          const role: UserRoleType = v.role === 'admin' ? 'admin' : 'leader';
+          const role: UserRoleType =
+            v.role === 'admin' ? 'admin' : v.role === 'viewer' ? 'viewer' : 'leader';
           const assignedGroups = Array.isArray(v.assignedGroups)
             ? v.assignedGroups.map((g) => clip(String(g), 40)).filter(Boolean)
             : [];
@@ -209,7 +210,8 @@ export function subscribeUserPermissions(
           };
         })
         .sort((a, b) => {
-          if (a.role !== b.role) return a.role === 'admin' ? -1 : 1;
+          const rank: Record<UserRoleType, number> = { admin: 0, leader: 1, viewer: 2 };
+          if (a.role !== b.role) return rank[a.role] - rank[b.role];
           return a.email.localeCompare(b.email);
         });
       onList(list);

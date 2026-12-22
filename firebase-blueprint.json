@@ -271,11 +271,11 @@
         },
         "role": {
           "type": "string",
-          "enum": ["admin", "leader"]
+          "enum": ["admin", "leader", "viewer"]
         },
         "assignedGroups": {
           "type": "array",
-          "description": "List of group names this leader may record attendance for (e.g. ['Tổ 1', 'Tổ 4'])."
+          "description": "List of group names this leader may record attendance for (e.g. ['Tổ 1', 'Tổ 4']). Empty for admin and viewer roles."
         },
         "displayName": {
           "type": "string",

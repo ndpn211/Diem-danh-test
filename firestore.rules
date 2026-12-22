@@ -54,6 +54,13 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(userEmail())).data.assignedGroups is list;
     }
 
+    // 4. Viewer (read-only) check from /users/{email} (always guards get() with exists())
+    function isViewer() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/users/$(userEmail()))
+        && get(/databases/$(database)/documents/users/$(userEmail())).data.role == 'viewer';
+    }
+
     function canLeaderWriteGroup(groupName) {
       return isVerifiedUser()
         && exists(/databases/$(database)/documents/users/$(userEmail()))
@@ -64,7 +71,7 @@ service cloud.firestore {
 
     function canReadSharedTanPhu(workspaceId) {
       return workspaceId == 'tan-phu'
-        && (isAssignedAdmin() || isLeader());
+        && (isAssignedAdmin() || isLeader() || isViewer());
     }
 
     function isValidId(id) {
@@ -108,7 +115,7 @@ service cloud.firestore {
           'createdAt', 'updatedAt', 'updatedBy'
         ])
         && data.email is string && isValidEmailDocId(data.email)
-        && data.role in ['admin', 'leader']
+        && data.role in ['admin', 'leader', 'viewer']
         && data.assignedGroups is list
         && data.assignedGroups.size() <= 30
         && (data.assignedGroups.size() == 0 || (data.assignedGroups[0] is string && data.assignedGroups[0].size() >= 1 && data.assignedGroups[0].size() <= 40))

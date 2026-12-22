@@ -367,6 +367,8 @@ export function useAppData() {
     userRole === 'admin' && syncStatus.mode === 'cloud' && !!workspace;
   const isLeader =
     userRole === 'leader' && syncStatus.mode === 'cloud' && !!workspace;
+  const isViewer =
+    userRole === 'viewer' && syncStatus.mode === 'cloud' && !!workspace;
   const isUnauthorized = userRole === 'unauthorized';
   const canEditStructure = userRole === 'guest' || isAdmin;
 
@@ -1176,6 +1178,7 @@ export function useAppData() {
     userPermissions,
     isAdmin,
     isLeader,
+    isViewer,
     isUnauthorized,
     canEditStructure,
     canEditGroup,

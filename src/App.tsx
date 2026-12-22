@@ -47,6 +47,7 @@ function AppContent() {
     userPermissions,
     isAdmin,
     isLeader,
+    isViewer,
     isUnauthorized,
     canEditStructure,
     canEditGroup,
@@ -106,6 +107,8 @@ function AppContent() {
     ? 'Quản trị viên'
     : isLeader
     ? leaderRoleLabel
+    : isViewer
+    ? 'Chỉ xem'
     : isUnauthorized
     ? 'Chưa cấp quyền'
     : '';
@@ -192,6 +195,8 @@ function AppContent() {
                         ? 'text-amber-700'
                         : isLeader
                         ? 'text-emerald-700'
+                        : isViewer
+                        ? 'text-slate-600'
                         : 'text-[#1E3A5F]'
                     }`}
                   >
@@ -203,7 +208,7 @@ function AppContent() {
             </button>
           </div>
 
-          {/* Mobile Row 2: Role label (Admin / Leader / Unauthorized) when signed in */}
+          {/* Mobile Row 2: Role label (Admin / Leader / Viewer / Unauthorized) when signed in */}
           {accountRoleLabel && (
             <div className="sm:hidden w-full flex items-center justify-between gap-2 pt-1 border-t border-slate-100 text-[11px]">
               <span
@@ -212,6 +217,8 @@ function AppContent() {
                     ? 'text-amber-700'
                     : isLeader
                     ? 'text-emerald-700'
+                    : isViewer
+                    ? 'text-slate-600'
                     : 'text-[#1E3A5F]'
                 }`}
               >
@@ -323,6 +330,7 @@ function AppContent() {
                 lastAction={lastAttendanceAction}
                 displayPrefs={displayPrefs}
                 isLeader={isLeader}
+                isViewer={isViewer}
                 assignedGroups={assignedGroups}
                 roleReady={!syncStatus.loading}
                 userKey={user?.email?.toLowerCase() ?? 'guest'}
@@ -434,6 +442,7 @@ function AppContent() {
         syncStatus={syncStatus}
         isAdmin={isAdmin}
         isLeader={isLeader}
+        isViewer={isViewer}
         isUnauthorized={isUnauthorized}
         assignedGroups={assignedGroups}
         allGroups={allGroups}

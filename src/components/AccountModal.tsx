@@ -32,6 +32,7 @@ interface AccountModalProps {
   syncStatus: SyncStatus;
   isAdmin: boolean;
   isLeader: boolean;
+  isViewer: boolean;
   isUnauthorized: boolean;
   assignedGroups: string[];
   allGroups: string[];
@@ -54,6 +55,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   syncStatus,
   isAdmin,
   isLeader,
+  isViewer,
   isUnauthorized,
   assignedGroups,
   allGroups,
@@ -160,6 +162,8 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     ? 'Quản trị viên (Toàn quyền)'
     : isLeader
     ? `Tổ trưởng — ${assignedGroups.length > 0 ? assignedGroups.join(', ') : 'Chưa phân tổ'}`
+    : isViewer
+    ? 'Chỉ xem (Không được chỉnh sửa)'
     : isUnauthorized
     ? 'Chưa được cấp quyền'
     : 'Chế độ Khách (cục bộ)';
@@ -216,6 +220,8 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                     ? 'text-[#1E3A5F]'
                     : isLeader
                     ? 'text-emerald-800'
+                    : isViewer
+                    ? 'text-slate-700'
                     : 'text-slate-600'
                 }`}
               >
@@ -327,7 +333,8 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 </span>
               </div>
               <p className="text-xs text-slate-500 leading-relaxed">
-                Phân quyền Tổ trưởng chỉ được điểm danh đúng tổ phụ trách (các tổ khác và tab Thống kê ở chế độ chỉ xem).
+                <strong>Tổ trưởng</strong> chỉ được điểm danh đúng tổ phụ trách (các tổ khác và tab Thống kê chỉ xem).{' '}
+                <strong>Chỉ xem</strong> được xem toàn bộ dữ liệu và xuất báo cáo nhưng không thể chỉnh sửa.
               </p>
 
               <form onSubmit={handleSubmitPerm} className="space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
@@ -370,6 +377,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                     onChange={(e) => setRoleInput(e.target.value as UserRoleType)}
                     className="w-full min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 disabled:bg-slate-100 focus:border-[#1E3A5F] focus:outline-none"
                   >
+                    <option value="viewer">Chỉ xem (viewer)</option>
                     <option value="leader">Tổ trưởng (leader)</option>
                     <option value="admin">Quản trị viên (admin)</option>
                   </select>
@@ -461,6 +469,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                           {perm.role === 'admin' ? (
                             <span className="font-semibold text-[#1E3A5F]">
                               Quản trị viên{isRoot ? ' gốc (mặc định)' : ''}
+                            </span>
+                          ) : perm.role === 'viewer' ? (
+                            <span className="font-medium text-slate-700">
+                              Chỉ xem · Toàn bộ dữ liệu (không chỉnh sửa)
                             </span>
                           ) : (
                             <span>

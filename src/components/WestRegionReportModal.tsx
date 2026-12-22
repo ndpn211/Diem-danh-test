@@ -24,9 +24,11 @@ import {
 } from '../types';
 import { formatDateVN, getQuarterOfMonth } from '../utils/dates';
 import { exportSectionsToPDF } from '../utils/export';
+import { exportMembersListToPDF } from '../utils/memberPdfExport';
 import {
   computeWestRegionReport,
   exportWestRegionExcel,
+  isStudentMember,
   STUDENT_CATEGORIES,
   WestRegionPeriodMode,
   WestRegionScope,
@@ -67,6 +69,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [exportingExcel, setExportingExcel] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [exportingSvList, setExportingSvList] = useState(false);
 
   const pdfPage1Ref = useRef<HTMLDivElement | null>(null);
   const pdfPage2Ref = useRef<HTMLDivElement | null>(null);
@@ -144,6 +147,52 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
       onToast('Xuất file PDF tổng hợp không thành công.', 'error');
     } finally {
       setExportingPdf(false);
+    }
+  };
+
+  const handleExportStudentsListPdf = async () => {
+    if (!snapshots || exportingSvList) return;
+    setExportingSvList(true);
+    try {
+      const allStudents: Member[] = [];
+      for (const snap of snapshots) {
+        const roomShort = snap.workspaceName.replace(/^PN\s+/i, '').trim() || snap.workspaceName;
+        for (const m of snap.members) {
+          if (m.isActive === false) continue;
+          if (!isStudentMember(m)) continue;
+          allStudents.push({
+            ...m,
+            id: `${snap.workspaceId}_${m.id}`,
+            group: m.group ? `${roomShort} · ${m.group}` : roomShort,
+            category: (m.category || '').trim().toUpperCase() as Member['category'],
+          });
+        }
+      }
+
+      if (allStudents.length === 0) {
+        onToast('Chưa có sinh viên (SV1–SV6) nào đang sinh hoạt trong 3 phòng nhóm.', 'info');
+        return;
+      }
+
+      const result = await exportMembersListToPDF({
+        members: allStudents,
+        selectedCategories: [...STUDENT_CATEGORIES],
+        allCategories: [...STUDENT_CATEGORIES],
+        groupFilterLabel: '3 phòng nhóm (KV Phía Tây)',
+        groupBy: 'category',
+        mode: 'download',
+        workspaceLabel: 'KV Phía Tây — Sinh viên (SV1–SV6)',
+        workspaceSlug: 'SV1-SV6_KVPhiaTay',
+      });
+
+      if (result === 'downloaded' || result === 'shared') {
+        onToast(`Đã xuất PDF danh sách ${allStudents.length} sinh viên (SV1–SV6) của 3 phòng nhóm.`);
+      }
+    } catch (err) {
+      console.error('West region students list PDF export error:', err);
+      onToast('Không thể xuất PDF danh sách sinh viên SV1–SV6.', 'error');
+    } finally {
+      setExportingSvList(false);
     }
   };
 
@@ -688,34 +737,47 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
         {/* Footer Export Actions */}
         <div className="px-5 sm:px-6 py-4 bg-m3-surface-low border-t border-m3-outline-variant/50 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
           <span className="text-[11px] text-m3-on-surface-variant">
-            File xuất bao gồm đầy đủ cả <strong>Số tổng</strong> &amp; <strong>Chi tiết Sinh viên (SV1–SV6)</strong> của 3 phòng nhóm.
+            Xuất đầy đủ <strong>Số tổng</strong>, <strong>Chi tiết SV1–SV6</strong> &amp; <strong>Danh sách tên SV1–SV6</strong>.
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              disabled={!report || loading || exportingSvList}
+              onClick={() => void handleExportStudentsListPdf()}
+              className="min-h-[42px] inline-flex items-center gap-1.5 rounded-full bg-m3-secondary-container hover:brightness-95 px-4 text-xs sm:text-sm font-semibold text-m3-on-secondary-container disabled:opacity-50 transition-all"
+            >
+              {exportingSvList ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <GraduationCap className="w-4 h-4" />
+              )}
+              <span>{exportingSvList ? 'Đang xuất...' : 'PDF DS SV1–SV6'}</span>
+            </button>
             <button
               type="button"
               disabled={!report || loading || exportingExcel}
               onClick={() => void handleExportExcel()}
-              className="min-h-[42px] inline-flex items-center gap-2 rounded-full bg-m3-primary-container hover:brightness-95 px-5 text-xs sm:text-sm font-semibold text-m3-on-primary-container disabled:opacity-50 transition-all"
+              className="min-h-[42px] inline-flex items-center gap-1.5 rounded-full bg-m3-primary-container hover:brightness-95 px-4 text-xs sm:text-sm font-semibold text-m3-on-primary-container disabled:opacity-50 transition-all"
             >
               {exportingExcel ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
                 <FileSpreadsheet className="w-4 h-4" />
               )}
-              <span>{exportingExcel ? 'Đang xuất Excel...' : 'Xuất Excel (6 sheet)'}</span>
+              <span>{exportingExcel ? 'Đang xuất Excel...' : 'Excel (6 sheet)'}</span>
             </button>
             <button
               type="button"
               disabled={!report || loading || exportingPdf}
               onClick={() => void handleExportPdf()}
-              className="min-h-[42px] inline-flex items-center gap-2 rounded-full bg-m3-primary hover:bg-m3-primary-hover px-5 text-xs sm:text-sm font-semibold text-m3-on-primary disabled:opacity-50 transition-colors"
+              className="min-h-[42px] inline-flex items-center gap-1.5 rounded-full bg-m3-primary hover:bg-m3-primary-hover px-4 text-xs sm:text-sm font-semibold text-m3-on-primary disabled:opacity-50 transition-colors"
             >
               {exportingPdf ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
                 <FileDown className="w-4 h-4" />
               )}
-              <span>{exportingPdf ? 'Đang xuất PDF...' : 'Xuất PDF (2 trang)'}</span>
+              <span>{exportingPdf ? 'Đang xuất PDF...' : 'PDF Báo cáo (2 trang)'}</span>
             </button>
           </div>
         </div>
@@ -730,6 +792,11 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             top: 0,
             pointerEvents: 'none',
             zIndex: -1,
+            fontFamily: '"Be Vietnam Pro", "Segoe UI", Arial, sans-serif',
+            letterSpacing: '0px',
+            wordSpacing: 'normal',
+            fontKerning: 'normal',
+            textRendering: 'geometricPrecision',
           }}
         >
           {/* PAGE 1: SỐ TỔNG TOÀN BỘ THÀNH VIÊN (3 PHÒNG NHÓM) */}
@@ -740,8 +807,9 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
               background: '#FFFFFF',
               color: '#1C1F1C',
               padding: '26px 32px',
-              fontFamily: '"Be Vietnam Pro", system-ui, -apple-system, sans-serif',
+              fontFamily: '"Be Vietnam Pro", "Segoe UI", Arial, sans-serif',
               boxSizing: 'border-box',
+              lineHeight: 1.4,
             }}
           >
             <div
@@ -752,18 +820,45 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'flex-end',
+                gap: '20px',
               }}
             >
-              <div>
-                <div style={{ fontSize: '20px', fontWeight: 700, color: '#143220' }}>
+              <div style={{ flex: '1 1 auto', minWidth: 0 }}>
+                <div
+                  style={{
+                    fontSize: '18px',
+                    fontWeight: 700,
+                    color: '#143220',
+                    lineHeight: 1.4,
+                    whiteSpace: 'nowrap',
+                    margin: 0,
+                  }}
+                >
                   BÁO CÁO TỔNG HỢP KHU VỰC PHÍA TÂY — SỐ TỔNG
                 </div>
-                <div style={{ fontSize: '11.5px', color: '#4E5650', marginTop: '3px' }}>
+                <div
+                  style={{
+                    fontSize: '11.5px',
+                    color: '#4E5650',
+                    marginTop: '4px',
+                    lineHeight: 1.4,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
                   Gồm 3 phòng nhóm: {report.rooms.map((r) => r.workspaceName).join(' • ')}
                 </div>
               </div>
-              <div style={{ textAlign: 'right', fontSize: '11px', color: '#4E5650' }}>
-                <div style={{ fontWeight: 700, fontSize: '14px', color: '#4F6D5A' }}>
+              <div
+                style={{
+                  textAlign: 'right',
+                  fontSize: '11px',
+                  color: '#4E5650',
+                  flexShrink: 0,
+                  whiteSpace: 'nowrap',
+                  lineHeight: 1.45,
+                }}
+              >
+                <div style={{ fontWeight: 700, fontSize: '13.5px', color: '#4F6D5A' }}>
                   {report.periodLabel}
                 </div>
                 <div>Ngày xuất: {formatDateVN(new Date())} · Trang 1/2</div>
@@ -786,12 +881,12 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
               ].map((card) => (
                 <div
                   key={card.label}
-                  style={{ background: card.bg, borderRadius: '10px', padding: '10px 14px' }}
+                  style={{ background: card.bg, borderRadius: '10px', padding: '10px 14px', lineHeight: 1.35 }}
                 >
-                  <div style={{ fontSize: '10.5px', fontWeight: 600, color: '#374151' }}>
+                  <div style={{ fontSize: '10.5px', fontWeight: 600, color: '#374151', whiteSpace: 'nowrap' }}>
                     {card.label}
                   </div>
-                  <div style={{ fontSize: '22px', fontWeight: 700, color: '#143220', marginTop: '2px' }}>
+                  <div style={{ fontSize: '22px', fontWeight: 700, color: '#143220', marginTop: '4px', lineHeight: 1.2 }}>
                     {card.value}
                   </div>
                 </div>
@@ -809,6 +904,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
                 justifyContent: 'space-between',
                 fontSize: '10px',
                 color: '#4E5650',
+                lineHeight: 1.35,
               }}
             >
               <span>Hệ thống Điểm Danh Hội Thánh · Khu vực Phía Tây</span>
@@ -824,9 +920,10 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
               background: '#FFFFFF',
               color: '#1C1F1C',
               padding: '26px 32px',
-              fontFamily: '"Be Vietnam Pro", system-ui, -apple-system, sans-serif',
+              fontFamily: '"Be Vietnam Pro", "Segoe UI", Arial, sans-serif',
               boxSizing: 'border-box',
               marginTop: '24px',
+              lineHeight: 1.4,
             }}
           >
             <div
@@ -837,18 +934,45 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'flex-end',
+                gap: '20px',
               }}
             >
-              <div>
-                <div style={{ fontSize: '20px', fontWeight: 700, color: '#1E3A5F' }}>
+              <div style={{ flex: '1 1 auto', minWidth: 0 }}>
+                <div
+                  style={{
+                    fontSize: '17px',
+                    fontWeight: 700,
+                    color: '#1E3A5F',
+                    lineHeight: 1.4,
+                    whiteSpace: 'nowrap',
+                    margin: 0,
+                  }}
+                >
                   BÁO CÁO CHI TIẾT SINH VIÊN (SV1–SV6) — KHU VỰC PHÍA TÂY
                 </div>
-                <div style={{ fontSize: '11.5px', color: '#4E5650', marginTop: '3px' }}>
+                <div
+                  style={{
+                    fontSize: '11.5px',
+                    color: '#4E5650',
+                    marginTop: '4px',
+                    lineHeight: 1.4,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
                   Phạm vi: Sinh viên (SV1–SV6) tại {report.rooms.map((r) => r.workspaceName).join(' • ')}
                 </div>
               </div>
-              <div style={{ textAlign: 'right', fontSize: '11px', color: '#4E5650' }}>
-                <div style={{ fontWeight: 700, fontSize: '14px', color: '#1E3A5F' }}>
+              <div
+                style={{
+                  textAlign: 'right',
+                  fontSize: '11px',
+                  color: '#4E5650',
+                  flexShrink: 0,
+                  whiteSpace: 'nowrap',
+                  lineHeight: 1.45,
+                }}
+              >
+                <div style={{ fontWeight: 700, fontSize: '13.5px', color: '#1E3A5F' }}>
                   {report.periodLabel}
                 </div>
                 <div>Ngày xuất: {formatDateVN(new Date())} · Trang 2/2</div>
@@ -871,12 +995,12 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
               ].map((card) => (
                 <div
                   key={card.label}
-                  style={{ background: card.bg, borderRadius: '10px', padding: '10px 14px' }}
+                  style={{ background: card.bg, borderRadius: '10px', padding: '10px 14px', lineHeight: 1.35 }}
                 >
-                  <div style={{ fontSize: '10.5px', fontWeight: 600, color: '#374151' }}>
+                  <div style={{ fontSize: '10.5px', fontWeight: 600, color: '#374151', whiteSpace: 'nowrap' }}>
                     {card.label}
                   </div>
-                  <div style={{ fontSize: '22px', fontWeight: 700, color: '#1E3A5F', marginTop: '2px' }}>
+                  <div style={{ fontSize: '22px', fontWeight: 700, color: '#1E3A5F', marginTop: '4px', lineHeight: 1.2 }}>
                     {card.value}
                   </div>
                 </div>
@@ -894,6 +1018,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
                 justifyContent: 'space-between',
                 fontSize: '10px',
                 color: '#4E5650',
+                lineHeight: 1.35,
               }}
             >
               <span>Hệ thống Điểm Danh Hội Thánh · Khu vực Phía Tây — Sinh viên (SV1–SV6)</span>

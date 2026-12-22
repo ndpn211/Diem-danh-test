@@ -361,7 +361,7 @@ function AppContent() {
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 min-w-0 max-w-[1440px] w-full mx-auto px-3 sm:px-6 pt-2 sm:pt-3 pb-28 md:pb-12">
+        <main className="flex-1 min-w-0 max-w-[1440px] w-full mx-auto px-2.5 sm:px-6 pt-2 sm:pt-3 pb-28 md:pb-12 overflow-x-hidden">
           {syncStatus.error && (
             <div
               role="alert"

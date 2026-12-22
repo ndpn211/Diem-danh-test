@@ -646,7 +646,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         </div>
       </div>
 
-      {/* Responsive Member Cards: 1 col phone, 2 cols sm, 3 cols md, 4 cols lg+ */}
+      {/* Responsive Member Cards: 3 cols portrait mobile, 4 cols landscape mobile & desktop */}
       <div className="space-y-2.5">
         {canEdit && filteredMembers.length > 0 && (
           <label className="inline-flex items-center gap-2 px-1.5 text-xs font-medium text-m3-on-variant cursor-pointer select-none">
@@ -678,26 +678,65 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+          <div className="members-card-grid grid grid-cols-3 landscape:grid-cols-4 lg:grid-cols-4 gap-2 landscape:gap-2.5 lg:gap-3 min-w-0">
             {filteredMembers.map((m, idx) => {
               const checked = selectedIds.has(m.id);
               const hasMeta = Boolean(m.baptismDate || m.phone || m.note);
               return (
                 <div
                   key={m.id}
-                  className={`rounded-2xl p-3 flex flex-col justify-between gap-2 m3-transition min-w-0 ${
+                  className={`rounded-2xl p-2 sm:p-3 flex flex-col justify-between gap-1.5 sm:gap-2 m3-transition min-w-0 overflow-hidden ${
                     checked && canEdit
                       ? 'bg-m3-primary-container/65 ring-2 ring-m3-primary/40'
                       : 'bg-m3-surface-lowest dark:bg-m3-surface hover:bg-m3-surface/65 dark:hover:bg-m3-surface-high/70'
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-1.5 min-w-0">
+                  {/* Mobile (< sm): compact top control bar so name gets full card width; Desktop (sm+): single inline row */}
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1 sm:gap-1.5 min-w-0">
+                    {canEdit && (
+                      <div className="flex items-center justify-between gap-1 sm:hidden -mt-0.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleSelectOne(m.id)}
+                          className="h-6 w-6 -ml-0.5 flex items-center justify-center shrink-0"
+                          aria-label={`Chọn ${m.fullName}`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            readOnly
+                            className="h-3.5 w-3.5 rounded accent-[#4F6D5A] pointer-events-none"
+                          />
+                        </button>
+                        <div className="flex items-center gap-0.5 shrink-0 -mr-0.5">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(m)}
+                            className="h-6 w-6 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-high hover:text-m3-primary m3-transition"
+                            aria-label={`Sửa ${m.fullName}`}
+                            title="Sửa / Chuyển tổ"
+                          >
+                            <Pencil className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setSingleDeleteTarget(m)}
+                            className="h-6 w-6 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-error-container hover:text-m3-on-error-container m3-transition"
+                            aria-label={`Xóa ${m.fullName}`}
+                            title="Xóa thành viên"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
                     <div className="flex items-start gap-1.5 min-w-0 flex-1">
                       {canEdit && (
                         <button
                           type="button"
                           onClick={() => toggleSelectOne(m.id)}
-                          className="mt-0.5 min-h-[28px] min-w-[24px] -ml-0.5 flex items-center justify-center shrink-0"
+                          className="hidden sm:flex mt-0.5 min-h-[28px] min-w-[24px] -ml-0.5 items-center justify-center shrink-0"
                           aria-label={`Chọn ${m.fullName}`}
                         >
                           <input
@@ -710,16 +749,16 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                       )}
                       <div className="min-w-0 flex-1">
                         <div
-                          className="text-sm font-semibold text-m3-on-surface leading-snug truncate"
+                          className="text-xs sm:text-sm font-semibold text-m3-on-surface leading-tight sm:leading-snug line-clamp-2 sm:truncate break-words"
                           title={m.fullName}
                         >
-                          <span className="font-mono text-[11px] font-normal text-m3-on-variant/75 mr-1 tabular-nums">
+                          <span className="font-mono text-[10px] sm:text-[11px] font-normal text-m3-on-variant/75 mr-0.5 sm:mr-1 tabular-nums">
                             {idx + 1}.
                           </span>
                           {m.fullName}
                         </div>
                         <div
-                          className="mt-0.5 text-[11px] text-m3-on-variant truncate"
+                          className="mt-0.5 text-[10px] sm:text-[11px] text-m3-on-variant truncate"
                           title={`${m.group} · ${m.category}`}
                         >
                           {m.group} · {m.category}
@@ -728,7 +767,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     </div>
 
                     {canEdit && (
-                      <div className="flex items-center gap-0.5 shrink-0 -mr-0.5 -mt-0.5">
+                      <div className="hidden sm:flex items-center gap-0.5 shrink-0 -mr-0.5 -mt-0.5">
                         <button
                           type="button"
                           onClick={() => openEditModal(m)}
@@ -752,19 +791,20 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   </div>
 
                   {hasMeta && (
-                    <div className="pt-1.5 border-t border-m3-outline-variant/45 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-m3-on-variant min-w-0">
+                    <div className="pt-1 sm:pt-1.5 border-t border-m3-outline-variant/45 flex flex-wrap items-center gap-x-1.5 sm:gap-x-2 gap-y-0.5 text-[9.5px] sm:text-[11px] text-m3-on-variant min-w-0">
                       {m.baptismDate && (
-                        <span className="font-mono tabular-nums whitespace-nowrap">
-                          Báp-têm: {formatFullDateVN(m.baptismDate)}
+                        <span className="font-mono tabular-nums truncate max-w-full" title={`Báp-têm: ${formatFullDateVN(m.baptismDate)}`}>
+                          <span className="hidden sm:inline">Báp-têm: </span>
+                          {formatFullDateVN(m.baptismDate)}
                         </span>
                       )}
                       {m.phone && (
-                        <span className="font-mono tabular-nums whitespace-nowrap">
+                        <span className="font-mono tabular-nums truncate max-w-full" title={m.phone}>
                           {m.phone}
                         </span>
                       )}
                       {m.note && (
-                        <span className="opacity-85 truncate min-w-0" title={m.note}>
+                        <span className="opacity-85 truncate min-w-0 max-w-full" title={m.note}>
                           {m.note}
                         </span>
                       )}

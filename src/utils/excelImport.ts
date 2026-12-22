@@ -807,11 +807,12 @@ export async function parseImportFile(
   const buffer = await file.arrayBuffer();
   const wb = XLSX.read(buffer, { type: 'array', cellDates: false });
 
-  // Auto-detect Google Sheets monthly summary workbooks: ONLY process sheets from Tháng 1..12
+  // Auto-detect Google Sheets monthly summary workbooks: ONLY process sheets from Tháng 4..12
+  const MIN_IMPORT_MONTH = 4;
   const monthSheets: Array<{ name: string; month: number }> = [];
   for (const sheetName of wb.SheetNames) {
     const monthNum = parseMonthSheetNumber(sheetName);
-    if (monthNum !== null) {
+    if (monthNum !== null && monthNum >= MIN_IMPORT_MONTH) {
       monthSheets.push({ name: sheetName, month: monthNum });
     }
   }

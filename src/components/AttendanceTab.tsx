@@ -548,7 +548,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                         title={mt.label}
                         aria-label={`${member.fullName} - ${mt.label}: ${checked ? 'Có mặt' : 'Vắng'}${!rowEditable ? ' (Chỉ xem)' : ''}`}
                         aria-pressed={checked}
-                        className={`min-h-[30px] px-1.5 sm:px-2 py-0.5 sm:py-1 flex items-center justify-center sm:justify-between gap-0.5 sm:gap-1 rounded-full text-center sm:text-left text-[11px] font-medium m3-transition min-w-0 ${
+                        className={`min-h-[32px] px-1 sm:px-2 py-0.5 sm:py-1 flex items-center justify-center sm:justify-between gap-0.5 sm:gap-1 rounded-full text-center sm:text-left text-[12.5px] sm:text-[11.5px] font-medium m3-transition min-w-0 ${
                           !rowEditable ? 'opacity-55 cursor-not-allowed' : 'active:scale-[0.96]'
                         } ${
                           checked
@@ -564,7 +564,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                             {displayPrefs.shortMeetingLabels ? mt.shortLabel : mt.label}
                           </span>
                         </span>
-                        {checked && <Check className="w-3 h-3 shrink-0 stroke-[2.75]" />}
+                        {checked && <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0 stroke-[2.75]" />}
                       </button>
                     );
                   })}

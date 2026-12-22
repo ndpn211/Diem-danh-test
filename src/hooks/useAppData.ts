@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   buildSeedAttendance,
-  buildSeedStore,
   SEED_MEMBERS,
   SEED_TARGETS_2026,
   SEED_TARGETS_2027,
@@ -37,7 +36,6 @@ import {
   subscribeViewerPassword,
   subscribeWorkspace,
   updateWorkspaceLeaders,
-  uploadLocalBundleToCloud,
 } from '../services/dataService';
 import type { ParsedImportResult } from '../utils/excelImport';
 import {
@@ -58,33 +56,13 @@ import {
 import { getWeekInfoFromKey, shiftWeekKey } from '../utils/dates';
 import { compareGroupsNatural } from '../utils/sort';
 
-const LOCAL_STORAGE_KEY = 'diem_danh_tan_phu_v2';
+const LEGACY_LOCAL_STORAGE_KEY = 'diem_danh_tan_phu_v2';
 
-function readLocalStore(): LocalStoreState {
+function clearLegacyLocalStore() {
   try {
-    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (!raw) {
-      const seeded = buildSeedStore();
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(seeded));
-      return seeded;
-    }
-    const parsed = JSON.parse(raw) as Partial<LocalStoreState>;
-    return {
-      members: Array.isArray(parsed.members) ? parsed.members : [],
-      attendance: parsed.attendance && typeof parsed.attendance === 'object' ? parsed.attendance : {},
-      targets: parsed.targets && typeof parsed.targets === 'object' ? parsed.targets : { 2026: createEmptyTargets(2026) },
-      followups: parsed.followups && typeof parsed.followups === 'object' ? parsed.followups : {},
-    };
+    localStorage.removeItem(LEGACY_LOCAL_STORAGE_KEY);
   } catch {
-    return buildSeedStore();
-  }
-}
-
-function writeLocalStore(data: LocalStoreState) {
-  try {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(data));
-  } catch {
-    // Quota or private browsing ignore
+    // Private browsing or blocked storage ignore
   }
 }
 
@@ -137,7 +115,7 @@ export function useAppData() {
     error: null,
   });
 
-  const [store, setStore] = useState<LocalStoreState>(() => readLocalStore());
+  const [store, setStore] = useState<LocalStoreState>(() => emptyStoreState());
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
   const [attendanceHistory, setAttendanceHistory] = useState<AttendanceHistoryEntry[]>([]);
   const historyRef = useRef<AttendanceHistoryEntry[]>([]);
@@ -212,13 +190,14 @@ export function useAppData() {
     setPasscodeViewerActive(false);
 
     if (!user || !user.email) {
+      clearLegacyLocalStore();
       setWorkspace(null);
       setUserRole('guest');
       setAssignedGroups([]);
       setRoleDisplayName('');
       setUserPermissions([]);
       setViewerPassword(DEFAULT_VIEWER_PASSWORD);
-      setStore(readLocalStore());
+      setStore(emptyStoreState());
       setSyncStatus({
         mode: 'guest',
         loading: false,
@@ -360,13 +339,9 @@ export function useAppData() {
     };
   }, [authReady, user, showToast, clearAttendanceHistory]);
 
-  // Helper to persist local changes only in guest mode
-  const mutateLocal = useCallback((updater: (prev: LocalStoreState) => LocalStoreState) => {
-    setStore((prev) => {
-      const next = updater(prev);
-      writeLocalStore(next);
-      return next;
-    });
+  // Always clear any legacy cached local demo data once on mount
+  useEffect(() => {
+    clearLegacyLocalStore();
   }, []);
 
   const allGroups = Array.from(
@@ -387,17 +362,16 @@ export function useAppData() {
   const isPasscodeViewer = passcodeViewerActive;
   const isViewer = isCloudViewer || isPasscodeViewer;
   const isUnauthorized = !passcodeViewerActive && userRole === 'unauthorized';
-  const canEditStructure = !passcodeViewerActive && (userRole === 'guest' || isAdmin);
+  const canEditStructure = !passcodeViewerActive && isAdmin;
 
   const canEditGroup = useCallback(
     (group: string): boolean => {
       if (passcodeViewerActive) return false;
-      if (userRole === 'guest') return true;
       if (isAdmin) return true;
       if (isLeader) return assignedGroups.includes(group);
       return false;
     },
-    [passcodeViewerActive, userRole, isAdmin, isLeader, assignedGroups]
+    [passcodeViewerActive, isAdmin, isLeader, assignedGroups]
   );
 
   // ---------- Actions ----------
@@ -417,7 +391,8 @@ export function useAppData() {
     try {
       await signOutUser();
       setPasscodeViewerActive(false);
-      showToast('Đã chuyển về chế độ Khách cục bộ.', 'info');
+      setStore(emptyStoreState());
+      showToast('Đã đăng xuất.', 'info');
     } catch {
       showToast('Đăng xuất không thành công.', 'error');
     }
@@ -433,14 +408,11 @@ export function useAppData() {
       if (candidate !== expected) {
         return { ok: false, error: 'Mật khẩu không đúng. Vui lòng kiểm tra lại.' };
       }
-      if (userRole === 'unauthorized') {
-        setStore(readLocalStore());
-      }
       setPasscodeViewerActive(true);
       showToast('Đã vào chế độ Chỉ xem (không được chỉnh sửa).', 'info');
       return { ok: true };
     },
-    [viewerPassword, userRole, showToast]
+    [viewerPassword, showToast]
   );
 
   const exitPasscodeViewer = useCallback(() => {
@@ -482,30 +454,19 @@ export function useAppData() {
         showToast('Đang ở chế độ Chỉ xem, không thể chỉnh sửa thành viên.', 'error');
         return;
       }
-      if (user && syncStatus.mode === 'cloud') {
-        if (!isAdmin || !workspace) {
-          showToast('Chỉ Quản trị viên mới được thêm hoặc sửa thành viên.', 'error');
-          return;
-        }
-        try {
-          await saveMemberCloud(workspace.id, user.uid, member, isNew);
-          clearSyncError();
-          showToast(isNew ? 'Đã thêm thành viên.' : 'Đã cập nhật thành viên.');
-        } catch (err) {
-          reportWriteError(err, isNew ? 'Thêm thành viên' : 'Cập nhật thành viên');
-        }
+      if (!user || syncStatus.mode !== 'cloud' || !isAdmin || !workspace) {
+        showToast('Chỉ Quản trị viên đã đăng nhập mới được thêm hoặc sửa thành viên.', 'error');
         return;
       }
-      mutateLocal((prev) => {
-        const list = isNew
-          ? [...prev.members, member]
-          : prev.members.map((m) => (m.id === member.id ? member : m));
-        list.sort((a, b) => a.fullName.localeCompare(b.fullName, 'vi'));
-        return { ...prev, members: list };
-      });
-      showToast(isNew ? 'Đã thêm thành viên (lưu cục bộ).' : 'Đã cập nhật thành viên.');
+      try {
+        await saveMemberCloud(workspace.id, user.uid, member, isNew);
+        clearSyncError();
+        showToast(isNew ? 'Đã thêm thành viên.' : 'Đã cập nhật thành viên.');
+      } catch (err) {
+        reportWriteError(err, isNew ? 'Thêm thành viên' : 'Cập nhật thành viên');
+      }
     },
-    [user, workspace, syncStatus.mode, isAdmin, mutateLocal, showToast, clearSyncError, reportWriteError]
+    [passcodeViewerActive, user, workspace, syncStatus.mode, isAdmin, showToast, clearSyncError, reportWriteError]
   );
 
   const deleteMembers = useCallback(
@@ -515,36 +476,19 @@ export function useAppData() {
         return;
       }
       if (ids.length === 0) return;
-      const idSet = new Set(ids);
-      if (user && syncStatus.mode === 'cloud') {
-        if (!isAdmin || !workspace) {
-          showToast('Chỉ Quản trị viên mới được xóa thành viên.', 'error');
-          return;
-        }
-        try {
-          await deleteMembersCloud(workspace.id, ids);
-          clearSyncError();
-          showToast(`Đã xóa ${ids.length} thành viên.`);
-        } catch (err) {
-          reportWriteError(err, 'Xóa thành viên');
-        }
+      if (!user || syncStatus.mode !== 'cloud' || !isAdmin || !workspace) {
+        showToast('Chỉ Quản trị viên đã đăng nhập mới được xóa thành viên.', 'error');
         return;
       }
-      mutateLocal((prev) => {
-        const nextMembers = prev.members.filter((m) => !idSet.has(m.id));
-        const nextAtt: Record<string, AttendanceWeekDoc> = {};
-        Object.entries(prev.attendance).forEach(([wk, doc]) => {
-          const nextRecs: Record<string, number> = {};
-          Object.entries(doc.records).forEach(([mid, mask]) => {
-            if (!idSet.has(mid)) nextRecs[mid] = mask;
-          });
-          nextAtt[wk] = { ...doc, records: nextRecs };
-        });
-        return { ...prev, members: nextMembers, attendance: nextAtt };
-      });
-      showToast(`Đã xóa ${ids.length} thành viên.`);
+      try {
+        await deleteMembersCloud(workspace.id, ids);
+        clearSyncError();
+        showToast(`Đã xóa ${ids.length} thành viên.`);
+      } catch (err) {
+        reportWriteError(err, 'Xóa thành viên');
+      }
     },
-    [user, workspace, syncStatus.mode, isAdmin, mutateLocal, showToast, clearSyncError, reportWriteError]
+    [passcodeViewerActive, user, workspace, syncStatus.mode, isAdmin, showToast, clearSyncError, reportWriteError]
   );
 
   const buildGroupAttendanceDoc = useCallback(
@@ -617,14 +561,10 @@ export function useAppData() {
       pushAttendanceHistory(entry);
 
       // Optimistic local update for zero-latency mobile tapping
-      setStore((prev) => {
-        const next = {
-          ...prev,
-          attendance: { ...prev.attendance, [weekKey]: nextDoc },
-        };
-        if (syncStatus.mode === 'guest') writeLocalStore(next);
-        return next;
-      });
+      setStore((prev) => ({
+        ...prev,
+        attendance: { ...prev.attendance, [weekKey]: nextDoc },
+      }));
 
       if (user && workspace && syncStatus.mode === 'cloud') {
         try {
@@ -735,14 +675,10 @@ export function useAppData() {
       };
       pushAttendanceHistory(entry);
 
-      setStore((prev) => {
-        const next = {
-          ...prev,
-          attendance: { ...prev.attendance, [weekKey]: nextDoc },
-        };
-        if (syncStatus.mode === 'guest') writeLocalStore(next);
-        return next;
-      });
+      setStore((prev) => ({
+        ...prev,
+        attendance: { ...prev.attendance, [weekKey]: nextDoc },
+      }));
 
       if (user && workspace && syncStatus.mode === 'cloud') {
         try {
@@ -854,11 +790,10 @@ export function useAppData() {
       };
       pushAttendanceHistory(entry);
 
-      setStore((prev) => {
-        const next = { ...prev, attendance: { ...prev.attendance, [weekKey]: nextDoc } };
-        if (syncStatus.mode === 'guest') writeLocalStore(next);
-        return next;
-      });
+      setStore((prev) => ({
+        ...prev,
+        attendance: { ...prev.attendance, [weekKey]: nextDoc },
+      }));
 
       if (user && workspace && syncStatus.mode === 'cloud') {
         try {
@@ -935,14 +870,10 @@ export function useAppData() {
       records: restoredRecords,
     };
 
-    setStore((prev) => {
-      const next = {
-        ...prev,
-        attendance: { ...prev.attendance, [entry.weekKey]: restoredDoc },
-      };
-      if (syncStatus.mode === 'guest') writeLocalStore(next);
-      return next;
-    });
+    setStore((prev) => ({
+      ...prev,
+      attendance: { ...prev.attendance, [entry.weekKey]: restoredDoc },
+    }));
 
     if (user && workspace && syncStatus.mode === 'cloud') {
       try {
@@ -987,27 +918,19 @@ export function useAppData() {
         showToast('Đang ở chế độ Chỉ xem, không thể chỉnh sửa mục tiêu.', 'error');
         return;
       }
-      if (user && syncStatus.mode === 'cloud') {
-        if (!isAdmin || !workspace) {
-          showToast('Chỉ Quản trị viên mới được chỉnh sửa mục tiêu.', 'error');
-          return;
-        }
-        try {
-          await saveTargetsCloud(workspace.id, user.uid, targetDoc);
-          clearSyncError();
-          showToast(`Đã lưu mục tiêu năm ${targetDoc.year}.`);
-        } catch (err) {
-          reportWriteError(err, `Lưu mục tiêu năm ${targetDoc.year}`);
-        }
+      if (!user || syncStatus.mode !== 'cloud' || !isAdmin || !workspace) {
+        showToast('Chỉ Quản trị viên đã đăng nhập mới được chỉnh sửa mục tiêu.', 'error');
         return;
       }
-      mutateLocal((prev) => ({
-        ...prev,
-        targets: { ...prev.targets, [targetDoc.year]: targetDoc },
-      }));
-      showToast(`Đã lưu mục tiêu năm ${targetDoc.year} (cục bộ).`);
+      try {
+        await saveTargetsCloud(workspace.id, user.uid, targetDoc);
+        clearSyncError();
+        showToast(`Đã lưu mục tiêu năm ${targetDoc.year}.`);
+      } catch (err) {
+        reportWriteError(err, `Lưu mục tiêu năm ${targetDoc.year}`);
+      }
     },
-    [user, workspace, syncStatus.mode, isAdmin, mutateLocal, showToast, clearSyncError, reportWriteError]
+    [passcodeViewerActive, user, workspace, syncStatus.mode, isAdmin, showToast, clearSyncError, reportWriteError]
   );
 
   const saveFollowUp = useCallback(
@@ -1016,20 +939,16 @@ export function useAppData() {
         showToast('Đang ở chế độ Chỉ xem, không thể chỉnh sửa mục chăm sóc.', 'error');
         return;
       }
-      if (user && syncStatus.mode === 'cloud' && !isAdmin) {
-        showToast('Chỉ Quản trị viên mới được chỉnh sửa mục chăm sóc.', 'error');
+      if (!user || syncStatus.mode !== 'cloud' || !isAdmin || !workspace) {
+        showToast('Chỉ Quản trị viên đã đăng nhập mới được chỉnh sửa mục chăm sóc.', 'error');
         return;
       }
       const previousItem = store.followups[item.id];
       const exists = !!previousItem;
-      setStore((prev) => {
-        const next = {
-          ...prev,
-          followups: { ...prev.followups, [item.id]: item },
-        };
-        if (syncStatus.mode === 'guest') writeLocalStore(next);
-        return next;
-      });
+      setStore((prev) => ({
+        ...prev,
+        followups: { ...prev.followups, [item.id]: item },
+      }));
 
       if (user && workspace && syncStatus.mode === 'cloud') {
         try {
@@ -1055,17 +974,15 @@ export function useAppData() {
         showToast('Đang ở chế độ Chỉ xem, không thể xóa mục chăm sóc.', 'error');
         return;
       }
-      if (user && syncStatus.mode === 'cloud' && !isAdmin) {
-        showToast('Chỉ Quản trị viên mới được xóa mục chăm sóc.', 'error');
+      if (!user || syncStatus.mode !== 'cloud' || !isAdmin || !workspace) {
+        showToast('Chỉ Quản trị viên đã đăng nhập mới được xóa mục chăm sóc.', 'error');
         return;
       }
       const previousItem = store.followups[id];
       setStore((prev) => {
         const nextFollowups = { ...prev.followups };
         delete nextFollowups[id];
-        const next = { ...prev, followups: nextFollowups };
-        if (syncStatus.mode === 'guest') writeLocalStore(next);
-        return next;
+        return { ...prev, followups: nextFollowups };
       });
       if (user && workspace && syncStatus.mode === 'cloud') {
         try {
@@ -1141,40 +1058,7 @@ export function useAppData() {
     [workspace, user, showToast, clearSyncError, reportWriteError]
   );
 
-  const pushLocalSeedToCloud = useCallback(async () => {
-    if (!user || !workspace) return;
-    setSyncStatus((prev) => ({ ...prev, syncing: true }));
-    try {
-      const localSeed = readLocalStore();
-      const existingMemberIds = new Set(store.members.map((m) => m.id));
-      const existingFollowUpIds = new Set(Object.keys(store.followups));
-      await uploadLocalBundleToCloud(
-        workspace.id,
-        user.uid,
-        localSeed.members,
-        localSeed.attendance,
-        localSeed.targets,
-        localSeed.followups,
-        existingMemberIds,
-        existingFollowUpIds
-      );
-      clearSyncError();
-      showToast('Đã đồng bộ dữ liệu mẫu/cục bộ lên Cloud.');
-    } catch (err) {
-      reportWriteError(err, 'Đẩy dữ liệu từ máy lên Cloud');
-    } finally {
-      setSyncStatus((prev) => ({ ...prev, syncing: false }));
-    }
-  }, [user, workspace, store.members, store.followups, showToast, clearSyncError, reportWriteError]);
 
-  const resetLocalDemoData = useCallback(() => {
-    if (syncStatus.mode === 'cloud') return;
-    const seeded = buildSeedStore();
-    writeLocalStore(seeded);
-    setStore(seeded);
-    clearAttendanceHistory();
-    showToast('Đã khôi phục dữ liệu mẫu cục bộ.', 'info');
-  }, [syncStatus.mode, clearAttendanceHistory, showToast]);
 
   const isBootstrapAdmin = isAdmin;
 
@@ -1311,8 +1195,6 @@ export function useAppData() {
     saveUserPermission,
     deleteUserPermission,
     saveLeaders,
-    pushLocalSeedToCloud,
-    resetLocalDemoData,
     importExcelData,
     loadDefault112ToCloud,
   };

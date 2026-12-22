@@ -14,7 +14,6 @@ import {
   LogOut,
   Pencil,
   Plus,
-  RotateCcw,
   Save,
   ShieldCheck,
   Trash2,
@@ -45,12 +44,10 @@ interface AccountModalProps {
   userPermissions: UserPermissionDoc[];
   onSignIn: () => Promise<void>;
   onSignOut: () => Promise<void>;
-  onEnterPasscodeViewer?: (password: string) => { ok: boolean; error?: string };
   onExitPasscodeViewer?: () => void;
   onSaveViewerPassword?: (password: string) => Promise<boolean>;
   onSaveUserPermission: (perm: UserPermissionDoc) => Promise<boolean>;
   onDeleteUserPermission: (email: string) => Promise<boolean>;
-  onResetLocalDemo: () => void;
   onOpenDisplaySettings?: () => void;
   onOpenExcelImport?: () => void;
   onLoadDefault112?: () => Promise<void>;
@@ -73,12 +70,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   userPermissions,
   onSignIn,
   onSignOut,
-  onEnterPasscodeViewer,
   onExitPasscodeViewer,
   onSaveViewerPassword,
   onSaveUserPermission,
   onDeleteUserPermission,
-  onResetLocalDemo,
   onOpenDisplaySettings,
   onOpenExcelImport,
   onLoadDefault112,
@@ -92,10 +87,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   const [busy, setBusy] = useState(false);
   const [revokeTarget, setRevokeTarget] = useState<string | null>(null);
 
-  // Passcode viewer entry state
-  const [viewerPwdInput, setViewerPwdInput] = useState('');
-  const [showViewerPwdInput, setShowViewerPwdInput] = useState(false);
-  const [viewerPwdErr, setViewerPwdErr] = useState('');
+
 
   // Admin viewer password config state
   const [adminPwdDraft, setAdminPwdDraft] = useState(viewerPassword);
@@ -109,18 +101,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
 
   if (!open) return null;
 
-  const handleEnterPasscode = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!onEnterPasscodeViewer) return;
-    const res = onEnterPasscodeViewer(viewerPwdInput);
-    if (res.ok) {
-      setViewerPwdInput('');
-      setViewerPwdErr('');
-      onClose();
-    } else {
-      setViewerPwdErr(res.error || 'Mật khẩu không đúng.');
-    }
-  };
+
 
   const handleSaveAdminPwd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -227,7 +208,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     ? 'Chỉ xem (Không được chỉnh sửa)'
     : isUnauthorized
     ? 'Chưa được cấp quyền'
-    : 'Chế độ Khách (cục bộ)';
+    : 'Chưa đăng nhập';
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-2.5 sm:p-4">
@@ -266,12 +247,12 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-sm font-semibold text-slate-900">
-                {user ? user.displayName || 'Tài khoản Google' : 'Chế độ Khách (cục bộ)'}
+                {user ? user.displayName || 'Tài khoản Google' : 'Chưa đăng nhập'}
               </div>
               <div className="mt-0.5 text-xs text-slate-500 break-all">
                 {user
                   ? user.email
-                  : 'Dữ liệu hiện lưu ngay trên thiết bị này. Đăng nhập Google để đồng bộ realtime.'}
+                  : 'Vui lòng đăng nhập Google để xem và đồng bộ dữ liệu Điểm Danh Tân Phú.'}
               </div>
               <div
                 className={`mt-1.5 text-xs font-semibold ${
@@ -328,83 +309,9 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 <LogIn className="w-4 h-4" />
                 <span>Đăng nhập Google (Đồng bộ Cloud)</span>
               </button>
-
-              {isPasscodeViewer ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onExitPasscodeViewer?.();
-                    onClose();
-                  }}
-                  className="w-full min-h-[42px] flex items-center justify-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-900 hover:bg-amber-100 transition-colors"
-                >
-                  <LogOut className="w-4 h-4" />
-                  <span>Thoát chế độ Chỉ xem</span>
-                </button>
-              ) : (
-                <>
-                  {onEnterPasscodeViewer && (
-                    <form
-                      onSubmit={handleEnterPasscode}
-                      className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5"
-                    >
-                      <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                        <KeyRound className="w-3.5 h-3.5 text-[#1E3A5F]" />
-                        <span>Vào xem bằng mật khẩu (Chỉ xem)</span>
-                      </label>
-                      <div className="flex items-center gap-2">
-                        <div className="relative flex-1 min-w-0">
-                          <input
-                            type={showViewerPwdInput ? 'text' : 'password'}
-                            value={viewerPwdInput}
-                            onChange={(e) => {
-                              setViewerPwdInput(e.target.value);
-                              if (viewerPwdErr) setViewerPwdErr('');
-                            }}
-                            maxLength={64}
-                            placeholder="Nhập mật khẩu..."
-                            autoComplete="off"
-                            className="w-full min-h-[40px] rounded-lg border border-slate-300 bg-white pl-3 pr-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/15"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowViewerPwdInput((v) => !v)}
-                            className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700"
-                            aria-label={showViewerPwdInput ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                          >
-                            {showViewerPwdInput ? (
-                              <EyeOff className="w-4 h-4" />
-                            ) : (
-                              <Eye className="w-4 h-4" />
-                            )}
-                          </button>
-                        </div>
-                        <button
-                          type="submit"
-                          className="min-h-[40px] shrink-0 rounded-lg bg-slate-800 px-4 text-xs sm:text-sm font-medium text-white hover:bg-slate-900 transition-colors whitespace-nowrap"
-                        >
-                          Vào xem
-                        </button>
-                      </div>
-                      {viewerPwdErr && (
-                        <p className="text-xs font-medium text-red-700">{viewerPwdErr}</p>
-                      )}
-                    </form>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onResetLocalDemo();
-                      onClose();
-                    }}
-                    className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
-                  >
-                    <RotateCcw className="w-4 h-4" />
-                    <span>Khôi phục dữ liệu mẫu cục bộ</span>
-                  </button>
-                </>
-              )}
+              <p className="text-xs text-slate-500 text-center leading-relaxed">
+                Dữ liệu chỉ hiển thị sau khi đăng nhập bằng tài khoản Google đã được cấp quyền.
+              </p>
             </div>
           ) : (
             <div className="space-y-2.5">

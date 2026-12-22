@@ -2,12 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { type User } from 'firebase/auth';
 import {
   AlertTriangle,
+  Building2,
   Cloud,
   CloudOff,
   Database,
   Eye,
   EyeOff,
   FileSpreadsheet,
+  HardDrive,
   KeyRound,
   Lock,
   LogIn,
@@ -22,7 +24,16 @@ import {
 } from 'lucide-react';
 import { BOOTSTRAP_ADMIN_EMAIL } from '../services/firebase';
 import { isValidEmail } from '../services/dataService';
-import { UserPermissionDoc, UserRoleType, WorkspaceMeta } from '../types';
+import {
+  DEFAULT_WORKSPACE_NAMES,
+  DEFAULT_WORKSPACE_PASSWORDS,
+  UserPermissionDoc,
+  UserRoleType,
+  VALID_WORKSPACE_IDS,
+  WORKSPACE_LIST,
+  WorkspaceId,
+  WorkspaceMeta,
+} from '../types';
 import { SyncStatus } from '../hooks/useAppData';
 import { PWAInstallButton } from './PWAInstallButton';
 import { ConfirmModal } from './ConfirmModal';
@@ -32,8 +43,13 @@ interface AccountModalProps {
   onClose: () => void;
   user: User | null;
   workspace: WorkspaceMeta | null;
+  activeWorkspaceId: WorkspaceId;
+  activeWorkspaceName: string;
+  workspaceNames?: Record<WorkspaceId, string>;
+  viewerPasswords?: Record<WorkspaceId, string>;
   syncStatus: SyncStatus;
   isAdmin: boolean;
+  isSuperAdmin?: boolean;
   isLeader: boolean;
   isViewer: boolean;
   isPasscodeViewer?: boolean;
@@ -46,10 +62,14 @@ interface AccountModalProps {
   onSignOut: () => Promise<void>;
   onExitPasscodeViewer?: () => void;
   onSaveViewerPassword?: (password: string) => Promise<boolean>;
+  onSaveWorkspacePassword?: (workspaceId: WorkspaceId, password: string) => Promise<boolean>;
+  onSaveWorkspaceName?: (workspaceId: WorkspaceId, name: string) => Promise<boolean>;
   onSaveUserPermission: (perm: UserPermissionDoc) => Promise<boolean>;
   onDeleteUserPermission: (email: string) => Promise<boolean>;
   onOpenDisplaySettings?: () => void;
   onOpenExcelImport?: () => void;
+  onOpenDriveBackup?: () => void;
+  onOpenWestRegionReport?: () => void;
   onLoadDefault112?: () => Promise<void>;
 }
 
@@ -58,8 +78,13 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   onClose,
   user,
   workspace,
+  activeWorkspaceId,
+  activeWorkspaceName,
+  workspaceNames = DEFAULT_WORKSPACE_NAMES,
+  viewerPasswords = DEFAULT_WORKSPACE_PASSWORDS,
   syncStatus,
   isAdmin,
+  isSuperAdmin = false,
   isLeader,
   isViewer,
   isPasscodeViewer = false,
@@ -72,36 +97,57 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   onSignOut,
   onExitPasscodeViewer,
   onSaveViewerPassword,
+  onSaveWorkspacePassword,
+  onSaveWorkspaceName,
   onSaveUserPermission,
   onDeleteUserPermission,
   onOpenDisplaySettings,
   onOpenExcelImport,
+  onOpenDriveBackup,
+  onOpenWestRegionReport,
   onLoadDefault112,
 }) => {
   const [emailInput, setEmailInput] = useState('');
   const [nameInput, setNameInput] = useState('');
   const [roleInput, setRoleInput] = useState<UserRoleType>('leader');
   const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
+  const [selectedWorkspaces, setSelectedWorkspaces] = useState<string[]>([activeWorkspaceId]);
   const [editingEmail, setEditingEmail] = useState<string | null>(null);
   const [formErr, setFormErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [revokeTarget, setRevokeTarget] = useState<string | null>(null);
 
-
-
-  // Admin viewer password config state
+  // Admin viewer password config state (active workspace legacy fallback)
   const [adminPwdDraft, setAdminPwdDraft] = useState(viewerPassword);
   const [showAdminPwd, setShowAdminPwd] = useState(false);
   const [savingAdminPwd, setSavingAdminPwd] = useState(false);
   const [adminPwdErr, setAdminPwdErr] = useState('');
 
+  // Multi-workspace name & password drafts
+  const [wsNameDrafts, setWsNameDrafts] = useState<Record<WorkspaceId, string>>(() => ({
+    ...DEFAULT_WORKSPACE_NAMES,
+    ...workspaceNames,
+  }));
+  const [wsPwdDrafts, setWsPwdDrafts] = useState<Record<WorkspaceId, string>>(() => ({
+    ...DEFAULT_WORKSPACE_PASSWORDS,
+    ...viewerPasswords,
+  }));
+  const [savingWsId, setSavingWsId] = useState<string | null>(null);
+  const [visibleWsPwds, setVisibleWsPwds] = useState<Record<string, boolean>>({});
+
   useEffect(() => {
     setAdminPwdDraft(viewerPassword);
   }, [viewerPassword, open]);
 
+  useEffect(() => {
+    setWsNameDrafts({ ...DEFAULT_WORKSPACE_NAMES, ...workspaceNames });
+  }, [workspaceNames, open]);
+
+  useEffect(() => {
+    setWsPwdDrafts({ ...DEFAULT_WORKSPACE_PASSWORDS, ...viewerPasswords });
+  }, [viewerPasswords, open]);
+
   if (!open) return null;
-
-
 
   const handleSaveAdminPwd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -120,11 +166,36 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     }
   };
 
+  const handleSaveWsName = async (wsId: WorkspaceId) => {
+    if (!onSaveWorkspaceName) return;
+    const val = (wsNameDrafts[wsId] || '').trim();
+    if (!val) return;
+    setSavingWsId(`name_${wsId}`);
+    try {
+      await onSaveWorkspaceName(wsId, val);
+    } finally {
+      setSavingWsId(null);
+    }
+  };
+
+  const handleSaveWsPassword = async (wsId: WorkspaceId) => {
+    if (!onSaveWorkspacePassword) return;
+    const val = (wsPwdDrafts[wsId] || '').trim();
+    if (!val) return;
+    setSavingWsId(`pwd_${wsId}`);
+    try {
+      await onSaveWorkspacePassword(wsId, val);
+    } finally {
+      setSavingWsId(null);
+    }
+  };
+
   const resetForm = () => {
     setEmailInput('');
     setNameInput('');
     setRoleInput('leader');
     setSelectedGroups([]);
+    setSelectedWorkspaces([activeWorkspaceId]);
     setEditingEmail(null);
     setFormErr('');
   };
@@ -135,12 +206,27 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     );
   };
 
+  const toggleWorkspace = (wsId: string) => {
+    setSelectedWorkspaces((prev) =>
+      prev.includes(wsId)
+        ? prev.length > 1
+          ? prev.filter((w) => w !== wsId)
+          : prev
+        : [...prev, wsId]
+    );
+  };
+
   const handleEditPerm = (perm: UserPermissionDoc) => {
     setEditingEmail(perm.email);
     setEmailInput(perm.email);
     setNameInput(perm.displayName || '');
     setRoleInput(perm.email === BOOTSTRAP_ADMIN_EMAIL ? 'admin' : perm.role);
     setSelectedGroups(perm.role === 'leader' ? [...perm.assignedGroups] : []);
+    setSelectedWorkspaces(
+      perm.allowedWorkspaces && perm.allowedWorkspaces.length > 0
+        ? [...perm.allowedWorkspaces]
+        : ['tan-phu']
+    );
     setFormErr('');
   };
 
@@ -156,6 +242,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({
       setFormErr('Vui lòng chọn ít nhất 1 Tổ phụ trách cho Tổ trưởng.');
       return;
     }
+    if (selectedWorkspaces.length === 0) {
+      setFormErr('Vui lòng chọn ít nhất 1 Phòng nhóm được phép truy cập.');
+      return;
+    }
 
     setFormErr('');
     setBusy(true);
@@ -164,6 +254,8 @@ export const AccountModal: React.FC<AccountModalProps> = ({
         email: cleaned,
         role: finalRole,
         assignedGroups: finalRole === 'leader' ? selectedGroups : [],
+        allowedWorkspaces:
+          cleaned === BOOTSTRAP_ADMIN_EMAIL ? [...VALID_WORKSPACE_IDS] : selectedWorkspaces,
         displayName: nameInput.trim(),
       });
       if (ok) resetForm();
@@ -193,6 +285,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           email: BOOTSTRAP_ADMIN_EMAIL,
           role: 'admin',
           assignedGroups: [],
+          allowedWorkspaces: [...VALID_WORKSPACE_IDS],
           displayName: 'Quản trị viên gốc',
         },
         ...userPermissions,
@@ -362,6 +455,28 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   <span>Nhập dữ liệu từ Excel (.xlsx / .csv)</span>
                 </button>
               )}
+              {isAdmin && !isViewer && !isPasscodeViewer && onOpenDriveBackup && (
+                <button
+                  type="button"
+                  disabled={syncStatus.syncing}
+                  onClick={onOpenDriveBackup}
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-full bg-m3-secondary-container px-5 py-2.5 text-sm font-medium text-m3-on-secondary-container hover:opacity-90 disabled:opacity-60 transition-opacity"
+                >
+                  <HardDrive className="w-4 h-4 shrink-0" />
+                  <span>Sao lưu Google Drive &amp; Xem thay đổi</span>
+                </button>
+              )}
+              {isAdmin && !isViewer && !isPasscodeViewer && onOpenWestRegionReport && (
+                <button
+                  type="button"
+                  disabled={syncStatus.syncing}
+                  onClick={onOpenWestRegionReport}
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-full bg-m3-tertiary-container px-5 py-2.5 text-sm font-semibold text-m3-on-tertiary-container hover:opacity-90 disabled:opacity-60 transition-opacity"
+                >
+                  <Building2 className="w-4 h-4 shrink-0" />
+                  <span>Báo cáo Khu vực Phía Tây (3 PN)</span>
+                </button>
+              )}
               {isPasscodeViewer && (
                 <button
                   type="button"
@@ -451,6 +566,41 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   </select>
                 </div>
 
+                {editingEmail !== BOOTSTRAP_ADMIN_EMAIL && (
+                  <div>
+                    <label className="block text-[11px] font-semibold text-m3-on-surface-variant mb-1.5">
+                      Phòng nhóm được phép truy cập ({selectedWorkspaces.length} đã chọn)
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 p-2 bg-m3-surface-low rounded-2xl">
+                      {WORKSPACE_LIST.map((ws) => {
+                        const checked = selectedWorkspaces.includes(ws.id);
+                        const label = workspaceNames[ws.id] || ws.defaultName;
+                        return (
+                          <label
+                            key={ws.id}
+                            className={`min-h-[40px] flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer select-none transition-colors ${
+                              checked
+                                ? 'bg-m3-secondary-container text-m3-on-secondary-container'
+                                : 'text-m3-on-surface hover:bg-m3-surface-high'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleWorkspace(ws.id)}
+                              className="h-4 w-4 rounded accent-[#4F6D5A]"
+                            />
+                            <span className="truncate">{label}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                    <p className="mt-1.5 text-[10.5px] text-m3-on-surface-variant">
+                      Mẹo: Cấp đủ cả 3 phòng nhóm cho <strong>Admin phụ</strong> để họ được xuất Báo cáo tổng hợp Khu vực Phía Tây.
+                    </p>
+                  </div>
+                )}
+
                 {roleInput === 'leader' && editingEmail !== BOOTSTRAP_ADMIN_EMAIL && (
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
@@ -519,6 +669,12 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               <ul className="divide-y divide-m3-outline-variant/40 rounded-2xl overflow-hidden bg-m3-surface">
                 {displayedPermissions.map((perm) => {
                   const isRoot = perm.email === BOOTSTRAP_ADMIN_EMAIL;
+                  const wsLabels = isRoot
+                    ? ['Tất cả 3 phòng nhóm']
+                    : (perm.allowedWorkspaces && perm.allowedWorkspaces.length > 0
+                        ? perm.allowedWorkspaces
+                        : ['tan-phu']
+                      ).map((id) => workspaceNames[id as WorkspaceId] || id);
                   return (
                     <li
                       key={perm.email}
@@ -536,11 +692,11 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                         <div className="mt-0.5 text-xs text-m3-on-surface-variant">
                           {perm.role === 'admin' ? (
                             <span className="font-semibold text-m3-primary">
-                              Quản trị viên{isRoot ? ' gốc (mặc định)' : ''}
+                              {isRoot ? 'Super Admin (mặc định)' : 'Quản trị viên phụ'}
                             </span>
                           ) : perm.role === 'viewer' ? (
                             <span className="font-medium text-m3-on-surface">
-                              Chỉ xem · Toàn bộ dữ liệu (không chỉnh sửa)
+                              Chỉ xem · Không chỉnh sửa
                             </span>
                           ) : (
                             <span>
@@ -551,6 +707,16 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                                 : 'Chưa gán tổ'}
                             </span>
                           )}
+                        </div>
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {wsLabels.map((lbl) => (
+                            <span
+                              key={lbl}
+                              className="inline-flex items-center rounded-full bg-m3-surface-high px-2 py-0.5 text-[10px] font-medium text-m3-on-surface-variant"
+                            >
+                              {lbl}
+                            </span>
+                          ))}
                         </div>
                       </div>
                       <div className="flex items-center gap-0.5 shrink-0">
@@ -584,8 +750,120 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 })}
               </ul>
 
-              {/* Shared Viewer Password Setting (Admin Only, stored at settings/appConfig) */}
-              {onSaveViewerPassword && (
+              {/* Multi-Workspace Names & Per-Workspace Viewer Passwords (Admin Only, stored at settings/appConfig) */}
+              {(onSaveWorkspacePassword || onSaveWorkspaceName) && (
+                <div className="rounded-2xl bg-m3-surface p-4 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Building2 className="w-4 h-4 text-m3-primary" />
+                    <h4 className="text-xs sm:text-sm font-semibold text-m3-on-surface">
+                      Cấu hình 3 Phòng nhóm &amp; Mật khẩu Chỉ xem
+                    </h4>
+                  </div>
+                  <p className="text-[11px] text-m3-on-surface-variant leading-relaxed">
+                    Lưu tại Firestore <code className="font-mono text-m3-on-surface">settings/appConfig</code>. Mật khẩu mặc định: Tân Phú <strong>115</strong>, Phú Thạnh <strong>94</strong>, Tân Vĩnh Lộc <strong>123</strong>.
+                  </p>
+
+                  <div className="space-y-3">
+                    {WORKSPACE_LIST.map((ws) => {
+                      const canRename = isSuperAdmin && ws.id !== 'tan-phu' && !!onSaveWorkspaceName;
+                      const showPwd = !!visibleWsPwds[ws.id];
+                      return (
+                        <div
+                          key={ws.id}
+                          className="rounded-2xl bg-m3-surface-low p-3 space-y-2"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-m3-on-surface">
+                              <span className="inline-flex items-center justify-center w-7 h-5 rounded-md bg-m3-primary-container text-m3-on-primary-container text-[10px] font-bold">
+                                {ws.badgeText}
+                              </span>
+                              <span>{workspaceNames[ws.id] || ws.defaultName}</span>
+                            </span>
+                            <code className="text-[10px] font-mono text-m3-on-surface-variant">
+                              {ws.id}
+                            </code>
+                          </div>
+
+                          {canRename && (
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="text"
+                                value={wsNameDrafts[ws.id] || ''}
+                                maxLength={80}
+                                onChange={(e) =>
+                                  setWsNameDrafts((prev) => ({
+                                    ...prev,
+                                    [ws.id]: e.target.value,
+                                  }))
+                                }
+                                placeholder="Tên hiển thị phòng nhóm..."
+                                className="flex-1 min-w-0 min-h-[38px] rounded-full bg-m3-surface-high px-3.5 text-xs text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                              />
+                              <button
+                                type="button"
+                                disabled={savingWsId === `name_${ws.id}`}
+                                onClick={() => void handleSaveWsName(ws.id)}
+                                className="min-h-[38px] shrink-0 rounded-full bg-m3-secondary-container text-m3-on-secondary-container px-3.5 text-[11px] font-semibold hover:brightness-95 disabled:opacity-50 whitespace-nowrap"
+                              >
+                                {savingWsId === `name_${ws.id}` ? 'Đang lưu...' : 'Đổi tên'}
+                              </button>
+                            </div>
+                          )}
+
+                          {onSaveWorkspacePassword && (
+                            <div className="flex items-center gap-2">
+                              <div className="relative flex-1 min-w-0">
+                                <input
+                                  type={showPwd ? 'text' : 'password'}
+                                  value={wsPwdDrafts[ws.id] || ''}
+                                  maxLength={64}
+                                  onChange={(e) =>
+                                    setWsPwdDrafts((prev) => ({
+                                      ...prev,
+                                      [ws.id]: e.target.value,
+                                    }))
+                                  }
+                                  placeholder={`Mật khẩu (${ws.defaultPassword})...`}
+                                  className="w-full min-h-[38px] rounded-full bg-m3-surface-high pl-3.5 pr-9 text-xs text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setVisibleWsPwds((prev) => ({
+                                      ...prev,
+                                      [ws.id]: !prev[ws.id],
+                                    }))
+                                  }
+                                  className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-m3-on-surface-variant hover:text-m3-on-surface"
+                                  aria-label={showPwd ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                                >
+                                  {showPwd ? (
+                                    <EyeOff className="w-3.5 h-3.5" />
+                                  ) : (
+                                    <Eye className="w-3.5 h-3.5" />
+                                  )}
+                                </button>
+                              </div>
+                              <button
+                                type="button"
+                                disabled={savingWsId === `pwd_${ws.id}`}
+                                onClick={() => void handleSaveWsPassword(ws.id)}
+                                className="min-h-[38px] shrink-0 inline-flex items-center gap-1 rounded-full bg-m3-primary text-m3-on-primary px-3.5 text-[11px] font-semibold hover:bg-m3-primary-hover disabled:opacity-50 whitespace-nowrap"
+                              >
+                                <KeyRound className="w-3 h-3" />
+                                <span>{savingWsId === `pwd_${ws.id}` ? 'Đang lưu...' : 'Lưu MK'}</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Legacy single-password fallback if multi-workspace callback not provided */}
+              {!onSaveWorkspacePassword && onSaveViewerPassword && (
                 <form
                   onSubmit={handleSaveAdminPwd}
                   className="rounded-2xl bg-m3-surface p-4 space-y-2.5"
@@ -593,12 +871,9 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   <div className="flex items-center gap-2">
                     <KeyRound className="w-4 h-4 text-m3-primary" />
                     <h4 className="text-xs sm:text-sm font-semibold text-m3-on-surface">
-                      Mật khẩu chế độ Chỉ xem (dùng chung)
+                      Mật khẩu chế độ Chỉ xem ({activeWorkspaceName})
                     </h4>
                   </div>
-                  <p className="text-[11px] text-m3-on-surface-variant leading-relaxed">
-                    Lưu tại Firestore <code className="font-mono text-m3-on-surface">settings/appConfig</code>. Nếu chưa đặt sẽ dùng mặc định <strong>115</strong>. Để người xem đọc dữ liệu Cloud thời gian thực, hãy thêm email Google với vai trò <strong>Chỉ xem</strong> ở bảng trên.
-                  </p>
                   <div className="flex items-center gap-2">
                     <div className="relative flex-1 min-w-0">
                       <input

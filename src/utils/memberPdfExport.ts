@@ -34,6 +34,8 @@ export interface ExportMembersPdfOptions {
   groupBy: MemberPdfGroupBy;
   mode: 'download' | 'share';
   monthlyStats?: MonthlyStatsPdfConfig;
+  workspaceLabel?: string;
+  workspaceSlug?: string;
 }
 
 type RowItem =
@@ -654,7 +656,10 @@ function createRowElement(params: {
   return tr;
 }
 
-function createFooterElement(exportDateStr: string): {
+function createFooterElement(
+  exportDateStr: string,
+  workspaceLabel: string = 'PN Tân Phú'
+): {
   footer: HTMLElement;
   pageLabel: HTMLElement;
 } {
@@ -672,7 +677,7 @@ function createFooterElement(exportDateStr: string): {
   });
 
   const left = document.createElement('span');
-  left.textContent = `PN Tân Phú  •  Xuất ngày ${exportDateStr}`;
+  left.textContent = `${workspaceLabel}  •  Xuất ngày ${exportDateStr}`;
   applyStyle(left, {
     whiteSpace: 'nowrap',
   });
@@ -755,6 +760,8 @@ export async function exportMembersListToPDF(
     groupBy,
     mode,
     monthlyStats,
+    workspaceLabel = 'PN Tân Phú',
+    workspaceSlug = 'PNTanPhu',
   } = options;
 
   if (members.length === 0) {
@@ -1037,12 +1044,12 @@ export async function exportMembersListToPDF(
 
     const safeName =
       isLandscape && monthlyStats
-        ? `DanhSach_ThongKe_T${monthlyStats.month}-${monthlyStats.year}_PNTanPhu.pdf`
-        : 'DanhSachThanhVien_PNTanPhu.pdf';
+        ? `DanhSach_ThongKe_T${monthlyStats.month}-${monthlyStats.year}_${workspaceSlug}.pdf`
+        : `DanhSachThanhVien_${workspaceSlug}.pdf`;
     const docTitle =
       isLandscape && monthlyStats
-        ? `Danh sách thành viên & Thống kê sinh hoạt T${monthlyStats.month}/${monthlyStats.year} - PN Tân Phú`
-        : 'Danh sách thành viên - PN Tân Phú';
+        ? `Danh sách thành viên & Thống kê sinh hoạt T${monthlyStats.month}/${monthlyStats.year} - ${workspaceLabel}`
+        : `Danh sách thành viên - ${workspaceLabel}`;
 
     if (
       mode === 'share' &&

@@ -136,6 +136,76 @@ export interface FollowUpItem {
   updatedAt?: string;
 }
 
+export type WorkspaceId = 'tan-phu' | 'pn-2' | 'pn-3';
+
+export interface WorkspaceConfig {
+  id: WorkspaceId;
+  defaultName: string;
+  defaultShortName: string;
+  badgeText: string;
+  defaultPassword: string;
+}
+
+export const WORKSPACE_LIST: WorkspaceConfig[] = [
+  {
+    id: 'tan-phu',
+    defaultName: 'PN Tân Phú',
+    defaultShortName: 'Tân Phú',
+    badgeText: 'TP',
+    defaultPassword: '115',
+  },
+  {
+    id: 'pn-2',
+    defaultName: 'PN Phú Thạnh',
+    defaultShortName: 'Phú Thạnh',
+    badgeText: 'PT',
+    defaultPassword: '94',
+  },
+  {
+    id: 'pn-3',
+    defaultName: 'PN Tân Vĩnh Lộc',
+    defaultShortName: 'Tân Vĩnh Lộc',
+    badgeText: 'TVL',
+    defaultPassword: '123',
+  },
+];
+
+export const VALID_WORKSPACE_IDS: WorkspaceId[] = WORKSPACE_LIST.map((w) => w.id);
+
+export const DEFAULT_WORKSPACE_PASSWORDS: Record<WorkspaceId, string> = {
+  'tan-phu': '115',
+  'pn-2': '94',
+  'pn-3': '123',
+};
+
+export const DEFAULT_WORKSPACE_NAMES: Record<WorkspaceId, string> = {
+  'tan-phu': 'PN Tân Phú',
+  'pn-2': 'PN Phú Thạnh',
+  'pn-3': 'PN Tân Vĩnh Lộc',
+};
+
+export function isValidWorkspaceId(id: string | null | undefined): id is WorkspaceId {
+  return id === 'tan-phu' || id === 'pn-2' || id === 'pn-3';
+}
+
+export function getWorkspaceConfig(id: string | null | undefined): WorkspaceConfig {
+  return WORKSPACE_LIST.find((w) => w.id === id) || WORKSPACE_LIST[0];
+}
+
+export function getWorkspaceShortName(displayName: string): string {
+  return displayName.replace(/^(PN|Phòng Nhóm|Hội Thánh)\s+/i, '').trim() || displayName;
+}
+
+export function makeWorkspaceFileSlug(displayName: string): string {
+  const slug = displayName
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .replace(/[^a-zA-Z0-9]+/g, '');
+  return slug || 'PNTanPhu';
+}
+
 export interface WorkspaceMeta {
   id: string;
   name: string;
@@ -151,6 +221,7 @@ export interface UserPermissionDoc {
   email: string; // lowercase email (doc ID in /users/{email})
   role: UserRoleType;
   assignedGroups: string[]; // e.g. ['Tổ 1', 'Tổ 4']
+  allowedWorkspaces?: string[]; // e.g. ['tan-phu', 'pn-2']
   displayName: string;
 }
 

@@ -27,15 +27,19 @@ import {
   deleteUserPermissionCloud,
   type ExcelImportMode,
   resolveUserAccess,
+  restoreBackupToCloud,
+  type RestoreBackupSummary,
   saveAttendanceGroupCloud,
   saveFollowUpCloud,
   saveMemberCloud,
   saveTargetsCloud,
   saveUserPermissionCloud,
   saveViewerPasswordCloud,
+  saveWorkspaceNameCloud,
+  saveWorkspacePasswordCloud,
   seedDefaultTanPhuToCloud,
+  subscribeAppConfig,
   subscribeUserPermissions,
-  subscribeViewerPassword,
   subscribeWorkspace,
   updateWorkspaceLeaders,
 } from '../services/dataService';
@@ -46,19 +50,46 @@ import {
   AttendanceWeekDoc,
   createEmptyTargets,
   DEFAULT_GROUPS,
+  DEFAULT_WORKSPACE_NAMES,
+  DEFAULT_WORKSPACE_PASSWORDS,
   FollowUpItem,
+  getWorkspaceConfig,
+  getWorkspaceShortName,
+  isValidWorkspaceId,
   LocalStoreState,
+  makeWorkspaceFileSlug,
   MEETINGS,
   Member,
   TargetYearDoc,
   toggleMeetingBit,
   UserPermissionDoc,
+  VALID_WORKSPACE_IDS,
+  WorkspaceId,
   WorkspaceMeta,
 } from '../types';
 import { getWeekInfoFromKey, shiftWeekKey } from '../utils/dates';
 import { compareGroupsNatural } from '../utils/sort';
 
 const LEGACY_LOCAL_STORAGE_KEY = 'diem_danh_tan_phu_v2';
+const ACTIVE_WORKSPACE_STORAGE_KEY = 'diem_danh_active_workspace_v1';
+
+function readStoredWorkspaceId(): WorkspaceId {
+  try {
+    const raw = localStorage.getItem(ACTIVE_WORKSPACE_STORAGE_KEY);
+    if (isValidWorkspaceId(raw)) return raw;
+  } catch {
+    // Ignore storage read errors
+  }
+  return SHARED_WORKSPACE_ID as WorkspaceId;
+}
+
+function saveStoredWorkspaceId(id: WorkspaceId) {
+  try {
+    localStorage.setItem(ACTIVE_WORKSPACE_STORAGE_KEY, id);
+  } catch {
+    // Ignore storage write errors
+  }
+}
 
 function clearLegacyLocalStore() {
   try {
@@ -102,6 +133,8 @@ export function useAppData() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [workspace, setWorkspace] = useState<WorkspaceMeta | null>(null);
+  const [activeWorkspaceId, setActiveWorkspaceId] = useState<WorkspaceId>(() => readStoredWorkspaceId());
+  const [allowedWorkspaces, setAllowedWorkspaces] = useState<WorkspaceId[]>([]);
   const [userRole, setUserRole] = useState<AppUserRole>('guest');
   const [assignedGroups, setAssignedGroups] = useState<string[]>([]);
   const [roleDisplayName, setRoleDisplayName] = useState<string>('');
@@ -111,7 +144,13 @@ export function useAppData() {
   useEffect(() => {
     passcodeViewerRef.current = passcodeViewerActive;
   }, [passcodeViewerActive]);
-  const [viewerPassword, setViewerPassword] = useState<string>(DEFAULT_VIEWER_PASSWORD);
+  const [viewerPasswords, setViewerPasswords] = useState<Record<WorkspaceId, string>>(() => ({
+    ...DEFAULT_WORKSPACE_PASSWORDS,
+  }));
+  const [workspaceNames, setWorkspaceNames] = useState<Record<WorkspaceId, string>>(() => ({
+    ...DEFAULT_WORKSPACE_NAMES,
+  }));
+  const viewerPassword = viewerPasswords[activeWorkspaceId] || DEFAULT_VIEWER_PASSWORD;
   const [syncStatus, setSyncStatus] = useState<SyncStatus>({
     mode: 'guest',
     loading: true,
@@ -199,11 +238,13 @@ export function useAppData() {
       if (!passcodeViewerRef.current) {
         clearLegacyLocalStore();
         setWorkspace(null);
+        setAllowedWorkspaces([]);
         setUserRole('guest');
         setAssignedGroups([]);
         setRoleDisplayName('');
         setUserPermissions([]);
-        setViewerPassword(DEFAULT_VIEWER_PASSWORD);
+        setViewerPasswords({ ...DEFAULT_WORKSPACE_PASSWORDS });
+        setWorkspaceNames({ ...DEFAULT_WORKSPACE_NAMES });
         setStore(emptyStoreState());
         setSyncStatus({
           mode: 'guest',
@@ -229,11 +270,12 @@ export function useAppData() {
 
     (async () => {
       try {
-        const resolved = await resolveUserAccess(user.uid, user.email!);
+        const resolved = await resolveUserAccess(user.uid, user.email!, activeWorkspaceId);
         if (!active) return;
 
         setUserRole(resolved.role);
         setAssignedGroups(resolved.assignedGroups);
+        setAllowedWorkspaces(resolved.allowedWorkspaces);
         setRoleDisplayName(resolved.displayName);
 
         if (resolved.role === 'unauthorized' || !resolved.workspace) {
@@ -251,6 +293,16 @@ export function useAppData() {
           return;
         }
 
+        // If the user wasn't allowed into the previously stored workspace, sync state to the resolved one
+        if (
+          isValidWorkspaceId(resolved.workspace.id) &&
+          resolved.workspace.id !== activeWorkspaceId
+        ) {
+          setActiveWorkspaceId(resolved.workspace.id);
+          saveStoredWorkspaceId(resolved.workspace.id);
+        }
+
+        setStore(emptyStoreState());
         setWorkspace(resolved.workspace);
         setSyncStatus({
           mode: 'cloud',
@@ -306,22 +358,23 @@ export function useAppData() {
               }));
             }
           );
-          unsubscribeAppConfig = subscribeViewerPassword(
-            (pwd) => {
+          unsubscribeAppConfig = subscribeAppConfig(
+            (cfg) => {
               if (!active) return;
-              setViewerPassword(pwd || DEFAULT_VIEWER_PASSWORD);
+              setViewerPasswords(cfg.viewerPasswords);
+              setWorkspaceNames(cfg.workspaceNames);
             },
             (err) => {
               if (!active) return;
               setSyncStatus((prev) => ({
                 ...prev,
-                error: formatFirestoreErrorForUser(err, 'Đọc cài đặt mật khẩu chỉ xem'),
+                error: formatFirestoreErrorForUser(err, 'Đọc cấu hình phòng nhóm & mật khẩu'),
               }));
             }
           );
         } else {
           setUserPermissions([]);
-          setViewerPassword(DEFAULT_VIEWER_PASSWORD);
+          setViewerPasswords({ ...DEFAULT_WORKSPACE_PASSWORDS });
         }
       } catch (err) {
         if (!active) return;
@@ -348,9 +401,9 @@ export function useAppData() {
       if (unsubscribePerms) unsubscribePerms();
       if (unsubscribeAppConfig) unsubscribeAppConfig();
     };
-  }, [authReady, user, showToast, clearAttendanceHistory]);
+  }, [authReady, user, activeWorkspaceId, showToast, clearAttendanceHistory]);
 
-  // Dedicated read-only Firestore listener when passcode viewer mode (115) is active
+  // Dedicated read-only Firestore listener when passcode viewer mode is active
   useEffect(() => {
     if (!authReady || !passcodeViewerActive) return;
 
@@ -358,6 +411,7 @@ export function useAppData() {
     if (!user) return;
 
     let active = true;
+    setStore(emptyStoreState());
     setSyncStatus({
       mode: 'cloud',
       loading: true,
@@ -366,18 +420,17 @@ export function useAppData() {
       isWorkspaceOwner: false,
       error: null,
     });
-    setWorkspace((prev) =>
-      prev ?? {
-        id: SHARED_WORKSPACE_ID,
-        name: 'Hội Thánh Tân Phú',
-        ownerUid: '',
-        ownerEmail: BOOTSTRAP_ADMIN_EMAIL,
-        leaderEmails: [],
-      }
-    );
+    const fallbackName = workspaceNames[activeWorkspaceId] || DEFAULT_WORKSPACE_NAMES[activeWorkspaceId];
+    setWorkspace({
+      id: activeWorkspaceId,
+      name: fallbackName,
+      ownerUid: '',
+      ownerEmail: BOOTSTRAP_ADMIN_EMAIL,
+      leaderEmails: [],
+    });
 
     const unsubscribeViewer = subscribeWorkspace(
-      SHARED_WORKSPACE_ID,
+      activeWorkspaceId,
       (meta) => {
         if (!active) return;
         setWorkspace(meta);
@@ -418,7 +471,6 @@ export function useAppData() {
       }
     );
 
-    // Ensure loading spinner never stays stuck if workspace metadata is forbidden or empty
     const loadingTimer = window.setTimeout(() => {
       if (!active) return;
       setSyncStatus((prev) => (prev.loading ? { ...prev, loading: false } : prev));
@@ -429,7 +481,7 @@ export function useAppData() {
       window.clearTimeout(loadingTimer);
       unsubscribeViewer();
     };
-  }, [authReady, passcodeViewerActive, user]);
+  }, [authReady, passcodeViewerActive, user, activeWorkspaceId, workspaceNames]);
 
   // Always clear any legacy cached local demo data once on mount
   useEffect(() => {
@@ -491,17 +543,30 @@ export function useAppData() {
   }, [showToast]);
 
   const enterPasscodeViewer = useCallback(
-    async (inputRaw: string): Promise<{ ok: boolean; error?: string }> => {
+    async (
+      inputRaw: string,
+      targetWorkspaceId?: WorkspaceId
+    ): Promise<{ ok: boolean; error?: string }> => {
+      const wsId: WorkspaceId =
+        targetWorkspaceId && isValidWorkspaceId(targetWorkspaceId)
+          ? targetWorkspaceId
+          : activeWorkspaceId;
       const candidate = inputRaw.trim();
       if (!candidate) {
         return { ok: false, error: 'Vui lòng nhập mật khẩu chỉ xem.' };
       }
-      const expected = (viewerPassword || '').trim() || DEFAULT_VIEWER_PASSWORD;
+      const expected =
+        (viewerPasswords[wsId] || '').trim() ||
+        DEFAULT_WORKSPACE_PASSWORDS[wsId] ||
+        DEFAULT_VIEWER_PASSWORD;
       if (candidate !== expected) {
-        return { ok: false, error: 'Mật khẩu không đúng. Vui lòng kiểm tra lại.' };
+        const wsLabel = workspaceNames[wsId] || DEFAULT_WORKSPACE_NAMES[wsId];
+        return {
+          ok: false,
+          error: `Mật khẩu cho ${wsLabel} không đúng. Vui lòng kiểm tra lại.`,
+        };
       }
 
-      // If no Firebase Auth session exists yet, sign in anonymously so request.auth != null
       if (!auth.currentUser) {
         try {
           await signInAnonymouslyUser();
@@ -536,6 +601,11 @@ export function useAppData() {
         }
       }
 
+      if (wsId !== activeWorkspaceId) {
+        setActiveWorkspaceId(wsId);
+        saveStoredWorkspaceId(wsId);
+      }
+
       clearSyncError();
       passcodeViewerRef.current = true;
       setPasscodeViewerActive(true);
@@ -545,10 +615,43 @@ export function useAppData() {
         loading: true,
         error: null,
       }));
-      showToast('Đã vào chế độ Chỉ xem — đang tải dữ liệu từ Cloud...', 'info');
+      const wsLabel = workspaceNames[wsId] || DEFAULT_WORKSPACE_NAMES[wsId];
+      showToast(`Đã vào chế độ Chỉ xem (${wsLabel}) — đang tải dữ liệu...`, 'info');
       return { ok: true };
     },
-    [viewerPassword, clearSyncError, showToast]
+    [activeWorkspaceId, viewerPasswords, workspaceNames, clearSyncError, showToast]
+  );
+
+  const selectWorkspace = useCallback(
+    (nextId: WorkspaceId) => {
+      if (!isValidWorkspaceId(nextId) || nextId === activeWorkspaceId) return;
+      if (
+        !passcodeViewerActive &&
+        user &&
+        !user.isAnonymous &&
+        allowedWorkspaces.length > 0 &&
+        !allowedWorkspaces.includes(nextId)
+      ) {
+        showToast('Tài khoản của bạn chưa được cấp quyền truy cập phòng nhóm này.', 'error');
+        return;
+      }
+      clearAttendanceHistory();
+      setActiveWorkspaceId(nextId);
+      saveStoredWorkspaceId(nextId);
+      if (user && !user.isAnonymous) {
+        const wsLabel = workspaceNames[nextId] || DEFAULT_WORKSPACE_NAMES[nextId];
+        showToast(`Đã chuyển sang ${wsLabel}.`, 'info');
+      }
+    },
+    [
+      activeWorkspaceId,
+      passcodeViewerActive,
+      user,
+      allowedWorkspaces,
+      workspaceNames,
+      clearAttendanceHistory,
+      showToast,
+    ]
   );
 
   const exitPasscodeViewer = useCallback(async () => {
@@ -569,8 +672,8 @@ export function useAppData() {
     showToast('Đã thoát chế độ Chỉ xem.', 'info');
   }, [userRole, clearSyncError, showToast]);
 
-  const saveViewerPassword = useCallback(
-    async (nextPasswordRaw: string): Promise<boolean> => {
+  const saveWorkspacePassword = useCallback(
+    async (wsId: WorkspaceId, nextPasswordRaw: string): Promise<boolean> => {
       if (!isAdmin || !user) {
         showToast('Chỉ Quản trị viên mới được đổi mật khẩu chỉ xem.', 'error');
         return false;
@@ -581,17 +684,53 @@ export function useAppData() {
         return false;
       }
       try {
-        const saved = await saveViewerPasswordCloud(user.uid, nextPassword);
-        setViewerPassword(saved);
+        const saved = await saveWorkspacePasswordCloud(user.uid, wsId, nextPassword);
+        setViewerPasswords((prev) => ({ ...prev, [wsId]: saved }));
         clearSyncError();
-        showToast('Đã cập nhật mật khẩu chế độ Chỉ xem trên Cloud.');
+        const wsLabel = workspaceNames[wsId] || DEFAULT_WORKSPACE_NAMES[wsId];
+        showToast(`Đã cập nhật mật khẩu Chỉ xem cho ${wsLabel}.`);
         return true;
       } catch (err) {
         reportWriteError(err, 'Cập nhật mật khẩu chỉ xem');
         return false;
       }
     },
-    [isAdmin, user, clearSyncError, showToast, reportWriteError]
+    [isAdmin, user, workspaceNames, clearSyncError, showToast, reportWriteError]
+  );
+
+  const saveWorkspaceName = useCallback(
+    async (wsId: WorkspaceId, nextNameRaw: string): Promise<boolean> => {
+      if (!isAdmin || !user) {
+        showToast('Chỉ Quản trị viên mới được đổi tên phòng nhóm.', 'error');
+        return false;
+      }
+      const nextName = nextNameRaw.trim();
+      if (!nextName) {
+        showToast('Tên phòng nhóm không được để trống.', 'error');
+        return false;
+      }
+      try {
+        const saved = await saveWorkspaceNameCloud(user.uid, wsId, nextName);
+        setWorkspaceNames((prev) => ({ ...prev, [wsId]: saved }));
+        if (workspace?.id === wsId) {
+          setWorkspace((prev) => (prev ? { ...prev, name: saved } : prev));
+        }
+        clearSyncError();
+        showToast(`Đã cập nhật tên phòng nhóm thành "${saved}".`);
+        return true;
+      } catch (err) {
+        reportWriteError(err, 'Đổi tên phòng nhóm');
+        return false;
+      }
+    },
+    [isAdmin, user, workspace?.id, clearSyncError, showToast, reportWriteError]
+  );
+
+  const saveViewerPassword = useCallback(
+    async (nextPasswordRaw: string): Promise<boolean> => {
+      return saveWorkspacePassword(activeWorkspaceId, nextPasswordRaw);
+    },
+    [activeWorkspaceId, saveWorkspacePassword]
   );
 
   const saveMember = useCallback(
@@ -1297,16 +1436,84 @@ export function useAppData() {
     }
   }, [isAdmin, user, workspace, clearSyncError, clearAttendanceHistory, showToast, reportWriteError]);
 
+  const restoreFromBackup = useCallback(
+    async (
+      data: LocalStoreState,
+      onProgress?: (stage: string) => void
+    ): Promise<RestoreBackupSummary> => {
+      if (passcodeViewerActive || !isAdmin || !user || !workspace) {
+        const msg = 'Chỉ tài khoản Quản trị viên mới có quyền khôi phục dữ liệu từ Google Drive.';
+        showToast(msg, 'error');
+        throw new Error(msg);
+      }
+      setSyncStatus((prev) => ({ ...prev, syncing: true }));
+      try {
+        const summary = await restoreBackupToCloud({
+          workspaceId: workspace.id,
+          uid: user.uid,
+          members: data.members,
+          attendance: data.attendance,
+          targets: data.targets,
+          followups: data.followups,
+          onProgress,
+        });
+        clearSyncError();
+        clearAttendanceHistory();
+        showToast(
+          `Đã khôi phục ${summary.membersRestored} thành viên và ${summary.attendanceWeeksRestored} tuần điểm danh.`
+        );
+        return summary;
+      } catch (err) {
+        reportWriteError(err, 'Khôi phục dữ liệu từ Google Drive');
+        throw err;
+      } finally {
+        setSyncStatus((prev) => ({ ...prev, syncing: false }));
+      }
+    },
+    [
+      passcodeViewerActive,
+      isAdmin,
+      user,
+      workspace,
+      clearSyncError,
+      clearAttendanceHistory,
+      showToast,
+      reportWriteError,
+    ]
+  );
+
+  const isSuperAdmin =
+    !passcodeViewerActive &&
+    !!user &&
+    !user.isAnonymous &&
+    user.email?.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL;
+  const activeWsConfig = getWorkspaceConfig(activeWorkspaceId);
+  const activeWorkspaceName =
+    workspaceNames[activeWorkspaceId] || workspace?.name || activeWsConfig.defaultName;
+  const activeWorkspaceShortName = getWorkspaceShortName(activeWorkspaceName);
+  const activeWorkspaceSlug = makeWorkspaceFileSlug(activeWorkspaceName);
+  const activeWorkspaceBadge = activeWsConfig.badgeText;
+
   return {
     user,
     authReady,
     workspace,
+    activeWorkspaceId,
+    activeWorkspaceName,
+    activeWorkspaceShortName,
+    activeWorkspaceSlug,
+    activeWorkspaceBadge,
+    allowedWorkspaces: isSuperAdmin ? VALID_WORKSPACE_IDS : allowedWorkspaces,
+    workspaceNames,
+    viewerPasswords,
+    selectWorkspace,
     syncStatus,
     userRole,
     assignedGroups,
     roleDisplayName,
     userPermissions,
     isAdmin,
+    isSuperAdmin,
     isLeader,
     isViewer,
     isPasscodeViewer,
@@ -1326,6 +1533,8 @@ export function useAppData() {
     enterPasscodeViewer,
     exitPasscodeViewer,
     saveViewerPassword,
+    saveWorkspacePassword,
+    saveWorkspaceName,
     saveMember,
     deleteMembers,
     toggleAttendance,
@@ -1343,5 +1552,6 @@ export function useAppData() {
     saveLeaders,
     importExcelData,
     loadDefault112ToCloud,
+    restoreFromBackup,
   };
 }

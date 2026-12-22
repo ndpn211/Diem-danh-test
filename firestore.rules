@@ -69,9 +69,39 @@ service cloud.firestore {
         && groupName in get(/databases/$(database)/documents/users/$(userEmail())).data.assignedGroups;
     }
 
-    function canReadSharedTanPhu(workspaceId) {
-      return workspaceId == 'tan-phu'
-        && (isSignedIn() || isAssignedAdmin() || isLeader() || isViewer());
+    function isValidWorkspaceId(ws) {
+      return ws in ['tan-phu', 'pn-2', 'pn-3'];
+    }
+
+    function userAllowedWorkspaces() {
+      let data = get(/databases/$(database)/documents/users/$(userEmail())).data;
+      return ('allowedWorkspaces' in data && data.allowedWorkspaces is list && data.allowedWorkspaces.size() > 0)
+        ? data.allowedWorkspaces
+        : ['tan-phu'];
+    }
+
+    function isAnonymousViewer() {
+      return isSignedIn() && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
+    function canReadWorkspace(workspaceId) {
+      return isValidWorkspaceId(workspaceId)
+        && (
+          isAdmin()
+          || isAnonymousViewer()
+          || ((isAssignedAdmin() || isLeader() || isViewer()) && workspaceId in userAllowedWorkspaces())
+        );
+    }
+
+    function canAdminWriteWorkspace(workspaceId) {
+      return isValidWorkspaceId(workspaceId)
+        && (isAdmin() || (isAssignedAdmin() && workspaceId in userAllowedWorkspaces()));
+    }
+
+    function canLeaderWriteWorkspaceGroup(workspaceId, groupName) {
+      return isValidWorkspaceId(workspaceId)
+        && canLeaderWriteGroup(groupName)
+        && (workspaceId in userAllowedWorkspaces());
     }
 
     function isValidId(id) {
@@ -111,7 +141,7 @@ service cloud.firestore {
           'createdAt', 'updatedAt', 'updatedBy'
         ])
         && data.keys().hasOnly([
-          'email', 'role', 'assignedGroups', 'displayName',
+          'email', 'role', 'assignedGroups', 'allowedWorkspaces', 'displayName',
           'createdAt', 'updatedAt', 'updatedBy'
         ])
         && data.email is string && isValidEmailDocId(data.email)
@@ -119,6 +149,7 @@ service cloud.firestore {
         && data.assignedGroups is list
         && data.assignedGroups.size() <= 30
         && (data.assignedGroups.size() == 0 || (data.assignedGroups[0] is string && data.assignedGroups[0].size() >= 1 && data.assignedGroups[0].size() <= 40))
+        && (!('allowedWorkspaces' in data) || (data.allowedWorkspaces is list && data.allowedWorkspaces.size() <= 10))
         && data.displayName is string && data.displayName.size() <= 80
         && data.createdAt is timestamp
         && data.updatedAt is timestamp
@@ -248,11 +279,13 @@ service cloud.firestore {
     }
 
     function isValidAppConfig(data) {
-      return data.keys().hasAll(['viewerPassword', 'updatedAt', 'updatedBy'])
-        && data.keys().hasOnly(['viewerPassword', 'updatedAt', 'updatedBy'])
-        && data.viewerPassword is string
-        && data.viewerPassword.size() >= 1
-        && data.viewerPassword.size() <= 64
+      return data.keys().hasAll(['updatedAt', 'updatedBy'])
+        && data.keys().hasOnly([
+          'viewerPassword', 'viewerPasswords', 'workspaceNames', 'updatedAt', 'updatedBy'
+        ])
+        && (!('viewerPassword' in data) || (data.viewerPassword is string && data.viewerPassword.size() >= 1 && data.viewerPassword.size() <= 64))
+        && (!('viewerPasswords' in data) || (data.viewerPasswords is map && data.viewerPasswords.size() <= 10))
+        && (!('workspaceNames' in data) || (data.workspaceNames is map && data.workspaceNames.size() <= 10))
         && data.updatedAt is timestamp
         && data.updatedBy is string && data.updatedBy == request.auth.uid;
     }
@@ -274,7 +307,7 @@ service cloud.firestore {
         && isValidAppConfig(incoming())
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'viewerPassword', 'updatedAt', 'updatedBy'
+          'viewerPassword', 'viewerPasswords', 'workspaceNames', 'updatedAt', 'updatedBy'
         ]);
 
       allow delete: if false;
@@ -307,7 +340,7 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'role', 'assignedGroups', 'displayName', 'updatedAt', 'updatedBy'
+          'role', 'assignedGroups', 'allowedWorkspaces', 'displayName', 'updatedAt', 'updatedBy'
         ]);
 
       allow delete: if isAssignedAdmin()
@@ -315,26 +348,24 @@ service cloud.firestore {
         && email != 'ndpn211@gmail.com';
     }
 
-    // ---------- Workspaces ----------
+    // ---------- Workspaces (tan-phu, pn-2, pn-3) ----------
     match /workspaces/{workspaceId} {
       // Unconditional full access for root admin ndpn211@gmail.com (no get/exists)
       allow read, write: if isAdmin();
 
       allow get: if isSignedIn()
         && isValidId(workspaceId)
-        && canReadSharedTanPhu(workspaceId);
+        && canReadWorkspace(workspaceId);
       allow list: if false;
 
-      allow create: if isAssignedAdmin()
-        && workspaceId == 'tan-phu'
+      allow create: if canAdminWriteWorkspace(workspaceId)
         && isValidWorkspace(incoming())
         && incoming().ownerUid == request.auth.uid
         && incoming().ownerEmail.lower() == userEmail()
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
-      allow update: if isAssignedAdmin()
-        && workspaceId == 'tan-phu'
+      allow update: if canAdminWriteWorkspace(workspaceId)
         && isValidWorkspace(incoming())
         && incoming().ownerUid == existing().ownerUid
         && incoming().ownerEmail == existing().ownerEmail
@@ -344,25 +375,23 @@ service cloud.firestore {
 
       allow delete: if false;
 
-      // ---------- Members (Admin write, Admin+Leader read) ----------
+      // ---------- Members (Admin write, authorized workspace read) ----------
       match /members/{memberId} {
         allow read, write: if isAdmin();
 
-        allow get: if isValidId(workspaceId) && isValidId(memberId) && canReadSharedTanPhu(workspaceId);
-        allow list: if isValidId(workspaceId) && canReadSharedTanPhu(workspaceId);
+        allow get: if isValidId(workspaceId) && isValidId(memberId) && canReadWorkspace(workspaceId);
+        allow list: if isValidId(workspaceId) && canReadWorkspace(workspaceId);
 
         allow create: if isValidId(workspaceId)
           && isValidId(memberId)
-          && workspaceId == 'tan-phu'
-          && isAssignedAdmin()
+          && canAdminWriteWorkspace(workspaceId)
           && isValidMember(incoming())
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
 
         allow update: if isValidId(workspaceId)
           && isValidId(memberId)
-          && workspaceId == 'tan-phu'
-          && isAssignedAdmin()
+          && canAdminWriteWorkspace(workspaceId)
           && isValidMember(incoming())
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
@@ -373,29 +402,26 @@ service cloud.firestore {
 
         allow delete: if isValidId(workspaceId)
           && isValidId(memberId)
-          && workspaceId == 'tan-phu'
-          && isAssignedAdmin();
+          && canAdminWriteWorkspace(workspaceId);
       }
 
-      // ---------- Legacy Full-Week Attendance (Admin write, Admin+Leader read) ----------
+      // ---------- Legacy Full-Week Attendance (Admin write, authorized workspace read) ----------
       match /attendance/{weekKey} {
         allow read, write: if isAdmin();
 
-        allow get: if isValidId(workspaceId) && isValidId(weekKey) && canReadSharedTanPhu(workspaceId);
-        allow list: if isValidId(workspaceId) && canReadSharedTanPhu(workspaceId);
+        allow get: if isValidId(workspaceId) && isValidId(weekKey) && canReadWorkspace(workspaceId);
+        allow list: if isValidId(workspaceId) && canReadWorkspace(workspaceId);
 
         allow create: if isValidId(workspaceId)
           && isValidId(weekKey)
-          && workspaceId == 'tan-phu'
-          && isAssignedAdmin()
+          && canAdminWriteWorkspace(workspaceId)
           && isValidAttendanceWeek(incoming())
           && incoming().weekKey == weekKey
           && incoming().updatedAt == request.time;
 
         allow update: if isValidId(workspaceId)
           && isValidId(weekKey)
-          && workspaceId == 'tan-phu'
-          && isAssignedAdmin()
+          && canAdminWriteWorkspace(workspaceId)
           && isValidAttendanceWeek(incoming())
           && incoming().weekKey == existing().weekKey
           && incoming().updatedAt == request.time
@@ -405,30 +431,27 @@ service cloud.firestore {
 
         allow delete: if isValidId(workspaceId)
           && isValidId(weekKey)
-          && workspaceId == 'tan-phu'
-          && isAssignedAdmin();
+          && canAdminWriteWorkspace(workspaceId);
       }
 
-      // ---------- Per-Group Attendance (Leader strictly scoped to assignedGroups) ----------
+      // ---------- Per-Group Attendance (Leader strictly scoped to assignedGroups & workspace) ----------
       match /attendanceGroups/{docId} {
         allow read, write: if isAdmin();
 
-        allow get: if isValidId(workspaceId) && isValidId(docId) && canReadSharedTanPhu(workspaceId);
-        allow list: if isValidId(workspaceId) && canReadSharedTanPhu(workspaceId);
+        allow get: if isValidId(workspaceId) && isValidId(docId) && canReadWorkspace(workspaceId);
+        allow list: if isValidId(workspaceId) && canReadWorkspace(workspaceId);
 
         allow create: if isValidId(workspaceId)
           && isValidId(docId)
-          && workspaceId == 'tan-phu'
           && isValidAttendanceGroup(incoming())
           && incoming().updatedAt == request.time
           && (
-            isAssignedAdmin()
-            || canLeaderWriteGroup(incoming().group)
+            canAdminWriteWorkspace(workspaceId)
+            || canLeaderWriteWorkspaceGroup(workspaceId, incoming().group)
           );
 
         allow update: if isValidId(workspaceId)
           && isValidId(docId)
-          && workspaceId == 'tan-phu'
           && isValidAttendanceGroup(incoming())
           && incoming().weekKey == existing().weekKey
           && incoming().group == existing().group
@@ -437,34 +460,31 @@ service cloud.firestore {
             'year', 'month', 'records', 'updatedAt', 'updatedBy'
           ])
           && (
-            isAssignedAdmin()
-            || canLeaderWriteGroup(existing().group)
+            canAdminWriteWorkspace(workspaceId)
+            || canLeaderWriteWorkspaceGroup(workspaceId, existing().group)
           );
 
         allow delete: if isValidId(workspaceId)
           && isValidId(docId)
-          && workspaceId == 'tan-phu'
-          && isAssignedAdmin();
+          && canAdminWriteWorkspace(workspaceId);
       }
 
-      // ---------- Targets (Admin write, Admin+Leader read) ----------
+      // ---------- Targets (Admin write, authorized workspace read) ----------
       match /targets/{yearKey} {
         allow read, write: if isAdmin();
 
-        allow get: if isValidId(workspaceId) && isValidId(yearKey) && canReadSharedTanPhu(workspaceId);
-        allow list: if isValidId(workspaceId) && canReadSharedTanPhu(workspaceId);
+        allow get: if isValidId(workspaceId) && isValidId(yearKey) && canReadWorkspace(workspaceId);
+        allow list: if isValidId(workspaceId) && canReadWorkspace(workspaceId);
 
         allow create: if isValidId(workspaceId)
           && isValidId(yearKey)
-          && workspaceId == 'tan-phu'
-          && isAssignedAdmin()
+          && canAdminWriteWorkspace(workspaceId)
           && isValidTargetYear(incoming())
           && incoming().updatedAt == request.time;
 
         allow update: if isValidId(workspaceId)
           && isValidId(yearKey)
-          && workspaceId == 'tan-phu'
-          && isAssignedAdmin()
+          && canAdminWriteWorkspace(workspaceId)
           && isValidTargetYear(incoming())
           && incoming().year == existing().year
           && incoming().updatedAt == request.time
@@ -474,29 +494,26 @@ service cloud.firestore {
 
         allow delete: if isValidId(workspaceId)
           && isValidId(yearKey)
-          && workspaceId == 'tan-phu'
-          && isAssignedAdmin();
+          && canAdminWriteWorkspace(workspaceId);
       }
 
-      // ---------- FollowUps (Admin write, Admin+Leader read) ----------
+      // ---------- FollowUps (Admin write, authorized workspace read) ----------
       match /followups/{followupId} {
         allow read, write: if isAdmin();
 
-        allow get: if isValidId(workspaceId) && isValidId(followupId) && canReadSharedTanPhu(workspaceId);
-        allow list: if isValidId(workspaceId) && canReadSharedTanPhu(workspaceId);
+        allow get: if isValidId(workspaceId) && isValidId(followupId) && canReadWorkspace(workspaceId);
+        allow list: if isValidId(workspaceId) && canReadWorkspace(workspaceId);
 
         allow create: if isValidId(workspaceId)
           && isValidId(followupId)
-          && workspaceId == 'tan-phu'
-          && isAssignedAdmin()
+          && canAdminWriteWorkspace(workspaceId)
           && isValidFollowUp(incoming())
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
 
         allow update: if isValidId(workspaceId)
           && isValidId(followupId)
-          && workspaceId == 'tan-phu'
-          && isAssignedAdmin()
+          && canAdminWriteWorkspace(workspaceId)
           && isValidFollowUp(incoming())
           && incoming().createdAt == existing().createdAt
           && incoming().source == existing().source
@@ -509,8 +526,7 @@ service cloud.firestore {
 
         allow delete: if isValidId(workspaceId)
           && isValidId(followupId)
-          && workspaceId == 'tan-phu'
-          && isAssignedAdmin();
+          && canAdminWriteWorkspace(workspaceId);
       }
     }
   }

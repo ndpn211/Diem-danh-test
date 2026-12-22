@@ -14,6 +14,7 @@ interface MonthlyReportExportModalProps {
   members: Member[];
   attendance: Record<string, AttendanceWeekDoc>;
   onToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
+  workspaceShortName?: string;
 }
 
 export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> = ({
@@ -24,6 +25,7 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
   members,
   attendance,
   onToast,
+  workspaceShortName = 'Tân Phú',
 }) => {
   const [year, setYear] = useState(defaultYear);
   const [month, setMonth] = useState(defaultMonth);
@@ -66,7 +68,14 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
 
   const currentTotalCalc = previousTotal + addedCount - removedCount;
   const prophesyingZeroWeeks = summary.weeklyCounts.prophesying.filter((v) => v === 0).length;
-  const fileNamePreview = `Phieu_Thong_Ke_Tan_Phu_Thang_${month}_${year}.xlsx`;
+  const safeRoomSlug = workspaceShortName
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .replace(/[^a-zA-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '') || 'Tan_Phu';
+  const fileNamePreview = `Phieu_Thong_Ke_${safeRoomSlug}_Thang_${month}_${year}.xlsx`;
 
   const parseNonNegativeInt = (val: string) => {
     const num = Math.floor(Number(val));
@@ -79,7 +88,7 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
       const savedName = await exportMonthlyReportExcel({
         year,
         month,
-        roomName: 'Tân Phú',
+        roomName: workspaceShortName,
         previousTotal,
         addedCount,
         removedCount,
@@ -120,7 +129,7 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
                 Xuất Phiếu Thống Kê Số Liệu
               </h3>
               <p className="text-[11.5px] sm:text-xs text-m3-on-surface-variant truncate">
-                PN <span className="font-semibold text-m3-error">Tân Phú</span> · Mẫu Excel (.xlsx)
+                PN <span className="font-semibold text-m3-error">{workspaceShortName}</span> · Mẫu Excel (.xlsx)
               </p>
             </div>
           </div>

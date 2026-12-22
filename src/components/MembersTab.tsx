@@ -53,6 +53,8 @@ interface MembersTabProps {
   userKey?: string;
   onToast?: (message: string, type?: 'success' | 'error' | 'info') => void;
   fabAddTrigger?: number;
+  workspaceLabel?: string;
+  workspaceSlug?: string;
 }
 
 const EMPTY_FORM = {
@@ -79,6 +81,8 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   userKey = 'guest',
   onToast,
   fabAddTrigger = 0,
+  workspaceLabel = 'PN Tân Phú',
+  workspaceSlug = 'PNTanPhu',
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const sortedGroups = useMemo(
@@ -328,6 +332,8 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               attendance,
             }
           : undefined,
+        workspaceLabel,
+        workspaceSlug,
       });
       if (result === 'shared') {
         onToast?.(
@@ -999,8 +1005,8 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 </h2>
                 <p className="text-xs text-m3-on-variant mt-0.5">
                   {pdfIncludeStats
-                    ? `Khổ A4 ngang · Kèm thống kê sinh hoạt TB T${pdfStatsMonth}/${pdfStatsYear} · PN Tân Phú`
-                    : 'Khổ A4 dọc · Hỗ trợ đầy đủ dấu tiếng Việt · PN Tân Phú'}
+                    ? `Khổ A4 ngang · Kèm thống kê sinh hoạt TB T${pdfStatsMonth}/${pdfStatsYear} · ${workspaceLabel}`
+                    : `Khổ A4 dọc · Hỗ trợ đầy đủ dấu tiếng Việt · ${workspaceLabel}`}
                 </p>
               </div>
               <button

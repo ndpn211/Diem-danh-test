@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
+  Building2,
   ClipboardCheck,
   Cloud,
   Eye,
@@ -20,7 +21,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { TabId } from './types';
+import { TabId, WORKSPACE_LIST, WorkspaceId } from './types';
 import { BOOTSTRAP_ADMIN_EMAIL } from './services/firebase';
 import { getWeekInfoFromKey } from './utils/dates';
 import { DEFAULT_DEC_2026_WEEK_KEY } from './data/seedData';
@@ -35,6 +36,8 @@ import { FollowUpsTab } from './components/FollowUpsTab';
 import { AccountModal } from './components/AccountModal';
 import { DisplaySettingsModal } from './components/DisplaySettingsModal';
 import { ExcelImportModal } from './components/ExcelImportModal';
+import { GoogleDriveBackupModal } from './components/GoogleDriveBackupModal';
+import { WestRegionReportModal } from './components/WestRegionReportModal';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
@@ -50,10 +53,20 @@ function AppContent() {
   const {
     user,
     workspace,
+    activeWorkspaceId,
+    activeWorkspaceName,
+    activeWorkspaceShortName,
+    activeWorkspaceSlug,
+    activeWorkspaceBadge,
+    allowedWorkspaces,
+    workspaceNames,
+    viewerPasswords,
+    selectWorkspace,
     syncStatus,
     assignedGroups,
     userPermissions,
     isAdmin,
+    isSuperAdmin,
     isLeader,
     isViewer,
     isPasscodeViewer,
@@ -72,6 +85,8 @@ function AppContent() {
     enterPasscodeViewer,
     exitPasscodeViewer,
     saveViewerPassword,
+    saveWorkspacePassword,
+    saveWorkspaceName,
     saveMember,
     deleteMembers,
     toggleAttendance,
@@ -87,6 +102,7 @@ function AppContent() {
     deleteUserPermission,
     importExcelData,
     loadDefault112ToCloud,
+    restoreFromBackup,
   } = useAppData();
 
   const {
@@ -109,6 +125,10 @@ function AppContent() {
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [displayModalOpen, setDisplayModalOpen] = useState(false);
   const [excelModalOpen, setExcelModalOpen] = useState(false);
+  const [driveBackupModalOpen, setDriveBackupModalOpen] = useState(false);
+  const [westRegionModalOpen, setWestRegionModalOpen] = useState(false);
+  const canExportWestRegion =
+    isAdmin && !isViewer && !isPasscodeViewer && (isSuperAdmin || allowedWorkspaces.length >= 3);
   const [lockPwdInput, setLockPwdInput] = useState('');
   const [showLockPwd, setShowLockPwd] = useState(false);
   const [lockPwdErr, setLockPwdErr] = useState('');
@@ -186,10 +206,10 @@ function AppContent() {
               type="button"
               onClick={() => setActiveTab('attendance')}
               className="w-12 h-12 rounded-2xl bg-m3-primary-container text-m3-on-primary-container font-bold text-sm tracking-tight flex items-center justify-center hover:brightness-95 active:scale-[0.96] m3-transition"
-              title="Điểm Danh Phòng Nhóm Tân Phú"
+              title={`Điểm Danh ${activeWorkspaceShortName}`}
               aria-label="Về trang Điểm danh"
             >
-              TP
+              {activeWorkspaceBadge}
             </button>
 
             <nav className="flex flex-col items-center gap-3 w-full px-1.5" aria-label="Các mục chính">
@@ -262,18 +282,38 @@ function AppContent() {
         {/* M3 Top App Bar (compact tonal translucent header, rounded-full action pills) */}
         <header className="print-hidden sticky top-0 z-20 bg-m3-bg/92 backdrop-blur-md pt-safe m3-transition">
           <div className="max-w-7xl mx-auto px-3 sm:px-6 min-h-[54px] md:min-h-[62px] flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => canAccessTabs && setActiveTab('attendance')}
-              className="flex items-center gap-2.5 min-w-0 text-left shrink"
-            >
-              <span className="md:hidden w-8 h-8 rounded-xl bg-m3-primary-container text-m3-on-primary-container text-[11px] font-bold flex items-center justify-center shrink-0">
-                TP
-              </span>
-              <span className="text-[15.5px] sm:text-[17px] md:text-[19px] font-bold tracking-tight text-m3-on-surface truncate">
-                Điểm Danh Tân Phú
-              </span>
-            </button>
+            <div className="flex items-center gap-2 min-w-0 shrink">
+              <button
+                type="button"
+                onClick={() => canAccessTabs && setActiveTab('attendance')}
+                className="flex items-center gap-2 min-w-0 text-left shrink"
+              >
+                <span className="md:hidden w-8 h-8 rounded-xl bg-m3-primary-container text-m3-on-primary-container text-[11px] font-bold flex items-center justify-center shrink-0">
+                  {activeWorkspaceBadge}
+                </span>
+                <span className="text-[15px] sm:text-[17px] md:text-[19px] font-bold tracking-tight text-m3-on-surface truncate">
+                  {canAccessTabs ? activeWorkspaceName : 'Điểm Danh Hội Thánh'}
+                </span>
+              </button>
+
+              {canAccessTabs && !isPasscodeViewer && allowedWorkspaces.length > 1 && (
+                <div className="relative inline-flex items-center shrink-0">
+                  <Building2 className="w-3.5 h-3.5 text-m3-primary absolute left-2.5 pointer-events-none" />
+                  <select
+                    value={activeWorkspaceId}
+                    onChange={(e) => selectWorkspace(e.target.value as WorkspaceId)}
+                    aria-label="Chọn phòng nhóm"
+                    className="min-h-[34px] max-w-[140px] sm:max-w-[180px] rounded-full bg-m3-primary-container/70 hover:bg-m3-primary-container pl-7 pr-3 text-[11.5px] sm:text-xs font-semibold text-m3-on-primary-container focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition truncate"
+                  >
+                    {WORKSPACE_LIST.filter((ws) => allowedWorkspaces.includes(ws.id)).map((ws) => (
+                      <option key={ws.id} value={ws.id}>
+                        {workspaceNames[ws.id] || ws.defaultName}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               {/* Theme Toggle (Light/Dark) */}
@@ -412,9 +452,40 @@ function AppContent() {
                   Đăng nhập để xem dữ liệu
                 </h1>
                 <p className="text-sm text-m3-on-variant leading-relaxed">
-                  Dữ liệu Điểm Danh Tân Phú được bảo mật trên Cloud. Vui lòng đăng nhập bằng tài khoản Google đã được cấp quyền hoặc nhập mật khẩu Chỉ xem.
+                  Chọn phòng nhóm bên dưới, sau đó đăng nhập Google đã được cấp quyền hoặc nhập mật khẩu Chỉ xem.
                 </p>
               </div>
+
+              <div className="space-y-1.5 text-left">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-m3-on-variant">
+                  <Building2 className="w-3.5 h-3.5 text-m3-primary" />
+                  <span>Chọn Phòng nhóm</span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {WORKSPACE_LIST.map((ws) => {
+                    const selected = activeWorkspaceId === ws.id;
+                    const wsLabel = workspaceNames[ws.id] || ws.defaultName;
+                    return (
+                      <button
+                        key={ws.id}
+                        type="button"
+                        onClick={() => {
+                          selectWorkspace(ws.id);
+                          if (lockPwdErr) setLockPwdErr('');
+                        }}
+                        className={`min-h-[40px] rounded-2xl px-2 py-1.5 text-[11px] sm:text-xs font-semibold transition-colors text-center leading-tight ${
+                          selected
+                            ? 'bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/40'
+                            : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest hover:text-m3-on-surface'
+                        }`}
+                      >
+                        {wsLabel.replace(/^PN\s+/i, '')}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <button
                 type="button"
                 onClick={() => void handleSignIn()}
@@ -430,7 +501,7 @@ function AppContent() {
               >
                 <label className="flex items-center gap-1.5 text-xs font-semibold text-m3-on-surface">
                   <KeyRound className="w-3.5 h-3.5 text-m3-primary" />
-                  <span>Vào xem bằng mật khẩu (Chỉ xem)</span>
+                  <span>Vào xem {activeWorkspaceName} (Chỉ xem)</span>
                 </label>
                 <div className="flex items-center gap-2">
                   <div className="relative flex-1 min-w-0">
@@ -592,6 +663,8 @@ function AppContent() {
                   userKey={user?.email?.toLowerCase() ?? 'guest'}
                   onToast={showToast}
                   fabAddTrigger={memberFabTrigger}
+                  workspaceLabel={activeWorkspaceName}
+                  workspaceSlug={activeWorkspaceSlug}
                 />
               )}
 
@@ -610,6 +683,9 @@ function AppContent() {
                   onSelectMonth={setSelectedMonth}
                   onToast={showToast}
                   displayPrefs={displayPrefs}
+                  workspaceLabel={activeWorkspaceName}
+                  workspaceShortName={activeWorkspaceShortName}
+                  workspaceSlug={activeWorkspaceSlug}
                 />
               )}
 
@@ -623,6 +699,8 @@ function AppContent() {
                   onSaveTargets={saveTargets}
                   canEdit={canEditStructure}
                   onToast={showToast}
+                  workspaceLabel={activeWorkspaceName}
+                  workspaceSlug={activeWorkspaceSlug}
                 />
               )}
 
@@ -708,8 +786,13 @@ function AppContent() {
         onClose={() => setAccountModalOpen(false)}
         user={user}
         workspace={workspace}
+        activeWorkspaceId={activeWorkspaceId}
+        activeWorkspaceName={activeWorkspaceName}
+        workspaceNames={workspaceNames}
+        viewerPasswords={viewerPasswords}
         syncStatus={syncStatus}
         isAdmin={isAdmin}
+        isSuperAdmin={isSuperAdmin}
         isLeader={isLeader}
         isViewer={isViewer}
         isPasscodeViewer={isPasscodeViewer}
@@ -722,6 +805,8 @@ function AppContent() {
         onSignOut={handleSignOut}
         onExitPasscodeViewer={exitPasscodeViewer}
         onSaveViewerPassword={saveViewerPassword}
+        onSaveWorkspacePassword={saveWorkspacePassword}
+        onSaveWorkspaceName={saveWorkspaceName}
         onSaveUserPermission={saveUserPermission}
         onDeleteUserPermission={deleteUserPermission}
         onOpenDisplaySettings={() => {
@@ -732,6 +817,22 @@ function AppContent() {
           setAccountModalOpen(false);
           setExcelModalOpen(true);
         }}
+        onOpenDriveBackup={
+          isAdmin && !isViewer && !isPasscodeViewer
+            ? () => {
+                setAccountModalOpen(false);
+                setDriveBackupModalOpen(true);
+              }
+            : undefined
+        }
+        onOpenWestRegionReport={
+          canExportWestRegion
+            ? () => {
+                setAccountModalOpen(false);
+                setWestRegionModalOpen(true);
+              }
+            : undefined
+        }
         onLoadDefault112={loadDefault112ToCloud}
       />
 
@@ -744,6 +845,37 @@ function AppContent() {
           existingAttendanceCount={Object.keys(store.attendance).length}
           existingTargetsCount={Object.keys(store.targets).length}
           onRunImport={importExcelData}
+          onToast={showToast}
+        />
+      )}
+
+      {/* Admin-only Google Drive Backup, Restore & Client-Side Diff Modal */}
+      {isAdmin && !isViewer && !isPasscodeViewer && (
+        <GoogleDriveBackupModal
+          open={driveBackupModalOpen}
+          onClose={() => setDriveBackupModalOpen(false)}
+          workspace={workspace}
+          userEmail={user?.email || ''}
+          store={store}
+          onRestore={restoreFromBackup}
+          onToast={showToast}
+        />
+      )}
+
+      {/* Super Admin & Designated Full-Region Admin: West Region Combined Report (PDF & Excel) */}
+      {canExportWestRegion && (
+        <WestRegionReportModal
+          open={westRegionModalOpen}
+          onClose={() => setWestRegionModalOpen(false)}
+          defaultYear={selectedYear}
+          defaultMonth={selectedMonth}
+          workspaceNames={workspaceNames}
+          activeWorkspaceId={activeWorkspaceId}
+          activeStore={{
+            members: store.members,
+            attendance: store.attendance,
+            targets: store.targets,
+          }}
           onToast={showToast}
         />
       )}

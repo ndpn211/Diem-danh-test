@@ -17,7 +17,10 @@ import {
   AttendanceGroupDoc,
   AttendanceWeekDoc,
   createEmptyTargets,
+  DEFAULT_WORKSPACE_NAMES,
+  DEFAULT_WORKSPACE_PASSWORDS,
   FollowUpItem,
+  isValidWorkspaceId,
   makeAttendanceGroupDocId,
   Member,
   MemberCategory,
@@ -26,6 +29,8 @@ import {
   TargetYearDoc,
   UserPermissionDoc,
   UserRoleType,
+  VALID_WORKSPACE_IDS,
+  WorkspaceId,
   WorkspaceMeta,
 } from '../types';
 import {
@@ -68,58 +73,100 @@ export function isValidEmail(email: string): boolean {
 export interface ResolvedUserAccess {
   role: 'admin' | 'leader' | 'viewer' | 'unauthorized';
   assignedGroups: string[];
+  allowedWorkspaces: WorkspaceId[];
   displayName: string;
   workspace: WorkspaceMeta | null;
   isShared: boolean;
   isOwner: boolean;
 }
 
+function sanitizeAllowedWorkspaces(raw: unknown): WorkspaceId[] {
+  if (!Array.isArray(raw)) return [SHARED_WORKSPACE_ID as WorkspaceId];
+  const valid = Array.from(
+    new Set(raw.map((w) => String(w).trim()).filter(isValidWorkspaceId))
+  );
+  return valid.length > 0 ? valid : [SHARED_WORKSPACE_ID as WorkspaceId];
+}
+
+export async function ensureWorkspaceDoc(
+  workspaceId: WorkspaceId,
+  uid: string,
+  email: string,
+  fallbackName?: string
+): Promise<WorkspaceMeta> {
+  const normalizedEmail = sanitizeEmail(email);
+  const wsRef = doc(db, 'workspaces', workspaceId);
+  const defaultName =
+    clip(fallbackName, 80) || DEFAULT_WORKSPACE_NAMES[workspaceId] || 'PN Tân Phú';
+
+  const snap = await getDoc(wsRef);
+  if (!snap.exists()) {
+    const initial: WorkspaceMeta = {
+      id: workspaceId,
+      name: defaultName,
+      ownerUid: uid,
+      ownerEmail: normalizedEmail,
+      leaderEmails: [normalizedEmail],
+    };
+    await setDoc(wsRef, {
+      name: initial.name,
+      ownerUid: initial.ownerUid,
+      ownerEmail: initial.ownerEmail,
+      leaderEmails: initial.leaderEmails,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return initial;
+  }
+
+  const d = snap.data();
+  return {
+    id: workspaceId,
+    name: String(d.name || defaultName),
+    ownerUid: String(d.ownerUid || uid),
+    ownerEmail: sanitizeEmail(String(d.ownerEmail || normalizedEmail)),
+    leaderEmails: Array.isArray(d.leaderEmails) ? d.leaderEmails.map(String) : [normalizedEmail],
+  };
+}
+
 export async function resolveUserAccess(
   uid: string,
-  email: string
+  email: string,
+  preferredWorkspaceId: WorkspaceId = SHARED_WORKSPACE_ID as WorkspaceId
 ): Promise<ResolvedUserAccess> {
   const normalizedEmail = sanitizeEmail(email);
-  const sharedRef = doc(db, 'workspaces', SHARED_WORKSPACE_ID);
-  const sharedPath = `workspaces/${SHARED_WORKSPACE_ID}`;
 
-  const readOrInitSharedWorkspace = async (allowInit: boolean): Promise<WorkspaceMeta | null> => {
-    const snap = await getDoc(sharedRef);
-    if (!snap.exists()) {
-      if (!allowInit) return null;
-      const initial: WorkspaceMeta = {
-        id: SHARED_WORKSPACE_ID,
-        name: 'Hội Thánh Tân Phú',
-        ownerUid: uid,
-        ownerEmail: normalizedEmail,
-        leaderEmails: [normalizedEmail],
-      };
-      await setDoc(sharedRef, {
-        name: initial.name,
-        ownerUid: initial.ownerUid,
-        ownerEmail: initial.ownerEmail,
-        leaderEmails: initial.leaderEmails,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      return initial;
+  const readOrInitWorkspace = async (
+    targetWs: WorkspaceId,
+    allowInit: boolean
+  ): Promise<WorkspaceMeta | null> => {
+    if (allowInit) {
+      return ensureWorkspaceDoc(targetWs, uid, normalizedEmail);
     }
+    const snap = await getDoc(doc(db, 'workspaces', targetWs));
+    if (!snap.exists()) return null;
     const d = snap.data();
     return {
-      id: SHARED_WORKSPACE_ID,
-      name: String(d.name || 'Hội Thánh Tân Phú'),
+      id: targetWs,
+      name: String(d.name || DEFAULT_WORKSPACE_NAMES[targetWs] || 'PN Tân Phú'),
       ownerUid: String(d.ownerUid || uid),
       ownerEmail: sanitizeEmail(String(d.ownerEmail || normalizedEmail)),
       leaderEmails: Array.isArray(d.leaderEmails) ? d.leaderEmails.map(String) : [normalizedEmail],
     };
   };
 
-  // 1. Bootstrap admin always has full access and initializes shared workspace if missing
+  // 1. Bootstrap Super Admin always has full access to all 3 workspaces
   if (normalizedEmail === BOOTSTRAP_ADMIN_EMAIL) {
+    const targetWs: WorkspaceId = isValidWorkspaceId(preferredWorkspaceId)
+      ? preferredWorkspaceId
+      : (SHARED_WORKSPACE_ID as WorkspaceId);
+    const sharedPath = `workspaces/${targetWs}`;
     try {
-      const workspace = await readOrInitSharedWorkspace(true);
+      const workspace = await readOrInitWorkspace(targetWs, true);
       return {
         role: 'admin',
         assignedGroups: [],
+        allowedWorkspaces: [...VALID_WORKSPACE_IDS],
         displayName: 'Quản trị viên',
         workspace,
         isShared: true,
@@ -132,7 +179,12 @@ export async function resolveUserAccess(
 
   // 2. Check RBAC record at /users/{normalizedEmail}
   const userDocPath = `users/${normalizedEmail}`;
-  let roleData: { role: UserRoleType; assignedGroups: string[]; displayName: string } | null = null;
+  let roleData: {
+    role: UserRoleType;
+    assignedGroups: string[];
+    allowedWorkspaces: WorkspaceId[];
+    displayName: string;
+  } | null = null;
   try {
     const roleSnap = await getDoc(doc(db, 'users', normalizedEmail));
     if (roleSnap.exists()) {
@@ -148,12 +200,12 @@ export async function resolveUserAccess(
         roleData = {
           role: rawRole,
           assignedGroups: groups,
+          allowedWorkspaces: sanitizeAllowedWorkspaces(d.allowedWorkspaces),
           displayName: clip(String(d.displayName || ''), 80),
         };
       }
     }
   } catch (error) {
-    // Non-granted users may hit permission-denied or missing doc; treat as unauthorized
     const code = (error as { code?: string })?.code ?? '';
     if (code !== 'permission-denied') {
       handleFirestoreError(error, OperationType.GET, userDocPath);
@@ -164,6 +216,7 @@ export async function resolveUserAccess(
     return {
       role: 'unauthorized',
       assignedGroups: [],
+      allowedWorkspaces: [],
       displayName: '',
       workspace: null,
       isShared: false,
@@ -171,11 +224,17 @@ export async function resolveUserAccess(
     };
   }
 
+  const targetWs: WorkspaceId = roleData.allowedWorkspaces.includes(preferredWorkspaceId)
+    ? preferredWorkspaceId
+    : roleData.allowedWorkspaces[0];
+  const sharedPath = `workspaces/${targetWs}`;
+
   try {
-    const workspace = await readOrInitSharedWorkspace(roleData.role === 'admin');
+    const workspace = await readOrInitWorkspace(targetWs, roleData.role === 'admin');
     return {
       role: roleData.role,
       assignedGroups: roleData.role === 'leader' ? roleData.assignedGroups : [],
+      allowedWorkspaces: roleData.allowedWorkspaces,
       displayName: roleData.displayName,
       workspace,
       isShared: !!workspace,
@@ -202,10 +261,12 @@ export function subscribeUserPermissions(
           const assignedGroups = Array.isArray(v.assignedGroups)
             ? v.assignedGroups.map((g) => clip(String(g), 40)).filter(Boolean)
             : [];
+          const allowedWorkspaces = sanitizeAllowedWorkspaces(v.allowedWorkspaces);
           return {
             email: sanitizeEmail(String(v.email || d.id)),
             role,
             assignedGroups,
+            allowedWorkspaces,
             displayName: clip(String(v.displayName || ''), 80),
           };
         })
@@ -240,6 +301,10 @@ export async function saveUserPermissionCloud(
     role === 'leader'
       ? Array.from(new Set(perm.assignedGroups.map((g) => clip(g, 40)).filter(Boolean))).slice(0, 30)
       : [];
+  const allowedWorkspaces =
+    email === BOOTSTRAP_ADMIN_EMAIL
+      ? [...VALID_WORKSPACE_IDS]
+      : sanitizeAllowedWorkspaces(perm.allowedWorkspaces);
   const displayName = clip(perm.displayName, 80);
   const ref = doc(db, 'users', email);
   const path = `users/${email}`;
@@ -251,6 +316,7 @@ export async function saveUserPermissionCloud(
         email,
         role,
         assignedGroups,
+        allowedWorkspaces,
         displayName,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -260,6 +326,7 @@ export async function saveUserPermissionCloud(
       await updateDoc(ref, {
         role,
         assignedGroups,
+        allowedWorkspaces,
         displayName,
         updatedAt: serverTimestamp(),
         updatedBy: adminUid,
@@ -1347,21 +1414,55 @@ export const DEFAULT_VIEWER_PASSWORD = '115';
 const APP_CONFIG_COLLECTION = 'settings';
 const APP_CONFIG_DOC_ID = 'appConfig';
 
-export function subscribeViewerPassword(
-  onPassword: (password: string) => void,
+export interface AppConfigState {
+  viewerPasswords: Record<WorkspaceId, string>;
+  workspaceNames: Record<WorkspaceId, string>;
+}
+
+export function getDefaultAppConfig(): AppConfigState {
+  return {
+    viewerPasswords: { ...DEFAULT_WORKSPACE_PASSWORDS },
+    workspaceNames: { ...DEFAULT_WORKSPACE_NAMES },
+  };
+}
+
+export function subscribeAppConfig(
+  onConfig: (config: AppConfigState) => void,
   onError?: (err: unknown) => void
 ): Unsubscribe {
   const path = `${APP_CONFIG_COLLECTION}/${APP_CONFIG_DOC_ID}`;
   return onSnapshot(
     doc(db, APP_CONFIG_COLLECTION, APP_CONFIG_DOC_ID),
     (snap) => {
+      const defaults = getDefaultAppConfig();
       if (!snap.exists()) {
-        onPassword(DEFAULT_VIEWER_PASSWORD);
+        onConfig(defaults);
         return;
       }
-      const raw = snap.data().viewerPassword;
-      const cleaned = typeof raw === 'string' ? raw.trim() : '';
-      onPassword(cleaned || DEFAULT_VIEWER_PASSWORD);
+      const d = snap.data();
+      const legacyPwd = typeof d.viewerPassword === 'string' ? d.viewerPassword.trim() : '';
+      const rawPwds = d.viewerPasswords && typeof d.viewerPasswords === 'object'
+        ? (d.viewerPasswords as Record<string, unknown>)
+        : {};
+      const rawNames = d.workspaceNames && typeof d.workspaceNames === 'object'
+        ? (d.workspaceNames as Record<string, unknown>)
+        : {};
+
+      const viewerPasswords: Record<WorkspaceId, string> = { ...defaults.viewerPasswords };
+      const workspaceNames: Record<WorkspaceId, string> = { ...defaults.workspaceNames };
+
+      if (legacyPwd) {
+        viewerPasswords['tan-phu'] = legacyPwd;
+      }
+
+      VALID_WORKSPACE_IDS.forEach((wsId) => {
+        const p = typeof rawPwds[wsId] === 'string' ? (rawPwds[wsId] as string).trim() : '';
+        if (p) viewerPasswords[wsId] = p;
+        const n = typeof rawNames[wsId] === 'string' ? (rawNames[wsId] as string).trim() : '';
+        if (n) workspaceNames[wsId] = clip(n, 80);
+      });
+
+      onConfig({ viewerPasswords, workspaceNames });
     },
     (err) => {
       if (onError) onError(err);
@@ -1374,8 +1475,9 @@ export function subscribeViewerPassword(
   );
 }
 
-export async function saveViewerPasswordCloud(
+export async function saveWorkspacePasswordCloud(
   adminUid: string,
+  workspaceId: WorkspaceId,
   nextPasswordRaw: string
 ): Promise<string> {
   const nextPassword = nextPasswordRaw.trim().slice(0, 64);
@@ -1387,20 +1489,446 @@ export async function saveViewerPasswordCloud(
   try {
     const snap = await getDoc(ref);
     if (!snap.exists()) {
+      const defaults = getDefaultAppConfig();
+      const nextMap = { ...defaults.viewerPasswords, [workspaceId]: nextPassword };
       await setDoc(ref, {
-        viewerPassword: nextPassword,
+        viewerPassword: nextMap['tan-phu'],
+        viewerPasswords: nextMap,
+        workspaceNames: defaults.workspaceNames,
         updatedAt: serverTimestamp(),
         updatedBy: adminUid,
       });
     } else {
-      await updateDoc(ref, {
-        viewerPassword: nextPassword,
+      const existingData = snap.data();
+      const currentMap =
+        existingData.viewerPasswords && typeof existingData.viewerPasswords === 'object'
+          ? { ...DEFAULT_WORKSPACE_PASSWORDS, ...(existingData.viewerPasswords as Record<string, string>) }
+          : { ...DEFAULT_WORKSPACE_PASSWORDS };
+      currentMap[workspaceId] = nextPassword;
+      const patch: Record<string, unknown> = {
+        viewerPasswords: currentMap,
         updatedAt: serverTimestamp(),
         updatedBy: adminUid,
-      });
+      };
+      if (workspaceId === 'tan-phu') {
+        patch.viewerPassword = nextPassword;
+      }
+      await updateDoc(ref, patch);
     }
     return nextPassword;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
+
+export async function saveWorkspaceNameCloud(
+  adminUid: string,
+  workspaceId: WorkspaceId,
+  nextNameRaw: string
+): Promise<string> {
+  const nextName = clip(nextNameRaw, 80);
+  if (!nextName) {
+    throw new Error('Tên phòng nhóm không được để trống.');
+  }
+  const ref = doc(db, APP_CONFIG_COLLECTION, APP_CONFIG_DOC_ID);
+  const path = `${APP_CONFIG_COLLECTION}/${APP_CONFIG_DOC_ID}`;
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      const defaults = getDefaultAppConfig();
+      const nextNames = { ...defaults.workspaceNames, [workspaceId]: nextName };
+      await setDoc(ref, {
+        viewerPassword: defaults.viewerPasswords['tan-phu'],
+        viewerPasswords: defaults.viewerPasswords,
+        workspaceNames: nextNames,
+        updatedAt: serverTimestamp(),
+        updatedBy: adminUid,
+      });
+    } else {
+      const existingData = snap.data();
+      const currentNames =
+        existingData.workspaceNames && typeof existingData.workspaceNames === 'object'
+          ? { ...DEFAULT_WORKSPACE_NAMES, ...(existingData.workspaceNames as Record<string, string>) }
+          : { ...DEFAULT_WORKSPACE_NAMES };
+      currentNames[workspaceId] = nextName;
+      await updateDoc(ref, {
+        workspaceNames: currentNames,
+        updatedAt: serverTimestamp(),
+        updatedBy: adminUid,
+      });
+    }
+
+    // Also keep workspaces/{workspaceId}.name in sync if the doc exists
+    const wsRef = doc(db, 'workspaces', workspaceId);
+    const wsSnap = await getDoc(wsRef);
+    if (wsSnap.exists()) {
+      await updateDoc(wsRef, {
+        name: nextName,
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    return nextName;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export function subscribeViewerPassword(
+  onPassword: (password: string) => void,
+  onError?: (err: unknown) => void
+): Unsubscribe {
+  return subscribeAppConfig(
+    (cfg) => onPassword(cfg.viewerPasswords['tan-phu'] || DEFAULT_VIEWER_PASSWORD),
+    onError
+  );
+}
+
+export async function saveViewerPasswordCloud(
+  adminUid: string,
+  nextPasswordRaw: string
+): Promise<string> {
+  return saveWorkspacePasswordCloud(adminUid, 'tan-phu', nextPasswordRaw);
+}
+
+export interface RestoreBackupSummary {
+  membersRestored: number;
+  attendanceWeeksRestored: number;
+  targetsYearsRestored: number;
+  followupsRestored: number;
+  deletedDocs: number;
+}
+
+/**
+ * Overwrites workspace data on Firestore with the contents of a backup snapshot.
+ * Also clears stale `attendanceGroups` overrides so restored `attendance` docs take effect.
+ */
+export async function restoreBackupToCloud(params: {
+  workspaceId: string;
+  uid: string;
+  members: Member[];
+  attendance: Record<string, AttendanceWeekDoc>;
+  targets: Record<number, TargetYearDoc>;
+  followups: Record<string, FollowUpItem>;
+  onProgress?: (stage: string) => void;
+}): Promise<RestoreBackupSummary> {
+  const { workspaceId, uid, members, attendance, targets, followups, onProgress } = params;
+  const CHUNK_SIZE = 400;
+  const pathBase = `workspaces/${workspaceId}`;
+
+  onProgress?.('Đang kiểm tra dữ liệu hiện tại trên Firestore...');
+  let deleteRefs: ReturnType<typeof doc>[] = [];
+  try {
+    const [mSnap, aSnap, agSnap, tSnap, fSnap] = await Promise.all([
+      getDocs(query(collection(db, 'workspaces', workspaceId, 'members'), limit(1000))),
+      getDocs(query(collection(db, 'workspaces', workspaceId, 'attendance'), limit(500))),
+      getDocs(query(collection(db, 'workspaces', workspaceId, 'attendanceGroups'), limit(1000))),
+      getDocs(query(collection(db, 'workspaces', workspaceId, 'targets'), limit(100))),
+      getDocs(query(collection(db, 'workspaces', workspaceId, 'followups'), limit(1000))),
+    ]);
+    deleteRefs = [
+      ...mSnap.docs.map((d) => doc(db, 'workspaces', workspaceId, 'members', d.id)),
+      ...aSnap.docs.map((d) => doc(db, 'workspaces', workspaceId, 'attendance', d.id)),
+      ...agSnap.docs.map((d) => doc(db, 'workspaces', workspaceId, 'attendanceGroups', d.id)),
+      ...tSnap.docs.map((d) => doc(db, 'workspaces', workspaceId, 'targets', d.id)),
+      ...fSnap.docs.map((d) => doc(db, 'workspaces', workspaceId, 'followups', d.id)),
+    ];
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, pathBase);
+  }
+
+  let deletedDocs = 0;
+  if (deleteRefs.length > 0) {
+    try {
+      for (let i = 0; i < deleteRefs.length; i += CHUNK_SIZE) {
+        const chunk = deleteRefs.slice(i, i + CHUNK_SIZE);
+        onProgress?.(
+          `Đang dọn dữ liệu cũ (${Math.min(i + chunk.length, deleteRefs.length)}/${deleteRefs.length})...`
+        );
+        const batch = writeBatch(db);
+        chunk.forEach((ref) => batch.delete(ref));
+        await batch.commit();
+        deletedDocs += chunk.length;
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, pathBase);
+    }
+  }
+
+  const ops: Array<{
+    ref: ReturnType<typeof doc>;
+    data: Record<string, unknown>;
+  }> = [];
+
+  for (const m of members) {
+    const safeId = sanitizeId(m.id);
+    ops.push({
+      ref: doc(db, 'workspaces', workspaceId, 'members', safeId),
+      data: {
+        fullName: clip(m.fullName, 100) || 'Chưa đặt tên',
+        group: clip(m.group, 40) || 'Chưa phân tổ',
+        category: sanitizeCategory(m.category),
+        baptismDate: sanitizeBaptismDate(m.baptismDate),
+        phone: clip(m.phone, 24),
+        note: clip(m.note, 300),
+        isActive: m.isActive !== false,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+        updatedBy: uid,
+      },
+    });
+  }
+
+  const weekDocs = Object.values(attendance || {});
+  for (const w of weekDocs) {
+    const safeWeek = sanitizeId(w.weekKey);
+    const cleanRecords: Record<string, number> = {};
+    Object.entries(w.records || {})
+      .slice(0, 500)
+      .forEach(([k, v]) => {
+        const mask = Math.floor(Number(v) || 0);
+        if (mask > 0 && mask <= 127) cleanRecords[sanitizeId(k)] = mask;
+      });
+    ops.push({
+      ref: doc(db, 'workspaces', workspaceId, 'attendance', safeWeek),
+      data: {
+        weekKey: safeWeek,
+        year: Math.floor(Number(w.year) || 2026),
+        month: Math.min(12, Math.max(1, Math.floor(Number(w.month) || 1))),
+        records: cleanRecords,
+        updatedAt: serverTimestamp(),
+        updatedBy: uid,
+      },
+    });
+  }
+
+  const targetDocs = Object.values(targets || {});
+  for (const t of targetDocs) {
+    const yearInt = Math.floor(Number(t.year) || 2026);
+    const cleanItems: Record<string, { annual: number; monthly: number }> = {};
+    for (const metric of METRICS) {
+      const pair = t.items?.[metric.key] ?? { annual: 0, monthly: 0 };
+      cleanItems[metric.key] = {
+        annual: Math.max(0, Math.round((Number(pair.annual) || 0) * 10) / 10),
+        monthly: Math.max(0, Math.round((Number(pair.monthly) || 0) * 10) / 10),
+      };
+    }
+    ops.push({
+      ref: doc(db, 'workspaces', workspaceId, 'targets', String(yearInt)),
+      data: {
+        year: yearInt,
+        items: cleanItems,
+        updatedAt: serverTimestamp(),
+        updatedBy: uid,
+      },
+    });
+  }
+
+  const followUpDocs = Object.values(followups || {});
+  for (const f of followUpDocs) {
+    const safeId = sanitizeId(f.id);
+    ops.push({
+      ref: doc(db, 'workspaces', workspaceId, 'followups', safeId),
+      data: {
+        memberId: clip(f.memberId, 128),
+        memberName: clip(f.memberName, 100) || 'Chưa đặt tên',
+        group: clip(f.group, 40) || 'Chưa phân tổ',
+        category: clip(f.category, 40) || 'Mới',
+        periodKey: clip(f.periodKey, 20) || '2026',
+        absentCount: Math.max(0, Math.min(7, Math.floor(Number(f.absentCount) || 0))),
+        absentMeetings: (Array.isArray(f.absentMeetings) ? f.absentMeetings : [])
+          .slice(0, 7)
+          .map((x) => clip(String(x), 40)),
+        method: clip(f.method, 300),
+        assignee: clip(f.assignee, 100),
+        note: clip(f.note, 300),
+        status: f.status === 'done' ? 'done' : 'pending',
+        source: f.source === 'manual' ? 'manual' : 'auto',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+        updatedBy: uid,
+      },
+    });
+  }
+
+  try {
+    for (let i = 0; i < ops.length; i += CHUNK_SIZE) {
+      const chunk = ops.slice(i, i + CHUNK_SIZE);
+      onProgress?.(
+        `Đang ghi dữ liệu khôi phục (${Math.min(i + chunk.length, ops.length)}/${ops.length})...`
+      );
+      const batch = writeBatch(db);
+      chunk.forEach((op) => batch.set(op.ref, op.data));
+      await batch.commit();
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, pathBase);
+  }
+
+  onProgress?.('Đã khôi phục hoàn tất!');
+
+  return {
+    membersRestored: members.length,
+    attendanceWeeksRestored: weekDocs.length,
+    targetsYearsRestored: targetDocs.length,
+    followupsRestored: followUpDocs.length,
+    deletedDocs,
+  };
+}
+
+export interface WorkspaceReportSnapshot {
+  workspaceId: WorkspaceId;
+  workspaceName: string;
+  members: Member[];
+  attendance: Record<string, AttendanceWeekDoc>;
+  targets: Record<number, TargetYearDoc>;
+}
+
+/**
+ * On-demand read-only fetch of a single workspace for the West Region combined report.
+ * Merges legacy `attendance` and authoritative per-group `attendanceGroups` docs.
+ */
+export async function fetchWorkspaceReportSnapshot(
+  workspaceId: WorkspaceId,
+  workspaceName: string
+): Promise<WorkspaceReportSnapshot> {
+  const pathBase = `workspaces/${workspaceId}`;
+  try {
+    const [mSnap, aSnap, agSnap, tSnap] = await Promise.all([
+      getDocs(query(collection(db, 'workspaces', workspaceId, 'members'), limit(450))),
+      getDocs(query(collection(db, 'workspaces', workspaceId, 'attendance'), limit(160))),
+      getDocs(query(collection(db, 'workspaces', workspaceId, 'attendanceGroups'), limit(500))),
+      getDocs(query(collection(db, 'workspaces', workspaceId, 'targets'), limit(20))),
+    ]);
+
+    const members: Member[] = mSnap.docs.map((d) => {
+      const v = d.data();
+      return {
+        id: d.id,
+        fullName: String(v.fullName || ''),
+        group: String(v.group || 'Chưa phân tổ'),
+        category: sanitizeCategory(String(v.category || 'Mới')),
+        baptismDate: String(v.baptismDate || ''),
+        phone: String(v.phone || ''),
+        note: String(v.note || ''),
+        isActive: v.isActive !== false,
+      };
+    });
+
+    const memberGroupMap = new Map<string, string>();
+    members.forEach((m) => memberGroupMap.set(m.id, m.group));
+
+    const merged: Record<string, AttendanceWeekDoc> = {};
+    aSnap.docs.forEach((d) => {
+      const v = d.data();
+      const recs: Record<string, number> = {};
+      if (v.records && typeof v.records === 'object') {
+        Object.entries(v.records as Record<string, unknown>).forEach(([k, val]) => {
+          if (typeof val === 'number' && val > 0 && val <= 127) {
+            recs[k] = Math.floor(val);
+          }
+        });
+      }
+      merged[d.id] = {
+        weekKey: String(v.weekKey || d.id),
+        year: Number(v.year || 2026),
+        month: Number(v.month || 1),
+        records: recs,
+      };
+    });
+
+    agSnap.docs.forEach((d) => {
+      const v = d.data();
+      const wk = String(v.weekKey || '');
+      if (!wk) return;
+      const grp = String(v.group || 'Chưa phân tổ');
+      if (!merged[wk]) {
+        merged[wk] = {
+          weekKey: wk,
+          year: Number(v.year || 2026),
+          month: Number(v.month || 1),
+          records: {},
+        };
+      }
+      const targetRecs = merged[wk].records;
+      Object.keys(targetRecs).forEach((mid) => {
+        if (memberGroupMap.get(mid) === grp) {
+          delete targetRecs[mid];
+        }
+      });
+      if (v.records && typeof v.records === 'object') {
+        Object.entries(v.records as Record<string, unknown>).forEach(([mid, val]) => {
+          if (
+            typeof val === 'number' &&
+            val > 0 &&
+            val <= 127 &&
+            (memberGroupMap.size === 0 || memberGroupMap.get(mid) === grp)
+          ) {
+            targetRecs[mid] = Math.floor(val);
+          }
+        });
+      }
+    });
+
+    const targets: Record<number, TargetYearDoc> = {};
+    tSnap.docs.forEach((d) => {
+      const v = d.data();
+      const yr = Number(v.year || d.id);
+      const base = createEmptyTargets(yr);
+      if (v.items && typeof v.items === 'object') {
+        const raw = v.items as Record<string, { annual?: number; monthly?: number }>;
+        for (const m of METRICS) {
+          if (raw[m.key]) {
+            base.items[m.key] = {
+              annual: Number(raw[m.key].annual) || 0,
+              monthly: Number(raw[m.key].monthly) || 0,
+            };
+          }
+        }
+      }
+      targets[yr] = base;
+    });
+
+    return {
+      workspaceId,
+      workspaceName,
+      members,
+      attendance: merged,
+      targets,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, pathBase);
+  }
+}
+
+/**
+ * Fetches all 3 West Region workspaces on-demand, reusing the active workspace's
+ * in-memory state to minimize Firestore read quota.
+ */
+export async function fetchWestRegionData(params: {
+  workspaceNames: Record<WorkspaceId, string>;
+  activeWorkspaceId?: WorkspaceId;
+  activeStore?: {
+    members: Member[];
+    attendance: Record<string, AttendanceWeekDoc>;
+    targets: Record<number, TargetYearDoc>;
+  };
+}): Promise<WorkspaceReportSnapshot[]> {
+  const { workspaceNames, activeWorkspaceId, activeStore } = params;
+  const tasks = VALID_WORKSPACE_IDS.map((wsId) => {
+    const wsName = workspaceNames[wsId] || DEFAULT_WORKSPACE_NAMES[wsId];
+    if (activeWorkspaceId === wsId && activeStore) {
+      return Promise.resolve<WorkspaceReportSnapshot>({
+        workspaceId: wsId,
+        workspaceName: wsName,
+        members: activeStore.members,
+        attendance: activeStore.attendance,
+        targets: activeStore.targets,
+      });
+    }
+    return fetchWorkspaceReportSnapshot(wsId, wsName);
+  });
+  return Promise.all(tasks);
+}
+
+

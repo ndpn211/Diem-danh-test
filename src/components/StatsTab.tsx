@@ -49,6 +49,9 @@ interface StatsTabProps {
   onSelectMonth: (m: number) => void;
   onToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
   displayPrefs: DisplayPreferences;
+  workspaceLabel?: string;
+  workspaceShortName?: string;
+  workspaceSlug?: string;
 }
 
 const MODE_BUTTONS: { id: AnalyticsMode; label: string }[] = [
@@ -109,6 +112,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
   onSelectMonth,
   onToast,
   displayPrefs,
+  workspaceLabel = 'PN Tân Phú',
+  workspaceShortName = 'Tân Phú',
+  workspaceSlug = 'PNTanPhu',
 }) => {
   const [mode, setMode] = useState<AnalyticsMode>('month');
   const [yearGranularity, setYearGranularity] = useState<YearGranularity>('quarter');
@@ -209,7 +215,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
       }
 
       const safeTitle = snapshot.periodLabel.replace(/[^a-zA-Z0-9\u00C0-\u024F\u1EA0-\u1EF9_-]/g, '-');
-      await exportSectionsToPDF(pages, `BaoCao_ThongKe_PNTanPhu_${safeTitle}.pdf`);
+      await exportSectionsToPDF(pages, `BaoCao_ThongKe_${workspaceSlug}_${safeTitle}.pdf`);
       onToast('Đã xuất PDF Báo cáo thống kê (1 trang A4 ngang: KPI, bảng so sánh & 4 biểu đồ).');
     } catch (err) {
       console.error(err);
@@ -1374,7 +1380,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 Chú thích: ▲ Xanh lá = Tăng · ▼ Đỏ = Giảm · — Xám = Không đổi
               </div>
               <div style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
-                PN Tân Phú — Trang 1/1
+                {workspaceLabel} — Trang 1/1
               </div>
             </div>
           </div>
@@ -1390,6 +1396,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
         members={members}
         attendance={attendance}
         onToast={onToast}
+        workspaceShortName={workspaceShortName}
       />
     </div>
   );

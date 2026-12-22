@@ -32,6 +32,8 @@ interface TargetsTabProps {
   onSaveTargets: (doc: TargetYearDoc) => Promise<void>;
   canEdit?: boolean;
   onToast?: (message: string, type?: 'success' | 'info' | 'error') => void;
+  workspaceLabel?: string;
+  workspaceSlug?: string;
 }
 
 export const TargetsTab: React.FC<TargetsTabProps> = ({
@@ -43,6 +45,8 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
   onSaveTargets,
   canEdit = true,
   onToast,
+  workspaceLabel = 'PN Tân Phú',
+  workspaceSlug = 'PNTanPhu',
 }) => {
   const [draft, setDraft] = useState<TargetYearDoc>(() =>
     targets[selectedYear]
@@ -168,8 +172,8 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
       await new Promise<void>((resolve) =>
         requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 100)))
       );
-      const fileName = `MucTieu_${selectedYear}_PNTanPhu.pdf`;
-      const title = `Bảng mục tiêu năm ${selectedYear} – PN Tân Phú`;
+      const fileName = `MucTieu_${selectedYear}_${workspaceSlug}.pdf`;
+      const title = `Bảng mục tiêu năm ${selectedYear} – ${workspaceLabel}`;
       const result = await exportOrShareElementToPDF({
         element: el,
         fileName,
@@ -262,7 +266,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                 Xuất PDF Bảng mục tiêu năm {selectedYear}
               </div>
               <div className="text-[11px] text-m3-on-variant leading-snug truncate">
-                Mục tiêu &amp; thực hiện TB năm {selectedYear} · PN Tân Phú (A4 dọc)
+                Mục tiêu &amp; thực hiện TB năm {selectedYear} · {workspaceLabel} (A4 dọc)
               </div>
             </div>
           </div>
@@ -898,7 +902,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
               lineHeight: 1.5,
             }}
           >
-            <span style={{ whiteSpace: 'nowrap' }}>Nguồn: Hệ thống Điểm Danh Tân Phú · PN Tân Phú</span>
+            <span style={{ whiteSpace: 'nowrap' }}>Nguồn: Hệ thống Điểm Danh Hội Thánh · {workspaceLabel}</span>
             <span style={{ whiteSpace: 'nowrap' }}>Trang 1/1</span>
           </div>
         </div>

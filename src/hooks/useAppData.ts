@@ -1,0 +1,551 @@
+import { useCallback, useEffect, useState } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { buildSeedStore } from '../data/seedData';
+import { auth, signInWithGoogle, signOutUser, testConnection } from '../services/firebase';
+import {
+  deleteFollowUpCloud,
+  deleteMembersCloud,
+  resolveUserWorkspace,
+  saveAttendanceWeekCloud,
+  saveFollowUpCloud,
+  saveMemberCloud,
+  saveTargetsCloud,
+  subscribeWorkspace,
+  updateWorkspaceLeaders,
+  uploadLocalBundleToCloud,
+} from '../services/dataService';
+import {
+  AttendanceWeekDoc,
+  createEmptyTargets,
+  DEFAULT_GROUPS,
+  FollowUpItem,
+  LocalStoreState,
+  Member,
+  TargetYearDoc,
+  toggleMeetingBit,
+  WorkspaceMeta,
+} from '../types';
+import { getWeekInfoFromKey, shiftWeekKey } from '../utils/dates';
+
+const LOCAL_STORAGE_KEY = 'diem_danh_tan_phu_v1';
+
+function readLocalStore(): LocalStoreState {
+  try {
+    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+    if (!raw) {
+      const seeded = buildSeedStore();
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(seeded));
+      return seeded;
+    }
+    const parsed = JSON.parse(raw) as Partial<LocalStoreState>;
+    return {
+      members: Array.isArray(parsed.members) ? parsed.members : [],
+      attendance: parsed.attendance && typeof parsed.attendance === 'object' ? parsed.attendance : {},
+      targets: parsed.targets && typeof parsed.targets === 'object' ? parsed.targets : { 2026: createEmptyTargets(2026) },
+      followups: parsed.followups && typeof parsed.followups === 'object' ? parsed.followups : {},
+    };
+  } catch {
+    return buildSeedStore();
+  }
+}
+
+function writeLocalStore(data: LocalStoreState) {
+  try {
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    // Quota or private browsing ignore
+  }
+}
+
+export interface SyncStatus {
+  mode: 'guest' | 'cloud';
+  loading: boolean;
+  syncing: boolean;
+  isSharedWorkspace: boolean;
+  isWorkspaceOwner: boolean;
+  error: string | null;
+}
+
+export function useAppData() {
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [workspace, setWorkspace] = useState<WorkspaceMeta | null>(null);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>({
+    mode: 'guest',
+    loading: true,
+    syncing: false,
+    isSharedWorkspace: false,
+    isWorkspaceOwner: false,
+    error: null,
+  });
+
+  const [store, setStore] = useState<LocalStoreState>(() => readLocalStore());
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
+
+  const showToast = useCallback((message: string, type: 'success' | 'error' | 'info' = 'success') => {
+    setToast({ message, type });
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 3200);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
+  // Startup Firestore connectivity check
+  useEffect(() => {
+    void testConnection();
+  }, []);
+
+  // Auth listener
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (u) => {
+      setUser(u);
+      setAuthReady(true);
+    });
+    return unsub;
+  }, []);
+
+  // Bridge guest localStorage vs Cloud Firestore realtime listeners
+  useEffect(() => {
+    if (!authReady) return;
+
+    if (!user || !user.email) {
+      setWorkspace(null);
+      setStore(readLocalStore());
+      setSyncStatus({
+        mode: 'guest',
+        loading: false,
+        syncing: false,
+        isSharedWorkspace: false,
+        isWorkspaceOwner: false,
+        error: null,
+      });
+      return;
+    }
+
+    let active = true;
+    let unsubscribeData: (() => void) | null = null;
+
+    setSyncStatus((prev) => ({ ...prev, loading: true, error: null }));
+
+    (async () => {
+      try {
+        const resolved = await resolveUserWorkspace(user.uid, user.email!);
+        if (!active) return;
+
+        setWorkspace(resolved.workspace);
+        setSyncStatus({
+          mode: 'cloud',
+          loading: false,
+          syncing: false,
+          isSharedWorkspace: resolved.isShared,
+          isWorkspaceOwner: resolved.isOwner,
+          error: null,
+        });
+
+        unsubscribeData = subscribeWorkspace(
+          resolved.workspace.id,
+          (meta) => {
+            if (!active) return;
+            setWorkspace(meta);
+          },
+          (members) => {
+            if (!active) return;
+            setStore((prev) => ({ ...prev, members }));
+          },
+          (attendance) => {
+            if (!active) return;
+            setStore((prev) => ({ ...prev, attendance }));
+          },
+          (targets) => {
+            if (!active) return;
+            setStore((prev) => ({ ...prev, targets }));
+          },
+          (followups) => {
+            if (!active) return;
+            setStore((prev) => ({ ...prev, followups }));
+          },
+          (err) => {
+            if (!active) return;
+            setSyncStatus((prev) => ({
+              ...prev,
+              error: err instanceof Error ? err.message : 'Lỗi đồng bộ dữ liệu',
+            }));
+          }
+        );
+      } catch (err) {
+        if (!active) return;
+        setSyncStatus({
+          mode: 'guest',
+          loading: false,
+          syncing: false,
+          isSharedWorkspace: false,
+          isWorkspaceOwner: false,
+          error: err instanceof Error ? err.message : 'Không thể kết nối Firebase Firestore',
+        });
+      }
+    })();
+
+    return () => {
+      active = false;
+      if (unsubscribeData) unsubscribeData();
+    };
+  }, [authReady, user]);
+
+  // Helper to persist local changes only in guest mode
+  const mutateLocal = useCallback((updater: (prev: LocalStoreState) => LocalStoreState) => {
+    setStore((prev) => {
+      const next = updater(prev);
+      writeLocalStore(next);
+      return next;
+    });
+  }, []);
+
+  const allGroups = Array.from(
+    new Set([
+      ...DEFAULT_GROUPS.slice(0, 4),
+      ...store.members.map((m) => m.group).filter(Boolean),
+      'Chưa phân tổ',
+    ])
+  );
+
+  // ---------- Actions ----------
+  const handleSignIn = useCallback(async () => {
+    try {
+      await signInWithGoogle();
+      showToast('Đăng nhập Google thành công — đang đồng bộ dữ liệu.', 'success');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (!msg.includes('popup-closed-by-user')) {
+        showToast('Không thể đăng nhập Google. Vui lòng thử lại.', 'error');
+      }
+    }
+  }, [showToast]);
+
+  const handleSignOut = useCallback(async () => {
+    try {
+      await signOutUser();
+      showToast('Đã chuyển về chế độ Khách cục bộ.', 'info');
+    } catch {
+      showToast('Đăng xuất không thành công.', 'error');
+    }
+  }, [showToast]);
+
+  const saveMember = useCallback(
+    async (member: Member, isNew: boolean) => {
+      if (user && workspace && syncStatus.mode === 'cloud') {
+        try {
+          await saveMemberCloud(workspace.id, user.uid, member, isNew);
+          showToast(isNew ? 'Đã thêm thành viên.' : 'Đã cập nhật thành viên.');
+        } catch {
+          showToast('Lỗi lưu thành viên lên Cloud.', 'error');
+        }
+        return;
+      }
+      mutateLocal((prev) => {
+        const list = isNew
+          ? [...prev.members, member]
+          : prev.members.map((m) => (m.id === member.id ? member : m));
+        list.sort((a, b) => a.fullName.localeCompare(b.fullName, 'vi'));
+        return { ...prev, members: list };
+      });
+      showToast(isNew ? 'Đã thêm thành viên (lưu cục bộ).' : 'Đã cập nhật thành viên.');
+    },
+    [user, workspace, syncStatus.mode, mutateLocal, showToast]
+  );
+
+  const deleteMembers = useCallback(
+    async (ids: string[]) => {
+      if (ids.length === 0) return;
+      const idSet = new Set(ids);
+      if (user && workspace && syncStatus.mode === 'cloud') {
+        try {
+          await deleteMembersCloud(workspace.id, ids);
+          showToast(`Đã xóa ${ids.length} thành viên.`);
+        } catch {
+          showToast('Không thể xóa thành viên.', 'error');
+        }
+        return;
+      }
+      mutateLocal((prev) => {
+        const nextMembers = prev.members.filter((m) => !idSet.has(m.id));
+        const nextAtt: Record<string, AttendanceWeekDoc> = {};
+        Object.entries(prev.attendance).forEach(([wk, doc]) => {
+          const nextRecs: Record<string, number> = {};
+          Object.entries(doc.records).forEach(([mid, mask]) => {
+            if (!idSet.has(mid)) nextRecs[mid] = mask;
+          });
+          nextAtt[wk] = { ...doc, records: nextRecs };
+        });
+        return { ...prev, members: nextMembers, attendance: nextAtt };
+      });
+      showToast(`Đã xóa ${ids.length} thành viên.`);
+    },
+    [user, workspace, syncStatus.mode, mutateLocal, showToast]
+  );
+
+  const toggleAttendance = useCallback(
+    async (weekKey: string, memberId: string, bit: number) => {
+      const info = getWeekInfoFromKey(weekKey);
+      const currentDoc = store.attendance[weekKey] ?? {
+        weekKey,
+        year: info.year,
+        month: info.month,
+        records: {},
+      };
+      const nextMask = toggleMeetingBit(currentDoc.records[memberId], bit);
+      const nextRecords = { ...currentDoc.records };
+      if (nextMask === 0) {
+        delete nextRecords[memberId];
+      } else {
+        nextRecords[memberId] = nextMask;
+      }
+      const nextDoc: AttendanceWeekDoc = {
+        ...currentDoc,
+        weekKey,
+        year: info.year,
+        month: info.month,
+        records: nextRecords,
+      };
+
+      // Optimistic local update for zero-latency mobile tapping
+      setStore((prev) => {
+        const next = {
+          ...prev,
+          attendance: { ...prev.attendance, [weekKey]: nextDoc },
+        };
+        if (syncStatus.mode === 'guest') writeLocalStore(next);
+        return next;
+      });
+
+      if (user && workspace && syncStatus.mode === 'cloud') {
+        try {
+          await saveAttendanceWeekCloud(workspace.id, user.uid, nextDoc);
+        } catch {
+          showToast('Lỗi đồng bộ điểm danh — sẽ thử lại khi có mạng.', 'error');
+        }
+      }
+    },
+    [store.attendance, user, workspace, syncStatus.mode, showToast]
+  );
+
+  const bulkSetAttendance = useCallback(
+    async (weekKey: string, memberIds: string[], bit: number, present: boolean) => {
+      if (memberIds.length === 0) return;
+      const info = getWeekInfoFromKey(weekKey);
+      const currentDoc = store.attendance[weekKey] ?? {
+        weekKey,
+        year: info.year,
+        month: info.month,
+        records: {},
+      };
+      const nextRecords = { ...currentDoc.records };
+      memberIds.forEach((mid) => {
+        const cur = nextRecords[mid] ?? 0;
+        const updated = present ? cur | bit : cur & ~bit;
+        if (updated === 0) delete nextRecords[mid];
+        else nextRecords[mid] = updated;
+      });
+      const nextDoc: AttendanceWeekDoc = {
+        weekKey,
+        year: info.year,
+        month: info.month,
+        records: nextRecords,
+      };
+
+      setStore((prev) => {
+        const next = {
+          ...prev,
+          attendance: { ...prev.attendance, [weekKey]: nextDoc },
+        };
+        if (syncStatus.mode === 'guest') writeLocalStore(next);
+        return next;
+      });
+
+      if (user && workspace && syncStatus.mode === 'cloud') {
+        try {
+          await saveAttendanceWeekCloud(workspace.id, user.uid, nextDoc);
+        } catch {
+          showToast('Lỗi đồng bộ điểm danh hàng loạt.', 'error');
+          return;
+        }
+      }
+      showToast(
+        present
+          ? `Đã đánh dấu có mặt cho ${memberIds.length} thành viên.`
+          : `Đã bỏ chọn cho ${memberIds.length} thành viên.`
+      );
+    },
+    [store.attendance, user, workspace, syncStatus.mode, showToast]
+  );
+
+  const copyPreviousWeek = useCallback(
+    async (weekKey: string) => {
+      const prevKey = shiftWeekKey(weekKey, -1);
+      const prevDoc = store.attendance[prevKey];
+      if (!prevDoc || Object.keys(prevDoc.records).length === 0) {
+        showToast('Tuần trước chưa có dữ liệu điểm danh để sao chép.', 'info');
+        return;
+      }
+      const info = getWeekInfoFromKey(weekKey);
+      const nextDoc: AttendanceWeekDoc = {
+        weekKey,
+        year: info.year,
+        month: info.month,
+        records: { ...prevDoc.records },
+      };
+
+      setStore((prev) => {
+        const next = { ...prev, attendance: { ...prev.attendance, [weekKey]: nextDoc } };
+        if (syncStatus.mode === 'guest') writeLocalStore(next);
+        return next;
+      });
+
+      if (user && workspace && syncStatus.mode === 'cloud') {
+        try {
+          await saveAttendanceWeekCloud(workspace.id, user.uid, nextDoc);
+        } catch {
+          showToast('Lỗi sao chép lên Cloud.', 'error');
+          return;
+        }
+      }
+      showToast(`Đã sao chép dữ liệu từ ${getWeekInfoFromKey(prevKey).shortLabel}.`);
+    },
+    [store.attendance, user, workspace, syncStatus.mode, showToast]
+  );
+
+  const saveTargets = useCallback(
+    async (targetDoc: TargetYearDoc) => {
+      if (user && workspace && syncStatus.mode === 'cloud') {
+        try {
+          await saveTargetsCloud(workspace.id, user.uid, targetDoc);
+          showToast(`Đã lưu mục tiêu năm ${targetDoc.year}.`);
+        } catch {
+          showToast('Không thể lưu mục tiêu lên Cloud.', 'error');
+        }
+        return;
+      }
+      mutateLocal((prev) => ({
+        ...prev,
+        targets: { ...prev.targets, [targetDoc.year]: targetDoc },
+      }));
+      showToast(`Đã lưu mục tiêu năm ${targetDoc.year} (cục bộ).`);
+    },
+    [user, workspace, syncStatus.mode, mutateLocal, showToast]
+  );
+
+  const saveFollowUp = useCallback(
+    async (item: FollowUpItem) => {
+      const exists = !!store.followups[item.id];
+      setStore((prev) => {
+        const next = {
+          ...prev,
+          followups: { ...prev.followups, [item.id]: item },
+        };
+        if (syncStatus.mode === 'guest') writeLocalStore(next);
+        return next;
+      });
+
+      if (user && workspace && syncStatus.mode === 'cloud') {
+        try {
+          await saveFollowUpCloud(workspace.id, user.uid, item, !exists);
+        } catch {
+          showToast('Lỗi lưu mục chăm sóc lên Cloud.', 'error');
+        }
+      }
+    },
+    [store.followups, user, workspace, syncStatus.mode, showToast]
+  );
+
+  const deleteFollowUp = useCallback(
+    async (id: string) => {
+      setStore((prev) => {
+        const nextFollowups = { ...prev.followups };
+        delete nextFollowups[id];
+        const next = { ...prev, followups: nextFollowups };
+        if (syncStatus.mode === 'guest') writeLocalStore(next);
+        return next;
+      });
+      if (user && workspace && syncStatus.mode === 'cloud') {
+        try {
+          await deleteFollowUpCloud(workspace.id, id);
+          showToast('Đã xóa mục chăm sóc.');
+        } catch {
+          showToast('Không thể xóa mục chăm sóc.', 'error');
+        }
+      } else {
+        showToast('Đã xóa mục chăm sóc.');
+      }
+    },
+    [user, workspace, syncStatus.mode, showToast]
+  );
+
+  const saveLeaders = useCallback(
+    async (emails: string[]) => {
+      if (!workspace || !user) return;
+      try {
+        const updated = await updateWorkspaceLeaders(workspace.id, workspace.ownerEmail, emails);
+        setWorkspace((prev) => (prev ? { ...prev, leaderEmails: updated } : prev));
+        showToast(`Đã cập nhật danh sách phụ trách (${updated.length}/10).`);
+      } catch {
+        showToast('Chỉ quản trị viên mới có quyền cập nhật danh sách phụ trách.', 'error');
+      }
+    },
+    [workspace, user, showToast]
+  );
+
+  const pushLocalSeedToCloud = useCallback(async () => {
+    if (!user || !workspace) return;
+    setSyncStatus((prev) => ({ ...prev, syncing: true }));
+    try {
+      const localSeed = readLocalStore();
+      await uploadLocalBundleToCloud(
+        workspace.id,
+        user.uid,
+        localSeed.members,
+        localSeed.attendance,
+        localSeed.targets,
+        localSeed.followups
+      );
+      showToast('Đã đồng bộ dữ liệu mẫu/cục bộ lên Cloud.');
+    } catch {
+      showToast('Không thể tải dữ liệu cục bộ lên Cloud.', 'error');
+    } finally {
+      setSyncStatus((prev) => ({ ...prev, syncing: false }));
+    }
+  }, [user, workspace, showToast]);
+
+  const resetLocalDemoData = useCallback(() => {
+    if (syncStatus.mode === 'cloud') return;
+    const seeded = buildSeedStore();
+    writeLocalStore(seeded);
+    setStore(seeded);
+    showToast('Đã khôi phục dữ liệu mẫu cục bộ.', 'info');
+  }, [syncStatus.mode, showToast]);
+
+  return {
+    user,
+    authReady,
+    workspace,
+    syncStatus,
+    store,
+    allGroups,
+    toast,
+    setToast,
+    showToast,
+    handleSignIn,
+    handleSignOut,
+    saveMember,
+    deleteMembers,
+    toggleAttendance,
+    bulkSetAttendance,
+    copyPreviousWeek,
+    saveTargets,
+    saveFollowUp,
+    deleteFollowUp,
+    saveLeaders,
+    pushLocalSeedToCloud,
+    resetLocalDemoData,
+  };
+}

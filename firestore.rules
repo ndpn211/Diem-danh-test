@@ -1,0 +1,343 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Global Primitives ----------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBootstrapAdmin(workspaceId) {
+      return isVerifiedUser()
+        && workspaceId == 'tan-phu'
+        && request.auth.token.email == 'ndpn211@gmail.com';
+    }
+
+    function workspaceDoc(workspaceId) {
+      return get(/databases/$(database)/documents/workspaces/$(workspaceId));
+    }
+
+    function isWorkspaceOwner(workspaceId) {
+      return isVerifiedUser() && (
+        isBootstrapAdmin(workspaceId)
+        || workspaceDoc(workspaceId).data.ownerUid == request.auth.uid
+      );
+    }
+
+    function isWorkspaceLeader(workspaceId) {
+      return isVerifiedUser() && (
+        isBootstrapAdmin(workspaceId)
+        || (
+          exists(/databases/$(database)/documents/workspaces/$(workspaceId))
+          && (
+            workspaceDoc(workspaceId).data.ownerUid == request.auth.uid
+            || request.auth.token.email in workspaceDoc(workspaceId).data.leaderEmails
+          )
+        )
+      );
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidCategory(cat) {
+      return cat in [
+        'Thiếu niên',
+        'SV1',
+        'SV2',
+        'SV3',
+        'SV4',
+        'SV5',
+        'TN đi làm',
+        'Gia đình trẻ',
+        'Trung lão',
+        'Mới'
+      ];
+    }
+
+    function isValidWorkspace(data) {
+      return data.keys().hasAll([
+          'name', 'ownerUid', 'ownerEmail', 'leaderEmails', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'ownerUid', 'ownerEmail', 'leaderEmails', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && data.ownerEmail is string && data.ownerEmail.size() >= 3 && data.ownerEmail.size() <= 150
+        && data.leaderEmails is list
+        && data.leaderEmails.size() >= 1
+        && data.leaderEmails.size() <= 10
+        && data.leaderEmails[0] is string
+        && data.leaderEmails[0].size() >= 3
+        && data.leaderEmails[0].size() <= 150
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMember(data) {
+      return data.keys().hasAll([
+          'fullName', 'group', 'category', 'baptismDate',
+          'phone', 'note', 'isActive', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'fullName', 'group', 'category', 'baptismDate',
+          'phone', 'note', 'isActive', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100
+        && data.group is string && data.group.size() >= 1 && data.group.size() <= 40
+        && data.category is string && isValidCategory(data.category)
+        && data.baptismDate is string && data.baptismDate.size() <= 20
+        && data.baptismDate.matches('^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$')
+        && data.phone is string && data.phone.size() <= 24
+        && data.note is string && data.note.size() <= 300
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidAttendanceWeek(data) {
+      return data.keys().hasAll([
+          'weekKey', 'year', 'month', 'records', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'weekKey', 'year', 'month', 'records', 'updatedAt', 'updatedBy'
+        ])
+        && data.weekKey is string && data.weekKey.size() >= 7 && data.weekKey.size() <= 16
+        && data.weekKey.matches('^[0-9]{4}-W[0-9]{2}$')
+        && data.year is int && data.year >= 2020 && data.year <= 2100
+        && data.month is int && data.month >= 1 && data.month <= 12
+        && data.records is map && data.records.size() <= 500
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidTargetYear(data) {
+      return data.keys().hasAll([
+          'year', 'items', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'year', 'items', 'updatedAt', 'updatedBy'
+        ])
+        && data.year is int && data.year >= 2020 && data.year <= 2100
+        && data.items is map && data.items.size() <= 10
+        && data.items.keys().hasOnly([
+          'totalMembers', 'baptism', 'newBelievers',
+          'prayer', 'gospel', 'homeMeeting', 'smallGroup',
+          'lordsTable', 'prophesying', 'lifeStudy'
+        ])
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidFollowUp(data) {
+      return data.keys().hasAll([
+          'memberId', 'memberName', 'group', 'category', 'periodKey',
+          'absentCount', 'absentMeetings', 'method', 'assignee', 'note',
+          'status', 'source', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'memberId', 'memberName', 'group', 'category', 'periodKey',
+          'absentCount', 'absentMeetings', 'method', 'assignee', 'note',
+          'status', 'source', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && data.memberId is string && data.memberId.size() <= 128
+        && data.memberName is string && data.memberName.size() >= 1 && data.memberName.size() <= 100
+        && data.group is string && data.group.size() >= 1 && data.group.size() <= 40
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 40
+        && data.periodKey is string && data.periodKey.size() >= 1 && data.periodKey.size() <= 20
+        && data.absentCount is int && data.absentCount >= 0 && data.absentCount <= 7
+        && data.absentMeetings is list && data.absentMeetings.size() <= 7
+        && (data.absentMeetings.size() == 0 || (data.absentMeetings[0] is string && data.absentMeetings[0].size() <= 40))
+        && data.method is string && data.method.size() <= 300
+        && data.assignee is string && data.assignee.size() <= 100
+        && data.note is string && data.note.size() <= 300
+        && data.status in ['pending', 'done']
+        && data.source in ['auto', 'manual']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid;
+    }
+
+    // ---------- Workspaces ----------
+    match /workspaces/{workspaceId} {
+      allow get: if isVerifiedUser()
+        && isValidId(workspaceId)
+        && (
+          isBootstrapAdmin(workspaceId)
+          || existing().ownerUid == request.auth.uid
+          || request.auth.token.email in existing().leaderEmails
+        );
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(workspaceId)
+        && isValidWorkspace(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().ownerEmail == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (workspaceId == 'tan-phu' && request.auth.token.email == 'ndpn211@gmail.com')
+          || workspaceId == ('ws_' + request.auth.uid)
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(workspaceId)
+        && isValidWorkspace(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().ownerEmail == existing().ownerEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isBootstrapAdmin(workspaceId) || existing().ownerUid == request.auth.uid)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'leaderEmails', 'updatedAt']);
+
+      allow delete: if false;
+
+      // ---------- Members ----------
+      match /members/{memberId} {
+        allow get: if isVerifiedUser() && isValidId(workspaceId) && isValidId(memberId) && isWorkspaceLeader(workspaceId);
+        allow list: if isVerifiedUser() && isWorkspaceLeader(workspaceId);
+
+        allow create: if isVerifiedUser()
+          && isValidId(workspaceId)
+          && isValidId(memberId)
+          && isValidMember(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceLeader(workspaceId);
+
+        allow update: if isVerifiedUser()
+          && isValidId(workspaceId)
+          && isValidId(memberId)
+          && isValidMember(incoming())
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'group', 'category', 'baptismDate',
+            'phone', 'note', 'isActive', 'updatedAt', 'updatedBy'
+          ])
+          && isWorkspaceLeader(workspaceId);
+
+        allow delete: if isVerifiedUser()
+          && isValidId(workspaceId)
+          && isValidId(memberId)
+          && isWorkspaceLeader(workspaceId);
+      }
+
+      // ---------- Attendance Weeks ----------
+      match /attendance/{weekKey} {
+        allow get: if isVerifiedUser() && isValidId(workspaceId) && isValidId(weekKey) && isWorkspaceLeader(workspaceId);
+        allow list: if isVerifiedUser() && isWorkspaceLeader(workspaceId);
+
+        allow create: if isVerifiedUser()
+          && isValidId(workspaceId)
+          && isValidId(weekKey)
+          && isValidAttendanceWeek(incoming())
+          && incoming().weekKey == weekKey
+          && incoming().updatedAt == request.time
+          && isWorkspaceLeader(workspaceId);
+
+        allow update: if isVerifiedUser()
+          && isValidId(workspaceId)
+          && isValidId(weekKey)
+          && isValidAttendanceWeek(incoming())
+          && incoming().weekKey == existing().weekKey
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'year', 'month', 'records', 'updatedAt', 'updatedBy'
+          ])
+          && isWorkspaceLeader(workspaceId);
+
+        allow delete: if isVerifiedUser()
+          && isValidId(workspaceId)
+          && isValidId(weekKey)
+          && isWorkspaceLeader(workspaceId);
+      }
+
+      // ---------- Targets ----------
+      match /targets/{yearKey} {
+        allow get: if isVerifiedUser() && isValidId(workspaceId) && isValidId(yearKey) && isWorkspaceLeader(workspaceId);
+        allow list: if isVerifiedUser() && isWorkspaceLeader(workspaceId);
+
+        allow create: if isVerifiedUser()
+          && isValidId(workspaceId)
+          && isValidId(yearKey)
+          && isValidTargetYear(incoming())
+          && incoming().updatedAt == request.time
+          && isWorkspaceLeader(workspaceId);
+
+        allow update: if isVerifiedUser()
+          && isValidId(workspaceId)
+          && isValidId(yearKey)
+          && isValidTargetYear(incoming())
+          && incoming().year == existing().year
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'items', 'updatedAt', 'updatedBy'
+          ])
+          && isWorkspaceLeader(workspaceId);
+
+        allow delete: if false;
+      }
+
+      // ---------- FollowUps ----------
+      match /followups/{followupId} {
+        allow get: if isVerifiedUser() && isValidId(workspaceId) && isValidId(followupId) && isWorkspaceLeader(workspaceId);
+        allow list: if isVerifiedUser() && isWorkspaceLeader(workspaceId);
+
+        allow create: if isVerifiedUser()
+          && isValidId(workspaceId)
+          && isValidId(followupId)
+          && isValidFollowUp(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceLeader(workspaceId);
+
+        allow update: if isVerifiedUser()
+          && isValidId(workspaceId)
+          && isValidId(followupId)
+          && isValidFollowUp(incoming())
+          && incoming().createdAt == existing().createdAt
+          && incoming().source == existing().source
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'memberId', 'memberName', 'group', 'category', 'periodKey',
+            'absentCount', 'absentMeetings', 'method', 'assignee', 'note',
+            'status', 'updatedAt', 'updatedBy'
+          ])
+          && isWorkspaceLeader(workspaceId);
+
+        allow delete: if isVerifiedUser()
+          && isValidId(workspaceId)
+          && isValidId(followupId)
+          && isWorkspaceLeader(workspaceId);
+      }
+    }
+  }
+}

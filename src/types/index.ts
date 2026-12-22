@@ -1,0 +1,189 @@
+export type TabId = 'attendance' | 'members' | 'stats' | 'targets' | 'followups';
+
+export type MemberCategory =
+  | 'Thiếu niên'
+  | 'SV1'
+  | 'SV2'
+  | 'SV3'
+  | 'SV4'
+  | 'SV5'
+  | 'TN đi làm'
+  | 'Gia đình trẻ'
+  | 'Trung lão'
+  | 'Mới';
+
+export const MEMBER_CATEGORIES: MemberCategory[] = [
+  'Thiếu niên',
+  'SV1',
+  'SV2',
+  'SV3',
+  'SV4',
+  'SV5',
+  'TN đi làm',
+  'Gia đình trẻ',
+  'Trung lão',
+  'Mới',
+];
+
+export const DEFAULT_GROUPS = ['Tổ 1', 'Tổ 2', 'Tổ 3', 'Tổ 4', 'Chưa phân tổ'];
+
+export type MeetingKey =
+  | 'prayer'
+  | 'gospel'
+  | 'homeMeeting'
+  | 'smallGroup'
+  | 'lordsTable'
+  | 'prophesying'
+  | 'lifeStudy';
+
+export interface MeetingDefinition {
+  key: MeetingKey;
+  label: string;
+  shortLabel: string;
+  bit: number;
+}
+
+export const MEETINGS: MeetingDefinition[] = [
+  { key: 'prayer', label: 'Cầu nguyện', shortLabel: 'C.Nguyện', bit: 1 },
+  { key: 'gospel', label: 'Đi ra Phúc Âm', shortLabel: 'Phúc Âm', bit: 2 },
+  { key: 'homeMeeting', label: 'Nhóm tư gia', shortLabel: 'Tư gia', bit: 4 },
+  { key: 'smallGroup', label: 'Nhóm tổ nhỏ', shortLabel: 'Tổ nhỏ', bit: 8 },
+  { key: 'lordsTable', label: 'Nhóm Bàn-Chúa', shortLabel: 'Bàn-Chúa', bit: 16 },
+  { key: 'prophesying', label: 'Nói tiên tri', shortLabel: 'Tiên tri', bit: 32 },
+  { key: 'lifeStudy', label: 'Đọc NCSS', shortLabel: 'NCSS', bit: 64 },
+];
+
+export type MetricKey =
+  | 'totalMembers'
+  | 'baptism'
+  | 'newBelievers'
+  | MeetingKey;
+
+export interface MetricDefinition {
+  key: MetricKey;
+  label: string;
+  unit: string;
+  kind: 'count' | 'growth' | 'attendance';
+}
+
+export const METRICS: MetricDefinition[] = [
+  { key: 'totalMembers', label: 'Tổng số thành viên', unit: 'người', kind: 'count' },
+  { key: 'baptism', label: 'Báp-têm mới', unit: 'người', kind: 'growth' },
+  { key: 'newBelievers', label: 'Thánh đồ mới', unit: 'người', kind: 'count' },
+  { key: 'prayer', label: 'Cầu nguyện', unit: 'người', kind: 'attendance' },
+  { key: 'gospel', label: 'Đi ra Phúc Âm', unit: 'người', kind: 'attendance' },
+  { key: 'homeMeeting', label: 'Nhóm tư gia', unit: 'người', kind: 'attendance' },
+  { key: 'smallGroup', label: 'Nhóm tổ nhỏ', unit: 'người', kind: 'attendance' },
+  { key: 'lordsTable', label: 'Nhóm Bàn-Chúa', unit: 'người', kind: 'attendance' },
+  { key: 'prophesying', label: 'Nói tiên tri', unit: 'người', kind: 'attendance' },
+  { key: 'lifeStudy', label: 'Đọc NCSS', unit: 'người', kind: 'attendance' },
+];
+
+export interface Member {
+  id: string;
+  fullName: string;
+  group: string;
+  category: MemberCategory;
+  baptismDate: string; // YYYY-MM-DD or ''
+  phone: string;
+  note: string;
+  isActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AttendanceWeekDoc {
+  weekKey: string; // e.g., '2026-W52'
+  year: number;
+  month: number; // 1..12 (representative month of the week)
+  records: Record<string, number>; // memberId -> 7-bit bitmask (0..127)
+  updatedAt?: string;
+}
+
+export interface TargetPair {
+  annual: number;
+  monthly: number;
+}
+
+export type TargetItemsMap = Record<MetricKey, TargetPair>;
+
+export interface TargetYearDoc {
+  year: number;
+  items: TargetItemsMap;
+  updatedAt?: string;
+}
+
+export type FollowUpStatus = 'pending' | 'done';
+export type FollowUpSource = 'auto' | 'manual';
+
+export interface FollowUpItem {
+  id: string;
+  memberId: string;
+  memberName: string;
+  group: string;
+  category: string;
+  periodKey: string;
+  absentCount: number;
+  absentMeetings: string[];
+  method: string;
+  assignee: string;
+  note: string;
+  status: FollowUpStatus;
+  source: FollowUpSource;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface WorkspaceMeta {
+  id: string;
+  name: string;
+  ownerUid: string;
+  ownerEmail: string;
+  leaderEmails: string[];
+}
+
+export type StatsPeriod = 'monthly' | 'q1' | 'q2' | 'q3' | 'q4' | 'year';
+
+export interface LocalStoreState {
+  members: Member[];
+  attendance: Record<string, AttendanceWeekDoc>;
+  targets: Record<number, TargetYearDoc>;
+  followups: Record<string, FollowUpItem>;
+}
+
+export function isAttending(mask: number | undefined, bit: number): boolean {
+  return ((mask ?? 0) & bit) === bit;
+}
+
+export function toggleMeetingBit(mask: number | undefined, bit: number): number {
+  return (mask ?? 0) ^ bit;
+}
+
+export function countMeetings(mask: number | undefined): number {
+  let m = mask ?? 0;
+  let c = 0;
+  while (m > 0) {
+    c += m & 1;
+    m >>= 1;
+  }
+  return c;
+}
+
+export function createSafeId(prefix: string): string {
+  const rand = Math.random().toString(36).slice(2, 8);
+  return `${prefix}_${Date.now().toString(36)}_${rand}`.replace(/[^a-zA-Z0-9_-]/g, '');
+}
+
+export function makeAutoFollowUpId(periodKey: string, memberId: string): string {
+  const safePeriod = periodKey.replace(/[^a-zA-Z0-9_-]/g, '_');
+  const safeMember = memberId.replace(/[^a-zA-Z0-9_-]/g, '_');
+  return `auto_${safePeriod}_${safeMember}`.slice(0, 128);
+}
+
+export function createEmptyTargets(year: number): TargetYearDoc {
+  const items = {} as TargetItemsMap;
+  for (const m of METRICS) {
+    items[m.key] = { annual: 0, monthly: 0 };
+  }
+  return { year, items };
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Điểm Danh Tân Phú",
+  "description": "Ứng dụng PWA điểm danh sinh hoạt, quản lý thành viên, thống kê báo cáo PDF/Excel, cài đặt mục tiêu và danh sách chăm sóc dành cho Hội Thánh Tân Phú.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

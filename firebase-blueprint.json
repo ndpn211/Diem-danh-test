@@ -1,0 +1,283 @@
+{
+  "entities": {
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Shared fellowship workspace metadata and up to 10 authorized leader emails.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the fellowship workspace."
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID of the workspace creator/admin."
+        },
+        "ownerEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 150,
+          "description": "Verified email of the workspace owner."
+        },
+        "leaderEmails": {
+          "type": "array",
+          "description": "Authorized leader Gmail addresses (maximum 10)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["name", "ownerUid", "ownerEmail", "leaderEmails", "createdAt", "updatedAt"]
+    },
+    "Member": {
+      "title": "Member",
+      "description": "A fellowship member record managed by authorized leaders.",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "group": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Thiếu niên",
+            "SV1",
+            "SV2",
+            "SV3",
+            "SV4",
+            "SV5",
+            "TN đi làm",
+            "Gia đình trẻ",
+            "Trung lão",
+            "Mới"
+          ]
+        },
+        "baptismDate": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$"
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "fullName",
+        "group",
+        "category",
+        "baptismDate",
+        "phone",
+        "note",
+        "isActive",
+        "createdAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "AttendanceWeek": {
+      "title": "AttendanceWeek",
+      "description": "Weekly attendance document mapping memberId to a 7-bit meeting bitmask (0..127).",
+      "type": "object",
+      "properties": {
+        "weekKey": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 16,
+          "pattern": "^[0-9]{4}-W[0-9]{2}$"
+        },
+        "year": {
+          "type": "integer"
+        },
+        "month": {
+          "type": "integer"
+        },
+        "records": {
+          "type": "object",
+          "description": "Map of memberId to bitmask (0..127) covering 7 meetings."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": ["weekKey", "year", "month", "records", "updatedAt", "updatedBy"]
+    },
+    "TargetYear": {
+      "title": "TargetYear",
+      "description": "Annual and monthly targets for 10 indicators for a specific year.",
+      "type": "object",
+      "properties": {
+        "year": {
+          "type": "integer"
+        },
+        "items": {
+          "type": "object",
+          "description": "Map of 10 metric keys to { annual: number, monthly: number }."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": ["year", "items", "updatedAt", "updatedBy"]
+    },
+    "FollowUp": {
+      "title": "FollowUp",
+      "description": "Pastoral care follow-up record for absent members or manual entries.",
+      "type": "object",
+      "properties": {
+        "memberId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "memberName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "group": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "periodKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "absentCount": {
+          "type": "integer"
+        },
+        "absentMeetings": {
+          "type": "array"
+        },
+        "method": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "assignee": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "done"]
+        },
+        "source": {
+          "type": "string",
+          "enum": ["auto", "manual"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "memberId",
+        "memberName",
+        "group",
+        "category",
+        "periodKey",
+        "absentCount",
+        "absentMeetings",
+        "method",
+        "assignee",
+        "note",
+        "status",
+        "source",
+        "createdAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    }
+  },
+  "firestore": {
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Shared or personal workspace root holding owner and up to 10 authorized leader emails."
+    },
+    "/workspaces/{workspaceId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/Member" },
+      "description": "Fellowship member roster inside a workspace."
+    },
+    "/workspaces/{workspaceId}/attendance/{weekKey}": {
+      "schema": { "$ref": "#/entities/AttendanceWeek" },
+      "description": "Weekly attendance bitmask records inside a workspace."
+    },
+    "/workspaces/{workspaceId}/targets/{yearKey}": {
+      "schema": { "$ref": "#/entities/TargetYear" },
+      "description": "Annual and monthly targets for 10 indicators per year."
+    },
+    "/workspaces/{workspaceId}/followups/{followupId}": {
+      "schema": { "$ref": "#/entities/FollowUp" },
+      "description": "Pastoral care follow-up actions inside a workspace."
+    }
+  }
+}

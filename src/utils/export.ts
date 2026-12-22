@@ -1,0 +1,214 @@
+import {
+  AttendanceWeekDoc,
+  FollowUpItem,
+  isAttending,
+  Member,
+  MEETINGS,
+} from '../types';
+import { StatsReport } from './statistics';
+
+export async function exportReportToPDF(
+  element: HTMLElement,
+  fileName: string
+): Promise<void> {
+  const [{ toPng }, { jsPDF }] = await Promise.all([
+    import('html-to-image'),
+    import('jspdf'),
+  ]);
+
+  if (document.fonts && document.fonts.ready) {
+    await document.fonts.ready;
+  }
+
+  const dataUrl = await toPng(element, {
+    quality: 1,
+    pixelRatio: 2.5,
+    backgroundColor: '#FFFFFF',
+    cacheBust: true,
+    filter: (node) => {
+      if (node instanceof HTMLElement && node.dataset.exportIgnore === 'true') {
+        return false;
+      }
+      return true;
+    },
+  });
+
+  const pdf = new jsPDF({
+    orientation: 'landscape',
+    unit: 'mm',
+    format: 'a4',
+    compress: true,
+  });
+
+  const pageWidth = pdf.internal.pageSize.getWidth(); // 297mm
+  const pageHeight = pdf.internal.pageSize.getHeight(); // 210mm
+  const margin = 8;
+  const maxW = pageWidth - margin * 2;
+  const maxH = pageHeight - margin * 2;
+
+  const img = new Image();
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve();
+    img.onerror = () => reject(new Error('Không thể tạo hình ảnh báo cáo PDF'));
+    img.src = dataUrl;
+  });
+
+  const imgRatio = img.width / img.height;
+  let drawW = maxW;
+  let drawH = drawW / imgRatio;
+  if (drawH > maxH) {
+    drawH = maxH;
+    drawW = drawH * imgRatio;
+  }
+  const offsetX = (pageWidth - drawW) / 2;
+  const offsetY = Math.max(margin, (pageHeight - drawH) / 2);
+
+  pdf.addImage(dataUrl, 'PNG', offsetX, offsetY, drawW, drawH, undefined, 'FAST');
+  pdf.save(fileName.endsWith('.pdf') ? fileName : `${fileName}.pdf`);
+}
+
+export async function exportStatsToExcel(params: {
+  report: StatsReport;
+  year: number;
+  categoryLabel: string;
+  groupLabel: string;
+  members: Member[];
+  attendance: Record<string, AttendanceWeekDoc>;
+  followups: FollowUpItem[];
+}): Promise<void> {
+  const XLSX = await import('xlsx');
+  const { report, year, categoryLabel, groupLabel, members, attendance, followups } = params;
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: Báo cáo Thống kê
+  const headerRow = [
+    'Hạng mục',
+    `M.Tiêu ${year}`,
+    ...report.columns.map((c) => c.label),
+    ...(report.hasTarget2027 ? [`M.Tiêu ${year + 1}`] : []),
+    report.avgColumnLabel,
+    'Đạt %',
+    'Còn lại',
+  ];
+
+  const statsAoA: (string | number)[][] = [
+    ['BÁO CÁO THỐNG KÊ ĐIỂM DANH TÂN PHÚ'],
+    [`Kỳ báo cáo: ${report.periodTitle} | Phân loại: ${categoryLabel} | Tổ: ${groupLabel}`],
+    [`Ngày xuất: ${new Date().toLocaleDateString('vi-VN')} | Số thành viên lọc: ${report.filteredMemberCount}`],
+    [],
+    headerRow,
+    ...report.rows.map((r) => [
+      r.label,
+      r.target2026 || '—',
+      ...r.values.map((v) => (v === null ? '—' : v)),
+      ...(report.hasTarget2027 ? [r.target2027 ?? '—'] : []),
+      r.average,
+      r.percent === null ? '—' : `${r.percent}%`,
+      r.remaining === null ? '—' : r.remaining === 0 ? 'Đạt' : r.remaining,
+    ]),
+  ];
+
+  const wsStats = XLSX.utils.aoa_to_sheet(statsAoA);
+  wsStats['!cols'] = [
+    { wch: 24 },
+    { wch: 13 },
+    ...report.columns.map(() => ({ wch: 11 })),
+    ...(report.hasTarget2027 ? [{ wch: 13 }] : []),
+    { wch: 11 },
+    { wch: 10 },
+    { wch: 10 },
+  ];
+  wsStats['!merges'] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: headerRow.length - 1 } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: headerRow.length - 1 } },
+    { s: { r: 2, c: 0 }, e: { r: 2, c: headerRow.length - 1 } },
+  ];
+  XLSX.utils.book_append_sheet(wb, wsStats, 'Thống kê');
+
+  // Sheet 2: Danh sách thành viên
+  const memAoA: (string | number)[][] = [
+    ['STT', 'Họ và tên', 'Tổ', 'Phân loại', 'Ngày báp-têm', 'Điện thoại', 'Ghi chú'],
+    ...members.map((m, i) => [
+      i + 1,
+      m.fullName,
+      m.group,
+      m.category,
+      m.baptismDate || '',
+      m.phone || '',
+      m.note || '',
+    ]),
+  ];
+  const wsMembers = XLSX.utils.aoa_to_sheet(memAoA);
+  wsMembers['!cols'] = [
+    { wch: 6 },
+    { wch: 24 },
+    { wch: 12 },
+    { wch: 15 },
+    { wch: 14 },
+    { wch: 15 },
+    { wch: 28 },
+  ];
+  XLSX.utils.book_append_sheet(wb, wsMembers, 'Thành viên');
+
+  // Sheet 3: Điểm danh gần nhất
+  const weekKeys = Object.keys(attendance).sort().reverse().slice(0, 12);
+  const memberMap = new Map(members.map((m) => [m.id, m]));
+  const attAoA: (string | number)[][] = [
+    ['Tuần', 'Họ và tên', 'Tổ', 'Phân loại', ...MEETINGS.map((mt) => mt.label)],
+  ];
+  weekKeys.forEach((wk) => {
+    const doc = attendance[wk];
+    Object.entries(doc.records).forEach(([mid, mask]) => {
+      const m = memberMap.get(mid);
+      if (!m) return;
+      attAoA.push([
+        wk,
+        m.fullName,
+        m.group,
+        m.category,
+        ...MEETINGS.map((mt) => (isAttending(mask, mt.bit) ? 'x' : '')),
+      ]);
+    });
+  });
+  const wsAtt = XLSX.utils.aoa_to_sheet(attAoA);
+  wsAtt['!cols'] = [
+    { wch: 11 },
+    { wch: 24 },
+    { wch: 10 },
+    { wch: 14 },
+    ...MEETINGS.map(() => ({ wch: 12 })),
+  ];
+  XLSX.utils.book_append_sheet(wb, wsAtt, 'Điểm danh');
+
+  // Sheet 4: Chăm sóc (Thực hiện)
+  const fuAoA: (string | number)[][] = [
+    ['STT', 'Họ và tên', 'Tổ', 'Phân loại', 'Buổi vắng', 'Phương cách', 'Người phụ trách', 'Trạng thái', 'Ghi chú'],
+    ...followups.map((f, i) => [
+      i + 1,
+      f.memberName,
+      f.group,
+      f.category,
+      f.absentMeetings.join(', '),
+      f.method,
+      f.assignee,
+      f.status === 'done' ? 'Đã hoàn thành' : 'Chưa thực hiện',
+      f.note,
+    ]),
+  ];
+  const wsFu = XLSX.utils.aoa_to_sheet(fuAoA);
+  wsFu['!cols'] = [
+    { wch: 6 },
+    { wch: 24 },
+    { wch: 10 },
+    { wch: 14 },
+    { wch: 26 },
+    { wch: 28 },
+    { wch: 20 },
+    { wch: 16 },
+    { wch: 24 },
+  ];
+  XLSX.utils.book_append_sheet(wb, wsFu, 'Chăm sóc');
+
+  const safePeriod = report.periodTitle.replace(/[^a-zA-Z0-9\u00C0-\u024F\u1EA0-\u1EF9_-]/g, '-');
+  XLSX.writeFile(wb, `DiemDanhTanPhu_${safePeriod}.xlsx`);
+}

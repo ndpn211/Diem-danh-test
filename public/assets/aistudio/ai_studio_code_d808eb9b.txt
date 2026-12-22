@@ -1,0 +1,9 @@
+Xây dựng ứng dụng Web PWA "Điểm Danh Tân Phú" (giao diện sáng, tiếng Việt, tối ưu di động iPhone Safari & máy tính Chrome, hỗ trợ cài ra màn hình chính standalone):
+
+1. Đồng bộ Firebase Firestore + Google Sign-In (chế độ khách dùng ngay cục bộ không bắt đăng nhập; khi đăng nhập tài khoản phụ trách sẽ tự động đồng bộ realtime với chế độ lưu đệm offline cho tối đa 10 người phụ trách).
+2. 5 tab chính:
+   - Điểm danh: Chọn Tuần/Tháng, 7 buổi nhóm (Cầu nguyện, Đi ra Phúc Âm, Nhóm tư gia, Nhóm tổ nhỏ, Nhóm Bàn-Chúa, Nói tiên tri, Đọc NCSS), hiển thị đầy đủ Họ và tên, lọc theo Tổ, điểm danh nhanh hàng loạt.
+   - Thành viên: Quản lý danh sách (Họ tên, Tổ, Phân loại: Thiếu niên, SV1, SV2, SV3..., TN đi làm, Gia đình trẻ, Trung lão, Mới, Ngày báp-têm), chọn nhiều + Xóa đã chọn kèm xác nhận.
+   - Thống kê: Bộ lọc phân loại chi tiết (bỏ TN+TNSV) và hàng nút bo tròn "Theo tháng" (Quý I | Quý II | Quý III | Quý IV | Cả năm). Bảng báo cáo chi tiết có kẻ ô gồm: Hạng mục, M.Tiêu 2026 (vàng nâu), các tháng trong quý (hoặc 4 quý nếu Cả năm), M.Tiêu 2027 (nếu có), TB quý (xanh đậm), Đạt % (vàng nâu), Còn lại (đỏ đậm). Có nút "Xuất PDF" (khổ A4 ngang giữ nguyên màu sắc để gửi Zalo) và "Xuất Excel (.xlsx)".
+   - Mục tiêu: Cài đặt riêng Mục tiêu Năm và Mục tiêu Tháng cho 10 chỉ số.
+   - Thực hiện: Danh sách chăm sóc tóm gọn từng người theo dạng bảng có cột STT (1, 2, 3...), tự lọc thành viên vắng >= 1 buổi, nút "+ Thêm thủ công", nhập phương cách & người phụ trách, tick hoàn thành 1 chạm, lọc Trạng thái và Tổ.

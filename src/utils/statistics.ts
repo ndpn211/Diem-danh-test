@@ -261,3 +261,142 @@ export function buildStatsReport(params: {
     weeksCounted: allWeeksSet.size,
   };
 }
+
+export interface TargetProgressRow {
+  metricKey: MetricKey;
+  label: string;
+  kind: 'count' | 'growth' | 'attendance';
+  annualTarget: number;
+  monthlyTarget: number;
+  /** Average across months with attendance data (or current count for headcount metrics) */
+  actualMonthlyAvg: number;
+  /** Cumulative value for growth metrics (e.g. baptisms in year); equals actualMonthlyAvg otherwise */
+  actualForAnnual: number;
+  annualPercent: number | null;
+  annualDiff: number | null;
+  monthlyPercent: number | null;
+  monthlyDiff: number | null;
+  monthsSampled: number;
+}
+
+export interface MonthlyTargetProgressReport {
+  year: number;
+  activeMonths: number[];
+  weeksCounted: number;
+  rows: TargetProgressRow[];
+}
+
+export function computeMonthlyTargetProgress(params: {
+  year: number;
+  members: Member[];
+  attendance: Record<string, AttendanceWeekDoc>;
+  targetDoc: TargetYearDoc;
+}): MonthlyTargetProgressReport {
+  const { year, members, attendance, targetDoc } = params;
+  const activeMembers = members.filter((m) => m.isActive);
+  const memberIds = new Set(activeMembers.map((m) => m.id));
+  const meetingBitMap = new Map(MEETINGS.map((mt) => [mt.key, mt.bit]));
+
+  const activeMonths: number[] = [];
+  const monthWeekKeysMap = new Map<number, string[]>();
+  const allActiveWeekKeys = new Set<string>();
+
+  for (let mo = 1; mo <= 12; mo++) {
+    const wks = getWeeksInMonth(year, mo).map((w) => w.weekKey);
+    const nonEmpty = wks.filter((k) => {
+      const doc = attendance[k];
+      return doc && Object.keys(doc.records).length > 0;
+    });
+    if (nonEmpty.length > 0) {
+      activeMonths.push(mo);
+      monthWeekKeysMap.set(mo, nonEmpty);
+      nonEmpty.forEach((k) => allActiveWeekKeys.add(k));
+    }
+  }
+
+  const allYearMonths = Array.from({ length: 12 }, (_, i) => i + 1);
+  const totalBaptismsInYear = countBaptismsInMonths(activeMembers, year, allYearMonths);
+
+  const rows: TargetProgressRow[] = METRICS.map((metric) => {
+    const pair = targetDoc.items[metric.key] ?? { annual: 0, monthly: 0 };
+    const annualTarget = pair.annual ?? 0;
+    const monthlyTarget = pair.monthly ?? 0;
+
+    let actualMonthlyAvg = 0;
+    let actualForAnnual = 0;
+    let monthsSampled = activeMonths.length;
+
+    if (metric.key === 'totalMembers') {
+      actualMonthlyAvg = activeMembers.length;
+      actualForAnnual = activeMembers.length;
+    } else if (metric.key === 'newBelievers') {
+      const cnt = activeMembers.filter(
+        (m) => m.category === 'Mới' || m.group === 'Người mới' || m.note.includes('Người mới')
+      ).length;
+      actualMonthlyAvg = cnt;
+      actualForAnnual = cnt;
+    } else if (metric.key === 'baptism') {
+      actualForAnnual = totalBaptismsInYear;
+      if (activeMonths.length > 0) {
+        actualMonthlyAvg = round1(totalBaptismsInYear / activeMonths.length);
+      } else {
+        const baptismMonths = new Set<number>();
+        activeMembers.forEach((m) => {
+          if (!m.baptismDate) return;
+          const parts = m.baptismDate.split('-');
+          if (parts.length === 3 && Number(parts[0]) === year) {
+            baptismMonths.add(Number(parts[1]));
+          }
+        });
+        monthsSampled = baptismMonths.size;
+        actualMonthlyAvg =
+          baptismMonths.size > 0 ? round1(totalBaptismsInYear / baptismMonths.size) : 0;
+      }
+    } else {
+      const bit = meetingBitMap.get(metric.key) ?? 0;
+      const monthlyVals: number[] = [];
+      activeMonths.forEach((mo) => {
+        const wkKeys = monthWeekKeysMap.get(mo) ?? [];
+        const avg = avgAttendanceForWeeks(wkKeys, attendance, memberIds, bit);
+        if (avg !== null) monthlyVals.push(avg);
+      });
+      monthsSampled = monthlyVals.length;
+      actualMonthlyAvg =
+        monthlyVals.length > 0
+          ? round1(monthlyVals.reduce((s, v) => s + v, 0) / monthlyVals.length)
+          : 0;
+      actualForAnnual = actualMonthlyAvg;
+    }
+
+    const annualPercent =
+      annualTarget > 0 ? Math.round((actualForAnnual / annualTarget) * 100) : null;
+    const annualDiff = annualTarget > 0 ? round1(actualForAnnual - annualTarget) : null;
+
+    const monthlyPercent =
+      monthlyTarget > 0 ? Math.round((actualMonthlyAvg / monthlyTarget) * 100) : null;
+    const monthlyDiff = monthlyTarget > 0 ? round1(actualMonthlyAvg - monthlyTarget) : null;
+
+    return {
+      metricKey: metric.key,
+      label: metric.label,
+      kind: metric.kind,
+      annualTarget,
+      monthlyTarget,
+      actualMonthlyAvg,
+      actualForAnnual,
+      annualPercent,
+      annualDiff,
+      monthlyPercent,
+      monthlyDiff,
+      monthsSampled,
+    };
+  });
+
+  return {
+    year,
+    activeMonths,
+    weeksCounted: allActiveWeekKeys.size,
+    rows,
+  };
+}
+

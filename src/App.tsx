@@ -366,6 +366,8 @@ function AppContent() {
             {activeTab === 'targets' && (
               <TargetsTab
                 targets={store.targets}
+                members={store.members}
+                attendance={store.attendance}
                 selectedYear={selectedYear}
                 onSelectYear={setSelectedYear}
                 onSaveTargets={saveTargets}

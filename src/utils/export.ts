@@ -170,6 +170,123 @@ export async function exportReportToPDF(
   return exportSectionsToPDF([element], fileName);
 }
 
+export type PdfShareResult = 'shared' | 'downloaded' | 'cancelled';
+
+export async function exportOrShareElementToPDF(options: {
+  element: HTMLElement;
+  fileName: string;
+  title: string;
+  orientation?: 'portrait' | 'landscape';
+  mode: 'share' | 'download';
+}): Promise<PdfShareResult> {
+  const { element, fileName, title, orientation = 'portrait', mode } = options;
+  const safeName = fileName.endsWith('.pdf') ? fileName : `${fileName}.pdf`;
+
+  const [{ toPng }, { jsPDF }, fontEmbedCSS] = await Promise.all([
+    import('html-to-image'),
+    import('jspdf'),
+    getEmbeddedFontCSS(),
+  ]);
+
+  if (document.fonts) {
+    await Promise.allSettled([
+      document.fonts.load('400 12px "Be Vietnam Pro"'),
+      document.fonts.load('500 12px "Be Vietnam Pro"'),
+      document.fonts.load('600 12px "Be Vietnam Pro"'),
+      document.fonts.load('700 12px "Be Vietnam Pro"'),
+    ]);
+    await document.fonts.ready;
+  }
+
+  await new Promise<void>((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+  );
+
+  const pdf = new jsPDF({
+    orientation,
+    unit: 'mm',
+    format: 'a4',
+    compress: true,
+  });
+
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const pageHeight = pdf.internal.pageSize.getHeight();
+  const margin = 10;
+  const maxW = pageWidth - margin * 2;
+  const maxH = pageHeight - margin * 2;
+
+  const rect = element.getBoundingClientRect();
+  const width = Math.ceil(Math.max(element.offsetWidth, element.scrollWidth, rect.width));
+  const height = Math.ceil(Math.max(element.offsetHeight, element.scrollHeight, rect.height));
+
+  const dataUrl = await toPng(element, {
+    quality: 1,
+    pixelRatio: 2.5,
+    width,
+    height,
+    backgroundColor: '#FFFFFF',
+    cacheBust: false,
+    ...(fontEmbedCSS ? { fontEmbedCSS } : { skipFonts: false }),
+    style: {
+      margin: '0',
+      transform: 'none',
+      boxSizing: 'border-box',
+      height: 'auto',
+      overflow: 'visible',
+    },
+    filter: (node) => {
+      if (node instanceof HTMLElement && node.dataset.exportIgnore === 'true') {
+        return false;
+      }
+      return true;
+    },
+  });
+
+  const img = new Image();
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve();
+    img.onerror = () => reject(new Error('Không thể tạo hình ảnh báo cáo PDF'));
+    img.src = dataUrl;
+  });
+
+  const imgRatio = img.width / img.height;
+  let drawW = maxW;
+  let drawH = drawW / imgRatio;
+  if (drawH > maxH) {
+    drawH = maxH;
+    drawW = drawH * imgRatio;
+  }
+  const offsetX = (pageWidth - drawW) / 2;
+  const offsetY = margin;
+
+  pdf.addImage(dataUrl, 'PNG', offsetX, offsetY, drawW, drawH, undefined, 'FAST');
+
+  if (mode === 'share' && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    const blob = pdf.output('blob');
+    const pdfFile = new File([blob], safeName, { type: 'application/pdf' });
+    const canShareFiles =
+      typeof navigator.canShare === 'function' && navigator.canShare({ files: [pdfFile] });
+    if (canShareFiles) {
+      try {
+        await navigator.share({
+          title,
+          text: title,
+          files: [pdfFile],
+        });
+        return 'shared';
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          return 'cancelled';
+        }
+        // Fallback to download if share fails
+      }
+    }
+  }
+
+  pdf.save(safeName);
+  return 'downloaded';
+}
+
 export async function exportStatsToExcel(params: {
   report: StatsReport;
   year: number;

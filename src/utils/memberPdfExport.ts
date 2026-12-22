@@ -1,5 +1,11 @@
-import { Member } from '../types';
-import { formatDateVN, formatFullDateVN } from './dates';
+import {
+  AttendanceWeekDoc,
+  isAttending,
+  MeetingKey,
+  MEETINGS,
+  Member,
+} from '../types';
+import { formatDateVN, formatFullDateVN, getWeeksInMonth } from './dates';
 import { getEmbeddedFontCSS, PdfShareResult } from './export';
 import {
   compareGroupsNatural,
@@ -8,6 +14,16 @@ import {
 } from './sort';
 
 export type MemberPdfGroupBy = 'none' | 'group' | 'category';
+export type MemberPdfStatDisplayMode = 'count' | 'percent';
+
+export interface MonthlyStatsPdfConfig {
+  enabled: boolean;
+  year: number;
+  month: number; // 1..12
+  meetingKeys: MeetingKey[];
+  displayMode: MemberPdfStatDisplayMode;
+  attendance: Record<string, AttendanceWeekDoc>;
+}
 
 export interface ExportMembersPdfOptions {
   members: Member[];
@@ -17,30 +33,168 @@ export interface ExportMembersPdfOptions {
   searchQuery?: string;
   groupBy: MemberPdfGroupBy;
   mode: 'download' | 'share';
+  monthlyStats?: MonthlyStatsPdfConfig;
 }
 
 type RowItem =
   | { type: 'group'; label: string; count: number }
-  | { type: 'member'; stt: number; member: Member };
+  | { type: 'member'; stt: number; member: Member }
+  | { type: 'summary'; label: string; values: string[]; tone: 'primary' | 'secondary' };
 
-const PAGE_WIDTH_PX = 794;
-const PAGE_HEIGHT_PX = 1120;
-const PAGE_PAD_X = 28;
-const PAGE_PAD_Y = 26;
+interface ColumnDef {
+  label: string;
+  width: string;
+  align: 'left' | 'center';
+  kind: 'stt' | 'name' | 'group' | 'category' | 'baptism' | 'phone' | 'note' | 'metric';
+  meetingKey?: MeetingKey;
+}
+
 const FONT_FAMILY = '"Be Vietnam Pro", "Segoe UI", Roboto, Arial, sans-serif';
 
-const COLUMN_DEFS: { label: string; width: string; align: 'left' | 'center' }[] = [
-  { label: 'STT', width: '40px', align: 'center' },
-  { label: 'Họ và tên', width: '166px', align: 'left' },
-  { label: 'Tổ', width: '74px', align: 'center' },
-  { label: 'Phân loại / Độ tuổi', width: '108px', align: 'center' },
-  { label: 'Báp-têm', width: '82px', align: 'center' },
-  { label: 'SĐT', width: '98px', align: 'center' },
-  { label: 'Ghi chú', width: '170px', align: 'left' },
+const PDF_MEETING_HEADERS: Record<MeetingKey, string> = {
+  prayer: 'Cầu nguyện',
+  gospel: 'Phúc Âm',
+  homeMeeting: 'Tư gia',
+  smallGroup: 'Tổ nhỏ',
+  lordsTable: 'Bàn-Chúa',
+  prophesying: 'Tiên tri',
+  lifeStudy: 'NCSS',
+};
+
+const PORTRAIT_PAGE_WIDTH = 794;
+const PORTRAIT_PAGE_HEIGHT = 1120;
+const PORTRAIT_PAD_X = 28;
+const PORTRAIT_PAD_Y = 26;
+
+const LANDSCAPE_PAGE_WIDTH = 1122;
+const LANDSCAPE_PAGE_HEIGHT = 768;
+const LANDSCAPE_PAD_X = 24;
+const LANDSCAPE_PAD_Y = 20;
+
+const PORTRAIT_COLUMNS: ColumnDef[] = [
+  { label: 'STT', width: '40px', align: 'center', kind: 'stt' },
+  { label: 'Họ và tên', width: '166px', align: 'left', kind: 'name' },
+  { label: 'Tổ', width: '74px', align: 'center', kind: 'group' },
+  { label: 'Phân loại / Độ tuổi', width: '108px', align: 'center', kind: 'category' },
+  { label: 'Báp-têm', width: '82px', align: 'center', kind: 'baptism' },
+  { label: 'SĐT', width: '98px', align: 'center', kind: 'phone' },
+  { label: 'Ghi chú', width: '170px', align: 'left', kind: 'note' },
 ];
+
+function buildLandscapeColumns(selectedMeetingKeys: MeetingKey[]): ColumnDef[] {
+  const orderedMeetings = MEETINGS.filter((mt) => selectedMeetingKeys.includes(mt.key));
+  const innerWidth = LANDSCAPE_PAGE_WIDTH - LANDSCAPE_PAD_X * 2; // 1074px
+  const sttW = 40;
+  const nameW = orderedMeetings.length <= 4 ? 260 : 210;
+  const groupW = 80;
+  const catW = orderedMeetings.length <= 4 ? 130 : 114;
+  const fixedTotal = sttW + nameW + groupW + catW;
+  const remaining = Math.max(0, innerWidth - fixedTotal);
+  const perMetricW =
+    orderedMeetings.length > 0 ? Math.floor(remaining / orderedMeetings.length) : 0;
+
+  return [
+    { label: 'STT', width: `${sttW}px`, align: 'center', kind: 'stt' },
+    { label: 'Họ và tên', width: `${nameW}px`, align: 'left', kind: 'name' },
+    { label: 'Tổ', width: `${groupW}px`, align: 'center', kind: 'group' },
+    { label: 'Phân loại / Độ tuổi', width: `${catW}px`, align: 'center', kind: 'category' },
+    ...orderedMeetings.map((mt, idx) => ({
+      label: PDF_MEETING_HEADERS[mt.key],
+      // Give any rounding remainder to the last column so table fills exact width
+      width: `${
+        idx === orderedMeetings.length - 1
+          ? remaining - perMetricW * (orderedMeetings.length - 1)
+          : perMetricW
+      }px`,
+      align: 'center' as const,
+      kind: 'metric' as const,
+      meetingKey: mt.key,
+    })),
+  ];
+}
+
+function formatNumberClean(val: number): string {
+  const rounded = Math.round(val * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
+/**
+ * Returns ISO weeks belonging to (year, month) that are not in the future
+ * and actually have recorded attendance entries in Firestore.
+ */
+export function getActiveAttendanceWeeksForMonth(
+  attendance: Record<string, AttendanceWeekDoc>,
+  year: number,
+  month: number
+) {
+  const today = new Date();
+  const endOfToday = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate(),
+    23,
+    59,
+    59,
+    999
+  );
+  return getWeeksInMonth(year, month).filter((w) => {
+    if (w.startDate.getTime() > endOfToday.getTime()) return false;
+    const doc = attendance[w.weekKey];
+    return Boolean(doc && Object.keys(doc.records).length > 0);
+  });
+}
 
 function applyStyle(el: HTMLElement, styles: Partial<CSSStyleDeclaration>): void {
   Object.assign(el.style, styles);
+}
+
+function buildMemberStatsMap(
+  members: Member[],
+  attendance: Record<string, AttendanceWeekDoc>,
+  activeWeeks: ReturnType<typeof getWeeksInMonth>,
+  meetingKeys: MeetingKey[]
+) {
+  const meetingMap = new Map(MEETINGS.map((m) => [m.key, m]));
+  const perMember = new Map<string, Record<MeetingKey, number>>();
+  const totals: Record<MeetingKey, number> = {
+    prayer: 0,
+    gospel: 0,
+    homeMeeting: 0,
+    smallGroup: 0,
+    lordsTable: 0,
+    prophesying: 0,
+    lifeStudy: 0,
+  };
+
+  for (const member of members) {
+    const counts: Record<MeetingKey, number> = {
+      prayer: 0,
+      gospel: 0,
+      homeMeeting: 0,
+      smallGroup: 0,
+      lordsTable: 0,
+      prophesying: 0,
+      lifeStudy: 0,
+    };
+
+    for (const week of activeWeeks) {
+      const mask = attendance[week.weekKey]?.records[member.id] ?? 0;
+      if (mask === 0) continue;
+      for (const mk of meetingKeys) {
+        const def = meetingMap.get(mk);
+        if (def && isAttending(mask, def.bit)) {
+          counts[mk] += 1;
+        }
+      }
+    }
+
+    perMember.set(member.id, counts);
+    for (const mk of meetingKeys) {
+      totals[mk] += counts[mk];
+    }
+  }
+
+  return { perMember, totals };
 }
 
 function buildRows(
@@ -78,7 +232,6 @@ function buildRows(
     return items;
   }
 
-  // Group by category / age
   const catOrder = new Map<string, number>();
   allCategories.forEach((cat, idx) => catOrder.set(cat, idx));
 
@@ -110,6 +263,10 @@ function buildRows(
 
 function createHeaderElement(params: {
   isFirstPage: boolean;
+  isLandscape: boolean;
+  titleText: string;
+  statsPeriodText?: string;
+  displayModeText?: string;
   categoriesLabel: string;
   groupFilterLabel: string;
   groupingLabel: string;
@@ -119,6 +276,10 @@ function createHeaderElement(params: {
 }): HTMLElement {
   const {
     isFirstPage,
+    isLandscape,
+    titleText,
+    statsPeriodText,
+    displayModeText,
     categoriesLabel,
     groupFilterLabel,
     groupingLabel,
@@ -129,8 +290,8 @@ function createHeaderElement(params: {
 
   const wrap = document.createElement('div');
   applyStyle(wrap, {
-    marginBottom: isFirstPage ? '12px' : '10px',
-    paddingBottom: isFirstPage ? '10px' : '7px',
+    marginBottom: isFirstPage ? (isLandscape ? '10px' : '12px') : '8px',
+    paddingBottom: isFirstPage ? '8px' : '6px',
     borderBottom: isFirstPage ? '2px solid #1E3A5F' : '1.5px solid #1E3A5F',
   });
 
@@ -145,10 +306,10 @@ function createHeaderElement(params: {
 
     const titleBox = document.createElement('div');
     const title = document.createElement('h1');
-    title.textContent = 'DANH SÁCH THÀNH VIÊN - PHÒNG NHÓM TÂN PHÚ';
+    title.textContent = titleText;
     applyStyle(title, {
       margin: '0',
-      fontSize: '16px',
+      fontSize: isLandscape ? '15.5px' : '16px',
       lineHeight: '1.3',
       fontWeight: '700',
       color: '#1E3A5F',
@@ -157,10 +318,14 @@ function createHeaderElement(params: {
     titleBox.appendChild(title);
 
     const sub = document.createElement('div');
-    sub.textContent = `Tổ: ${groupFilterLabel}  •  Sắp xếp: ${groupingLabel}`;
+    const subParts: string[] = [];
+    if (statsPeriodText) subParts.push(statsPeriodText);
+    subParts.push(`Tổ: ${groupFilterLabel}`);
+    subParts.push(`Sắp xếp: ${groupingLabel}`);
+    sub.textContent = subParts.join('  •  ');
     applyStyle(sub, {
       marginTop: '3px',
-      fontSize: '10.5px',
+      fontSize: '10.25px',
       color: '#475569',
       fontWeight: '500',
     });
@@ -186,18 +351,18 @@ function createHeaderElement(params: {
 
     const metaRow = document.createElement('div');
     applyStyle(metaRow, {
-      marginTop: '8px',
+      marginTop: '7px',
       display: 'flex',
       alignItems: 'flex-start',
       justifyContent: 'space-between',
       gap: '12px',
-      fontSize: '10px',
+      fontSize: '9.75px',
       color: '#334155',
-      lineHeight: '1.45',
+      lineHeight: '1.4',
       backgroundColor: '#F8FAFC',
       border: '1px solid #E2E8F0',
       borderRadius: '6px',
-      padding: '6px 10px',
+      padding: '5.5px 10px',
     });
 
     const leftMeta = document.createElement('div');
@@ -207,10 +372,18 @@ function createHeaderElement(params: {
     catStrong.textContent = 'Phân loại đã chọn: ';
     applyStyle(catStrong, { fontWeight: '700', color: '#0F172A' });
     leftMeta.appendChild(catStrong);
+    leftMeta.appendChild(document.createTextNode(categoriesLabel));
 
-    const catVal = document.createElement('span');
-    catVal.textContent = categoriesLabel;
-    leftMeta.appendChild(catVal);
+    if (displayModeText) {
+      const modeLine = document.createElement('div');
+      applyStyle(modeLine, { marginTop: '2px', color: '#475569' });
+      const modeLabel = document.createElement('span');
+      modeLabel.textContent = 'Đơn vị số liệu: ';
+      applyStyle(modeLabel, { fontWeight: '600', color: '#0F172A' });
+      modeLine.appendChild(modeLabel);
+      modeLine.appendChild(document.createTextNode(displayModeText));
+      leftMeta.appendChild(modeLine);
+    }
 
     if (searchQuery.trim()) {
       const searchSpan = document.createElement('div');
@@ -245,15 +418,21 @@ function createHeaderElement(params: {
     });
 
     const title = document.createElement('div');
-    title.textContent = 'DANH SÁCH THÀNH VIÊN - PHÒNG NHÓM TÂN PHÚ';
+    title.textContent = titleText;
     applyStyle(title, {
-      fontSize: '11.5px',
+      fontSize: '11.25px',
       fontWeight: '700',
       color: '#1E3A5F',
     });
 
+    const metaParts: string[] = [];
+    if (statsPeriodText) metaParts.push(statsPeriodText);
+    metaParts.push(`Tổ: ${groupFilterLabel}`);
+    metaParts.push(`Tổng: ${totalCount} thành viên`);
+    metaParts.push(exportDateStr);
+
     const meta = document.createElement('div');
-    meta.textContent = `Tổ: ${groupFilterLabel}  •  Tổng: ${totalCount} thành viên  •  ${exportDateStr}`;
+    meta.textContent = metaParts.join('  •  ');
     applyStyle(meta, {
       fontSize: '9.5px',
       color: '#475569',
@@ -269,7 +448,7 @@ function createHeaderElement(params: {
   return wrap;
 }
 
-function createTableShell(): {
+function createTableShell(columns: ColumnDef[]): {
   table: HTMLTableElement;
   tbody: HTMLTableSectionElement;
 } {
@@ -284,7 +463,7 @@ function createTableShell(): {
   });
 
   const colgroup = document.createElement('colgroup');
-  for (const col of COLUMN_DEFS) {
+  for (const col of columns) {
     const colEl = document.createElement('col');
     colEl.style.width = col.width;
     colgroup.appendChild(colEl);
@@ -293,19 +472,20 @@ function createTableShell(): {
 
   const thead = document.createElement('thead');
   const headRow = document.createElement('tr');
-  for (const col of COLUMN_DEFS) {
+  for (const col of columns) {
     const th = document.createElement('th');
     th.textContent = col.label;
     applyStyle(th, {
       backgroundColor: '#1E3A5F',
       color: '#FFFFFF',
       fontWeight: '600',
-      fontSize: '9.25px',
+      fontSize: col.kind === 'metric' ? '9.25px' : '9.25px',
       padding: '6px 5px',
       textAlign: col.align,
       border: '1px solid #1E3A5F',
       verticalAlign: 'middle',
-      whiteSpace: 'nowrap',
+      wordBreak: 'break-word',
+      lineHeight: '1.25',
     });
     headRow.appendChild(th);
   }
@@ -318,19 +498,27 @@ function createTableShell(): {
   return { table, tbody };
 }
 
-function createRowElement(item: RowItem, stripeIdx: number): HTMLTableRowElement {
+function createRowElement(params: {
+  item: RowItem;
+  columns: ColumnDef[];
+  stripeIdx: number;
+  activeWeekCount: number;
+  displayMode: MemberPdfStatDisplayMode;
+  memberStatsMap?: Map<string, Record<MeetingKey, number>>;
+}): HTMLTableRowElement {
+  const { item, columns, stripeIdx, activeWeekCount, displayMode, memberStatsMap } = params;
   const tr = document.createElement('tr');
   applyStyle(tr, { breakInside: 'avoid' });
 
   if (item.type === 'group') {
     const td = document.createElement('td');
-    td.colSpan = COLUMN_DEFS.length;
+    td.colSpan = columns.length;
     applyStyle(td, {
       backgroundColor: '#E8F0FE',
       color: '#1E3A5F',
       fontWeight: '700',
-      fontSize: '10px',
-      padding: '5px 8px',
+      fontSize: '9.75px',
+      padding: '4.5px 8px',
       border: '1px solid #CBD5E1',
       textAlign: 'left',
     });
@@ -339,35 +527,116 @@ function createRowElement(item: RowItem, stripeIdx: number): HTMLTableRowElement
     return tr;
   }
 
+  if (item.type === 'summary') {
+    const isPrimary = item.tone === 'primary';
+    const bg = isPrimary ? '#E8F0FE' : '#F1F5F9';
+    const color = isPrimary ? '#1E3A5F' : '#0F172A';
+
+    const labelTd = document.createElement('td');
+    labelTd.colSpan = 4;
+    labelTd.textContent = item.label;
+    applyStyle(labelTd, {
+      backgroundColor: bg,
+      color,
+      fontWeight: '700',
+      fontSize: '9.5px',
+      padding: '5.5px 8px',
+      border: '1px solid #94A3B8',
+      textAlign: 'right',
+    });
+    tr.appendChild(labelTd);
+
+    item.values.forEach((val) => {
+      const td = document.createElement('td');
+      td.textContent = val;
+      applyStyle(td, {
+        backgroundColor: bg,
+        color,
+        fontWeight: '700',
+        fontSize: '9.75px',
+        padding: '5.5px 5px',
+        border: '1px solid #94A3B8',
+        textAlign: 'center',
+        fontVariantNumeric: 'tabular-nums',
+        whiteSpace: 'nowrap',
+      });
+      tr.appendChild(td);
+    });
+
+    return tr;
+  }
+
   const m = item.member;
   const bg = stripeIdx % 2 === 1 ? '#F8FAFC' : '#FFFFFF';
-  const baptismText = m.baptismDate ? formatFullDateVN(m.baptismDate) : '—';
-  const values = [
-    String(item.stt),
-    m.fullName || '—',
-    m.group || 'Chưa phân tổ',
-    m.category || '—',
-    baptismText,
-    m.phone || '—',
-    m.note || '',
-  ];
+  const counts = memberStatsMap?.get(m.id);
 
-  values.forEach((val, colIdx) => {
-    const col = COLUMN_DEFS[colIdx];
+  columns.forEach((col) => {
     const td = document.createElement('td');
-    td.textContent = val;
+    let text = '';
+    let fontWeight = '400';
+    let color = '#1E293B';
+    let fontSize = '9.5px';
+    let wordBreak = 'break-word';
+    let whiteSpace = 'normal';
+
+    if (col.kind === 'stt') {
+      text = String(item.stt);
+      color = '#475569';
+      whiteSpace = 'nowrap';
+    } else if (col.kind === 'name') {
+      text = m.fullName || '—';
+      color = '#0F172A';
+      fontWeight = '600';
+    } else if (col.kind === 'group') {
+      text = m.group || 'Chưa phân tổ';
+    } else if (col.kind === 'category') {
+      text = m.category || '—';
+    } else if (col.kind === 'baptism') {
+      text = m.baptismDate ? formatFullDateVN(m.baptismDate) : '—';
+      whiteSpace = 'nowrap';
+    } else if (col.kind === 'phone') {
+      text = m.phone || '—';
+      wordBreak = 'break-all';
+    } else if (col.kind === 'note') {
+      text = m.note || '';
+      fontSize = '9px';
+    } else if (col.kind === 'metric' && col.meetingKey) {
+      whiteSpace = 'nowrap';
+      if (activeWeekCount === 0 || !counts) {
+        text = '—';
+        color = '#94A3B8';
+      } else {
+        const attended = counts[col.meetingKey] ?? 0;
+        if (displayMode === 'percent') {
+          const pct = (attended / activeWeekCount) * 100;
+          text = `${formatNumberClean(pct)}%`;
+          color = attended === 0 ? '#94A3B8' : pct >= 75 ? '#065F46' : '#0F172A';
+          fontWeight = attended > 0 ? '600' : '400';
+        } else {
+          text = formatNumberClean(attended);
+          color = attended === 0 ? '#94A3B8' : '#0F172A';
+          fontWeight = attended > 0 ? '600' : '400';
+        }
+      }
+    }
+
+    td.textContent = text;
     applyStyle(td, {
       backgroundColor: bg,
       padding: '4.5px 5px',
       border: '1px solid #CBD5E1',
       textAlign: col.align,
       verticalAlign: 'middle',
-      color: colIdx === 1 ? '#0F172A' : colIdx === 0 ? '#475569' : '#1E293B',
-      fontWeight: colIdx === 1 ? '600' : '400',
-      wordBreak: colIdx === 5 ? 'break-all' : 'break-word',
+      color,
+      fontWeight,
+      fontSize,
+      wordBreak,
       overflowWrap: 'anywhere',
-      whiteSpace: colIdx === 0 || colIdx === 4 ? 'nowrap' : 'normal',
-      fontSize: colIdx === 6 ? '9px' : '9.5px',
+      whiteSpace,
+      fontVariantNumeric:
+        col.kind === 'stt' || col.kind === 'baptism' || col.kind === 'metric'
+          ? 'tabular-nums'
+          : 'normal',
     });
     tr.appendChild(td);
   });
@@ -382,7 +651,7 @@ function createFooterElement(exportDateStr: string): {
   const footer = document.createElement('div');
   applyStyle(footer, {
     marginTop: 'auto',
-    paddingTop: '8px',
+    paddingTop: '7px',
     borderTop: '1px solid #CBD5E1',
     display: 'flex',
     alignItems: 'center',
@@ -410,24 +679,31 @@ function createFooterElement(exportDateStr: string): {
 }
 
 function createPageShell(params: {
+  pageWidthPx: number;
+  padX: number;
+  padY: number;
   isFirstPage: boolean;
+  isLandscape: boolean;
+  titleText: string;
+  statsPeriodText?: string;
+  displayModeText?: string;
   categoriesLabel: string;
   groupFilterLabel: string;
   groupingLabel: string;
   searchQuery: string;
   exportDateStr: string;
   totalCount: number;
+  columns: ColumnDef[];
 }): {
   pageEl: HTMLElement;
-  contentEl: HTMLElement;
   tbody: HTMLTableSectionElement;
   pageLabel: HTMLElement;
 } {
   const pageEl = document.createElement('div');
   applyStyle(pageEl, {
-    width: `${PAGE_WIDTH_PX}px`,
+    width: `${params.pageWidthPx}px`,
     boxSizing: 'border-box',
-    padding: `${PAGE_PAD_Y}px ${PAGE_PAD_X}px`,
+    padding: `${params.padY}px ${params.padX}px`,
     backgroundColor: '#FFFFFF',
     fontFamily: FONT_FAMILY,
     color: '#0F172A',
@@ -443,7 +719,7 @@ function createPageShell(params: {
   });
 
   const headerEl = createHeaderElement(params);
-  const { table, tbody } = createTableShell();
+  const { table, tbody } = createTableShell(params.columns);
   const { footer, pageLabel } = createFooterElement(params.exportDateStr);
 
   contentEl.appendChild(headerEl);
@@ -451,7 +727,7 @@ function createPageShell(params: {
   contentEl.appendChild(footer);
   pageEl.appendChild(contentEl);
 
-  return { pageEl, contentEl, tbody, pageLabel };
+  return { pageEl, tbody, pageLabel };
 }
 
 export async function exportMembersListToPDF(
@@ -465,10 +741,20 @@ export async function exportMembersListToPDF(
     searchQuery = '',
     groupBy,
     mode,
+    monthlyStats,
   } = options;
 
   if (members.length === 0) {
     throw new Error('Không có thành viên nào khớp với bộ lọc để xuất PDF.');
+  }
+
+  const useStats = Boolean(monthlyStats?.enabled && monthlyStats.meetingKeys.length > 0);
+  const orderedMeetingKeys: MeetingKey[] = useStats && monthlyStats
+    ? MEETINGS.filter((mt) => monthlyStats.meetingKeys.includes(mt.key)).map((mt) => mt.key)
+    : [];
+
+  if (monthlyStats?.enabled && orderedMeetingKeys.length === 0) {
+    throw new Error('Vui lòng chọn ít nhất 1 hạng mục sinh hoạt để xuất PDF.');
   }
 
   const [{ toPng }, { jsPDF }, fontEmbedCSS] = await Promise.all([
@@ -487,6 +773,13 @@ export async function exportMembersListToPDF(
     await document.fonts.ready;
   }
 
+  const isLandscape = useStats;
+  const pageWidthPx = isLandscape ? LANDSCAPE_PAGE_WIDTH : PORTRAIT_PAGE_WIDTH;
+  const pageHeightPx = isLandscape ? LANDSCAPE_PAGE_HEIGHT : PORTRAIT_PAGE_HEIGHT;
+  const padX = isLandscape ? LANDSCAPE_PAD_X : PORTRAIT_PAD_X;
+  const padY = isLandscape ? LANDSCAPE_PAD_Y : PORTRAIT_PAD_Y;
+  const columns = isLandscape ? buildLandscapeColumns(orderedMeetingKeys) : PORTRAIT_COLUMNS;
+
   const exportDateStr = formatDateVN(new Date());
   const isAllCats =
     allCategories.length > 0 && selectedCategories.length === allCategories.length;
@@ -501,14 +794,79 @@ export async function exportMembersListToPDF(
       ? 'Nhóm theo Phân loại / Độ tuổi'
       : 'Không nhóm (Tổ → Tên)';
 
+  let activeWeekCount = 0;
+  let memberStatsMap: Map<string, Record<MeetingKey, number>> | undefined;
+  let statsPeriodText: string | undefined;
+  let displayModeText: string | undefined;
+  const displayMode: MemberPdfStatDisplayMode = monthlyStats?.displayMode ?? 'count';
+
   const rows = buildRows(members, groupBy, allCategories);
+
+  if (useStats && monthlyStats) {
+    const activeWeeks = getActiveAttendanceWeeksForMonth(
+      monthlyStats.attendance,
+      monthlyStats.year,
+      monthlyStats.month
+    );
+    activeWeekCount = activeWeeks.length;
+    statsPeriodText = `Thống kê: Tháng ${monthlyStats.month}/${monthlyStats.year} (${activeWeekCount} tuần có điểm danh)`;
+    displayModeText =
+      displayMode === 'percent'
+        ? 'Phần trăm (%) hoàn thành trên số tuần có điểm danh thực tế trong tháng'
+        : `Số buổi tham dự thực tế trong tháng (dòng Tổng / TB tính theo ${activeWeekCount} tuần có điểm danh)`;
+
+    const { perMember, totals } = buildMemberStatsMap(
+      members,
+      monthlyStats.attendance,
+      activeWeeks,
+      orderedMeetingKeys
+    );
+    memberStatsMap = perMember;
+
+    if (displayMode === 'percent') {
+      const avgPctValues = orderedMeetingKeys.map((mk) => {
+        if (activeWeekCount === 0 || members.length === 0) return '—';
+        const pct = (totals[mk] / (members.length * activeWeekCount)) * 100;
+        return `${formatNumberClean(pct)}%`;
+      });
+      rows.push({
+        type: 'summary',
+        label: 'Trung bình chung (%)',
+        values: avgPctValues,
+        tone: 'primary',
+      });
+    } else {
+      const totalValues = orderedMeetingKeys.map((mk) =>
+        activeWeekCount === 0 ? '—' : formatNumberClean(totals[mk])
+      );
+      const avgWeekValues = orderedMeetingKeys.map((mk) =>
+        activeWeekCount === 0 ? '—' : formatNumberClean(totals[mk] / activeWeekCount)
+      );
+      rows.push({
+        type: 'summary',
+        label: 'Tổng lượt tham dự',
+        values: totalValues,
+        tone: 'secondary',
+      });
+      rows.push({
+        type: 'summary',
+        label: `Trung bình / tuần (${activeWeekCount} tuần có dữ liệu)`,
+        values: avgWeekValues,
+        tone: 'primary',
+      });
+    }
+  }
+
+  const titleText = isLandscape
+    ? 'DANH SÁCH THÀNH VIÊN & THỐNG KÊ SINH HOẠT - PHÒNG NHÓM TÂN PHÚ'
+    : 'DANH SÁCH THÀNH VIÊN - PHÒNG NHÓM TÂN PHÚ';
 
   const offscreenHost = document.createElement('div');
   applyStyle(offscreenHost, {
     position: 'fixed',
     left: '-10000px',
     top: '0',
-    width: `${PAGE_WIDTH_PX}px`,
+    width: `${pageWidthPx}px`,
     pointerEvents: 'none',
     opacity: '1',
     zIndex: '-1',
@@ -525,15 +883,22 @@ export async function exportMembersListToPDF(
 
     const startNewPage = (isFirstPage: boolean) => {
       const shell = createPageShell({
+        pageWidthPx,
+        padX,
+        padY,
         isFirstPage,
+        isLandscape,
+        titleText,
+        statsPeriodText,
+        displayModeText,
         categoriesLabel,
         groupFilterLabel,
         groupingLabel,
         searchQuery,
         exportDateStr,
         totalCount: members.length,
+        columns,
       });
-      // Leave height unconstrained while measuring rows so scrollHeight/offsetHeight reflect natural flow
       offscreenHost.appendChild(shell.pageEl);
       pages.push(shell);
       return shell;
@@ -542,9 +907,7 @@ export async function exportMembersListToPDF(
     let current = startNewPage(true);
     let currentRowCount = 0;
     let stripeIdx = 0;
-
-    // Reserve a tiny safety gap above the fixed footer so rows never touch it
-    const maxNaturalHeight = PAGE_HEIGHT_PX - 12;
+    const maxNaturalHeight = pageHeightPx - 12;
 
     for (let i = 0; i < rows.length; i++) {
       const item = rows[i];
@@ -552,18 +915,35 @@ export async function exportMembersListToPDF(
         stripeIdx = 0;
       }
 
-      const rowEl = createRowElement(item, stripeIdx);
+      const rowEl = createRowElement({
+        item,
+        columns,
+        stripeIdx,
+        activeWeekCount,
+        displayMode,
+        memberStatsMap,
+      });
       current.tbody.appendChild(rowEl);
 
-      // Avoid orphan group headers: ensure group header + first member row both fit on current page
       let overflows = current.pageEl.offsetHeight > maxNaturalHeight;
-      let nextPreviewEl: HTMLTableRowElement | null = null;
 
-      if (!overflows && item.type === 'group' && i + 1 < rows.length && rows[i + 1].type === 'member') {
-        nextPreviewEl = createRowElement(rows[i + 1], 0);
-        current.tbody.appendChild(nextPreviewEl);
+      // Avoid orphan group header or orphan first summary row
+      if (
+        !overflows &&
+        (item.type === 'group' || (item.type === 'summary' && item.tone === 'secondary')) &&
+        i + 1 < rows.length
+      ) {
+        const nextPreview = createRowElement({
+          item: rows[i + 1],
+          columns,
+          stripeIdx: 0,
+          activeWeekCount,
+          displayMode,
+          memberStatsMap,
+        });
+        current.tbody.appendChild(nextPreview);
         overflows = current.pageEl.offsetHeight > maxNaturalHeight;
-        current.tbody.removeChild(nextPreviewEl);
+        current.tbody.removeChild(nextPreview);
       }
 
       if (overflows && currentRowCount > 0) {
@@ -582,19 +962,13 @@ export async function exportMembersListToPDF(
       }
     }
 
-    // Lock each page to exact A4 portrait height and write final "Trang i / N"
     const totalPages = pages.length;
     pages.forEach((p, idx) => {
       p.pageLabel.textContent = `Trang ${idx + 1} / ${totalPages}`;
-      applyStyle(p.pageEl, {
-        height: `${PAGE_HEIGHT_PX}px`,
-      });
+      applyStyle(p.pageEl, { height: `${pageHeightPx}px` });
       const content = p.pageEl.firstElementChild as HTMLElement | null;
       if (content) {
-        applyStyle(content, {
-          flex: '1',
-          height: '100%',
-        });
+        applyStyle(content, { flex: '1', height: '100%' });
       }
     });
 
@@ -602,25 +976,35 @@ export async function exportMembersListToPDF(
       requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
     );
 
+    const orientation = isLandscape ? 'landscape' : 'portrait';
     const pdf = new jsPDF({
-      orientation: 'portrait',
+      orientation,
       unit: 'mm',
       format: 'a4',
       compress: true,
     });
 
-    const pageWidthMm = pdf.internal.pageSize.getWidth(); // 210mm
-    const marginMm = 10;
-    const drawW = pageWidthMm - marginMm * 2; // 190mm
-    const drawH = drawW * (PAGE_HEIGHT_PX / PAGE_WIDTH_PX); // ~268mm (<= 277mm)
+    const pageWidthMm = pdf.internal.pageSize.getWidth();
+    const pageHeightMm = pdf.internal.pageSize.getHeight();
+    const marginMm = isLandscape ? 8 : 10;
+    const maxW = pageWidthMm - marginMm * 2;
+    const maxH = pageHeightMm - marginMm * 2;
+    let drawW = maxW;
+    let drawH = drawW * (pageHeightPx / pageWidthPx);
+    if (drawH > maxH) {
+      drawH = maxH;
+      drawW = drawH * (pageWidthPx / pageHeightPx);
+    }
+    const offsetX = (pageWidthMm - drawW) / 2;
+    const offsetY = (pageHeightMm - drawH) / 2;
 
     for (let i = 0; i < pages.length; i++) {
       const pageEl = pages[i].pageEl;
       const dataUrl = await toPng(pageEl, {
         quality: 1,
         pixelRatio: 2,
-        width: PAGE_WIDTH_PX,
-        height: PAGE_HEIGHT_PX,
+        width: pageWidthPx,
+        height: pageHeightPx,
         backgroundColor: '#FFFFFF',
         cacheBust: false,
         ...(fontEmbedCSS ? { fontEmbedCSS } : { skipFonts: false }),
@@ -632,13 +1016,19 @@ export async function exportMembersListToPDF(
       });
 
       if (i > 0) {
-        pdf.addPage('a4', 'portrait');
+        pdf.addPage('a4', orientation);
       }
-      pdf.addImage(dataUrl, 'PNG', marginMm, marginMm, drawW, drawH, undefined, 'FAST');
+      pdf.addImage(dataUrl, 'PNG', offsetX, offsetY, drawW, drawH, undefined, 'FAST');
     }
 
-    const safeName = 'DanhSachThanhVien_PhongNhomTanPhu.pdf';
-    const docTitle = 'Danh sách thành viên - Phòng nhóm Tân Phú';
+    const safeName =
+      isLandscape && monthlyStats
+        ? `DanhSach_ThongKe_T${monthlyStats.month}-${monthlyStats.year}_PhongNhomTanPhu.pdf`
+        : 'DanhSachThanhVien_PhongNhomTanPhu.pdf';
+    const docTitle =
+      isLandscape && monthlyStats
+        ? `Danh sách & thống kê Tháng ${monthlyStats.month}/${monthlyStats.year} - Phòng nhóm Tân Phú`
+        : 'Danh sách thành viên - Phòng nhóm Tân Phú';
 
     if (
       mode === 'share' &&
@@ -661,7 +1051,6 @@ export async function exportMembersListToPDF(
           if (err instanceof Error && err.name === 'AbortError') {
             return 'cancelled';
           }
-          // Fall back to download if share fails
         }
       }
     }

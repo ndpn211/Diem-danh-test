@@ -73,3 +73,28 @@ export function compareMembersByGroupThenNameAZ(a: Member, b: Member): number {
 export function getDefaultGroupFilter(_groups: string[]): string {
   return 'ALL';
 }
+
+const EXCLUDED_FOLLOWUP_GROUP_NUMBERS = new Set([99, 100]);
+
+/**
+ * Checks whether a group label/value represents Tổ 99 or Tổ 100.
+ * Handles numbers (99/100), numeric strings ("99"/"100"), and prefixed labels
+ * like "Tổ 99", "Tổ 100", "to 99", "Tổ99", etc. without matching e.g. 199 or 1000.
+ */
+export function isExcludedFollowUpGroup(group: unknown): boolean {
+  if (typeof group === 'number') {
+    return EXCLUDED_FOLLOWUP_GROUP_NUMBERS.has(group);
+  }
+  if (typeof group !== 'string') return false;
+  const normalized = group.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!normalized) return false;
+
+  if (/^\d+$/.test(normalized)) {
+    return EXCLUDED_FOLLOWUP_GROUP_NUMBERS.has(Number(normalized));
+  }
+  const match = normalized.match(/^(?:tổ|to|nhóm|nhom|group)\s*(\d+)$/i);
+  if (match) {
+    return EXCLUDED_FOLLOWUP_GROUP_NUMBERS.has(Number(match[1]));
+  }
+  return false;
+}

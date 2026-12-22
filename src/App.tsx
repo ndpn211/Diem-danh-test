@@ -342,6 +342,7 @@ function AppContent() {
               <MembersTab
                 members={store.members}
                 groups={allGroups}
+                attendance={store.attendance}
                 onSaveMember={saveMember}
                 onDeleteMembers={deleteMembers}
                 displayPrefs={displayPrefs}

@@ -13,7 +13,10 @@ import {
   X,
 } from 'lucide-react';
 import {
+  AttendanceWeekDoc,
   createSafeId,
+  MeetingKey,
+  MEETINGS,
   Member,
   MemberCategory,
   MEMBER_CATEGORIES,
@@ -27,7 +30,9 @@ import {
 } from '../utils/sort';
 import {
   exportMembersListToPDF,
+  getActiveAttendanceWeeksForMonth,
   MemberPdfGroupBy,
+  MemberPdfStatDisplayMode,
 } from '../utils/memberPdfExport';
 
 function getMemberCategoryKey(m: Member): string {
@@ -37,6 +42,7 @@ function getMemberCategoryKey(m: Member): string {
 interface MembersTabProps {
   members: Member[];
   groups: string[];
+  attendance?: Record<string, AttendanceWeekDoc>;
   onSaveMember: (member: Member, isNew: boolean) => Promise<void>;
   onDeleteMembers: (ids: string[]) => Promise<void>;
   displayPrefs: DisplayPreferences;
@@ -61,6 +67,7 @@ const EMPTY_FORM = {
 export const MembersTab: React.FC<MembersTabProps> = ({
   members,
   groups,
+  attendance = {},
   onSaveMember,
   onDeleteMembers,
   displayPrefs,
@@ -117,6 +124,14 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
   const [pdfCategories, setPdfCategories] = useState<Set<string>>(new Set());
   const [pdfGroupBy, setPdfGroupBy] = useState<MemberPdfGroupBy>('group');
+  const [pdfIncludeStats, setPdfIncludeStats] = useState(false);
+  const [pdfStatsMonth, setPdfStatsMonth] = useState<number>(() => new Date().getMonth() + 1);
+  const [pdfStatsYear, setPdfStatsYear] = useState<number>(() => new Date().getFullYear());
+  const [pdfSelectedMeetings, setPdfSelectedMeetings] = useState<Set<MeetingKey>>(
+    () => new Set(MEETINGS.map((m) => m.key))
+  );
+  const [pdfStatDisplayMode, setPdfStatDisplayMode] =
+    useState<MemberPdfStatDisplayMode>('count');
   const [pdfBusyMode, setPdfBusyMode] = useState<'download' | 'share' | null>(null);
 
   const availableCategories = useMemo(() => {
@@ -242,19 +257,57 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     });
   };
 
+  const availableStatsYears = useMemo(() => {
+    const currentYear = new Date().getFullYear();
+    const years = new Set<number>([currentYear - 1, currentYear, currentYear + 1]);
+    Object.values(attendance).forEach((doc) => {
+      if (doc && typeof doc.year === 'number' && doc.year > 2000) {
+        years.add(doc.year);
+      }
+    });
+    return Array.from(years).sort((a, b) => b - a);
+  }, [attendance]);
+
+  const pdfActiveWeeksCount = useMemo(() => {
+    if (!pdfIncludeStats) return 0;
+    return getActiveAttendanceWeeksForMonth(
+      attendance,
+      pdfStatsYear,
+      pdfStatsMonth
+    ).length;
+  }, [pdfIncludeStats, attendance, pdfStatsYear, pdfStatsMonth]);
+
+  const togglePdfMeeting = (key: MeetingKey) => {
+    setPdfSelectedMeetings((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
   const pdfMatchedMembers = useMemo(() => {
     return baseFilteredMembers
       .filter((m) => pdfCategories.has(getMemberCategoryKey(m)))
       .sort(compareMembersByGroupThenNameAZ);
   }, [baseFilteredMembers, pdfCategories]);
 
+  const isPdfExportDisabled =
+    pdfMatchedMembers.length === 0 ||
+    (pdfIncludeStats && pdfSelectedMeetings.size === 0) ||
+    Boolean(pdfBusyMode);
+
   const handleExportPdf = async (mode: 'download' | 'share') => {
-    if (pdfMatchedMembers.length === 0 || pdfBusyMode) return;
+    if (isPdfExportDisabled) return;
     setPdfBusyMode(mode);
     try {
       const orderedSelectedCats = availableCategories.filter((c) =>
         pdfCategories.has(c)
       );
+      const orderedMeetings = MEETINGS.filter((mt) =>
+        pdfSelectedMeetings.has(mt.key)
+      ).map((mt) => mt.key);
+
       const result = await exportMembersListToPDF({
         members: pdfMatchedMembers,
         selectedCategories: orderedSelectedCats,
@@ -263,6 +316,16 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         searchQuery,
         groupBy: pdfGroupBy,
         mode,
+        monthlyStats: pdfIncludeStats
+          ? {
+              enabled: true,
+              year: pdfStatsYear,
+              month: pdfStatsMonth,
+              meetingKeys: orderedMeetings,
+              displayMode: pdfStatDisplayMode,
+              attendance,
+            }
+          : undefined,
       });
       if (result === 'shared') {
         onToast?.(
@@ -879,7 +942,9 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   Xuất danh sách thành viên (PDF)
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Khổ A4 dọc · Hỗ trợ đầy đủ dấu tiếng Việt
+                  {pdfIncludeStats
+                    ? `Khổ A4 ngang · Kèm thống kê Tháng ${pdfStatsMonth}/${pdfStatsYear}`
+                    : 'Khổ A4 dọc · Hỗ trợ đầy đủ dấu tiếng Việt'}
                 </p>
               </div>
               <button
@@ -994,17 +1059,181 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 </div>
               </div>
 
+              {/* Optional Monthly Attendance Statistics */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-3">
+                <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={pdfIncludeStats}
+                    onChange={(e) => setPdfIncludeStats(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1E3A5F] focus:ring-[#1E3A5F] shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-[13px] font-semibold text-slate-900">
+                      Kèm thống kê sinh hoạt trung bình trong tháng
+                    </div>
+                    <div className="text-[11px] text-slate-500 mt-0.5">
+                      Tự động chuyển sang khổ <strong>A4 ngang</strong> và thêm dòng Tổng / Trung bình chung.
+                    </div>
+                  </div>
+                </label>
+
+                {pdfIncludeStats && (
+                  <div className="pt-2.5 border-t border-slate-200 space-y-3">
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          Tháng thống kê
+                        </label>
+                        <select
+                          value={pdfStatsMonth}
+                          onChange={(e) => setPdfStatsMonth(Number(e.target.value))}
+                          className="w-full min-h-[38px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 focus:border-[#1E3A5F] focus:outline-none"
+                        >
+                          {Array.from({ length: 12 }, (_, idx) => idx + 1).map((mo) => (
+                            <option key={mo} value={mo}>
+                              Tháng {mo}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          Năm
+                        </label>
+                        <select
+                          value={pdfStatsYear}
+                          onChange={(e) => setPdfStatsYear(Number(e.target.value))}
+                          className="w-full min-h-[38px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 focus:border-[#1E3A5F] focus:outline-none"
+                        >
+                          {availableStatsYears.map((yr) => (
+                            <option key={yr} value={yr}>
+                              {yr}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div
+                      className={`text-[11px] rounded-md px-2.5 py-1.5 border ${
+                        pdfActiveWeeksCount > 0
+                          ? 'bg-white border-slate-200 text-slate-600'
+                          : 'bg-amber-50 border-amber-200 text-amber-900'
+                      }`}
+                    >
+                      {pdfActiveWeeksCount > 0 ? (
+                        <>
+                          Tìm thấy <strong className="text-slate-900">{pdfActiveWeeksCount} tuần</strong> có dữ liệu điểm danh thực tế trong Tháng {pdfStatsMonth}/{pdfStatsYear}.
+                        </>
+                      ) : (
+                        <>
+                          Tháng {pdfStatsMonth}/{pdfStatsYear} chưa có dữ liệu điểm danh thực tế — các ô thống kê sẽ hiển thị &ldquo;—&rdquo;.
+                        </>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold text-slate-600">
+                          Hạng mục đưa vào PDF ({pdfSelectedMeetings.size}/7)
+                        </span>
+                        <div className="flex items-center gap-2 text-[11px]">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPdfSelectedMeetings(new Set(MEETINGS.map((m) => m.key)))
+                            }
+                            className="font-semibold text-[#1E3A5F] hover:underline"
+                          >
+                            Chọn tất cả
+                          </button>
+                          <span className="text-slate-300">|</span>
+                          <button
+                            type="button"
+                            onClick={() => setPdfSelectedMeetings(new Set())}
+                            className="font-semibold text-slate-600 hover:text-red-700 hover:underline"
+                          >
+                            Bỏ chọn
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {MEETINGS.map((mt) => {
+                          const checked = pdfSelectedMeetings.has(mt.key);
+                          return (
+                            <label
+                              key={mt.key}
+                              className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs cursor-pointer select-none transition-colors ${
+                                checked
+                                  ? 'border-[#1E3A5F] bg-[#E8F0FE]/60 text-[#1E3A5F] font-medium'
+                                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => togglePdfMeeting(mt.key)}
+                                className="h-3.5 w-3.5 rounded border-slate-300 text-[#1E3A5F] focus:ring-[#1E3A5F] shrink-0"
+                              />
+                              <span className="truncate">{mt.label}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <span className="block text-[11px] font-semibold text-slate-600">
+                        Cách hiển thị số liệu
+                      </span>
+                      <div className="grid grid-cols-2 gap-2">
+                        {(
+                          [
+                            { value: 'count', label: 'Số buổi tham dự' },
+                            { value: 'percent', label: 'Phần trăm (%)' },
+                          ] as const
+                        ).map((opt) => (
+                          <label
+                            key={opt.value}
+                            className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-xs font-medium cursor-pointer transition-colors ${
+                              pdfStatDisplayMode === opt.value
+                                ? 'border-[#1E3A5F] bg-white text-[#1E3A5F]'
+                                : 'border-slate-200 bg-white/70 text-slate-600 hover:bg-white'
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="pdfStatDisplayMode"
+                              value={opt.value}
+                              checked={pdfStatDisplayMode === opt.value}
+                              onChange={() => setPdfStatDisplayMode(opt.value)}
+                              className="h-3.5 w-3.5 text-[#1E3A5F] focus:ring-[#1E3A5F] shrink-0"
+                            />
+                            <span>{opt.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div
                 className={`rounded-lg border px-3 py-2.5 text-xs flex items-center justify-between gap-2 ${
-                  pdfMatchedMembers.length > 0
+                  pdfMatchedMembers.length > 0 &&
+                  (!pdfIncludeStats || pdfSelectedMeetings.size > 0)
                     ? 'border-[#C7D7F5] bg-[#E8F0FE]/40 text-[#1E3A5F]'
                     : 'border-amber-200 bg-amber-50 text-amber-900'
                 }`}
               >
                 <span>
-                  {pdfMatchedMembers.length > 0
-                    ? 'Số thành viên sẽ xuất đúng theo bộ lọc:'
-                    : 'Không có thành viên nào khớp. Vui lòng chọn thêm phân loại.'}
+                  {pdfMatchedMembers.length === 0
+                    ? 'Không có thành viên nào khớp. Vui lòng chọn thêm phân loại.'
+                    : pdfIncludeStats && pdfSelectedMeetings.size === 0
+                    ? 'Vui lòng chọn ít nhất 1 hạng mục sinh hoạt.'
+                    : 'Số thành viên sẽ xuất đúng theo bộ lọc:'}
                 </span>
                 <strong className="font-mono tabular-nums text-sm shrink-0">
                   {pdfMatchedMembers.length}
@@ -1023,7 +1252,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleExportPdf('share')}
-                  disabled={pdfMatchedMembers.length === 0 || Boolean(pdfBusyMode)}
+                  disabled={isPdfExportDisabled}
                   className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 rounded-lg border border-[#1E3A5F]/30 bg-white text-sm font-medium text-[#1E3A5F] hover:bg-[#E8F0FE]/60 disabled:opacity-50"
                 >
                   {pdfBusyMode === 'share' ? (
@@ -1036,7 +1265,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleExportPdf('download')}
-                  disabled={pdfMatchedMembers.length === 0 || Boolean(pdfBusyMode)}
+                  disabled={isPdfExportDisabled}
                   className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-5 rounded-lg bg-[#1E3A5F] text-sm font-medium text-white hover:bg-[#162C49] disabled:opacity-50"
                 >
                   {pdfBusyMode === 'download' ? (

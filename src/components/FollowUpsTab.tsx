@@ -23,6 +23,7 @@ import {
 import { getWeekInfoFromKey, shiftWeekKey } from '../utils/dates';
 import { ConfirmModal } from './ConfirmModal';
 import { DisplayPreferences } from '../hooks/useDisplayPrefs';
+import { compareGroupsNatural, isExcludedFollowUpGroup } from '../utils/sort';
 
 interface FollowUpsTabProps {
   members: Member[];
@@ -70,13 +71,34 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
   const weekInfo = getWeekInfoFromKey(selectedWeekKey);
   const weekDoc = attendance[selectedWeekKey];
 
+  // Exclude Tổ 99 and Tổ 100 exclusively inside the "Thực hiện" tab (Firestore data untouched)
+  const visibleGroups = useMemo(
+    () => groups.filter((g) => !isExcludedFollowUpGroup(g)).sort(compareGroupsNatural),
+    [groups]
+  );
+
+  const visibleMembers = useMemo(
+    () => members.filter((m) => !isExcludedFollowUpGroup(m.group)),
+    [members]
+  );
+
+  const excludedMemberIds = useMemo(() => {
+    const set = new Set<string>();
+    for (const m of members) {
+      if (isExcludedFollowUpGroup(m.group)) {
+        set.add(m.id);
+      }
+    }
+    return set;
+  }, [members]);
+
   // Auto-generate care list for members absent >= 1 meeting in the selected week + manual entries
   const combinedList = useMemo(() => {
     const items: FollowUpItem[] = [];
     const seenAutoIds = new Set<string>();
 
-    // 1. Auto items from active members matching absenceFilter (default: attended 0/7 meetings)
-    members
+    // 1. Auto items from active eligible members matching absenceFilter (default: attended 0/7 meetings)
+    visibleMembers
       .filter((m) => m.isActive)
       .forEach((m) => {
         const mask = weekDoc?.records[m.id] ?? 0;
@@ -107,18 +129,35 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
         }
       });
 
-    // 2. Manual items for this period (or all manual items without period restriction? keep current week + general)
+    // 2. Manual items for this period (also excluding Tổ 99 & Tổ 100 by group or memberId)
     Object.values(followups)
-      .filter((f) => f.source === 'manual' && (!f.periodKey || f.periodKey === selectedWeekKey))
+      .filter(
+        (f) =>
+          f.source === 'manual' &&
+          (!f.periodKey || f.periodKey === selectedWeekKey) &&
+          !isExcludedFollowUpGroup(f.group) &&
+          !(f.memberId && excludedMemberIds.has(f.memberId))
+      )
       .forEach((f) => items.push(f));
 
     // Apply Group & Status filters
+    const activeGroupFilter = isExcludedFollowUpGroup(groupFilter) ? 'ALL' : groupFilter;
     return items.filter((item) => {
-      if (groupFilter !== 'ALL' && item.group !== groupFilter) return false;
+      if (isExcludedFollowUpGroup(item.group)) return false;
+      if (activeGroupFilter !== 'ALL' && item.group !== activeGroupFilter) return false;
       if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
       return true;
     });
-  }, [members, weekDoc, followups, selectedWeekKey, groupFilter, statusFilter, absenceFilter]);
+  }, [
+    visibleMembers,
+    excludedMemberIds,
+    weekDoc,
+    followups,
+    selectedWeekKey,
+    groupFilter,
+    statusFilter,
+    absenceFilter,
+  ]);
 
   const doneCount = combinedList.filter((i) => i.status === 'done').length;
 
@@ -131,7 +170,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
     setEditingItem(null);
     setFormMemberId('');
     setFormMemberName('');
-    setFormGroup(groups[0] || 'Tổ 1');
+    setFormGroup(visibleGroups[0] || 'Tổ 1');
     setFormCategory('Mới');
     setFormMethod('');
     setFormAssignee('');
@@ -155,7 +194,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
 
   const handlePickExistingMember = (mid: string) => {
     setFormMemberId(mid);
-    const found = members.find((m) => m.id === mid);
+    const found = visibleMembers.find((m) => m.id === mid);
     if (found) {
       setFormMemberName(found.fullName);
       setFormGroup(found.group);
@@ -320,7 +359,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                 className="w-full sm:w-auto min-h-[40px] rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-[#1E3A5F] focus:outline-none"
               >
                 <option value="ALL">Tất cả các tổ</option>
-                {groups.map((g) => (
+                {visibleGroups.map((g) => (
                   <option key={g} value={g}>
                     {g}
                   </option>
@@ -684,7 +723,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                     className="w-full min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
                   >
                     <option value="">-- Nhập tên mới bên dưới --</option>
-                    {members.map((m) => (
+                    {visibleMembers.map((m) => (
                       <option key={m.id} value={m.id}>
                         {m.fullName} ({m.group})
                       </option>
@@ -716,7 +755,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                     onChange={(e) => setFormGroup(e.target.value)}
                     className="w-full min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
                   >
-                    {groups.map((g) => (
+                    {visibleGroups.map((g) => (
                       <option key={g} value={g}>
                         {g}
                       </option>

@@ -128,7 +128,7 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
               <h3 className="text-sm sm:text-base font-bold text-m3-on-surface truncate">
                 Xuất Phiếu Thống Kê Số Liệu
               </h3>
-              <p className="text-[11.5px] sm:text-xs text-m3-on-surface-variant truncate">
+              <p className="text-[0.65rem] sm:text-xs text-m3-on-surface-variant truncate">
                 PN <span className="font-semibold text-m3-error">{workspaceShortName}</span> · Mẫu Excel (.xlsx)
               </p>
             </div>
@@ -196,26 +196,26 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
             </div>
             <div className="grid grid-cols-3 gap-2 pt-0.5 text-center">
               <div className="rounded-2xl bg-m3-surface-low py-2 px-2">
-                <div className="text-[11px] text-m3-on-surface-variant">Bàn-Chúa TB</div>
+                <div className="text-[0.65rem] text-m3-on-surface-variant">Bàn-Chúa TB</div>
                 <div className="text-sm font-bold text-m3-primary tabular-nums">
                   {summary.averages.lordsTable}
                 </div>
               </div>
               <div className="rounded-2xl bg-m3-surface-low py-2 px-2">
-                <div className="text-[11px] text-m3-on-surface-variant">Nhóm TX</div>
+                <div className="text-[0.65rem] text-m3-on-surface-variant">Nhóm TX</div>
                 <div className="text-sm font-bold text-m3-on-surface tabular-nums">
                   {summary.regularAttendeesCount}
                 </div>
               </div>
               <div className="rounded-2xl bg-m3-surface-low py-2 px-2">
-                <div className="text-[11px] text-m3-on-surface-variant">Báp-têm</div>
+                <div className="text-[0.65rem] text-m3-on-surface-variant">Báp-têm</div>
                 <div className="text-sm font-bold text-m3-tertiary tabular-nums">
                   {summary.baptizedMembers.length}
                 </div>
               </div>
             </div>
             {prophesyingZeroWeeks > 0 && (
-              <p className="text-[11px] text-m3-on-tertiary-container bg-m3-tertiary-container rounded-xl px-3 py-1.5 mt-1">
+              <p className="text-[0.65rem] text-m3-on-tertiary-container bg-m3-tertiary-container rounded-xl px-3 py-1.5 mt-1">
                 Có {prophesyingZeroWeeks} tuần "Nói tiên tri" = 0 sẽ tự động tô nền vàng và bỏ qua khi tính trung bình.
               </p>
             )}
@@ -228,7 +228,7 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
             </div>
             <div className="grid grid-cols-3 gap-2">
               <div>
-                <label className="block text-[11.5px] sm:text-xs font-medium text-m3-on-surface-variant mb-1">
+                <label className="block text-[0.65rem] sm:text-xs font-medium text-m3-on-surface-variant mb-1">
                   Tháng trước
                 </label>
                 <input
@@ -240,7 +240,7 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
                 />
               </div>
               <div>
-                <label className="block text-[11.5px] sm:text-xs font-medium text-m3-on-surface-variant mb-1">
+                <label className="block text-[0.65rem] sm:text-xs font-medium text-m3-on-surface-variant mb-1">
                   Số thêm vào
                 </label>
                 <input
@@ -252,7 +252,7 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
                 />
               </div>
               <div>
-                <label className="block text-[11.5px] sm:text-xs font-medium text-m3-on-surface-variant mb-1">
+                <label className="block text-[0.65rem] sm:text-xs font-medium text-m3-on-surface-variant mb-1">
                   Số giảm đi
                 </label>
                 <input
@@ -335,7 +335,7 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
             </div>
           </div>
 
-          <div className="text-[11px] text-m3-on-surface-variant break-all">
+          <div className="text-[0.65rem] text-m3-on-surface-variant break-all">
             Tên file tải về: <span className="font-mono font-medium text-m3-on-surface">{fileNamePreview}</span>
           </div>
         </div>

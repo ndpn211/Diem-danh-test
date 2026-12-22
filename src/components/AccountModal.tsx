@@ -369,7 +369,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 Vai trò: {roleSummaryLabel}
               </div>
               {workspace && !isUnauthorized && (
-                <div className="mt-0.5 text-[11px] text-m3-on-surface-variant">
+                <div className="mt-0.5 text-[0.65rem] text-m3-on-surface-variant">
                   Kho dữ liệu: {workspace.name}
                 </div>
               )}
@@ -523,7 +523,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               <form onSubmit={handleSubmitPerm} className="space-y-3 bg-m3-surface rounded-2xl p-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
-                    <label className="block text-[11px] font-semibold text-m3-on-surface-variant mb-1">
+                    <label className="block text-[0.65rem] font-semibold text-m3-on-surface-variant mb-1">
                       Email Google <span className="text-m3-error">*</span>
                     </label>
                     <input
@@ -536,7 +536,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-m3-on-surface-variant mb-1">
+                    <label className="block text-[0.65rem] font-semibold text-m3-on-surface-variant mb-1">
                       Tên gợi nhớ (tuỳ chọn)
                     </label>
                     <input
@@ -551,7 +551,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-m3-on-surface-variant mb-1">
+                  <label className="block text-[0.65rem] font-semibold text-m3-on-surface-variant mb-1">
                     Vai trò
                   </label>
                   <select
@@ -568,7 +568,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
 
                 {editingEmail !== BOOTSTRAP_ADMIN_EMAIL && (
                   <div>
-                    <label className="block text-[11px] font-semibold text-m3-on-surface-variant mb-1.5">
+                    <label className="block text-[0.65rem] font-semibold text-m3-on-surface-variant mb-1.5">
                       Phòng nhóm được phép truy cập ({selectedWorkspaces.length} đã chọn)
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 p-2 bg-m3-surface-low rounded-2xl">
@@ -595,7 +595,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                         );
                       })}
                     </div>
-                    <p className="mt-1.5 text-[10.5px] text-m3-on-surface-variant">
+                    <p className="mt-1.5 text-[0.6rem] text-m3-on-surface-variant">
                       Mẹo: Cấp đủ cả 3 phòng nhóm cho <strong>Admin phụ</strong> để họ được xuất Báo cáo tổng hợp Khu vực Phía Tây.
                     </p>
                   </div>
@@ -604,14 +604,14 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 {roleInput === 'leader' && editingEmail !== BOOTSTRAP_ADMIN_EMAIL && (
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-[11px] font-semibold text-m3-on-surface-variant">
+                      <label className="text-[0.65rem] font-semibold text-m3-on-surface-variant">
                         Tổ phụ trách ({selectedGroups.length} đã chọn)
                       </label>
                       {selectedGroups.length > 0 && (
                         <button
                           type="button"
                           onClick={() => setSelectedGroups([])}
-                          className="text-[11px] font-medium text-m3-primary hover:underline"
+                          className="text-[0.65rem] font-medium text-m3-primary hover:underline"
                         >
                           Bỏ chọn
                         </button>
@@ -712,7 +712,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                           {wsLabels.map((lbl) => (
                             <span
                               key={lbl}
-                              className="inline-flex items-center rounded-full bg-m3-surface-high px-2 py-0.5 text-[10px] font-medium text-m3-on-surface-variant"
+                              className="inline-flex items-center rounded-full bg-m3-surface-high px-2 py-0.5 text-[0.6rem] font-medium text-m3-on-surface-variant"
                             >
                               {lbl}
                             </span>
@@ -759,7 +759,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                       Cấu hình 3 Phòng nhóm &amp; Mật khẩu Chỉ xem
                     </h4>
                   </div>
-                  <p className="text-[11px] text-m3-on-surface-variant leading-relaxed">
+                  <p className="text-[0.65rem] text-m3-on-surface-variant leading-relaxed">
                     Lưu tại Firestore <code className="font-mono text-m3-on-surface">settings/appConfig</code>. Mật khẩu mặc định: Tân Phú <strong>115</strong>, Phú Thạnh <strong>94</strong>, Tân Vĩnh Lộc <strong>123</strong>.
                   </p>
 
@@ -774,12 +774,12 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-m3-on-surface">
-                              <span className="inline-flex items-center justify-center w-7 h-5 rounded-md bg-m3-primary-container text-m3-on-primary-container text-[10px] font-bold">
+                              <span className="inline-flex items-center justify-center w-7 h-5 rounded-md bg-m3-primary-container text-m3-on-primary-container text-[0.6rem] font-bold">
                                 {ws.badgeText}
                               </span>
                               <span>{workspaceNames[ws.id] || ws.defaultName}</span>
                             </span>
-                            <code className="text-[10px] font-mono text-m3-on-surface-variant">
+                            <code className="text-[0.6rem] font-mono text-m3-on-surface-variant">
                               {ws.id}
                             </code>
                           </div>
@@ -803,7 +803,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                                 type="button"
                                 disabled={savingWsId === `name_${ws.id}`}
                                 onClick={() => void handleSaveWsName(ws.id)}
-                                className="min-h-[38px] shrink-0 rounded-full bg-m3-secondary-container text-m3-on-secondary-container px-3.5 text-[11px] font-semibold hover:brightness-95 disabled:opacity-50 whitespace-nowrap"
+                                className="min-h-[38px] shrink-0 rounded-full bg-m3-secondary-container text-m3-on-secondary-container px-3.5 text-[0.65rem] font-semibold hover:brightness-95 disabled:opacity-50 whitespace-nowrap"
                               >
                                 {savingWsId === `name_${ws.id}` ? 'Đang lưu...' : 'Đổi tên'}
                               </button>
@@ -848,7 +848,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                                 type="button"
                                 disabled={savingWsId === `pwd_${ws.id}`}
                                 onClick={() => void handleSaveWsPassword(ws.id)}
-                                className="min-h-[38px] shrink-0 inline-flex items-center gap-1 rounded-full bg-m3-primary text-m3-on-primary px-3.5 text-[11px] font-semibold hover:bg-m3-primary-hover disabled:opacity-50 whitespace-nowrap"
+                                className="min-h-[38px] shrink-0 inline-flex items-center gap-1 rounded-full bg-m3-primary text-m3-on-primary px-3.5 text-[0.65rem] font-semibold hover:bg-m3-primary-hover disabled:opacity-50 whitespace-nowrap"
                               >
                                 <KeyRound className="w-3 h-3" />
                                 <span>{savingWsId === `pwd_${ws.id}` ? 'Đang lưu...' : 'Lưu MK'}</span>

@@ -343,7 +343,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             <td
               colSpan={2 + report.rooms.length}
               style={isPdf ? { padding: '5px 10px', border: cellBorder } : undefined}
-              className={isPdf ? undefined : 'px-4 py-1.5 text-[11px] font-semibold text-m3-on-surface-variant'}
+              className={isPdf ? undefined : 'px-4 py-1.5 text-[0.65rem] font-semibold text-m3-on-surface-variant'}
             >
               Trung bình / tuần (TB) &amp; Tổng lượt cộng dồn (7 buổi nhóm)
             </td>
@@ -359,7 +359,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
                   <span style={isPdf ? { fontWeight: 600 } : undefined} className={isPdf ? undefined : 'font-semibold'}>
                     {r.meetingAverages[mt.key]}
                   </span>
-                  <span style={isPdf ? { color: '#64748B', fontSize: '9.5px' } : undefined} className={isPdf ? undefined : 'text-[11px] text-m3-on-surface-variant'}>
+                  <span style={isPdf ? { color: '#64748B', fontSize: '9.5px' } : undefined} className={isPdf ? undefined : 'text-[0.65rem] text-m3-on-surface-variant'}>
                     {` (${r.meetingTotals[mt.key]} lượt)`}
                   </span>
                 </td>
@@ -369,7 +369,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
                 className={isPdf ? undefined : 'px-4 py-1.5 text-right font-bold text-m3-primary'}
               >
                 <span>{report.combined.meetingAverages[mt.key]}</span>
-                <span style={isPdf ? { color: '#374151', fontSize: '9.5px', fontWeight: 500 } : undefined} className={isPdf ? undefined : 'text-[11px] font-normal text-m3-on-surface-variant'}>
+                <span style={isPdf ? { color: '#374151', fontSize: '9.5px', fontWeight: 500 } : undefined} className={isPdf ? undefined : 'text-[0.65rem] font-normal text-m3-on-surface-variant'}>
                   {` (${report.combined.meetingTotals[mt.key]})`}
                 </span>
               </td>
@@ -459,7 +459,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             <td
               colSpan={2 + report.rooms.length}
               style={isPdf ? { padding: '4px 10px', border: cellBorder } : undefined}
-              className={isPdf ? undefined : 'px-4 py-1 text-[11px] font-semibold text-m3-on-surface-variant'}
+              className={isPdf ? undefined : 'px-4 py-1 text-[0.65rem] font-semibold text-m3-on-surface-variant'}
             >
               Cơ cấu Sinh viên theo khối (SV1–SV6)
             </td>
@@ -488,7 +488,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             <td
               colSpan={2 + report.rooms.length}
               style={isPdf ? { padding: '4px 10px', border: cellBorder } : undefined}
-              className={isPdf ? undefined : 'px-4 py-1 text-[11px] font-semibold text-m3-on-surface-variant'}
+              className={isPdf ? undefined : 'px-4 py-1 text-[0.65rem] font-semibold text-m3-on-surface-variant'}
             >
               Chi tiết 7 buổi nhóm của Sinh viên — TB/tuần (Tổng lượt cộng dồn)
             </td>
@@ -504,7 +504,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
                   <span style={isPdf ? { fontWeight: 600 } : undefined} className={isPdf ? undefined : 'font-semibold'}>
                     {r.students.meetingAverages[mt.key]}
                   </span>
-                  <span style={isPdf ? { color: '#64748B', fontSize: '9px' } : undefined} className={isPdf ? undefined : 'text-[11px] text-m3-on-surface-variant'}>
+                  <span style={isPdf ? { color: '#64748B', fontSize: '9px' } : undefined} className={isPdf ? undefined : 'text-[0.65rem] text-m3-on-surface-variant'}>
                     {` (${r.students.meetingTotals[mt.key]} lượt)`}
                   </span>
                 </td>
@@ -514,7 +514,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
                 className={isPdf ? undefined : 'px-4 py-1.5 text-right font-bold text-m3-primary'}
               >
                 <span>{report.combinedStudents.meetingAverages[mt.key]}</span>
-                <span style={isPdf ? { color: '#374151', fontSize: '9px', fontWeight: 500 } : undefined} className={isPdf ? undefined : 'text-[11px] font-normal text-m3-on-surface-variant'}>
+                <span style={isPdf ? { color: '#374151', fontSize: '9px', fontWeight: 500 } : undefined} className={isPdf ? undefined : 'text-[0.65rem] font-normal text-m3-on-surface-variant'}>
                   {` (${report.combinedStudents.meetingTotals[mt.key]})`}
                 </span>
               </td>
@@ -543,7 +543,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
               <h2 className="text-base font-semibold text-m3-on-surface truncate">
                 Báo cáo Tổng hợp Khu vực Phía Tây
               </h2>
-              <p className="text-[11px] text-m3-on-surface-variant truncate">
+              <p className="text-[0.65rem] text-m3-on-surface-variant truncate">
                 PN Tân Phú · PN Phú Thạnh · PN Tân Vĩnh Lộc (Tháng / Quý / Năm · Tất cả &amp; Sinh viên)
               </p>
             </div>
@@ -685,18 +685,18 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
                 <>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     <div className="rounded-2xl bg-m3-primary-container/70 p-3.5">
-                      <div className="text-[11px] font-semibold text-m3-on-primary-container">
+                      <div className="text-[0.65rem] font-semibold text-m3-on-primary-container">
                         Tổng thành viên (3 PN)
                       </div>
                       <div className="mt-1 text-2xl font-bold tabular-nums text-m3-on-primary-container">
                         {report.combined.activeMembers}
                       </div>
-                      <div className="text-[10.5px] text-m3-on-primary-container/75 tabular-nums">
+                      <div className="text-[0.6rem] text-m3-on-primary-container/75 tabular-nums">
                         Hồ sơ: {report.combined.totalMembers}
                       </div>
                     </div>
                     <div className="rounded-2xl bg-m3-secondary-container/85 p-3.5">
-                      <div className="text-[11px] font-semibold text-m3-on-secondary-container">
+                      <div className="text-[0.65rem] font-semibold text-m3-on-secondary-container">
                         Báp-têm mới ({report.periodLabel})
                       </div>
                       <div className="mt-1 text-2xl font-bold tabular-nums text-m3-on-secondary-container">
@@ -704,7 +704,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
                       </div>
                     </div>
                     <div className="rounded-2xl bg-m3-surface p-3.5">
-                      <div className="text-[11px] font-semibold text-m3-on-surface-variant">
+                      <div className="text-[0.65rem] font-semibold text-m3-on-surface-variant">
                         TB Bàn-Chúa / tuần
                       </div>
                       <div className="mt-1 text-2xl font-bold tabular-nums text-m3-on-surface">
@@ -712,7 +712,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
                       </div>
                     </div>
                     <div className="rounded-2xl bg-m3-surface p-3.5">
-                      <div className="text-[11px] font-semibold text-m3-on-surface-variant">
+                      <div className="text-[0.65rem] font-semibold text-m3-on-surface-variant">
                         TB Cầu nguyện / tuần
                       </div>
                       <div className="mt-1 text-2xl font-bold tabular-nums text-m3-on-surface">
@@ -728,18 +728,18 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
                 <>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     <div className="rounded-2xl bg-m3-primary-container/70 p-3.5">
-                      <div className="text-[11px] font-semibold text-m3-on-primary-container">
+                      <div className="text-[0.65rem] font-semibold text-m3-on-primary-container">
                         Tổng Sinh viên (SV1–SV6)
                       </div>
                       <div className="mt-1 text-2xl font-bold tabular-nums text-m3-on-primary-container">
                         {report.combinedStudents.activeStudents}
                       </div>
-                      <div className="text-[10.5px] text-m3-on-primary-container/75 tabular-nums">
+                      <div className="text-[0.6rem] text-m3-on-primary-container/75 tabular-nums">
                         Hồ sơ: {report.combinedStudents.totalStudents}
                       </div>
                     </div>
                     <div className="rounded-2xl bg-m3-secondary-container/85 p-3.5">
-                      <div className="text-[11px] font-semibold text-m3-on-secondary-container">
+                      <div className="text-[0.65rem] font-semibold text-m3-on-secondary-container">
                         SV Báp-têm mới ({report.periodLabel})
                       </div>
                       <div className="mt-1 text-2xl font-bold tabular-nums text-m3-on-secondary-container">
@@ -747,7 +747,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
                       </div>
                     </div>
                     <div className="rounded-2xl bg-m3-surface p-3.5">
-                      <div className="text-[11px] font-semibold text-m3-on-surface-variant">
+                      <div className="text-[0.65rem] font-semibold text-m3-on-surface-variant">
                         TB SV Bàn-Chúa / tuần
                       </div>
                       <div className="mt-1 text-2xl font-bold tabular-nums text-m3-on-surface">
@@ -755,7 +755,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
                       </div>
                     </div>
                     <div className="rounded-2xl bg-m3-surface p-3.5">
-                      <div className="text-[11px] font-semibold text-m3-on-surface-variant">
+                      <div className="text-[0.65rem] font-semibold text-m3-on-surface-variant">
                         TB SV Tổ nhỏ / tuần
                       </div>
                       <div className="mt-1 text-2xl font-bold tabular-nums text-m3-on-surface">
@@ -774,7 +774,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
 
         {/* Footer Export Actions */}
         <div className="px-5 sm:px-6 py-4 bg-m3-surface-low border-t border-m3-outline-variant/50 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
-          <span className="text-[11px] text-m3-on-surface-variant">
+          <span className="text-[0.65rem] text-m3-on-surface-variant">
             Xuất đầy đủ <strong>Số tổng</strong>, <strong>Chi tiết SV1–SV6</strong> &amp; <strong>Danh sách tên SV1–SV6</strong>.
           </span>
           <div className="flex items-center gap-2 flex-wrap">

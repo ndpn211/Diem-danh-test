@@ -125,10 +125,10 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
         {/* Biểu đồ 1: So sánh Kỳ này vs Kỳ trước */}
         <div className="xl:col-span-7 bg-m3-surface-low rounded-2xl p-4 sm:p-5 flex flex-col min-w-0 m3-transition">
           <div className="mb-3">
-            <h3 className="text-[14px] sm:text-[15px] font-bold text-m3-on-surface">
+            <h3 className="text-sm sm:text-[0.9375rem] font-bold text-m3-on-surface">
               1. So sánh {snapshot.periodLabel} {showCompare ? `vs ${snapshot.prevPeriodLabel}` : ''}
             </h3>
-            <p className="text-[11.5px] sm:text-xs text-m3-on-variant mt-0.5">
+            <p className="text-[0.65rem] sm:text-xs text-m3-on-variant mt-0.5">
               {showCompare
                 ? 'Cột xanh rêu là kỳ hiện tại, cột nhạt là kỳ trước. Chạm vào cột để xem chênh lệch.'
                 : 'Hiển thị số liệu thực tế của từng hạng mục trong kỳ đang chọn.'}
@@ -232,10 +232,10 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
         {/* Biểu đồ 3: Tỷ lệ đóng góp & Cơ cấu độ tuổi (DonutChart) */}
         <div className="xl:col-span-5 bg-m3-surface-low rounded-2xl p-4 sm:p-5 flex flex-col min-w-0 m3-transition">
           <div className="mb-3">
-            <h3 className="text-[14px] sm:text-[15px] font-bold text-m3-on-surface">
+            <h3 className="text-sm sm:text-[0.9375rem] font-bold text-m3-on-surface">
               3. Cơ cấu &amp; tỷ lệ đóng góp theo nhóm
             </h3>
-            <p className="text-[11.5px] sm:text-xs text-m3-on-variant mt-0.5">
+            <p className="text-[0.65rem] sm:text-xs text-m3-on-variant mt-0.5">
               {snapshot.pieBasis === 'attendance'
                 ? 'Tính theo tổng lượt tham dự thực tế trong kỳ đang chọn (Sinh viên, TNDL, GDT, TLAO, TEEN).'
                 : 'Kỳ này chưa có điểm danh — tạm hiển thị cơ cấu danh sách thành viên hiện tại.'}
@@ -289,7 +289,7 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                 </ResponsiveContainer>
               </div>
 
-              <div className="w-full grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px] sm:text-xs pt-2.5 border-t border-m3-outline-variant/50">
+              <div className="w-full grid grid-cols-2 gap-x-3 gap-y-1.5 text-[0.65rem] sm:text-xs pt-2.5 border-t border-m3-outline-variant/50">
                 {snapshot.pieData.map((s) => (
                   <div key={s.code} className="flex items-center justify-between gap-1.5 min-w-0">
                     <span className="inline-flex items-center gap-1.5 text-m3-on-surface truncate min-w-0">
@@ -316,10 +316,10 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
       <div className="bg-m3-surface-low rounded-2xl p-4 sm:p-5 min-w-0 m3-transition">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-3 mb-3">
           <div>
-            <h3 className="text-[14px] sm:text-[15px] font-bold text-m3-on-surface">
+            <h3 className="text-sm sm:text-[0.9375rem] font-bold text-m3-on-surface">
               2. Xu hướng tham dự theo thời gian
             </h3>
-            <p className="text-[11.5px] sm:text-xs text-m3-on-variant mt-0.5">
+            <p className="text-[0.65rem] sm:text-xs text-m3-on-variant mt-0.5">
               {snapshot.trendSubtitle} · Chọn hạng mục bên dưới để bật/tắt đường biểu diễn.
             </p>
           </div>
@@ -456,16 +456,16 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
       <div className="bg-m3-surface-low rounded-2xl p-4 sm:p-5 min-w-0 m3-transition">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5">
           <div>
-            <h3 className="text-[14px] sm:text-[15px] font-bold text-m3-on-surface">
+            <h3 className="text-sm sm:text-[0.9375rem] font-bold text-m3-on-surface">
               4. So sánh Tư gia, Nhóm tổ &amp; Bàn-Chúa theo tất cả các tuần
             </h3>
-            <p className="text-[11.5px] sm:text-xs text-m3-on-variant mt-0.5">
+            <p className="text-[0.65rem] sm:text-xs text-m3-on-variant mt-0.5">
               Đối chiếu từng tuần của <strong>{coreCompare.monthLabel}</strong> với{' '}
               <strong>trung bình {coreCompare.prevMonthLabel}</strong> (đường nét đứt màu đồng).
             </p>
           </div>
           {coreCompare.prevMonthRecordedWeeks === 0 && (
-            <span className="self-start sm:self-auto text-[11px] font-medium text-m3-on-tertiary-container bg-m3-tertiary-container rounded-full px-3 py-1 whitespace-nowrap">
+            <span className="self-start sm:self-auto text-[0.65rem] font-medium text-m3-on-tertiary-container bg-m3-tertiary-container rounded-full px-3 py-1 whitespace-nowrap">
               {coreCompare.prevMonthLabel} chưa có số liệu (TB = 0)
             </span>
           )}
@@ -516,7 +516,7 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                     </span>
                   </div>
                   <div className="text-right shrink-0 tabular-nums leading-tight">
-                    <div className="text-[10px] font-medium text-m3-tertiary">
+                    <div className="text-[0.6rem] font-medium text-m3-tertiary">
                       TB tháng trước
                     </div>
                     <div className="text-xs font-bold text-m3-on-surface">{prevAvg}</div>
@@ -567,9 +567,9 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                           const dArrow =
                             delta.direction === 'up' ? '▲' : delta.direction === 'down' ? '▼' : '—';
                           return (
-                            <div className="rounded-2xl bg-m3-surface-lowest dark:bg-m3-surface-high border border-m3-outline-variant/60 px-3 py-2 shadow-lg text-[11px] tabular-nums">
+                            <div className="rounded-2xl bg-m3-surface-lowest dark:bg-m3-surface-high border border-m3-outline-variant/60 px-3 py-2 shadow-lg text-[0.65rem] tabular-nums">
                               <div className="font-bold text-m3-on-surface">{pt.label}</div>
-                              <div className="text-[10px] text-m3-on-variant mb-1.5">{pt.dateRange}</div>
+                              <div className="text-[0.6rem] text-m3-on-variant mb-1.5">{pt.dateRange}</div>
                               <div className="flex items-center justify-between gap-3">
                                 <span className="text-m3-on-variant">{m.label}:</span>
                                 <span className="font-bold" style={{ color: m.color }}>
@@ -615,7 +615,7 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
 
                 {/* Week-by-week compact comparison table */}
                 <div className="px-3 pb-3 flex-1">
-                  <table className="w-full text-[11px] border-collapse tabular-nums">
+                  <table className="w-full text-[0.65rem] border-collapse tabular-nums">
                     <thead>
                       <tr className="border-y border-m3-outline-variant/50 bg-m3-surface text-m3-on-variant">
                         <th className="text-left py-1.5 px-1.5 font-semibold">Tuần</th>
@@ -646,7 +646,7 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                           <tr key={w.weekKey}>
                             <td className="py-1.5 px-1.5">
                               <div className="font-semibold text-m3-on-surface">{w.weekLabel}</div>
-                              <div className="text-[9.5px] text-m3-on-variant/75 leading-tight">
+                              <div className="text-[0.6rem] text-m3-on-variant/75 leading-tight">
                                 {w.dateRange}
                               </div>
                             </td>

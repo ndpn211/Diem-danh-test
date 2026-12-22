@@ -206,7 +206,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
               <h2 className="text-sm sm:text-base font-semibold text-m3-on-surface">
                 Nhập dữ liệu từ Excel (.xlsx / .csv)
               </h2>
-              <p className="mt-0.5 text-[11.5px] sm:text-xs text-m3-on-surface-variant">
+              <p className="mt-0.5 text-[0.65rem] sm:text-xs text-m3-on-surface-variant">
                 Dành riêng cho Quản trị viên · Đồng bộ hàng loạt lên Firebase Firestore
               </p>
             </div>

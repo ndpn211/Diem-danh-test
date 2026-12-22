@@ -576,7 +576,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
               <h2 className="text-base font-semibold text-m3-on-surface truncate">
                 Sao lưu &amp; Xem thay đổi ({workspaceName})
               </h2>
-              <p className="text-[11px] text-m3-on-surface-variant truncate">
+              <p className="text-[0.65rem] text-m3-on-surface-variant truncate">
                 0 lượt đọc Firestore · File JSON dùng ngay (lưu vào máy / Files / Drive / iCloud)
               </p>
             </div>
@@ -678,25 +678,25 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                     <div className="text-lg font-bold tabular-nums text-m3-on-surface">
                       {currentStats.membersCount}
                     </div>
-                    <div className="text-[11px] text-m3-on-surface-variant">Thành viên</div>
+                    <div className="text-[0.65rem] text-m3-on-surface-variant">Thành viên</div>
                   </div>
                   <div className="rounded-xl bg-m3-surface-low px-3 py-2">
                     <div className="text-lg font-bold tabular-nums text-m3-on-surface">
                       {currentStats.attendanceWeeksCount}
                     </div>
-                    <div className="text-[11px] text-m3-on-surface-variant">Tuần điểm danh</div>
+                    <div className="text-[0.65rem] text-m3-on-surface-variant">Tuần điểm danh</div>
                   </div>
                   <div className="rounded-xl bg-m3-surface-low px-3 py-2">
                     <div className="text-lg font-bold tabular-nums text-m3-on-surface">
                       {currentStats.targetsYearsCount}
                     </div>
-                    <div className="text-[11px] text-m3-on-surface-variant">Năm mục tiêu</div>
+                    <div className="text-[0.65rem] text-m3-on-surface-variant">Năm mục tiêu</div>
                   </div>
                   <div className="rounded-xl bg-m3-surface-low px-3 py-2">
                     <div className="text-lg font-bold tabular-nums text-m3-on-surface">
                       {currentStats.followupsCount}
                     </div>
-                    <div className="text-[11px] text-m3-on-surface-variant">Mục chăm sóc</div>
+                    <div className="text-[0.65rem] text-m3-on-surface-variant">Mục chăm sóc</div>
                   </div>
                 </div>
 
@@ -733,7 +733,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
 
                 {/* Local JSON Restore action */}
                 <div className="pt-2 border-t border-m3-outline-variant/40 flex items-center justify-between gap-3 flex-wrap">
-                  <p className="text-[11px] text-m3-on-surface-variant">
+                  <p className="text-[0.65rem] text-m3-on-surface-variant">
                     Lưu file tải về vào <strong>Google Drive / iCloud / Files</strong> trên điện thoại để cất trữ lâu dài.
                   </p>
                   <button
@@ -759,7 +759,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                     <FolderOpen className="w-4 h-4 text-m3-primary" />
                     <span>Tùy chọn nâng cao: Đồng bộ trực tiếp Google Drive ({folderName})</span>
                   </span>
-                  <span className="text-[11px] font-medium">
+                  <span className="text-[0.65rem] font-medium">
                     {showDriveSection ? 'Ẩn ▲' : 'Mở ▼'}
                   </span>
                 </button>
@@ -768,7 +768,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                   <div className="px-4 pb-4 pt-1 space-y-3 border-t border-m3-outline-variant/30">
                     {!isConnected ? (
                       <div className="text-center space-y-2.5 py-2">
-                        <p className="text-[11.5px] text-m3-on-surface-variant max-w-md mx-auto leading-relaxed">
+                        <p className="text-[0.65rem] text-m3-on-surface-variant max-w-md mx-auto leading-relaxed">
                           Lưu ý: Project Firebase do AI Studio tạo có thể bị chặn quyền <code className="font-mono">drive.file</code> (lỗi 403). Nếu gặp lỗi này, hãy dùng mục <strong>Tải JSON</strong> ở trên.
                         </p>
                         <button
@@ -788,14 +788,14 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                     ) : (
                       <>
                         <div className="flex items-center justify-between gap-2 flex-wrap">
-                          <span className="text-[11px] text-m3-primary font-semibold">
+                          <span className="text-[0.65rem] text-m3-primary font-semibold">
                             Đã kết nối thư mục {folderName}
                           </span>
                           <button
                             type="button"
                             disabled={loadingList}
                             onClick={() => void refreshBackups(token, folderId).catch(() => {})}
-                            className="inline-flex items-center gap-1 rounded-full bg-m3-surface-high hover:bg-m3-surface-highest px-3 py-1 text-[11px] font-medium text-m3-on-surface transition-colors"
+                            className="inline-flex items-center gap-1 rounded-full bg-m3-surface-high hover:bg-m3-surface-highest px-3 py-1 text-[0.65rem] font-medium text-m3-on-surface transition-colors"
                           >
                             <RefreshCw className={`w-3.5 h-3.5 ${loadingList ? 'animate-spin' : ''}`} />
                             <span>Làm mới Drive</span>
@@ -845,7 +845,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                         </div>
 
                         <div className="flex items-center justify-between gap-2 flex-wrap pt-1">
-                          <label className="inline-flex items-center gap-2 text-[11px] text-m3-on-surface-variant cursor-pointer select-none">
+                          <label className="inline-flex items-center gap-2 text-[0.65rem] text-m3-on-surface-variant cursor-pointer select-none">
                             <input
                               type="checkbox"
                               checked={autoPrune}
@@ -859,7 +859,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                               type="button"
                               disabled={pruning}
                               onClick={() => void handleManualPrune()}
-                              className="inline-flex items-center gap-1 rounded-full bg-m3-tertiary-container text-m3-on-tertiary-container px-3 py-1 text-[11px] font-semibold hover:opacity-90 disabled:opacity-60 transition-opacity"
+                              className="inline-flex items-center gap-1 rounded-full bg-m3-tertiary-container text-m3-on-tertiary-container px-3 py-1 text-[0.65rem] font-semibold hover:opacity-90 disabled:opacity-60 transition-opacity"
                             >
                               {pruning ? (
                                 <Loader2 className="w-3 h-3 animate-spin" />
@@ -883,7 +883,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                     <h3 className="text-sm font-semibold text-m3-on-surface">
                       Danh sách bản sao lưu trên Drive ({backups.length})
                     </h3>
-                    <span className="text-[11px] text-m3-on-surface-variant">
+                    <span className="text-[0.65rem] text-m3-on-surface-variant">
                       Tối đa khuyến nghị: {DEFAULT_MAX_BACKUPS} bản
                     </span>
                   </div>
@@ -911,7 +911,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-2 flex-wrap">
                                 <span
-                                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${badge.className}`}
+                                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold ${badge.className}`}
                                 >
                                   {badge.label}
                                 </span>
@@ -919,7 +919,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                                   {file.name}
                                 </span>
                               </div>
-                              <div className="mt-1 flex items-center gap-x-3 gap-y-0.5 flex-wrap text-[11px] text-m3-on-surface-variant tabular-nums">
+                              <div className="mt-1 flex items-center gap-x-3 gap-y-0.5 flex-wrap text-[0.65rem] text-m3-on-surface-variant tabular-nums">
                                 <span>{formatDateTimeVN(file.modifiedTime)}</span>
                                 {file.summary?.membersCount !== undefined && (
                                   <span>{file.summary.membersCount} thành viên</span>
@@ -935,7 +935,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                               <button
                                 type="button"
                                 onClick={() => openDiffWithFile(file)}
-                                className="min-h-[36px] inline-flex items-center gap-1 rounded-full bg-m3-surface-high hover:bg-m3-surface-highest px-3 text-[11.5px] font-medium text-m3-on-surface transition-colors"
+                                className="min-h-[36px] inline-flex items-center gap-1 rounded-full bg-m3-surface-high hover:bg-m3-surface-highest px-3 text-[0.65rem] font-medium text-m3-on-surface transition-colors"
                                 title="So sánh với dữ liệu hiện tại"
                               >
                                 <GitCompare className="w-3.5 h-3.5 text-m3-primary" />
@@ -945,7 +945,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                                 type="button"
                                 disabled={isPreparing || restoring}
                                 onClick={() => void handlePrepareRestore(file)}
-                                className="min-h-[36px] inline-flex items-center gap-1 rounded-full bg-m3-primary-container hover:brightness-95 px-3 text-[11.5px] font-semibold text-m3-on-primary-container disabled:opacity-60 transition-all"
+                                className="min-h-[36px] inline-flex items-center gap-1 rounded-full bg-m3-primary-container hover:brightness-95 px-3 text-[0.65rem] font-semibold text-m3-on-primary-container disabled:opacity-60 transition-all"
                                 title="Xem trước & Khôi phục lên Firestore"
                               >
                                 {isPreparing ? (
@@ -1006,7 +1006,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                         setLocalDiffBase(null);
                         setLocalDiffTarget(null);
                       }}
-                      className="text-[11px] font-medium text-m3-primary hover:underline"
+                      className="text-[0.65rem] font-medium text-m3-primary hover:underline"
                     >
                       Xóa file đã chọn
                     </button>
@@ -1015,7 +1015,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div className="rounded-xl bg-m3-surface-low p-3 space-y-2">
-                    <div className="text-[11px] font-semibold text-m3-on-surface-variant">
+                    <div className="text-[0.65rem] font-semibold text-m3-on-surface-variant">
                       Mốc gốc (Bản cũ hơn)
                     </div>
                     <button
@@ -1031,7 +1031,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                   </div>
 
                   <div className="rounded-xl bg-m3-surface-low p-3 space-y-2">
-                    <div className="text-[11px] font-semibold text-m3-on-surface-variant">
+                    <div className="text-[0.65rem] font-semibold text-m3-on-surface-variant">
                       Mốc so sánh (Mặc định: Hiện tại)
                     </div>
                     <button
@@ -1096,7 +1096,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
-                      <label className="block text-[11px] font-semibold text-m3-on-surface-variant mb-1">
+                      <label className="block text-[0.65rem] font-semibold text-m3-on-surface-variant mb-1">
                         Mốc gốc (Cũ hơn)
                       </label>
                       <select
@@ -1118,7 +1118,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-m3-on-surface-variant mb-1">
+                      <label className="block text-[0.65rem] font-semibold text-m3-on-surface-variant mb-1">
                         Mốc so sánh (Mới hơn)
                       </label>
                       <select
@@ -1143,12 +1143,12 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                 )}
 
                 {diffMode === 'weekly' && !latestWeekly && backups.length > 0 && (
-                  <p className="text-[11px] text-m3-tertiary">
+                  <p className="text-[0.65rem] text-m3-tertiary">
                     Chưa có bản sao lưu loại <strong>Tuần</strong> — đang dùng bản sao lưu gần nhất để so sánh.
                   </p>
                 )}
                 {diffMode === 'monthly' && !latestMonthly && backups.length > 0 && (
-                  <p className="text-[11px] text-m3-tertiary">
+                  <p className="text-[0.65rem] text-m3-tertiary">
                     Chưa có bản sao lưu loại <strong>Tháng</strong> — đang dùng bản sao lưu gần nhất để so sánh.
                   </p>
                 )}
@@ -1175,7 +1175,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                   {/* Summary Cards */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     <div className="rounded-2xl bg-m3-primary-container/60 p-3.5">
-                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-m3-on-primary-container">
+                      <div className="flex items-center gap-1.5 text-[0.65rem] font-semibold text-m3-on-primary-container">
                         <UserPlus className="w-3.5 h-3.5" />
                         <span>Mới thêm</span>
                       </div>
@@ -1184,7 +1184,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                       </div>
                     </div>
                     <div className="rounded-2xl bg-m3-error-container/70 p-3.5">
-                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-m3-on-error-container">
+                      <div className="flex items-center gap-1.5 text-[0.65rem] font-semibold text-m3-on-error-container">
                         <UserMinus className="w-3.5 h-3.5" />
                         <span>Bị xóa</span>
                       </div>
@@ -1193,7 +1193,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                       </div>
                     </div>
                     <div className="rounded-2xl bg-m3-tertiary-container/80 p-3.5">
-                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-m3-on-tertiary-container">
+                      <div className="flex items-center gap-1.5 text-[0.65rem] font-semibold text-m3-on-tertiary-container">
                         <UserPen className="w-3.5 h-3.5" />
                         <span>Sửa thông tin</span>
                       </div>
@@ -1202,7 +1202,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                       </div>
                     </div>
                     <div className="rounded-2xl bg-m3-secondary-container/85 p-3.5">
-                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-m3-on-secondary-container">
+                      <div className="flex items-center gap-1.5 text-[0.65rem] font-semibold text-m3-on-secondary-container">
                         <GitCompare className="w-3.5 h-3.5" />
                         <span>Lượt điểm danh</span>
                       </div>
@@ -1232,7 +1232,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                             className="py-2 flex items-center justify-between gap-2 text-xs sm:text-sm"
                           >
                             <span className="font-medium text-m3-on-surface">{m.fullName}</span>
-                            <span className="text-[11px] text-m3-on-surface-variant shrink-0">
+                            <span className="text-[0.65rem] text-m3-on-surface-variant shrink-0">
                               {m.group} · {m.category}
                             </span>
                           </li>
@@ -1257,7 +1257,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                             <span className="font-medium text-m3-on-surface line-through opacity-80">
                               {m.fullName}
                             </span>
-                            <span className="text-[11px] text-m3-on-surface-variant shrink-0">
+                            <span className="text-[0.65rem] text-m3-on-surface-variant shrink-0">
                               {m.group} · {m.category}
                             </span>
                           </li>
@@ -1278,7 +1278,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                           <li key={m.id} className="py-2.5 space-y-1">
                             <div className="text-xs sm:text-sm font-medium text-m3-on-surface">
                               {m.fullName}{' '}
-                              <span className="text-[11px] font-normal text-m3-on-surface-variant">
+                              <span className="text-[0.65rem] font-normal text-m3-on-surface-variant">
                                 ({m.group})
                               </span>
                             </div>
@@ -1286,7 +1286,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                               {m.changes.map((ch) => (
                                 <span
                                   key={ch.field}
-                                  className="inline-flex items-center gap-1 rounded-full bg-m3-tertiary-container/70 text-m3-on-tertiary-container px-2.5 py-0.5 text-[11px]"
+                                  className="inline-flex items-center gap-1 rounded-full bg-m3-tertiary-container/70 text-m3-on-tertiary-container px-2.5 py-0.5 text-[0.65rem]"
                                 >
                                   <span className="font-semibold">{ch.label}:</span>
                                   <span className="opacity-80">{ch.from}</span>
@@ -1308,7 +1308,7 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                         <h4 className="text-xs sm:text-sm font-semibold text-m3-on-surface">
                           Thay đổi điểm danh ({diffResult.attendance.changedWeeksCount} tuần)
                         </h4>
-                        <div className="flex items-center gap-2 text-[11px] font-semibold tabular-nums">
+                        <div className="flex items-center gap-2 text-[0.65rem] font-semibold tabular-nums">
                           <span className="rounded-full bg-m3-primary-container text-m3-on-primary-container px-2.5 py-0.5">
                             +{diffResult.attendance.totalAdded} tích có mặt
                           </span>
@@ -1341,14 +1341,14 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
 
                       {diffResult.attendance.byWeek.length > 0 && (
                         <div className="pt-2 border-t border-m3-outline-variant/40">
-                          <div className="text-[11px] font-semibold text-m3-on-surface-variant mb-1.5">
+                          <div className="text-[0.65rem] font-semibold text-m3-on-surface-variant mb-1.5">
                             Theo tuần:
                           </div>
                           <div className="flex flex-wrap gap-1.5">
                             {diffResult.attendance.byWeek.slice(0, 12).map((w) => (
                               <span
                                 key={w.weekKey}
-                                className="inline-flex items-center gap-1 rounded-full bg-m3-surface-high px-2.5 py-1 text-[11px] tabular-nums"
+                                className="inline-flex items-center gap-1 rounded-full bg-m3-surface-high px-2.5 py-1 text-[0.65rem] tabular-nums"
                               >
                                 <span className="font-mono font-semibold text-m3-on-surface">
                                   {w.weekKey}
@@ -1418,31 +1418,31 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
               </div>
               <div className="grid grid-cols-2 gap-2 pt-1 tabular-nums">
                 <div className="rounded-xl bg-m3-surface-low px-3 py-2">
-                  <div className="text-[11px] text-m3-on-surface-variant">Thành viên</div>
+                  <div className="text-[0.65rem] text-m3-on-surface-variant">Thành viên</div>
                   <div className="font-bold text-m3-on-surface">
                     {restoreTargetSnapshot.summary.membersCount}{' '}
-                    <span className="font-normal text-[11px] text-m3-on-surface-variant">
+                    <span className="font-normal text-[0.65rem] text-m3-on-surface-variant">
                       (hiện có {currentStats.membersCount})
                     </span>
                   </div>
                 </div>
                 <div className="rounded-xl bg-m3-surface-low px-3 py-2">
-                  <div className="text-[11px] text-m3-on-surface-variant">Tuần điểm danh</div>
+                  <div className="text-[0.65rem] text-m3-on-surface-variant">Tuần điểm danh</div>
                   <div className="font-bold text-m3-on-surface">
                     {restoreTargetSnapshot.summary.attendanceWeeksCount}{' '}
-                    <span className="font-normal text-[11px] text-m3-on-surface-variant">
+                    <span className="font-normal text-[0.65rem] text-m3-on-surface-variant">
                       (hiện có {currentStats.attendanceWeeksCount})
                     </span>
                   </div>
                 </div>
                 <div className="rounded-xl bg-m3-surface-low px-3 py-2">
-                  <div className="text-[11px] text-m3-on-surface-variant">Năm mục tiêu</div>
+                  <div className="text-[0.65rem] text-m3-on-surface-variant">Năm mục tiêu</div>
                   <div className="font-bold text-m3-on-surface">
                     {restoreTargetSnapshot.summary.targetsYearsCount}
                   </div>
                 </div>
                 <div className="rounded-xl bg-m3-surface-low px-3 py-2">
-                  <div className="text-[11px] text-m3-on-surface-variant">Mục chăm sóc</div>
+                  <div className="text-[0.65rem] text-m3-on-surface-variant">Mục chăm sóc</div>
                   <div className="font-bold text-m3-on-surface">
                     {restoreTargetSnapshot.summary.followupsCount}
                   </div>

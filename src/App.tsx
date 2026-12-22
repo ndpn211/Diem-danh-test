@@ -350,6 +350,7 @@ function AppContent() {
                 assignedGroups={assignedGroups}
                 roleReady={!syncStatus.loading}
                 userKey={user?.email?.toLowerCase() ?? 'guest'}
+                onToast={showToast}
               />
             )}
 

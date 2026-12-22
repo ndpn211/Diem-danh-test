@@ -22,7 +22,7 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-async function getEmbeddedFontCSS(): Promise<string> {
+export async function getEmbeddedFontCSS(): Promise<string> {
   if (cachedFontEmbedCSSPromise) return cachedFontEmbedCSSPromise;
 
   cachedFontEmbedCSSPromise = (async () => {

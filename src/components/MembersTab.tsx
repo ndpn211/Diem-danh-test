@@ -1,5 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Calendar, Lock, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import {
+  Calendar,
+  ChevronDown,
+  FileDown,
+  Loader2,
+  Lock,
+  Pencil,
+  Plus,
+  Search,
+  Share2,
+  Trash2,
+  X,
+} from 'lucide-react';
 import {
   createSafeId,
   Member,
@@ -13,6 +25,14 @@ import {
   compareGroupsNatural,
   compareMembersByGroupThenNameAZ,
 } from '../utils/sort';
+import {
+  exportMembersListToPDF,
+  MemberPdfGroupBy,
+} from '../utils/memberPdfExport';
+
+function getMemberCategoryKey(m: Member): string {
+  return (m.category || '').trim() || 'Khác';
+}
 
 interface MembersTabProps {
   members: Member[];
@@ -25,6 +45,7 @@ interface MembersTabProps {
   assignedGroups?: string[];
   roleReady?: boolean;
   userKey?: string;
+  onToast?: (message: string, type?: 'success' | 'error' | 'info') => void;
 }
 
 const EMPTY_FORM = {
@@ -48,6 +69,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   assignedGroups = [],
   roleReady = true,
   userKey = 'guest',
+  onToast,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const sortedGroups = useMemo(
@@ -76,7 +98,11 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     hasInitializedFilterRef.current = true;
   }, [roleReady, userKey, isLeader, assignedGroups]);
 
-  const [categoryFilter, setCategoryFilter] = useState<'ALL' | MemberCategory>('ALL');
+  // Multi-select categories: null means "all categories selected"
+  const [selectedCategories, setSelectedCategories] = useState<Set<string> | null>(null);
+  const [categoryPopoverOpen, setCategoryPopoverOpen] = useState(false);
+  const categoryPopoverRef = useRef<HTMLDivElement>(null);
+
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -85,25 +111,184 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const [customGroup, setCustomGroup] = useState('');
   const [formError, setFormError] = useState('');
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [singleDeleteTarget, setSingleDeleteTarget] = useState<Member | null>(null);
+
+  // PDF Export Modal state
+  const [pdfModalOpen, setPdfModalOpen] = useState(false);
+  const [pdfCategories, setPdfCategories] = useState<Set<string>>(new Set());
+  const [pdfGroupBy, setPdfGroupBy] = useState<MemberPdfGroupBy>('group');
+  const [pdfBusyMode, setPdfBusyMode] = useState<'download' | 'share' | null>(null);
+
+  const availableCategories = useMemo(() => {
+    const list: string[] = [...MEMBER_CATEGORIES];
+    const seen = new Set(list);
+    for (const m of members) {
+      const cat = getMemberCategoryKey(m);
+      if (!seen.has(cat)) {
+        seen.add(cat);
+        list.push(cat);
+      }
+    }
+    return list;
+  }, [members]);
+
+  useEffect(() => {
+    if (!categoryPopoverOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (
+        categoryPopoverRef.current &&
+        !categoryPopoverRef.current.contains(e.target as Node)
+      ) {
+        setCategoryPopoverOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCategoryPopoverOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [categoryPopoverOpen]);
+
+  const baseFilteredMembers = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return members.filter((m) => {
+      if (groupFilter !== 'ALL' && m.group !== groupFilter) return false;
+      if (
+        q &&
+        !m.fullName.toLowerCase().includes(q) &&
+        !m.phone.toLowerCase().includes(q) &&
+        !m.note.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [members, searchQuery, groupFilter]);
+
+  const categoryCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const m of baseFilteredMembers) {
+      const cat = getMemberCategoryKey(m);
+      map.set(cat, (map.get(cat) ?? 0) + 1);
+    }
+    return map;
+  }, [baseFilteredMembers]);
 
   const filteredMembers = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return members
+    return baseFilteredMembers
       .filter((m) => {
-        if (groupFilter !== 'ALL' && m.group !== groupFilter) return false;
-        if (categoryFilter !== 'ALL' && m.category !== categoryFilter) return false;
-        if (
-          q &&
-          !m.fullName.toLowerCase().includes(q) &&
-          !m.phone.toLowerCase().includes(q) &&
-          !m.note.toLowerCase().includes(q)
-        ) {
-          return false;
-        }
-        return true;
+        if (selectedCategories === null) return true;
+        return selectedCategories.has(getMemberCategoryKey(m));
       })
       .sort(compareMembersByGroupThenNameAZ);
-  }, [members, searchQuery, groupFilter, categoryFilter]);
+  }, [baseFilteredMembers, selectedCategories]);
+
+  const activeCategoryList = useMemo(() => {
+    if (selectedCategories === null) return availableCategories;
+    return availableCategories.filter((c) => selectedCategories.has(c));
+  }, [selectedCategories, availableCategories]);
+
+  const isAllCategoriesSelected =
+    selectedCategories === null ||
+    (availableCategories.length > 0 &&
+      availableCategories.every((c) => selectedCategories.has(c)));
+
+  const isSubsetCategorySelected =
+    selectedCategories !== null &&
+    selectedCategories.size > 0 &&
+    !isAllCategoriesSelected;
+
+  const toggleCategory = (cat: string) => {
+    setSelectedCategories((prev) => {
+      const next = prev === null ? new Set(availableCategories) : new Set(prev);
+      if (next.has(cat)) next.delete(cat);
+      else next.add(cat);
+      return next;
+    });
+  };
+
+  const selectAllCategories = () => setSelectedCategories(null);
+  const clearAllCategories = () => setSelectedCategories(new Set());
+
+  const categoryButtonLabel = useMemo(() => {
+    if (isAllCategoriesSelected) return 'Phân loại: Tất cả';
+    if (activeCategoryList.length === 0) return 'Phân loại: 0 đã chọn';
+    if (activeCategoryList.length === 1) return activeCategoryList[0];
+    return `Phân loại: ${activeCategoryList.length} đã chọn`;
+  }, [isAllCategoriesSelected, activeCategoryList]);
+
+  const groupFilterLabel =
+    groupFilter === 'ALL' ? 'Tất cả các tổ' : groupFilter;
+
+  const openPdfModal = () => {
+    const initial =
+      selectedCategories === null
+        ? new Set(availableCategories)
+        : new Set(availableCategories.filter((c) => selectedCategories.has(c)));
+    setPdfCategories(initial);
+    setPdfModalOpen(true);
+  };
+
+  const togglePdfCategory = (cat: string) => {
+    setPdfCategories((prev) => {
+      const next = new Set(prev);
+      if (next.has(cat)) next.delete(cat);
+      else next.add(cat);
+      return next;
+    });
+  };
+
+  const pdfMatchedMembers = useMemo(() => {
+    return baseFilteredMembers
+      .filter((m) => pdfCategories.has(getMemberCategoryKey(m)))
+      .sort(compareMembersByGroupThenNameAZ);
+  }, [baseFilteredMembers, pdfCategories]);
+
+  const handleExportPdf = async (mode: 'download' | 'share') => {
+    if (pdfMatchedMembers.length === 0 || pdfBusyMode) return;
+    setPdfBusyMode(mode);
+    try {
+      const orderedSelectedCats = availableCategories.filter((c) =>
+        pdfCategories.has(c)
+      );
+      const result = await exportMembersListToPDF({
+        members: pdfMatchedMembers,
+        selectedCategories: orderedSelectedCats,
+        allCategories: availableCategories,
+        groupFilterLabel,
+        searchQuery,
+        groupBy: pdfGroupBy,
+        mode,
+      });
+      if (result === 'shared') {
+        onToast?.(
+          `Đã mở chia sẻ PDF (${pdfMatchedMembers.length} thành viên).`,
+          'success'
+        );
+      } else if (result === 'downloaded') {
+        onToast?.(
+          `Đã tải file PDF danh sách (${pdfMatchedMembers.length} thành viên).`,
+          'success'
+        );
+      }
+      if (result !== 'cancelled') {
+        setPdfModalOpen(false);
+      }
+    } catch (err) {
+      onToast?.(
+        err instanceof Error
+          ? err.message
+          : 'Không thể xuất file PDF. Vui lòng thử lại.',
+        'error'
+      );
+    } finally {
+      setPdfBusyMode(null);
+    }
+  };
 
   const allVisibleSelected =
     filteredMembers.length > 0 && filteredMembers.every((m) => selectedIds.has(m.id));
@@ -178,6 +363,19 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     setSelectedIds(new Set());
   };
 
+  const handleConfirmSingleDelete = async () => {
+    if (!singleDeleteTarget) return;
+    const id = singleDeleteTarget.id;
+    setSingleDeleteTarget(null);
+    await onDeleteMembers([id]);
+    setSelectedIds((prev) => {
+      if (!prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  };
+
   return (
     <div className="space-y-4">
       {/* Toolbar */}
@@ -209,33 +407,109 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 ))}
               </select>
 
-              <select
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value as 'ALL' | MemberCategory)}
-                className="w-full sm:w-auto min-h-[40px] rounded-lg border border-slate-200 bg-white px-2.5 sm:px-3 text-xs sm:text-sm font-medium text-slate-700 focus:border-[#1E3A5F] focus:outline-none"
-              >
-                <option value="ALL">Tất cả phân loại</option>
-                {MEMBER_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
+              <div ref={categoryPopoverRef} className="relative w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => setCategoryPopoverOpen((v) => !v)}
+                  aria-expanded={categoryPopoverOpen}
+                  aria-haspopup="listbox"
+                  className={`w-full sm:w-auto min-h-[40px] inline-flex items-center justify-between gap-2 rounded-lg border px-2.5 sm:px-3 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
+                    !isAllCategoriesSelected
+                      ? 'border-[#1E3A5F] bg-[#E8F0FE]/60 text-[#1E3A5F]'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <span className="truncate max-w-[160px]">{categoryButtonLabel}</span>
+                  <ChevronDown
+                    className={`w-4 h-4 shrink-0 transition-transform ${
+                      categoryPopoverOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+
+                {categoryPopoverOpen && (
+                  <div
+                    role="listbox"
+                    aria-multiselectable="true"
+                    className="absolute right-0 sm:left-0 sm:right-auto mt-1.5 z-30 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden"
+                  >
+                    <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-100 bg-slate-50">
+                      <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wide">
+                        Phân loại / Độ tuổi
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={selectAllCategories}
+                          className="text-[11px] font-semibold text-[#1E3A5F] hover:underline"
+                        >
+                          Chọn tất cả
+                        </button>
+                        <span className="text-slate-300">|</span>
+                        <button
+                          type="button"
+                          onClick={clearAllCategories}
+                          className="text-[11px] font-semibold text-slate-600 hover:text-red-700 hover:underline"
+                        >
+                          Bỏ chọn
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="max-h-64 overflow-y-auto py-1">
+                      {availableCategories.map((cat) => {
+                        const checked =
+                          selectedCategories === null || selectedCategories.has(cat);
+                        const count = categoryCounts.get(cat) ?? 0;
+                        return (
+                          <label
+                            key={cat}
+                            className="flex items-center justify-between gap-2 px-3 py-2 text-xs sm:text-sm text-slate-700 hover:bg-slate-50 cursor-pointer select-none"
+                          >
+                            <span className="flex items-center gap-2.5 min-w-0">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleCategory(cat)}
+                                className="h-4 w-4 rounded border-slate-300 text-[#1E3A5F] focus:ring-[#1E3A5F] shrink-0"
+                              />
+                              <span className="truncate font-medium">{cat}</span>
+                            </span>
+                            <span className="text-[11px] font-mono tabular-nums text-slate-400 shrink-0">
+                              {count}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
-          {canEdit && (
-            <div className="flex items-center gap-2 shrink-0 flex-wrap w-full sm:w-auto">
-              {selectedIds.size > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setConfirmDeleteOpen(true)}
-                  className="flex-1 sm:flex-none min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg bg-red-700 px-3.5 text-xs sm:text-sm font-medium text-white hover:bg-red-800 transition-colors whitespace-nowrap"
-                >
-                  <Trash2 className="w-4 h-4 shrink-0" />
-                  <span>Xóa ({selectedIds.size})</span>
-                </button>
-              )}
+          <div className="flex items-center gap-2 shrink-0 flex-wrap w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={openPdfModal}
+              className="flex-1 sm:flex-none min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#1E3A5F]/30 bg-white px-3.5 text-xs sm:text-sm font-medium text-[#1E3A5F] hover:bg-[#E8F0FE]/60 transition-colors whitespace-nowrap"
+            >
+              <FileDown className="w-4 h-4 shrink-0" />
+              <span>Xuất PDF</span>
+            </button>
+
+            {canEdit && selectedIds.size > 0 && (
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteOpen(true)}
+                className="flex-1 sm:flex-none min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg bg-red-700 px-3.5 text-xs sm:text-sm font-medium text-white hover:bg-red-800 transition-colors whitespace-nowrap"
+              >
+                <Trash2 className="w-4 h-4 shrink-0" />
+                <span>Xóa ({selectedIds.size})</span>
+              </button>
+            )}
+
+            {canEdit && (
               <button
                 type="button"
                 onClick={openAddModal}
@@ -244,9 +518,33 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 <Plus className="w-4 h-4 shrink-0" />
                 <span>Thêm thành viên</span>
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
+
+        {isSubsetCategorySelected && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {activeCategoryList.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => toggleCategory(cat)}
+                className="inline-flex items-center gap-1 rounded-full bg-[#E8F0FE] border border-[#C7D7F5] px-2.5 py-1 text-[11.5px] font-medium text-[#1E3A5F] hover:bg-[#DCE7FC] transition-colors"
+                title={`Bỏ lọc ${cat}`}
+              >
+                <span>{cat}</span>
+                <X className="w-3 h-3" />
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={selectAllCategories}
+              className="text-[11.5px] font-medium text-slate-500 hover:text-[#1E3A5F] px-1.5 py-1"
+            >
+              Hiển thị tất cả
+            </button>
+          </div>
+        )}
 
         {!canEdit && (
           <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
@@ -274,174 +572,132 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         </div>
       </div>
 
-      {/* Member Table (Desktop) */}
-      <div className="hidden md:block bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="scroll-smooth-x">
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-slate-700">
-                {canEdit && (
-                  <th className="w-12 px-3 py-3 text-center">
-                    <input
-                      type="checkbox"
-                      checked={allVisibleSelected}
-                      onChange={toggleSelectAll}
-                      aria-label="Chọn tất cả thành viên đang lọc"
-                      className="h-4 w-4 rounded border-slate-300 text-[#1E3A5F] focus:ring-[#1E3A5F]"
-                    />
-                  </th>
-                )}
-                <th className="w-12 px-2 py-3 text-left font-semibold">STT</th>
-                <th className="px-4 py-3 text-left font-semibold">Họ và tên</th>
-                <th className="px-3 py-3 text-left font-semibold">Tổ</th>
-                <th className="px-3 py-3 text-left font-semibold">Phân loại</th>
-                <th className="px-3 py-3 text-left font-semibold">Ngày báp-têm</th>
-                <th className="px-3 py-3 text-left font-semibold">Điện thoại</th>
-                <th className="px-3 py-3 text-left font-semibold">Ghi chú</th>
-                {canEdit && <th className="w-16 px-3 py-3 text-right font-semibold">Sửa</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200">
-              {filteredMembers.length === 0 ? (
-                <tr>
-                  <td colSpan={canEdit ? 9 : 7} className="px-6 py-10 text-center text-sm text-slate-500">
-                    Không tìm thấy thành viên phù hợp.
-                  </td>
-                </tr>
-              ) : (
-                filteredMembers.map((m, idx) => {
-                  const checked = selectedIds.has(m.id);
-                  return (
-                    <tr
-                      key={m.id}
-                      className={`hover:bg-slate-50/80 transition-colors ${checked && canEdit ? 'bg-[#E8F0FE]/35' : ''}`}
-                    >
-                      {canEdit && (
-                        <td className="px-3 py-2.5 text-center">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => toggleSelectOne(m.id)}
-                            aria-label={`Chọn ${m.fullName}`}
-                            className="h-4 w-4 rounded border-slate-300 text-[#1E3A5F] focus:ring-[#1E3A5F]"
-                          />
-                        </td>
-                      )}
-                      <td className="px-2 py-2.5 font-mono text-xs tabular-nums text-slate-500">
-                        {idx + 1}
-                      </td>
-                      <td className="px-4 py-2.5 font-medium text-slate-900 whitespace-nowrap">
-                        {m.fullName}
-                      </td>
-                      <td className="px-3 py-2.5 text-slate-700 whitespace-nowrap">{m.group}</td>
-                      <td className="px-3 py-2.5 text-slate-700 whitespace-nowrap">{m.category}</td>
-                      <td className="px-3 py-2.5 font-mono text-xs tabular-nums text-slate-600 whitespace-nowrap">
-                        {formatFullDateVN(m.baptismDate)}
-                      </td>
-                      <td className="px-3 py-2.5 font-mono text-xs tabular-nums text-slate-600 whitespace-nowrap">
-                        {m.phone || '—'}
-                      </td>
-                      <td className="px-3 py-2.5 text-xs text-slate-500 max-w-[220px] truncate">
-                        {m.note || '—'}
-                      </td>
-                      {canEdit && (
-                        <td className="px-3 py-2.5 text-right">
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(m)}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-[#1E3A5F]"
-                            aria-label={`Sửa ${m.fullName}`}
-                          >
-                            <Pencil className="w-4 h-4" />
-                          </button>
-                        </td>
-                      )}
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Mobile Cards */}
-      <div className="md:hidden space-y-2">
+      {/* Responsive 2-Column Member Cards (1 col < 640px, 2 cols >= 640px) */}
+      <div className="space-y-2.5">
         {canEdit && filteredMembers.length > 0 && (
-          <label className="flex items-center gap-2.5 px-1 py-1 text-xs font-medium text-slate-600">
+          <label className="inline-flex items-center gap-2 px-1 text-xs font-medium text-slate-600 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={allVisibleSelected}
               onChange={toggleSelectAll}
-              className="h-4 w-4 rounded border-slate-300 text-[#1E3A5F]"
+              className="h-4 w-4 rounded border-slate-300 text-[#1E3A5F] focus:ring-[#1E3A5F]"
             />
             <span>Chọn tất cả ({filteredMembers.length})</span>
           </label>
         )}
 
-        {filteredMembers.map((m, idx) => {
-          const checked = selectedIds.has(m.id);
-          return (
-            <div
-              key={m.id}
-              className={`bg-white border rounded-xl ${
-                displayPrefs.compactMobile ? 'p-2.5 gap-2' : 'p-3.5 gap-3'
-              } flex items-start ${
-                checked && canEdit ? 'border-[#1E3A5F] bg-[#E8F0FE]/25' : 'border-slate-200'
-              }`}
-            >
-              {canEdit && (
-                <button
-                  type="button"
-                  onClick={() => toggleSelectOne(m.id)}
-                  className="min-h-[44px] min-w-[32px] -ml-1 flex items-center justify-center shrink-0"
-                  aria-label={`Chọn ${m.fullName}`}
+        {filteredMembers.length === 0 ? (
+          <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-2.5">
+            <p className="text-sm text-slate-500">
+              {selectedCategories !== null && selectedCategories.size === 0
+                ? 'Chưa chọn phân loại độ tuổi nào.'
+                : 'Không tìm thấy thành viên phù hợp.'}
+            </p>
+            {selectedCategories !== null && selectedCategories.size === 0 && (
+              <button
+                type="button"
+                onClick={selectAllCategories}
+                className="inline-flex items-center justify-center min-h-[38px] px-4 rounded-lg bg-[#1E3A5F] text-xs font-medium text-white hover:bg-[#162C49] transition-colors"
+              >
+                Chọn tất cả phân loại
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {filteredMembers.map((m, idx) => {
+              const checked = selectedIds.has(m.id);
+              const hasMeta = Boolean(m.baptismDate || m.phone || m.note);
+              return (
+                <div
+                  key={m.id}
+                  className={`bg-white border rounded-xl p-3 flex flex-col justify-between gap-2 transition-colors min-w-0 ${
+                    checked && canEdit
+                      ? 'border-[#1E3A5F] bg-[#E8F0FE]/25'
+                      : 'border-slate-200 hover:border-slate-300'
+                  }`}
                 >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    readOnly
-                    className="h-4 w-4 rounded border-slate-300 text-[#1E3A5F] pointer-events-none"
-                  />
-                </button>
-              )}
-              <div className="flex-1 min-w-0">
-                <div className="text-base font-semibold text-slate-900 leading-snug">
-                  <span className="font-mono text-xs text-slate-400 mr-1.5 tabular-nums">
-                    {idx + 1}.
-                  </span>
-                  {m.fullName}
-                </div>
-                <div className="mt-1 text-xs text-slate-600">
-                  {m.group} · {m.category}
-                  {m.baptismDate && (
-                    <>
-                      {' '}
-                      · Báp-têm {formatFullDateVN(m.baptismDate)}
-                    </>
+                  <div className="flex items-start justify-between gap-2 min-w-0">
+                    <div className="flex items-start gap-2 min-w-0 flex-1">
+                      {canEdit && (
+                        <button
+                          type="button"
+                          onClick={() => toggleSelectOne(m.id)}
+                          className="mt-0.5 min-h-[32px] min-w-[28px] -ml-1 flex items-center justify-center shrink-0"
+                          aria-label={`Chọn ${m.fullName}`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            readOnly
+                            className="h-4 w-4 rounded border-slate-300 text-[#1E3A5F] pointer-events-none"
+                          />
+                        </button>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div
+                          className="text-sm sm:text-[14.5px] font-semibold text-slate-900 leading-snug truncate"
+                          title={m.fullName}
+                        >
+                          <span className="font-mono text-xs font-normal text-slate-400 mr-1.5 tabular-nums">
+                            {idx + 1}.
+                          </span>
+                          {m.fullName}
+                        </div>
+                        <div className="mt-0.5 text-[11.5px] text-slate-500 truncate">
+                          {m.group} · {m.category}
+                        </div>
+                      </div>
+                    </div>
+
+                    {canEdit && (
+                      <div className="flex items-center gap-0.5 shrink-0 -mr-1 -mt-0.5">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(m)}
+                          className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-[#1E3A5F] transition-colors"
+                          aria-label={`Sửa ${m.fullName}`}
+                          title="Sửa / Chuyển tổ"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSingleDeleteTarget(m)}
+                          className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-700 transition-colors"
+                          aria-label={`Xóa ${m.fullName}`}
+                          title="Xóa thành viên"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {hasMeta && (
+                    <div className="pt-1.5 border-t border-slate-100 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11.5px] text-slate-600 min-w-0">
+                      {m.baptismDate && (
+                        <span className="font-mono tabular-nums whitespace-nowrap">
+                          Báp-têm: {formatFullDateVN(m.baptismDate)}
+                        </span>
+                      )}
+                      {m.phone && (
+                        <span className="font-mono tabular-nums whitespace-nowrap">
+                          {m.phone}
+                        </span>
+                      )}
+                      {m.note && (
+                        <span className="text-slate-500 truncate min-w-0" title={m.note}>
+                          {m.note}
+                        </span>
+                      )}
+                    </div>
                   )}
                 </div>
-                {(m.phone || m.note) && (
-                  <div className="mt-1 text-xs text-slate-500">
-                    {m.phone}
-                    {m.phone && m.note ? ' · ' : ''}
-                    {m.note}
-                  </div>
-                )}
-              </div>
-              {canEdit && (
-                <button
-                  type="button"
-                  onClick={() => openEditModal(m)}
-                  className="min-h-[44px] min-w-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
-                  aria-label={`Sửa ${m.fullName}`}
-                >
-                  <Pencil className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-          );
-        })}
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Add/Edit Modal */}
@@ -613,6 +869,189 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         </div>
       )}
 
+      {/* Export PDF Modal */}
+      {pdfModalOpen && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-2.5 sm:p-4">
+          <div className="w-[95vw] sm:w-full sm:max-w-lg max-h-[85dvh] overflow-y-auto rounded-2xl bg-white shadow-xl border border-slate-200">
+            <div className="sticky top-0 z-10 flex items-center justify-between gap-4 bg-white border-b border-slate-100 px-4 sm:px-6 py-3.5 sm:py-4">
+              <div>
+                <h2 className="text-base font-semibold text-slate-900">
+                  Xuất danh sách thành viên (PDF)
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Khổ A4 dọc · Hỗ trợ đầy đủ dấu tiếng Việt
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => !pdfBusyMode && setPdfModalOpen(false)}
+                className="min-h-[40px] min-w-[40px] -mr-2 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+                aria-label="Đóng"
+                disabled={Boolean(pdfBusyMode)}
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-6 space-y-4">
+              <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-600 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span>
+                  Tổ đang lọc: <strong className="text-slate-900">{groupFilterLabel}</strong>
+                </span>
+                {searchQuery.trim() && (
+                  <span>
+                    Tìm kiếm: <strong className="text-slate-900">&ldquo;{searchQuery.trim()}&rdquo;</strong>
+                  </span>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-slate-700">
+                    Chọn phân loại / độ tuổi sẽ xuất
+                  </span>
+                  <div className="flex items-center gap-2 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setPdfCategories(new Set(availableCategories))}
+                      className="font-semibold text-[#1E3A5F] hover:underline"
+                    >
+                      Chọn tất cả
+                    </button>
+                    <span className="text-slate-300">|</span>
+                    <button
+                      type="button"
+                      onClick={() => setPdfCategories(new Set())}
+                      className="font-semibold text-slate-600 hover:text-red-700 hover:underline"
+                    >
+                      Bỏ chọn
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {availableCategories.map((cat) => {
+                    const checked = pdfCategories.has(cat);
+                    const count = categoryCounts.get(cat) ?? 0;
+                    return (
+                      <label
+                        key={cat}
+                        className={`flex items-center justify-between gap-1.5 rounded-lg border px-2.5 py-2 text-xs cursor-pointer select-none transition-colors ${
+                          checked
+                            ? 'border-[#1E3A5F] bg-[#E8F0FE]/50 text-[#1E3A5F]'
+                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => togglePdfCategory(cat)}
+                            className="h-3.5 w-3.5 rounded border-slate-300 text-[#1E3A5F] focus:ring-[#1E3A5F] shrink-0"
+                          />
+                          <span className="truncate font-medium">{cat}</span>
+                        </span>
+                        <span className="font-mono tabular-nums text-[11px] opacity-75 shrink-0">
+                          {count}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <span className="block text-xs font-semibold text-slate-700">
+                  Tùy chọn nhóm danh sách trong file PDF
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {(
+                    [
+                      { value: 'group', label: 'Nhóm theo Tổ' },
+                      { value: 'category', label: 'Nhóm theo Phân loại' },
+                      { value: 'none', label: 'Không nhóm' },
+                    ] as const
+                  ).map((opt) => (
+                    <label
+                      key={opt.value}
+                      className={`flex items-center gap-2 rounded-lg border px-3 py-2.5 text-xs font-medium cursor-pointer transition-colors ${
+                        pdfGroupBy === opt.value
+                          ? 'border-[#1E3A5F] bg-[#E8F0FE]/50 text-[#1E3A5F]'
+                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="pdfGroupBy"
+                        value={opt.value}
+                        checked={pdfGroupBy === opt.value}
+                        onChange={() => setPdfGroupBy(opt.value)}
+                        className="h-3.5 w-3.5 text-[#1E3A5F] focus:ring-[#1E3A5F] shrink-0"
+                      />
+                      <span>{opt.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div
+                className={`rounded-lg border px-3 py-2.5 text-xs flex items-center justify-between gap-2 ${
+                  pdfMatchedMembers.length > 0
+                    ? 'border-[#C7D7F5] bg-[#E8F0FE]/40 text-[#1E3A5F]'
+                    : 'border-amber-200 bg-amber-50 text-amber-900'
+                }`}
+              >
+                <span>
+                  {pdfMatchedMembers.length > 0
+                    ? 'Số thành viên sẽ xuất đúng theo bộ lọc:'
+                    : 'Không có thành viên nào khớp. Vui lòng chọn thêm phân loại.'}
+                </span>
+                <strong className="font-mono tabular-nums text-sm shrink-0">
+                  {pdfMatchedMembers.length}
+                </strong>
+              </div>
+
+              <div className="pt-1 flex flex-wrap items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPdfModalOpen(false)}
+                  disabled={Boolean(pdfBusyMode)}
+                  className="min-h-[42px] px-4 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleExportPdf('share')}
+                  disabled={pdfMatchedMembers.length === 0 || Boolean(pdfBusyMode)}
+                  className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 rounded-lg border border-[#1E3A5F]/30 bg-white text-sm font-medium text-[#1E3A5F] hover:bg-[#E8F0FE]/60 disabled:opacity-50"
+                >
+                  {pdfBusyMode === 'share' ? (
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                  ) : (
+                    <Share2 className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>{pdfBusyMode === 'share' ? 'Đang tạo...' : 'Chia sẻ PDF'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleExportPdf('download')}
+                  disabled={pdfMatchedMembers.length === 0 || Boolean(pdfBusyMode)}
+                  className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-5 rounded-lg bg-[#1E3A5F] text-sm font-medium text-white hover:bg-[#162C49] disabled:opacity-50"
+                >
+                  {pdfBusyMode === 'download' ? (
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                  ) : (
+                    <FileDown className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>{pdfBusyMode === 'download' ? 'Đang tạo...' : 'Tải PDF'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <ConfirmModal
         open={confirmDeleteOpen}
         title={`Xóa ${selectedIds.size} thành viên?`}
@@ -622,6 +1061,17 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         danger
         onConfirm={() => void handleConfirmDelete()}
         onCancel={() => setConfirmDeleteOpen(false)}
+      />
+
+      <ConfirmModal
+        open={!!singleDeleteTarget}
+        title={`Xóa thành viên "${singleDeleteTarget?.fullName ?? ''}"?`}
+        description="Thành viên này sẽ bị xóa khỏi danh sách và thống kê. Hành động này không thể hoàn tác."
+        confirmLabel="Xóa thành viên"
+        cancelLabel="Hủy"
+        danger
+        onConfirm={() => void handleConfirmSingleDelete()}
+        onCancel={() => setSingleDeleteTarget(null)}
       />
     </div>
   );

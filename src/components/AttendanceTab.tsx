@@ -21,6 +21,7 @@ import {
   Member,
 } from '../types';
 import {
+  formatDateVN,
   formatMonthYearLabel,
   getWeekInfoFromKey,
   getWeeksInMonth,
@@ -708,7 +709,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                   {monthWeeks.map((w, idx) => (
                     <th
                       key={w.weekKey}
-                      className="text-center px-1.5 sm:px-2 py-2 min-w-[84px] sm:min-w-[96px] border-r border-slate-200"
+                      className="text-center px-1.5 sm:px-2 py-2 min-w-[108px] sm:min-w-[132px] border-r border-slate-200"
                     >
                       <button
                         type="button"
@@ -718,11 +719,14 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                         }}
                         className="min-h-[44px] inline-flex flex-col items-center justify-center rounded-md px-2 py-1 hover:bg-slate-200/70 transition-colors"
                       >
-                        <span className="text-xs font-semibold text-[#1E3A5F]">
+                        <span className="text-xs font-semibold text-[#1E3A5F] whitespace-nowrap">
                           Tuần {idx + 1}
                         </span>
-                        <span className="text-[10.5px] sm:text-[11px] font-mono tabular-nums text-slate-500">
-                          {w.shortLabel}
+                        <span className="text-[10px] sm:text-[10.5px] font-mono tabular-nums text-slate-500 whitespace-nowrap leading-tight">
+                          {formatDateVN(w.startDate)}
+                        </span>
+                        <span className="text-[10px] sm:text-[10.5px] font-mono tabular-nums text-slate-500 whitespace-nowrap leading-tight">
+                          {formatDateVN(w.endDate)}
                         </span>
                       </button>
                     </th>

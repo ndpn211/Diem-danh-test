@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Lock, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { Calendar, Lock, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import {
   createSafeId,
   Member,
   MemberCategory,
   MEMBER_CATEGORIES,
 } from '../types';
-import { formatFullDateVN } from '../utils/dates';
+import { formatDateVN, formatFullDateVN } from '../utils/dates';
 import { ConfirmModal } from './ConfirmModal';
 import { DisplayPreferences } from '../hooks/useDisplayPrefs';
 import { compareMembersByNameAZ } from '../utils/sort';
@@ -525,12 +525,30 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                     Ngày báp-têm
                   </label>
-                  <input
-                    type="date"
-                    value={form.baptismDate}
-                    onChange={(e) => setForm({ ...form, baptismDate: e.target.value })}
-                    className="w-full min-h-[42px] rounded-lg border border-slate-300 px-3 text-sm text-slate-900 bg-white focus:border-[#1E3A5F] focus:outline-none"
-                  />
+                  <div className="relative">
+                    <div className="w-full min-h-[42px] rounded-lg border border-slate-300 px-3 text-sm bg-white flex items-center justify-between gap-2 focus-within:border-[#1E3A5F] focus-within:ring-2 focus-within:ring-[#1E3A5F]/15">
+                      <span className={form.baptismDate ? 'text-slate-900 tabular-nums' : 'text-slate-400'}>
+                        {form.baptismDate ? formatDateVN(form.baptismDate) : 'dd/mm/yyyy'}
+                      </span>
+                      <Calendar className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+                    </div>
+                    <input
+                      type="date"
+                      value={form.baptismDate}
+                      onChange={(e) => setForm({ ...form, baptismDate: e.target.value })}
+                      aria-label="Chọn ngày báp-têm (dd/mm/yyyy)"
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                    />
+                  </div>
+                  {form.baptismDate && (
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, baptismDate: '' })}
+                      className="mt-1 text-[11px] text-slate-500 hover:text-red-600"
+                    >
+                      Xóa ngày
+                    </button>
+                  )}
                 </div>
 
                 <div>

@@ -6,6 +6,7 @@ import {
   MEETINGS,
 } from '../types';
 import { StatsReport } from './statistics';
+import { formatDateVN, formatWeekRangeVN, getWeekInfoFromKey } from './dates';
 
 const GOOGLE_FONTS_CSS_URL =
   'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap';
@@ -196,7 +197,7 @@ export async function exportStatsToExcel(params: {
   const statsAoA: (string | number)[][] = [
     ['BÁO CÁO THỐNG KÊ ĐIỂM DANH TÂN PHÚ'],
     [`Kỳ báo cáo: ${report.periodTitle} | Phân loại: ${categoryLabel} | Tổ: ${groupLabel}`],
-    [`Ngày xuất: ${new Date().toLocaleDateString('vi-VN')} | Số thành viên lọc: ${report.filteredMemberCount}`],
+    [`Ngày xuất: ${formatDateVN(new Date())} | Số thành viên lọc: ${report.filteredMemberCount}`],
     [],
     headerRow,
     ...report.rows.map((r) => [
@@ -235,7 +236,7 @@ export async function exportStatsToExcel(params: {
       m.fullName,
       m.group,
       m.category,
-      m.baptismDate || '',
+      formatDateVN(m.baptismDate),
       m.phone || '',
       m.note || '',
     ]),
@@ -260,11 +261,13 @@ export async function exportStatsToExcel(params: {
   ];
   weekKeys.forEach((wk) => {
     const doc = attendance[wk];
+    const wInfo = getWeekInfoFromKey(wk);
+    const weekLabel = `Tuần ${wInfo.weekNumber} (${formatWeekRangeVN(wInfo.startDate, wInfo.endDate)})`;
     Object.entries(doc.records).forEach(([mid, mask]) => {
       const m = memberMap.get(mid);
       if (!m) return;
       attAoA.push([
-        wk,
+        weekLabel,
         m.fullName,
         m.group,
         m.category,
@@ -274,7 +277,7 @@ export async function exportStatsToExcel(params: {
   });
   const wsAtt = XLSX.utils.aoa_to_sheet(attAoA);
   wsAtt['!cols'] = [
-    { wch: 11 },
+    { wch: 30 },
     { wch: 24 },
     { wch: 10 },
     { wch: 14 },

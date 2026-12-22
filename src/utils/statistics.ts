@@ -141,7 +141,7 @@ export function buildStatsReport(params: {
     columns = monthWeekInfos.map((w, idx) => ({
       id: w.weekKey,
       label: `Tuần ${idx + 1}`,
-      shortLabel: `T${idx + 1}`,
+      shortLabel: `Tuần ${idx + 1}`,
     }));
     weekBuckets = monthWeekInfos.map((w) => [w.weekKey]);
     periodTitle = `Tháng ${selectedMonth}/${year}`;

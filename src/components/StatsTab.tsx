@@ -29,6 +29,7 @@ import {
   YearGranularity,
 } from '../utils/statsAnalytics';
 import {
+  formatDateVN,
   getWeekInfoFromKey,
   getWeeksInYear,
   shiftWeekKey,
@@ -404,8 +405,23 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                     >
                       <div>{col.label}</div>
                       {col.subLabel && (
-                        <div style={{ fontSize: isForExport ? '9.5px' : '10px', fontWeight: 400, color: '#64748B', marginTop: '1px' }}>
-                          {col.subLabel}
+                        <div
+                          style={{
+                            fontSize: isForExport ? '8.5px' : '9.5px',
+                            fontWeight: 400,
+                            color: '#64748B',
+                            marginTop: '1px',
+                            lineHeight: 1.25,
+                          }}
+                        >
+                          {mode === 'month' && col.subLabel.includes(' – ') ? (
+                            <>
+                              <div>{col.subLabel.split(' – ')[0]}</div>
+                              <div>{col.subLabel.split(' – ')[1]}</div>
+                            </>
+                          ) : (
+                            col.subLabel
+                          )}
                         </div>
                       )}
                     </th>
@@ -1135,7 +1151,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                   {`Thành viên lọc: ${snapshot.filteredMemberCount}  ·  Tuần có số liệu: ${snapshot.recordedWeeksCount}`}
                 </div>
                 <div style={{ whiteSpace: 'nowrap', flexShrink: 0, textAlign: 'right' }}>
-                  {`Ngày xuất: ${new Date().toLocaleDateString('vi-VN')}  ·  Trang 1/1`}
+                  {`Ngày xuất: ${formatDateVN(new Date())}  ·  Trang 1/1`}
                 </div>
               </div>
             </div>

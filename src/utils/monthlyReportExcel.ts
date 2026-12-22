@@ -5,7 +5,7 @@ import {
   MemberCategory,
   MEETING_KEY_ORDER,
 } from './monthlyReportTypes';
-import { getWeeksInMonth, WeekInfo } from './dates';
+import { formatDateVN, formatWeekRangeVN, getWeeksInMonth, WeekInfo } from './dates';
 import { MeetingKey } from '../types';
 
 export interface MonthlyReportSummary {
@@ -56,7 +56,7 @@ const MEETING_BITS: Record<MeetingKey, number> = {
 };
 
 function formatWeekRangeCompact(start: Date, end: Date): string {
-  return `${start.getDate()}/${start.getMonth() + 1}-${end.getDate()}/${end.getMonth() + 1}`;
+  return formatWeekRangeVN(start, end);
 }
 
 function getBaptizedMembersInMonth(members: Member[], year: number, month: number): Member[] {
@@ -192,10 +192,7 @@ function deriveAgeGroup(category: MemberCategory, birthYear: number | '', report
 }
 
 function formatBaptismDateVN(isoDate: string): string {
-  if (!isoDate) return '';
-  const parts = isoDate.split('-');
-  if (parts.length !== 3) return isoDate;
-  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  return formatDateVN(isoDate);
 }
 
 function cleanNoteForBaptism(member: Member): string {
@@ -366,7 +363,7 @@ export async function exportMonthlyReportExcel(
 
   ws.mergeCells('H2:J2');
   const dateNoteCell = ws.getCell('H2');
-  dateNoteCell.value = `Ngày xuất: ${new Date().toLocaleDateString('vi-VN')}`;
+  dateNoteCell.value = `Ngày xuất: ${formatDateVN(new Date())}`;
   dateNoteCell.font = { name: FONT_FAMILY, size: 10.5, italic: true, color: { argb: COLOR_MUTED } };
   dateNoteCell.alignment = { horizontal: 'right', vertical: 'middle' };
   ws.getRow(2).height = 24;
@@ -376,7 +373,7 @@ export async function exportMonthlyReportExcel(
   // =========================================================
   // 2. TABLE 1: BẢNG THỐNG KÊ SỐ LIỆU (Rows 4–17)
   // =========================================================
-  ws.getRow(4).height = 38;
+  ws.getRow(4).height = 48;
   ws.getCell('A4').value = 'STT';
   ws.getCell('B4').value = 'Nội Dung';
 

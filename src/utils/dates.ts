@@ -42,11 +42,81 @@ export function formatShortDate(d: Date): string {
   return `${day}/${month}`;
 }
 
+export type DateInput =
+  | Date
+  | string
+  | number
+  | { seconds: number }
+  | { toDate: () => Date }
+  | null
+  | undefined;
+
+/**
+ * Formats any Date object, ISO string (YYYY-MM-DD / ISO timestamp), numeric timestamp,
+ * or Firestore Timestamp-like object into Vietnamese standard `dd/mm/yyyy` (always 2-2-4 digits).
+ */
+export function formatDateVN(value: DateInput): string {
+  if (value === null || value === undefined || value === '') return '';
+
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return '';
+    const day = String(value.getDate()).padStart(2, '0');
+    const month = String(value.getMonth() + 1).padStart(2, '0');
+    const year = String(value.getFullYear()).padStart(4, '0');
+    return `${day}/${month}/${year}`;
+  }
+
+  if (typeof value === 'number') {
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? '' : formatDateVN(d);
+  }
+
+  if (typeof value === 'object') {
+    if ('toDate' in value && typeof value.toDate === 'function') {
+      return formatDateVN(value.toDate());
+    }
+    if ('seconds' in value && typeof value.seconds === 'number') {
+      return formatDateVN(new Date(value.seconds * 1000));
+    }
+    return '';
+  }
+
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+
+  // ISO date YYYY-MM-DD or YYYY-MM-DDTHH:mm...
+  const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (isoMatch) {
+    const year = isoMatch[1];
+    const month = isoMatch[2].padStart(2, '0');
+    const day = isoMatch[3].padStart(2, '0');
+    return `${day}/${month}/${year}`;
+  }
+
+  // Already dd/mm/yyyy (pad to 2-2-4 digits)
+  const vnMatch = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (vnMatch) {
+    const day = vnMatch[1].padStart(2, '0');
+    const month = vnMatch[2].padStart(2, '0');
+    const year = vnMatch[3];
+    return `${day}/${month}/${year}`;
+  }
+
+  const parsed = new Date(trimmed);
+  if (!Number.isNaN(parsed.getTime())) {
+    return formatDateVN(parsed);
+  }
+
+  return trimmed;
+}
+
+export function formatWeekRangeVN(start: Date, end: Date): string {
+  return `${formatDateVN(start)} – ${formatDateVN(end)}`;
+}
+
 export function formatFullDateVN(isoDate: string): string {
-  if (!isoDate) return '—';
-  const parts = isoDate.split('-');
-  if (parts.length !== 3) return isoDate;
-  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  const formatted = formatDateVN(isoDate);
+  return formatted || '—';
 }
 
 export function buildWeekKey(year: number, week: number): string {
@@ -62,8 +132,8 @@ export function getWeekInfoFromDate(date: Date): WeekInfo {
     month,
     startDate: start,
     endDate: end,
-    label: `Tuần ${week} (${formatShortDate(start)} – ${formatShortDate(end)})`,
-    shortLabel: `T${week}`,
+    label: `Tuần ${week} (${formatWeekRangeVN(start, end)})`,
+    shortLabel: `Tuần ${week}`,
   };
 }
 

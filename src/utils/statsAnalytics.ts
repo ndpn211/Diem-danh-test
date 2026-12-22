@@ -7,7 +7,7 @@ import {
   TargetYearDoc,
 } from '../types';
 import {
-  formatShortDate,
+  formatWeekRangeVN,
   getQuarterLabel,
   getQuarterMonths,
   getWeekInfoFromKey,
@@ -143,6 +143,39 @@ export interface KpiSummary {
   topDropper: ComparisonRow | null;
 }
 
+export interface CoreMeetingsWeekPoint {
+  weekKey: string;
+  weekLabel: string;
+  dateRange: string;
+  hasData: boolean;
+  homeMeeting: number | null;
+  smallGroup: number | null;
+  lordsTable: number | null;
+}
+
+export interface CoreMeetingsComparison {
+  monthLabel: string;
+  prevMonthLabel: string;
+  recordedWeeks: number;
+  prevMonthRecordedWeeks: number;
+  weeks: CoreMeetingsWeekPoint[];
+  curMonthAvg: {
+    homeMeeting: number;
+    smallGroup: number;
+    lordsTable: number;
+  };
+  prevMonthAvg: {
+    homeMeeting: number;
+    smallGroup: number;
+    lordsTable: number;
+  };
+  monthDelta: {
+    homeMeeting: DeltaInfo;
+    smallGroup: DeltaInfo;
+    lordsTable: DeltaInfo;
+  };
+}
+
 export interface AnalyticsSnapshot {
   mode: AnalyticsMode;
   periodLabel: string;
@@ -158,6 +191,7 @@ export interface AnalyticsSnapshot {
   pieBasis: 'attendance' | 'members';
   kpi: KpiSummary;
   filteredMemberCount: number;
+  coreMeetingsCompare: CoreMeetingsComparison;
 }
 
 function round1(val: number): number {
@@ -454,15 +488,15 @@ export function buildAnalyticsSnapshot(params: {
       countBaptismsInMonths(filteredMembers, curWeek.year, [curWeek.month])
     );
 
-    periodLabel = `Tuần ${curWeek.weekNumber} (${formatShortDate(curWeek.startDate)}–${formatShortDate(curWeek.endDate)})`;
-    prevPeriodLabel = `Tuần ${prevWeek.weekNumber} (${formatShortDate(prevWeek.startDate)}–${formatShortDate(prevWeek.endDate)})`;
+    periodLabel = `Tuần ${curWeek.weekNumber} (${formatWeekRangeVN(curWeek.startDate, curWeek.endDate)})`;
+    prevPeriodLabel = `Tuần ${prevWeek.weekNumber} (${formatWeekRangeVN(prevWeek.startDate, prevWeek.endDate)})`;
     recordedWeeksCount = curData.hasData ? 1 : 0;
     prevRecordedWeeksCount = prevData.hasData ? 1 : 0;
     pieWeeks = [curWeek];
 
     columns = [
-      { id: 'current', label: 'Tuần này', subLabel: `${formatShortDate(curWeek.startDate)}–${formatShortDate(curWeek.endDate)}` },
-      { id: 'prev', label: 'Tuần trước', subLabel: `${formatShortDate(prevWeek.startDate)}–${formatShortDate(prevWeek.endDate)}` },
+      { id: 'current', label: 'Tuần này', subLabel: formatWeekRangeVN(curWeek.startDate, curWeek.endDate) },
+      { id: 'prev', label: 'Tuần trước', subLabel: formatWeekRangeVN(prevWeek.startDate, prevWeek.endDate) },
     ];
 
     rows = ANALYTICS_METRICS.map((def) => {
@@ -485,7 +519,7 @@ export function buildAnalyticsSnapshot(params: {
       const d = computeSingleWeekMetrics(w, attendance, filteredMembers, memberIds);
       return {
         label: `Tuần ${idx + 1}`,
-        fullLabel: `Tuần ${idx + 1} (${formatShortDate(w.startDate)}–${formatShortDate(w.endDate)})`,
+        fullLabel: `Tuần ${idx + 1} (${formatWeekRangeVN(w.startDate, w.endDate)})`,
         prayer: d.prayer,
         gospel: d.gospel,
         homeMeeting: d.homeMeeting,
@@ -534,7 +568,7 @@ export function buildAnalyticsSnapshot(params: {
       return {
         id: `w${i + 1}`,
         label: `Tuần ${i + 1}`,
-        subLabel: w ? `${formatShortDate(w.startDate)}–${formatShortDate(w.endDate)}` : undefined,
+        subLabel: w ? formatWeekRangeVN(w.startDate, w.endDate) : undefined,
       };
     });
 
@@ -557,8 +591,8 @@ export function buildAnalyticsSnapshot(params: {
     trendData = curWeeks.map((w, idx) => {
       const d = computeSingleWeekMetrics(w, attendance, filteredMembers, memberIds);
       return {
-        label: `T${idx + 1}`,
-        fullLabel: `Tuần ${idx + 1} (${formatShortDate(w.startDate)}–${formatShortDate(w.endDate)})`,
+        label: `Tuần ${idx + 1}`,
+        fullLabel: `Tuần ${idx + 1} (${formatWeekRangeVN(w.startDate, w.endDate)})`,
         prayer: d.prayer,
         gospel: d.gospel,
         homeMeeting: d.homeMeeting,
@@ -736,6 +770,77 @@ export function buildAnalyticsSnapshot(params: {
     topDropper: droppers[0] ?? null,
   };
 
+  // Dedicated 3-column comparison: Tư gia, Nhóm tổ, Bàn-Chúa across all weeks of the active month vs previous month average
+  const activeMonthRef =
+    mode === 'week'
+      ? (() => {
+          const w = getWeekInfoFromKey(selectedWeekKey);
+          return { year: w.year, month: w.month };
+        })()
+      : { year: selectedYear, month: selectedMonth };
+
+  const prevMonthRef = getPreviousMonth(activeMonthRef.year, activeMonthRef.month);
+  const activeMonthWeeks = getWeeksInMonth(activeMonthRef.year, activeMonthRef.month);
+  const prevMonthWeeks = getWeeksInMonth(prevMonthRef.year, prevMonthRef.month);
+
+  const activeMonthAgg = buildMeetingAggregateForWeeks(
+    activeMonthWeeks,
+    attendance,
+    filteredMembers,
+    memberIds,
+    0
+  );
+  const prevMonthAgg = buildMeetingAggregateForWeeks(
+    prevMonthWeeks,
+    attendance,
+    filteredMembers,
+    memberIds,
+    0
+  );
+
+  const coreMeetingsCompare: CoreMeetingsComparison = {
+    monthLabel: `Tháng ${activeMonthRef.month}/${activeMonthRef.year}`,
+    prevMonthLabel: `Tháng ${prevMonthRef.month}/${prevMonthRef.year}`,
+    recordedWeeks: activeMonthAgg.recordedWeeks,
+    prevMonthRecordedWeeks: prevMonthAgg.recordedWeeks,
+    weeks: activeMonthWeeks.map((w, idx) => {
+      const d = computeSingleWeekMetrics(w, attendance, filteredMembers, memberIds);
+      return {
+        weekKey: w.weekKey,
+        weekLabel: `Tuần ${idx + 1}`,
+        dateRange: formatWeekRangeVN(w.startDate, w.endDate),
+        hasData: d.hasData,
+        homeMeeting: d.homeMeeting,
+        smallGroup: d.smallGroup,
+        lordsTable: d.lordsTable,
+      };
+    }),
+    curMonthAvg: {
+      homeMeeting: activeMonthAgg.values.homeMeeting,
+      smallGroup: activeMonthAgg.values.smallGroup,
+      lordsTable: activeMonthAgg.values.lordsTable,
+    },
+    prevMonthAvg: {
+      homeMeeting: prevMonthAgg.values.homeMeeting,
+      smallGroup: prevMonthAgg.values.smallGroup,
+      lordsTable: prevMonthAgg.values.lordsTable,
+    },
+    monthDelta: {
+      homeMeeting: computeDelta(
+        activeMonthAgg.values.homeMeeting,
+        prevMonthAgg.values.homeMeeting
+      ),
+      smallGroup: computeDelta(
+        activeMonthAgg.values.smallGroup,
+        prevMonthAgg.values.smallGroup
+      ),
+      lordsTable: computeDelta(
+        activeMonthAgg.values.lordsTable,
+        prevMonthAgg.values.lordsTable
+      ),
+    },
+  };
+
   return {
     mode,
     periodLabel,
@@ -751,5 +856,6 @@ export function buildAnalyticsSnapshot(params: {
     pieBasis: pie.basis,
     kpi,
     filteredMemberCount: filteredMembers.length,
+    coreMeetingsCompare,
   };
 }

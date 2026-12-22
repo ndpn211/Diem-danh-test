@@ -10,6 +10,7 @@ import {
   Legend,
   Pie,
   PieChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -31,7 +32,19 @@ interface StatsChartsProps {
 }
 
 function formatSigned(n: number): string {
-  return n > 0 ? `+${n}` : `${n}`;
+  const rounded = Math.round(n * 10) / 10;
+  return rounded > 0 ? `+${rounded}` : `${rounded}`;
+}
+
+function getDeltaVsPrev(value: number, prevAvg: number): {
+  diff: number;
+  percent: number;
+  direction: 'up' | 'down' | 'flat';
+} {
+  const diff = Math.round((value - prevAvg) * 10) / 10;
+  if (diff === 0) return { diff: 0, percent: 0, direction: 'flat' };
+  const percent = prevAvg === 0 ? 100 : Math.round((diff / prevAvg) * 100);
+  return { diff, percent, direction: diff > 0 ? 'up' : 'down' };
 }
 
 export const StatsCharts: React.FC<StatsChartsProps> = ({
@@ -73,29 +86,41 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
     })
   );
 
-  const coreMeetings: { key: 'homeMeeting' | 'smallGroup' | 'lordsTable'; label: string; color: string }[] = [
-    { key: 'homeMeeting', label: 'Tư gia', color: '#0891B2' },
-    { key: 'smallGroup', label: 'Nhóm tổ', color: '#059669' },
-    { key: 'lordsTable', label: 'Bàn-Chúa', color: '#1E3A5F' },
+  const coreMeetings: {
+    key: 'homeMeeting' | 'smallGroup' | 'lordsTable';
+    label: string;
+    fullTitle: string;
+    color: string;
+    softBg: string;
+    borderClass: string;
+  }[] = [
+    {
+      key: 'homeMeeting',
+      label: 'Tư gia',
+      fullTitle: 'Nhóm Tư gia',
+      color: '#0891B2',
+      softBg: 'bg-cyan-50/70',
+      borderClass: 'border-cyan-200',
+    },
+    {
+      key: 'smallGroup',
+      label: 'Nhóm tổ',
+      fullTitle: 'Nhóm Tổ nhỏ',
+      color: '#059669',
+      softBg: 'bg-emerald-50/70',
+      borderClass: 'border-emerald-200',
+    },
+    {
+      key: 'lordsTable',
+      label: 'Bàn-Chúa',
+      fullTitle: 'Nhóm Bàn-Chúa',
+      color: '#1E3A5F',
+      softBg: 'bg-slate-100/80',
+      borderClass: 'border-slate-300',
+    },
   ];
 
-  const coreCompareData = snapshot.trendData.map((pt) => ({
-    label: pt.label,
-    fullLabel: pt.fullLabel,
-    homeMeeting: pt.homeMeeting ?? 0,
-    smallGroup: pt.smallGroup ?? 0,
-    lordsTable: pt.lordsTable ?? 0,
-    hasData: pt.homeMeeting !== null || pt.smallGroup !== null || pt.lordsTable !== null,
-  }));
-
-  const hasCoreCompareData = coreCompareData.some(
-    (d) => d.homeMeeting > 0 || d.smallGroup > 0 || d.lordsTable > 0
-  );
-
-  const coreRows = coreMeetings.map((m) => ({
-    ...m,
-    row: snapshot.rows.find((r) => r.key === m.key),
-  }));
+  const coreCompare = snapshot.coreMeetingsCompare;
 
   return (
     <div className="space-y-4">
@@ -430,144 +455,237 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
           </div>
         )}
       </div>
-      {/* Row 3: Chart 4 (So sánh Tư gia, Nhóm tổ & Bàn-Chúa — BarChart nhóm) */}
+      {/* Row 3: 3-column comparison for Tư gia, Nhóm tổ, Bàn-Chúa (all weeks vs previous month average) */}
       <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-5 min-w-0">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 mb-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5">
           <div>
             <h3 className="text-[14px] sm:text-[15px] font-bold text-slate-900">
-              4. So sánh Tư gia, Nhóm tổ &amp; Bàn-Chúa
+              4. So sánh Tư gia, Nhóm tổ &amp; Bàn-Chúa theo tất cả các tuần
             </h3>
             <p className="text-[11.5px] sm:text-xs text-slate-500 mt-0.5">
-              {snapshot.trendSubtitle} · Đặt 3 buổi nhóm nòng cốt cạnh nhau để dễ theo dõi chênh lệch &amp; tỷ lệ duy trì.
+              Đối chiếu từng tuần của <strong>{coreCompare.monthLabel}</strong> với{' '}
+              <strong>trung bình {coreCompare.prevMonthLabel}</strong> (đường nét đứt màu cam).
             </p>
           </div>
-
-          <div className="grid grid-cols-3 gap-2 sm:gap-2.5 shrink-0">
-            {coreRows.map(({ key, label, color, row }) => {
-              const delta = row?.delta;
-              const deltaColor =
-                delta?.direction === 'up'
-                  ? 'text-emerald-700'
-                  : delta?.direction === 'down'
-                  ? 'text-red-600'
-                  : 'text-slate-500';
-              const arrow =
-                delta?.direction === 'up' ? '▲' : delta?.direction === 'down' ? '▼' : '—';
-              return (
-                <div
-                  key={key}
-                  className="border border-slate-200 rounded-lg px-2.5 py-1.5 bg-slate-50/70 min-w-[92px]"
-                >
-                  <div className="flex items-center gap-1.5 text-[10.5px] font-medium text-slate-600 whitespace-nowrap">
-                    <span
-                      className="w-2 h-2 rounded-xs shrink-0"
-                      style={{ backgroundColor: color }}
-                      aria-hidden="true"
-                    />
-                    <span>{label}</span>
-                  </div>
-                  <div className="flex items-baseline justify-between gap-1.5 mt-0.5 tabular-nums">
-                    <span className="text-sm sm:text-base font-bold text-slate-900">
-                      {row?.currentValue ?? 0}
-                    </span>
-                    {showCompare && delta && (
-                      <span className={`text-[10px] font-semibold whitespace-nowrap ${deltaColor}`}>
-                        {arrow} {delta.direction === 'flat' ? '0%' : `${formatSigned(delta.percent)}%`}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          {coreCompare.prevMonthRecordedWeeks === 0 && (
+            <span className="self-start sm:self-auto text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1 whitespace-nowrap">
+              {coreCompare.prevMonthLabel} chưa có số liệu (TB = 0)
+            </span>
+          )}
         </div>
 
-        {!hasCoreCompareData ? (
-          <div className="h-[220px] flex items-center justify-center text-sm text-slate-400 border border-dashed border-slate-200 rounded-lg">
-            Chưa có số liệu Tư gia, Nhóm tổ hoặc Bàn-Chúa trong giai đoạn này.
-          </div>
-        ) : (
-          <div className="w-full min-w-0 overflow-hidden">
-            <ResponsiveContainer width="100%" height={260}>
-              <BarChart
-                data={coreCompareData}
-                margin={{ top: 10, right: 8, left: -22, bottom: coreCompareData.length > 5 ? 18 : 6 }}
-                barGap={3}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 items-stretch">
+          {coreMeetings.map((m) => {
+            const prevAvg = coreCompare.prevMonthAvg[m.key];
+            const curAvg = coreCompare.curMonthAvg[m.key];
+            const monthDelta = coreCompare.monthDelta[m.key];
+            const weekChartData = coreCompare.weeks.map((w) => ({
+              label: w.weekLabel,
+              dateRange: w.dateRange,
+              value: w[m.key] ?? 0,
+              hasData: w.hasData,
+              prevAvg,
+            }));
+            const maxVal = Math.max(
+              prevAvg,
+              ...weekChartData.map((d) => d.value),
+              4
+            );
+            const yDomainMax = Math.ceil(maxVal * 1.18);
+            const monthDeltaColor =
+              monthDelta.direction === 'up'
+                ? 'text-emerald-700'
+                : monthDelta.direction === 'down'
+                ? 'text-red-600'
+                : 'text-slate-500';
+            const monthArrow =
+              monthDelta.direction === 'up' ? '▲' : monthDelta.direction === 'down' ? '▼' : '—';
+
+            return (
+              <div
+                key={m.key}
+                className={`border ${m.borderClass} rounded-xl overflow-hidden flex flex-col bg-white min-w-0`}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                <XAxis
-                  dataKey="label"
-                  tick={{ fill: '#475569', fontSize: 10.5 }}
-                  tickLine={false}
-                  axisLine={{ stroke: '#CBD5E1' }}
-                  interval={coreCompareData.length > 8 ? 'preserveStartEnd' : 0}
-                  angle={coreCompareData.length > 5 ? -25 : 0}
-                  textAnchor={coreCompareData.length > 5 ? 'end' : 'middle'}
-                  height={coreCompareData.length > 5 ? 42 : 28}
-                />
-                <YAxis
-                  tick={{ fill: '#64748B', fontSize: 10 }}
-                  tickLine={false}
-                  axisLine={false}
-                  allowDecimals={false}
-                  width={42}
-                />
-                <Tooltip
-                  cursor={{ fill: '#F1F5F9' }}
-                  content={({ active, payload }) => {
-                    if (!active || !payload || payload.length === 0) return null;
-                    const pt = payload[0].payload as (typeof coreCompareData)[number];
-                    const base = pt.lordsTable;
-                    return (
-                      <div className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 shadow-lg text-xs">
-                        <div className="font-bold text-slate-900 mb-1.5">{pt.fullLabel}</div>
-                        <div className="space-y-1 tabular-nums">
-                          {coreMeetings.map((m) => {
-                            const val = pt[m.key];
-                            const ratio =
-                              m.key !== 'lordsTable' && base > 0
-                                ? Math.round((val / base) * 100)
-                                : null;
-                            return (
-                              <div key={m.key} className="flex items-center justify-between gap-4">
-                                <span className="inline-flex items-center gap-1.5 text-slate-600">
-                                  <span
-                                    className="w-2 h-2 rounded-xs shrink-0"
-                                    style={{ backgroundColor: m.color }}
-                                  />
-                                  <span>{m.label}:</span>
-                                </span>
-                                <span className="font-bold text-slate-900">
-                                  {val}
-                                  {ratio !== null && (
-                                    <span className="ml-1 font-normal text-[10.5px] text-slate-500">
-                                      ({ratio}% Bàn-Chúa)
-                                    </span>
-                                  )}
+                {/* Column Header */}
+                <div className={`px-3 py-2.5 border-b ${m.borderClass} ${m.softBg} flex items-center justify-between gap-2`}>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="w-2.5 h-2.5 rounded-xs shrink-0"
+                      style={{ backgroundColor: m.color }}
+                      aria-hidden="true"
+                    />
+                    <span className="text-sm font-bold text-slate-900 truncate">
+                      {m.fullTitle}
+                    </span>
+                  </div>
+                  <div className="text-right shrink-0 tabular-nums leading-tight">
+                    <div className="text-[10px] font-medium text-amber-800">
+                      TB tháng trước
+                    </div>
+                    <div className="text-xs font-bold text-slate-900">{prevAvg}</div>
+                  </div>
+                </div>
+
+                {/* Column BarChart comparing every week + dashed TB tháng trước line */}
+                <div className="px-2 pt-2.5 pb-1 min-w-0">
+                  <ResponsiveContainer width="100%" height={180}>
+                    <BarChart
+                      data={weekChartData}
+                      margin={{ top: 14, right: 8, left: -26, bottom: 4 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                      <XAxis
+                        dataKey="label"
+                        tick={{ fill: '#475569', fontSize: 10 }}
+                        tickLine={false}
+                        axisLine={{ stroke: '#CBD5E1' }}
+                        interval={0}
+                      />
+                      <YAxis
+                        domain={[0, yDomainMax]}
+                        tick={{ fill: '#64748B', fontSize: 10 }}
+                        tickLine={false}
+                        axisLine={false}
+                        allowDecimals={false}
+                        width={40}
+                      />
+                      <ReferenceLine
+                        y={prevAvg}
+                        stroke="#D97706"
+                        strokeDasharray="4 3"
+                        strokeWidth={1.6}
+                      />
+                      <Tooltip
+                        cursor={{ fill: '#F1F5F9' }}
+                        content={({ active, payload }) => {
+                          if (!active || !payload || payload.length === 0) return null;
+                          const pt = payload[0].payload as (typeof weekChartData)[number];
+                          const delta = getDeltaVsPrev(pt.value, prevAvg);
+                          const dCol =
+                            delta.direction === 'up'
+                              ? '#15803D'
+                              : delta.direction === 'down'
+                              ? '#DC2626'
+                              : '#64748B';
+                          const dArrow =
+                            delta.direction === 'up' ? '▲' : delta.direction === 'down' ? '▼' : '—';
+                          return (
+                            <div className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 shadow-lg text-[11px] tabular-nums">
+                              <div className="font-bold text-slate-900">{pt.label}</div>
+                              <div className="text-[10px] text-slate-500 mb-1.5">{pt.dateRange}</div>
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-slate-600">{m.label}:</span>
+                                <span className="font-bold" style={{ color: m.color }}>
+                                  {pt.hasData ? pt.value : 'Chưa điểm danh'}
                                 </span>
                               </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  }}
-                />
-                <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '6px' }} />
-                {coreMeetings.map((m) => (
-                  <Bar
-                    key={m.key}
-                    dataKey={m.key}
-                    name={m.label}
-                    fill={m.color}
-                    radius={[3, 3, 0, 0]}
-                    maxBarSize={26}
-                  />
-                ))}
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )}
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-amber-700">TB {coreCompare.prevMonthLabel}:</span>
+                                <span className="font-semibold text-slate-700">{prevAvg}</span>
+                              </div>
+                              {pt.hasData && (
+                                <div
+                                  className="mt-1 pt-1 border-t border-slate-100 flex items-center justify-between gap-3 font-bold"
+                                  style={{ color: dCol }}
+                                >
+                                  <span>So với TB T.trước:</span>
+                                  <span>
+                                    {dArrow} {formatSigned(delta.diff)} ({formatSigned(delta.percent)}%)
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        }}
+                      />
+                      <Bar
+                        dataKey="value"
+                        name={m.label}
+                        fill={m.color}
+                        radius={[3, 3, 0, 0]}
+                        maxBarSize={28}
+                      >
+                        <LabelList
+                          dataKey="value"
+                          position="top"
+                          formatter={(val: unknown) => (Number(val) > 0 ? String(val) : '')}
+                          style={{ fill: m.color, fontSize: '9.5px', fontWeight: 700 }}
+                        />
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+
+                {/* Week-by-week compact comparison table */}
+                <div className="px-2.5 pb-2.5 flex-1">
+                  <table className="w-full text-[11px] border-collapse tabular-nums">
+                    <thead>
+                      <tr className="border-y border-slate-200 bg-slate-50 text-slate-600">
+                        <th className="text-left py-1.5 px-1.5 font-semibold">Tuần</th>
+                        <th className="text-center py-1.5 px-1 font-semibold">Số liệu</th>
+                        <th className="text-right py-1.5 px-1.5 font-semibold whitespace-nowrap">
+                          vs TB T.trước
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {coreCompare.weeks.map((w) => {
+                        const val = w[m.key];
+                        const delta =
+                          w.hasData && val !== null ? getDeltaVsPrev(val, prevAvg) : null;
+                        const dColor =
+                          delta?.direction === 'up'
+                            ? 'text-emerald-700'
+                            : delta?.direction === 'down'
+                            ? 'text-red-600'
+                            : 'text-slate-500';
+                        const arrow =
+                          delta?.direction === 'up'
+                            ? '▲'
+                            : delta?.direction === 'down'
+                            ? '▼'
+                            : '—';
+                        return (
+                          <tr key={w.weekKey}>
+                            <td className="py-1.5 px-1.5">
+                              <div className="font-semibold text-slate-800">{w.weekLabel}</div>
+                              <div className="text-[9.5px] text-slate-400 leading-tight">
+                                {w.dateRange}
+                              </div>
+                            </td>
+                            <td className="py-1.5 px-1 text-center font-bold text-slate-900">
+                              {w.hasData && val !== null ? val : '—'}
+                            </td>
+                            <td className={`py-1.5 px-1.5 text-right font-semibold whitespace-nowrap ${dColor}`}>
+                              {delta ? (
+                                `${arrow} ${formatSigned(delta.diff)} (${delta.direction === 'flat' ? '0%' : `${formatSigned(delta.percent)}%`})`
+                              ) : (
+                                <span className="text-slate-400 font-normal">Chưa có</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                    <tfoot>
+                      <tr className="border-t-2 border-slate-200 bg-slate-50/90">
+                        <td className="py-1.5 px-1.5 font-bold text-slate-900">
+                          TB tháng này
+                        </td>
+                        <td className="py-1.5 px-1 text-center font-bold" style={{ color: m.color }}>
+                          {curAvg}
+                        </td>
+                        <td className={`py-1.5 px-1.5 text-right font-bold whitespace-nowrap ${monthDeltaColor}`}>
+                          {`${monthArrow} ${formatSigned(monthDelta.diff)} (${monthDelta.direction === 'flat' ? '0%' : `${formatSigned(monthDelta.percent)}%`})`}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -603,17 +721,6 @@ export const StatsChartsPdfSheet: React.FC<StatsChartsPdfSheetProps> = ({
     { key: 'smallGroup', label: 'Nhóm tổ', color: '#059669' },
     { key: 'lordsTable', label: 'Bàn-Chúa', color: '#1E3A5F' },
   ];
-
-  const coreCompareData = snapshot.trendData.map((pt) => ({
-    label: pt.label,
-    homeMeeting: pt.homeMeeting ?? 0,
-    smallGroup: pt.smallGroup ?? 0,
-    lordsTable: pt.lordsTable ?? 0,
-  }));
-
-  const hasCoreCompareData = coreCompareData.some(
-    (d) => d.homeMeeting > 0 || d.smallGroup > 0 || d.lordsTable > 0
-  );
 
   return (
     <div
@@ -879,75 +986,93 @@ export const StatsChartsPdfSheet: React.FC<StatsChartsPdfSheetProps> = ({
         )}
       </div>
 
-      {/* Biểu đồ 4: BarChart so sánh Tư gia, Nhóm tổ & Bàn-Chúa */}
+      {/* Biểu đồ 4: 3 cột so sánh Tư gia, Nhóm tổ & Bàn-Chúa (tất cả các tuần vs TB tháng trước) */}
       <div
         style={{
           boxSizing: 'border-box',
           border: '1px solid #CBD5E1',
           borderRadius: '8px',
-          padding: '8px 12px',
+          padding: '8px 10px',
           backgroundColor: '#FFFFFF',
           breakInside: 'avoid',
           pageBreakInside: 'avoid',
         }}
       >
         <div style={{ fontSize: '11px', fontWeight: 700, color: '#0F172A', lineHeight: 1.3, whiteSpace: 'nowrap' }}>
-          4. So sánh Tư gia, Nhóm tổ &amp; Bàn-Chúa
+          4. Tư gia, Nhóm tổ &amp; Bàn-Chúa (các tuần vs TB tháng trước)
         </div>
-        <div style={{ fontSize: '9px', color: '#64748B', marginTop: '1px', marginBottom: '3px', lineHeight: 1.25, whiteSpace: 'nowrap' }}>
-          {snapshot.trendSubtitle} · Đặt 3 buổi nhóm nòng cốt cạnh nhau
+        <div style={{ fontSize: '9px', color: '#64748B', marginTop: '1px', marginBottom: '4px', lineHeight: 1.25, whiteSpace: 'nowrap' }}>
+          {snapshot.coreMeetingsCompare.monthLabel} · Đường cam nét đứt = TB {snapshot.coreMeetingsCompare.prevMonthLabel}
         </div>
 
-        {!hasCoreCompareData ? (
-          <div style={{ height: '146px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94A3B8', fontSize: '10px' }}>
-            Chưa có số liệu 3 buổi nhóm giai đoạn này.
-          </div>
-        ) : (
-          <BarChart
-            width={548}
-            height={146}
-            data={coreCompareData}
-            margin={{ top: 14, right: 8, left: -24, bottom: angleTrendX ? 12 : 4 }}
-            barGap={2}
-          >
-            <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-            <XAxis
-              dataKey="label"
-              tick={{ fill: '#334155', fontSize: 8.5, fontFamily: chartFontFamily }}
-              tickLine={false}
-              axisLine={{ stroke: '#CBD5E1' }}
-              interval={0}
-              angle={angleTrendX ? -24 : 0}
-              textAnchor={angleTrendX ? 'end' : 'middle'}
-              height={angleTrendX ? 30 : 20}
-            />
-            <YAxis
-              width={36}
-              tick={{ fill: '#64748B', fontSize: 8.5, fontFamily: chartFontFamily }}
-              tickLine={false}
-              axisLine={false}
-              allowDecimals={false}
-            />
-            <Legend wrapperStyle={{ fontSize: '9px', fontFamily: chartFontFamily, paddingTop: '2px', lineHeight: '12px' }} />
-            {coreMeetings.map((m) => (
-              <Bar
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '6px' }}>
+          {coreMeetings.map((m) => {
+            const prevAvg = snapshot.coreMeetingsCompare.prevMonthAvg[m.key];
+            const curAvg = snapshot.coreMeetingsCompare.curMonthAvg[m.key];
+            const delta = snapshot.coreMeetingsCompare.monthDelta[m.key];
+            const weekData = snapshot.coreMeetingsCompare.weeks.map((w) => ({
+              label: w.weekLabel,
+              value: w[m.key] ?? 0,
+            }));
+            const yMax = Math.ceil(Math.max(prevAvg, ...weekData.map((d) => d.value), 4) * 1.2);
+            const dCol =
+              delta.direction === 'up' ? '#15803D' : delta.direction === 'down' ? '#DC2626' : '#64748B';
+            const arrow = delta.direction === 'up' ? '▲' : delta.direction === 'down' ? '▼' : '—';
+
+            return (
+              <div
                 key={m.key}
-                dataKey={m.key}
-                name={m.label}
-                fill={m.color}
-                radius={[2, 2, 0, 0]}
-                maxBarSize={20}
-                isAnimationActive={false}
+                style={{
+                  border: '1px solid #E2E8F0',
+                  borderRadius: '6px',
+                  padding: '4px 5px 5px',
+                  backgroundColor: '#FAFBFD',
+                }}
               >
-                <LabelList
-                  dataKey={m.key}
-                  position="top"
-                  style={{ fill: m.color, fontSize: '7.5px', fontWeight: 700, fontFamily: chartFontFamily }}
-                />
-              </Bar>
-            ))}
-          </BarChart>
-        )}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '9px', marginBottom: '2px', whiteSpace: 'nowrap' }}>
+                  <span style={{ fontWeight: 700, color: m.color }}>{m.label}</span>
+                  <span style={{ color: '#B45309', fontWeight: 600 }}>TB tr.: {prevAvg}</span>
+                </div>
+                <BarChart width={166} height={106} data={weekData} margin={{ top: 10, right: 2, left: -30, bottom: 4 }}>
+                  <CartesianGrid strokeDasharray="2 2" stroke="#E2E8F0" vertical={false} />
+                  <XAxis
+                    dataKey="label"
+                    tick={{ fill: '#334155', fontSize: 6.5, fontFamily: chartFontFamily }}
+                    tickLine={false}
+                    axisLine={{ stroke: '#CBD5E1' }}
+                    interval={0}
+                    angle={-22}
+                    textAnchor="end"
+                    height={22}
+                  />
+                  <YAxis
+                    domain={[0, yMax]}
+                    width={36}
+                    tick={{ fill: '#64748B', fontSize: 7, fontFamily: chartFontFamily }}
+                    tickLine={false}
+                    axisLine={false}
+                    allowDecimals={false}
+                  />
+                  <ReferenceLine y={prevAvg} stroke="#D97706" strokeDasharray="3 2" strokeWidth={1.2} />
+                  <Bar dataKey="value" fill={m.color} radius={[2, 2, 0, 0]} maxBarSize={18} isAnimationActive={false}>
+                    <LabelList
+                      dataKey="value"
+                      position="top"
+                      formatter={(val: unknown) => (Number(val) > 0 ? String(val) : '')}
+                      style={{ fill: m.color, fontSize: '7px', fontWeight: 700, fontFamily: chartFontFamily }}
+                    />
+                  </Bar>
+                </BarChart>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '8px', borderTop: '1px solid #E2E8F0', paddingTop: '2px', marginTop: '2px', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                  <span style={{ color: '#334155', fontWeight: 600 }}>TB: {curAvg}</span>
+                  <span style={{ color: dCol, fontWeight: 700 }}>
+                    {`${arrow} ${formatSigned(delta.diff)}`}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

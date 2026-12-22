@@ -280,37 +280,37 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <div className="bg-m3-surface-low rounded-2xl p-3.5 sm:p-4 space-y-3 m3-transition">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
+      <div className="bg-m3-surface-low rounded-2xl p-2.5 sm:p-3.5 space-y-2 sm:space-y-2.5 m3-transition">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-2.5">
           {/* Week selector */}
           <div className="flex items-center gap-1.5 min-w-0 w-full lg:w-auto">
             <button
               type="button"
               onClick={() => onSelectWeekKey(shiftWeekKey(selectedWeekKey, -1))}
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
+              className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
               aria-label="Tuần trước"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-3.5 h-3.5" />
             </button>
-            <div className="min-h-[40px] flex-1 min-w-0 lg:flex-none flex items-center justify-center px-3.5 rounded-full bg-m3-surface text-xs sm:text-sm font-medium text-m3-on-surface tabular-nums truncate">
+            <div className="min-h-[32px] flex-1 min-w-0 lg:flex-none flex items-center justify-center px-3 rounded-full bg-m3-surface text-[12px] sm:text-[12.5px] font-medium text-m3-on-surface tabular-nums truncate">
               {weekInfo.label}
             </div>
             <button
               type="button"
               onClick={() => onSelectWeekKey(shiftWeekKey(selectedWeekKey, 1))}
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
+              className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
               aria-label="Tuần sau"
             >
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
           {/* Primary Actions */}
-          <div className="flex items-center gap-2 shrink-0 flex-wrap w-full lg:w-auto">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2 shrink-0 w-full lg:w-auto">
             <button
               type="button"
               onClick={() => void handleCopyZalo()}
-              className="flex-1 sm:flex-none min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-secondary-container px-4 text-xs sm:text-sm font-medium text-m3-on-secondary-container hover:brightness-95 dark:hover:brightness-110 m3-transition whitespace-nowrap"
+              className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-secondary-container px-3 sm:px-3.5 text-[12px] sm:text-[12.5px] font-medium text-m3-on-secondary-container hover:brightness-95 dark:hover:brightness-110 m3-transition whitespace-nowrap"
             >
               <Copy className="w-3.5 h-3.5 shrink-0" />
               <span>Chép gửi Zalo</span>
@@ -319,9 +319,9 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
               <button
                 type="button"
                 onClick={openManualAdd}
-                className="flex-1 sm:flex-none min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-5 text-xs sm:text-sm font-medium text-m3-on-primary hover:bg-m3-primary-hover m3-transition whitespace-nowrap"
+                className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-3.5 sm:px-4 text-[12px] sm:text-[12.5px] font-medium text-m3-on-primary hover:bg-m3-primary-hover m3-transition whitespace-nowrap"
               >
-                <Plus className="w-4 h-4 shrink-0" />
+                <Plus className="w-3.5 h-3.5 shrink-0" />
                 <span>Thêm thủ công</span>
               </button>
             )}
@@ -329,8 +329,8 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
         </div>
 
         {!canEdit && (
-          <div className="flex items-center gap-2 rounded-2xl bg-m3-tertiary-container px-3.5 py-2.5 text-xs text-m3-on-tertiary-container">
-            <Lock className="w-3.5 h-3.5 shrink-0" />
+          <div className="flex items-center gap-2 rounded-2xl bg-m3-tertiary-container px-3 py-2 text-[11.5px] text-m3-on-tertiary-container">
+            <Lock className="w-3 h-3 shrink-0" />
             <span>
               <strong>Chỉ xem</strong> — Chỉ Quản trị viên mới được cập nhật danh sách chăm sóc. Bạn vẫn có thể chép gửi Zalo.
             </span>
@@ -338,9 +338,9 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
         )}
 
         {/* Filters */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 pt-2.5 border-t border-m3-outline-variant/60">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
-            <div className="grid grid-cols-3 sm:inline-flex items-center p-1 bg-m3-surface-high rounded-full w-full sm:w-auto">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-2.5 pt-2 border-t border-m3-outline-variant/60">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+            <div className="grid grid-cols-3 sm:inline-flex items-center p-0.5 bg-m3-surface-high rounded-full w-full sm:w-auto">
               {(
                 [
                   { id: 'ALL', label: 'Tất cả' },
@@ -352,7 +352,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                   key={tab.id}
                   type="button"
                   onClick={() => setStatusFilter(tab.id)}
-                  className={`min-h-[36px] px-3 rounded-full text-xs font-medium m3-transition whitespace-nowrap ${
+                  className={`min-h-[30px] px-2.5 rounded-full text-[11.5px] sm:text-[12px] font-medium m3-transition whitespace-nowrap ${
                     statusFilter === tab.id
                       ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
                       : 'text-m3-on-variant hover:text-m3-on-surface'
@@ -363,11 +363,11 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
               ))}
             </div>
 
-            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
               <select
                 value={groupFilter}
                 onChange={(e) => setGroupFilter(e.target.value)}
-                className="w-full sm:w-auto min-h-[42px] rounded-full bg-m3-surface-high px-4 text-xs font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                className="w-full sm:w-auto min-h-[34px] rounded-full bg-m3-surface-high px-3 text-[12px] sm:text-[12.5px] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
               >
                 <option value="ALL">Tất cả các tổ</option>
                 {visibleGroups.map((g) => (
@@ -379,7 +379,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
               <select
                 value={absenceFilter}
                 onChange={(e) => setAbsenceFilter(e.target.value as 'zero' | 'any')}
-                className="w-full sm:w-auto min-h-[42px] rounded-full bg-m3-surface-high px-4 text-xs font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                className="w-full sm:w-auto min-h-[34px] rounded-full bg-m3-surface-high px-3 text-[12px] sm:text-[12.5px] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                 aria-label="Mức độ vắng"
               >
                 <option value="zero">0/7 buổi (vắng hết)</option>
@@ -388,7 +388,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
             </div>
           </div>
 
-          <div className="text-xs text-m3-on-variant tabular-nums">
+          <div className="text-[11.5px] text-m3-on-variant tabular-nums leading-snug">
             {absenceFilter === 'zero' ? 'Mặc định: 0/7 buổi' : 'Tự lọc vắng ≥ 1 buổi'} ·{' '}
             <strong className="text-m3-primary">{doneCount}</strong>/{combinedList.length} đã hoàn thành
           </div>

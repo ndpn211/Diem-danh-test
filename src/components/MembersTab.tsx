@@ -485,7 +485,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm tên, SĐT, ghi chú..."
-                className="w-full min-h-[34px] rounded-full bg-m3-surface-high pl-8.5 pr-3 text-[12px] sm:text-[12.5px] text-m3-on-surface placeholder:text-m3-on-variant focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
+                className="w-full min-h-[34px] rounded-full bg-m3-surface-high pl-8.5 pr-3 text-[0.6875rem] sm:text-[0.6875rem] text-m3-on-surface placeholder:text-m3-on-variant focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
               />
             </div>
 
@@ -493,7 +493,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               <select
                 value={groupFilter}
                 onChange={(e) => setGroupFilter(e.target.value)}
-                className="w-full sm:w-auto min-h-[34px] rounded-full bg-m3-surface-high px-3 text-[12px] sm:text-[12.5px] font-medium text-m3-on-surface focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
+                className="w-full sm:w-auto min-h-[34px] rounded-full bg-m3-surface-high px-3 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-surface focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
               >
                 <option value="ALL">Tất cả các tổ</option>
                 {sortedGroups.map((g) => (
@@ -509,7 +509,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   onClick={() => setCategoryPopoverOpen((v) => !v)}
                   aria-expanded={categoryPopoverOpen}
                   aria-haspopup="listbox"
-                  className={`w-full sm:w-auto min-h-[34px] inline-flex items-center justify-between gap-1.5 rounded-full px-3 text-[12px] sm:text-[12.5px] font-medium m3-transition whitespace-nowrap ${
+                  className={`w-full sm:w-auto min-h-[34px] inline-flex items-center justify-between gap-1.5 rounded-full px-3 text-[0.6875rem] sm:text-[0.6875rem] font-medium m3-transition whitespace-nowrap ${
                     !isAllCategoriesSelected
                       ? 'bg-m3-primary-container text-m3-on-primary-container'
                       : 'bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest'
@@ -530,14 +530,14 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     className="absolute right-0 sm:left-0 sm:right-auto mt-2 z-30 w-64 max-w-[calc(100vw-2rem)] rounded-2xl bg-m3-surface-lowest dark:bg-m3-surface-high shadow-lg border border-m3-outline-variant/50 overflow-hidden"
                   >
                     <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-m3-outline-variant/50 bg-m3-surface">
-                      <span className="text-[11px] font-semibold text-m3-on-variant uppercase tracking-wide">
+                      <span className="text-[0.65rem] font-semibold text-m3-on-variant uppercase tracking-wide">
                         Phân loại / Độ tuổi
                       </span>
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
                           onClick={selectAllCategories}
-                          className="text-[11px] font-semibold text-m3-primary hover:underline"
+                          className="text-[0.65rem] font-semibold text-m3-primary hover:underline"
                         >
                           Chọn tất cả
                         </button>
@@ -545,7 +545,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                         <button
                           type="button"
                           onClick={clearAllCategories}
-                          className="text-[11px] font-semibold text-m3-on-variant hover:text-m3-error hover:underline"
+                          className="text-[0.65rem] font-semibold text-m3-on-variant hover:text-m3-error hover:underline"
                         >
                           Bỏ chọn
                         </button>
@@ -560,7 +560,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                         return (
                           <label
                             key={cat}
-                            className="flex items-center justify-between gap-2 px-3 py-1.5 text-[12px] text-m3-on-surface hover:bg-m3-surface-high cursor-pointer select-none m3-transition"
+                            className="flex items-center justify-between gap-2 px-3 py-1.5 text-[0.6875rem] text-m3-on-surface hover:bg-m3-surface-high cursor-pointer select-none m3-transition"
                           >
                             <span className="flex items-center gap-2 min-w-0">
                               <input
@@ -571,7 +571,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                               />
                               <span className="truncate font-medium">{cat}</span>
                             </span>
-                            <span className="text-[11px] font-mono tabular-nums text-m3-on-variant shrink-0">
+                            <span className="text-[0.65rem] font-mono tabular-nums text-m3-on-variant shrink-0">
                               {count}
                             </span>
                           </label>
@@ -588,7 +588,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             <button
               type="button"
               onClick={openPdfModal}
-              className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-secondary-container px-3 sm:px-3.5 text-[12px] sm:text-[12.5px] font-medium text-m3-on-secondary-container hover:brightness-95 dark:hover:brightness-110 m3-transition whitespace-nowrap"
+              className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-secondary-container px-3 sm:px-3.5 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-secondary-container hover:brightness-95 dark:hover:brightness-110 m3-transition whitespace-nowrap"
             >
               <FileDown className="w-3.5 h-3.5 shrink-0" />
               <span className="sm:hidden">Xuất PDF</span>
@@ -599,7 +599,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmDeleteOpen(true)}
-                className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-3 sm:px-3.5 text-[12px] sm:text-[12.5px] font-medium text-white hover:brightness-95 m3-transition whitespace-nowrap"
+                className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-3 sm:px-3.5 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-white hover:brightness-95 m3-transition whitespace-nowrap"
               >
                 <Trash2 className="w-3.5 h-3.5 shrink-0" />
                 <span>Xóa ({selectedIds.size})</span>
@@ -610,7 +610,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               <button
                 type="button"
                 onClick={openAddModal}
-                className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-3.5 sm:px-4 text-[12px] sm:text-[12.5px] font-medium text-m3-on-primary hover:bg-m3-primary-hover m3-transition whitespace-nowrap"
+                className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-3.5 sm:px-4 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-primary hover:bg-m3-primary-hover m3-transition whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5 shrink-0" />
                 <span>Thêm thành viên</span>
@@ -626,7 +626,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 key={cat}
                 type="button"
                 onClick={() => toggleCategory(cat)}
-                className="inline-flex items-center gap-1 rounded-full bg-m3-primary-container px-3 py-1.5 text-[11.5px] font-medium text-m3-on-primary-container hover:brightness-95 m3-transition"
+                className="inline-flex items-center gap-1 rounded-full bg-m3-primary-container px-3 py-1.5 text-[0.65rem] font-medium text-m3-on-primary-container hover:brightness-95 m3-transition"
                 title={`Bỏ lọc ${cat}`}
               >
                 <span>{cat}</span>
@@ -636,7 +636,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             <button
               type="button"
               onClick={selectAllCategories}
-              className="text-[11.5px] font-medium text-m3-on-variant hover:text-m3-primary px-2 py-1"
+              className="text-[0.65rem] font-medium text-m3-on-variant hover:text-m3-primary px-2 py-1"
             >
               Hiển thị tất cả
             </button>
@@ -951,7 +951,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     <button
                       type="button"
                       onClick={() => setForm({ ...form, baptismDate: '' })}
-                      className="mt-1 text-[11px] text-m3-on-variant hover:text-m3-error px-2"
+                      className="mt-1 text-[0.65rem] text-m3-on-variant hover:text-m3-error px-2"
                     >
                       Xóa ngày
                     </button>
@@ -1100,7 +1100,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                           />
                           <span className="truncate font-medium">{cat}</span>
                         </span>
-                        <span className="font-mono tabular-nums text-[11px] opacity-75 shrink-0">
+                        <span className="font-mono tabular-nums text-[0.65rem] opacity-75 shrink-0">
                           {count}
                         </span>
                       </label>
@@ -1153,10 +1153,10 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     className="mt-0.5 h-4 w-4 rounded accent-[#4F6D5A] shrink-0"
                   />
                   <div className="min-w-0">
-                    <div className="text-xs sm:text-[13px] font-semibold text-m3-on-surface">
+                    <div className="text-xs sm:text-[0.725rem] font-semibold text-m3-on-surface">
                       Kèm thống kê sinh hoạt trung bình trong tháng
                     </div>
-                    <div className="text-[11px] text-m3-on-variant mt-0.5">
+                    <div className="text-[0.65rem] text-m3-on-variant mt-0.5">
                       Tự động chuyển sang khổ <strong>A4 ngang</strong> và thêm dòng Tổng / Trung bình chung.
                     </div>
                   </div>
@@ -1166,7 +1166,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   <div className="pt-2.5 border-t border-m3-outline-variant/50 space-y-3">
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="block text-[11px] font-semibold text-m3-on-variant mb-1">
+                        <label className="block text-[0.65rem] font-semibold text-m3-on-variant mb-1">
                           Tháng thống kê
                         </label>
                         <select
@@ -1182,7 +1182,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-[11px] font-semibold text-m3-on-variant mb-1">
+                        <label className="block text-[0.65rem] font-semibold text-m3-on-variant mb-1">
                           Năm
                         </label>
                         <select
@@ -1200,7 +1200,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     </div>
 
                     <div
-                      className={`text-[11px] rounded-2xl px-3 py-2 ${
+                      className={`text-[0.65rem] rounded-2xl px-3 py-2 ${
                         pdfActiveWeeksCount > 0
                           ? 'bg-m3-surface-lowest dark:bg-m3-surface-high text-m3-on-variant'
                           : 'bg-m3-tertiary-container text-m3-on-tertiary-container'
@@ -1219,10 +1219,10 @@ export const MembersTab: React.FC<MembersTabProps> = ({
 
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-semibold text-m3-on-variant">
+                        <span className="text-[0.65rem] font-semibold text-m3-on-variant">
                           Hạng mục đưa vào PDF ({pdfSelectedMeetings.size}/7)
                         </span>
-                        <div className="flex items-center gap-2 text-[11px]">
+                        <div className="flex items-center gap-2 text-[0.65rem]">
                           <button
                             type="button"
                             onClick={() =>
@@ -1269,7 +1269,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     </div>
 
                     <div className="space-y-1.5">
-                      <span className="block text-[11px] font-semibold text-m3-on-variant">
+                      <span className="block text-[0.65rem] font-semibold text-m3-on-variant">
                         Cách hiển thị số liệu
                       </span>
                       <div className="grid grid-cols-2 gap-2">

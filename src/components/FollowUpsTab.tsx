@@ -292,7 +292,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
-            <div className="min-h-[32px] flex-1 min-w-0 lg:flex-none flex items-center justify-center px-3 rounded-full bg-m3-surface text-[12px] sm:text-[12.5px] font-medium text-m3-on-surface tabular-nums truncate">
+            <div className="min-h-[32px] flex-1 min-w-0 lg:flex-none flex items-center justify-center px-3 rounded-full bg-m3-surface text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-surface tabular-nums truncate">
               {weekInfo.label}
             </div>
             <button
@@ -310,7 +310,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
             <button
               type="button"
               onClick={() => void handleCopyZalo()}
-              className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-secondary-container px-3 sm:px-3.5 text-[12px] sm:text-[12.5px] font-medium text-m3-on-secondary-container hover:brightness-95 dark:hover:brightness-110 m3-transition whitespace-nowrap"
+              className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-secondary-container px-3 sm:px-3.5 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-secondary-container hover:brightness-95 dark:hover:brightness-110 m3-transition whitespace-nowrap"
             >
               <Copy className="w-3.5 h-3.5 shrink-0" />
               <span>Chép gửi Zalo</span>
@@ -319,7 +319,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
               <button
                 type="button"
                 onClick={openManualAdd}
-                className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-3.5 sm:px-4 text-[12px] sm:text-[12.5px] font-medium text-m3-on-primary hover:bg-m3-primary-hover m3-transition whitespace-nowrap"
+                className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-3.5 sm:px-4 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-primary hover:bg-m3-primary-hover m3-transition whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5 shrink-0" />
                 <span>Thêm thủ công</span>
@@ -329,7 +329,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
         </div>
 
         {!canEdit && (
-          <div className="flex items-center gap-2 rounded-2xl bg-m3-tertiary-container px-3 py-2 text-[11.5px] text-m3-on-tertiary-container">
+          <div className="flex items-center gap-2 rounded-2xl bg-m3-tertiary-container px-3 py-2 text-[0.65rem] text-m3-on-tertiary-container">
             <Lock className="w-3 h-3 shrink-0" />
             <span>
               <strong>Chỉ xem</strong> — Chỉ Quản trị viên mới được cập nhật danh sách chăm sóc. Bạn vẫn có thể chép gửi Zalo.
@@ -352,7 +352,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                   key={tab.id}
                   type="button"
                   onClick={() => setStatusFilter(tab.id)}
-                  className={`min-h-[30px] px-2.5 rounded-full text-[11.5px] sm:text-[12px] font-medium m3-transition whitespace-nowrap ${
+                  className={`min-h-[30px] px-2.5 rounded-full text-[0.65rem] sm:text-[0.6875rem] font-medium m3-transition whitespace-nowrap ${
                     statusFilter === tab.id
                       ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
                       : 'text-m3-on-variant hover:text-m3-on-surface'
@@ -367,7 +367,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
               <select
                 value={groupFilter}
                 onChange={(e) => setGroupFilter(e.target.value)}
-                className="w-full sm:w-auto min-h-[34px] rounded-full bg-m3-surface-high px-3 text-[12px] sm:text-[12.5px] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                className="w-full sm:w-auto min-h-[34px] rounded-full bg-m3-surface-high px-3 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
               >
                 <option value="ALL">Tất cả các tổ</option>
                 {visibleGroups.map((g) => (
@@ -379,7 +379,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
               <select
                 value={absenceFilter}
                 onChange={(e) => setAbsenceFilter(e.target.value as 'zero' | 'any')}
-                className="w-full sm:w-auto min-h-[34px] rounded-full bg-m3-surface-high px-3 text-[12px] sm:text-[12.5px] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                className="w-full sm:w-auto min-h-[34px] rounded-full bg-m3-surface-high px-3 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                 aria-label="Mức độ vắng"
               >
                 <option value="zero">0/7 buổi (vắng hết)</option>
@@ -388,7 +388,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
             </div>
           </div>
 
-          <div className="text-[11.5px] text-m3-on-variant tabular-nums leading-snug">
+          <div className="text-[0.65rem] text-m3-on-variant tabular-nums leading-snug">
             {absenceFilter === 'zero' ? 'Mặc định: 0/7 buổi' : 'Tự lọc vắng ≥ 1 buổi'} ·{' '}
             <strong className="text-m3-primary">{doneCount}</strong>/{combinedList.length} đã hoàn thành
           </div>
@@ -480,7 +480,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                         >
                           {item.memberName}
                         </div>
-                        <div className="text-[11px] text-m3-on-variant">
+                        <div className="text-[0.65rem] text-m3-on-variant">
                           {item.group} · {item.category}
                           {item.source === 'manual' ? ' · Thủ công' : ''}
                         </div>
@@ -493,7 +493,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                                 ? '0/7 buổi (vắng hết)'
                                 : `Vắng ${item.absentCount}/7 buổi`}
                             </div>
-                            <div className="text-[11px] text-m3-on-variant leading-tight mt-0.5 max-w-[190px]">
+                            <div className="text-[0.65rem] text-m3-on-variant leading-tight mt-0.5 max-w-[190px]">
                               {item.absentMeetings.join(', ')}
                             </div>
                           </div>

@@ -234,7 +234,7 @@ function AppContent() {
                       <Icon className={`w-[20px] h-[20px] ${active ? 'stroke-[2.3]' : 'stroke-[1.8]'}`} />
                     </span>
                     <span
-                      className={`text-[11px] leading-tight whitespace-nowrap m3-transition ${
+                      className={`text-[0.65rem] leading-tight whitespace-nowrap m3-transition ${
                         active
                           ? 'font-semibold text-m3-on-surface'
                           : 'font-medium text-m3-on-variant group-hover:text-m3-on-surface'
@@ -288,10 +288,10 @@ function AppContent() {
                 onClick={() => canAccessTabs && setActiveTab('attendance')}
                 className="flex items-center gap-2 min-w-0 text-left shrink"
               >
-                <span className="md:hidden w-8 h-8 rounded-xl bg-m3-primary-container text-m3-on-primary-container text-[11px] font-bold flex items-center justify-center shrink-0">
+                <span className="md:hidden w-8 h-8 rounded-xl bg-m3-primary-container text-m3-on-primary-container text-[0.65rem] font-bold flex items-center justify-center shrink-0">
                   {activeWorkspaceBadge}
                 </span>
-                <span className="text-[15px] sm:text-[17px] md:text-[19px] font-bold tracking-tight text-m3-on-surface truncate">
+                <span className="text-[0.9375rem] sm:text-[1.0625rem] md:text-[1.1875rem] font-bold tracking-tight text-m3-on-surface truncate">
                   {canAccessTabs ? activeWorkspaceName : 'Điểm Danh Hội Thánh'}
                 </span>
               </button>
@@ -303,7 +303,7 @@ function AppContent() {
                     value={activeWorkspaceId}
                     onChange={(e) => selectWorkspace(e.target.value as WorkspaceId)}
                     aria-label="Chọn phòng nhóm"
-                    className="min-h-[34px] max-w-[140px] sm:max-w-[180px] rounded-full bg-m3-primary-container/70 hover:bg-m3-primary-container pl-7 pr-3 text-[11.5px] sm:text-xs font-semibold text-m3-on-primary-container focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition truncate"
+                    className="min-h-[34px] max-w-[140px] sm:max-w-[180px] rounded-full bg-m3-primary-container/70 hover:bg-m3-primary-container pl-7 pr-3 text-[0.65rem] sm:text-xs font-semibold text-m3-on-primary-container focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition truncate"
                   >
                     {WORKSPACE_LIST.filter((ws) => allowedWorkspaces.includes(ws.id)).map((ws) => (
                       <option key={ws.id} value={ws.id}>
@@ -331,7 +331,7 @@ function AppContent() {
               <button
                 type="button"
                 onClick={() => setDisplayModalOpen(true)}
-                className={`min-h-[40px] min-w-[40px] inline-flex items-center justify-center gap-1 rounded-full px-3 text-[12px] font-semibold m3-transition whitespace-nowrap shrink-0 md:hidden ${
+                className={`min-h-[40px] min-w-[40px] inline-flex items-center justify-center gap-1 rounded-full px-3 text-[0.6875rem] font-semibold m3-transition whitespace-nowrap shrink-0 md:hidden ${
                   displayPrefs.fontScale !== 100 || displayPrefs.compactMobile
                     ? 'bg-m3-secondary-container text-m3-on-secondary-container'
                     : 'bg-m3-surface-low hover:bg-m3-surface-high text-m3-on-variant'
@@ -362,7 +362,7 @@ function AppContent() {
               <button
                 type="button"
                 onClick={() => setAccountModalOpen(true)}
-                className="min-h-[40px] inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-m3-surface-low hover:bg-m3-surface-high px-3 sm:px-4 text-[12.5px] sm:text-[13px] font-medium text-m3-on-surface m3-transition whitespace-nowrap shrink-0"
+                className="min-h-[40px] inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-m3-surface-low hover:bg-m3-surface-high px-3 sm:px-4 text-[0.6875rem] sm:text-[0.725rem] font-medium text-m3-on-surface m3-transition whitespace-nowrap shrink-0"
                 title={accountRoleLabel ? `${user?.email ?? ''} · ${accountRoleLabel}` : undefined}
               >
                 {isUnauthorized ? (
@@ -391,7 +391,7 @@ function AppContent() {
 
           {/* Mobile subtle role sub-line when signed in */}
           {accountRoleLabel && (
-            <div className="sm:hidden px-3.5 pb-1.5 flex items-center justify-between gap-2 text-[11px] text-m3-on-variant">
+            <div className="sm:hidden px-3.5 pb-1.5 flex items-center justify-between gap-2 text-[0.65rem] text-m3-on-variant">
               <span className="font-medium truncate text-m3-primary">{accountRoleLabel}</span>
               {user?.email && (
                 <span className="truncate max-w-[55%] opacity-80">{user.email}</span>
@@ -457,7 +457,7 @@ function AppContent() {
               </div>
 
               <div className="space-y-1.5 text-left">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-m3-on-variant">
+                <div className="flex items-center gap-1.5 text-[0.65rem] font-semibold text-m3-on-variant">
                   <Building2 className="w-3.5 h-3.5 text-m3-primary" />
                   <span>Chọn Phòng nhóm</span>
                 </div>
@@ -473,7 +473,7 @@ function AppContent() {
                           selectWorkspace(ws.id);
                           if (lockPwdErr) setLockPwdErr('');
                         }}
-                        className={`min-h-[40px] rounded-2xl px-2 py-1.5 text-[11px] sm:text-xs font-semibold transition-colors text-center leading-tight ${
+                        className={`min-h-[40px] rounded-2xl px-2 py-1.5 text-[0.65rem] sm:text-xs font-semibold transition-colors text-center leading-tight ${
                           selected
                             ? 'bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/40'
                             : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest hover:text-m3-on-surface'
@@ -767,7 +767,7 @@ function AppContent() {
                     <Icon className={`w-[19px] h-[19px] ${active ? 'stroke-[2.3]' : 'stroke-[1.8]'}`} />
                   </span>
                   <span
-                    className={`text-[10.5px] leading-tight whitespace-nowrap ${
+                    className={`text-[0.6rem] leading-tight whitespace-nowrap ${
                       active ? 'font-semibold text-m3-on-surface' : 'font-medium text-m3-on-variant'
                     }`}
                   >

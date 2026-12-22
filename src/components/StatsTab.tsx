@@ -785,7 +785,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setMode(btn.id)}
-                  className={`min-h-[32px] px-2 sm:px-3.5 rounded-full text-[12px] sm:text-[13px] font-semibold m3-transition whitespace-nowrap shrink-0 ${
+                  className={`min-h-[32px] px-2 sm:px-3.5 rounded-full text-[0.6875rem] sm:text-[0.725rem] font-semibold m3-transition whitespace-nowrap shrink-0 ${
                     active
                       ? 'bg-m3-primary text-m3-on-primary'
                       : 'text-m3-on-variant hover:text-m3-on-surface'
@@ -803,7 +803,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
               type="button"
               disabled={exportingPdf}
               onClick={() => void handleExportPDF()}
-              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-tertiary px-3 sm:px-3.5 text-[12px] sm:text-[12.5px] font-medium text-white dark:text-[#2A1604] hover:brightness-95 disabled:opacity-60 m3-transition whitespace-nowrap"
+              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-tertiary px-3 sm:px-3.5 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-white dark:text-[#2A1604] hover:brightness-95 disabled:opacity-60 m3-transition whitespace-nowrap"
             >
               {exportingPdf ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
@@ -816,7 +816,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
             <button
               type="button"
               onClick={() => setExcelModalOpen(true)}
-              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-secondary-container px-3 sm:px-3.5 text-[12px] sm:text-[12.5px] font-medium text-m3-on-secondary-container hover:brightness-95 dark:hover:brightness-110 m3-transition whitespace-nowrap"
+              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-secondary-container px-3 sm:px-3.5 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-secondary-container hover:brightness-95 dark:hover:brightness-110 m3-transition whitespace-nowrap"
             >
               <FileSpreadsheet className="w-3.5 h-3.5 text-m3-primary shrink-0" />
               <span className="sm:hidden">Xuất Excel</span>
@@ -840,7 +840,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
               <select
                 value={selectedWeekKey}
                 onChange={(e) => handleSelectWeekOption(e.target.value)}
-                className="flex-1 min-w-0 sm:flex-none min-h-[32px] rounded-full bg-m3-surface-high px-3 text-[12px] sm:text-[12.5px] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 sm:max-w-[230px]"
+                className="flex-1 min-w-0 sm:flex-none min-h-[32px] rounded-full bg-m3-surface-high px-3 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 sm:max-w-[230px]"
               >
                 {yearWeekOptions.map((w) => (
                   <option key={w.weekKey} value={w.weekKey}>
@@ -864,7 +864,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
               <select
                 value={selectedMonth}
                 onChange={(e) => onSelectMonth(Number(e.target.value))}
-                className="w-full sm:w-auto min-h-[32px] rounded-full bg-m3-surface-high px-3 text-[12px] sm:text-[12.5px] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
+                className="w-full sm:w-auto min-h-[32px] rounded-full bg-m3-surface-high px-3 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
               >
                 {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                   <option key={m} value={m}>
@@ -875,7 +875,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
               <select
                 value={selectedYear}
                 onChange={(e) => onSelectYear(Number(e.target.value))}
-                className="w-full sm:w-auto min-h-[32px] rounded-full bg-m3-surface-high px-3 text-[12px] sm:text-[12.5px] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
+                className="w-full sm:w-auto min-h-[32px] rounded-full bg-m3-surface-high px-3 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
               >
                 {[2025, 2026, 2027, 2028].map((y) => (
                   <option key={y} value={y}>
@@ -891,7 +891,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
               <select
                 value={selectedYear}
                 onChange={(e) => onSelectYear(Number(e.target.value))}
-                className="w-full sm:w-auto min-h-[32px] rounded-full bg-m3-surface-high px-3 text-[12px] sm:text-[12.5px] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
+                className="w-full sm:w-auto min-h-[32px] rounded-full bg-m3-surface-high px-3 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
               >
                 {[2025, 2026, 2027, 2028].map((y) => (
                   <option key={y} value={y}>
@@ -903,7 +903,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setYearGranularity('quarter')}
-                  className={`min-h-[28px] px-2.5 rounded-full text-[11.5px] font-medium whitespace-nowrap m3-transition ${
+                  className={`min-h-[28px] px-2.5 rounded-full text-[0.65rem] font-medium whitespace-nowrap m3-transition ${
                     yearGranularity === 'quarter'
                       ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
                       : 'text-m3-on-variant hover:text-m3-on-surface'
@@ -914,7 +914,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setYearGranularity('month')}
-                  className={`min-h-[28px] px-2.5 rounded-full text-[11.5px] font-medium whitespace-nowrap m3-transition ${
+                  className={`min-h-[28px] px-2.5 rounded-full text-[0.65rem] font-medium whitespace-nowrap m3-transition ${
                     yearGranularity === 'month'
                       ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
                       : 'text-m3-on-variant hover:text-m3-on-surface'
@@ -930,7 +930,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
           <button
             type="button"
             onClick={() => setShowCompare((v) => !v)}
-            className={`w-full sm:w-auto min-h-[32px] inline-flex items-center justify-center gap-1.5 rounded-full px-3 text-[12px] sm:text-[12.5px] font-medium m3-transition whitespace-nowrap shrink-0 ${
+            className={`w-full sm:w-auto min-h-[32px] inline-flex items-center justify-center gap-1.5 rounded-full px-3 text-[0.6875rem] sm:text-[0.6875rem] font-medium m3-transition whitespace-nowrap shrink-0 ${
               showCompare
                 ? 'bg-m3-primary-container text-m3-on-primary-container'
                 : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest'
@@ -942,11 +942,11 @@ export const StatsTab: React.FC<StatsTabProps> = ({
 
           {/* Tổ filter */}
           <div className="flex items-center gap-1.5 w-full sm:w-auto">
-            <label className="text-[11.5px] font-medium text-m3-on-variant shrink-0">Tổ:</label>
+            <label className="text-[0.65rem] font-medium text-m3-on-variant shrink-0">Tổ:</label>
             <select
               value={groupFilter}
               onChange={(e) => setGroupFilter(e.target.value)}
-              className="flex-1 sm:flex-none min-h-[32px] rounded-full bg-m3-surface-high px-3 text-[12px] sm:text-[12.5px] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+              className="flex-1 sm:flex-none min-h-[32px] rounded-full bg-m3-surface-high px-3 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
             >
               <option value="ALL">Tất cả các tổ</option>
               {groups.map((g) => (
@@ -960,13 +960,13 @@ export const StatsTab: React.FC<StatsTabProps> = ({
 
         {/* Category filter row */}
         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap">
-          <span className="text-[11.5px] font-medium text-m3-on-variant mr-1 shrink-0">Phân loại:</span>
+          <span className="text-[0.65rem] font-medium text-m3-on-variant mr-1 shrink-0">Phân loại:</span>
           {STATS_CATEGORY_OPTIONS.map((opt) => (
             <button
               key={opt.id}
               type="button"
               onClick={() => setCategoryFilter(opt.id)}
-              className={`min-h-[28px] px-2.5 rounded-full text-[11.5px] font-medium m3-transition whitespace-nowrap shrink-0 ${
+              className={`min-h-[28px] px-2.5 rounded-full text-[0.65rem] font-medium m3-transition whitespace-nowrap shrink-0 ${
                 categoryFilter === opt.id
                   ? 'bg-m3-primary text-m3-on-primary'
                   : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest hover:text-m3-on-surface'
@@ -982,11 +982,11 @@ export const StatsTab: React.FC<StatsTabProps> = ({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* KPI 1: Tổng danh sách */}
         <div className="bg-m3-surface-lowest dark:bg-m3-surface rounded-2xl p-4 flex flex-col justify-between gap-2 min-w-0 m3-transition">
-          <div className="text-[11px] sm:text-xs font-medium text-m3-on-variant truncate">Tổng danh sách</div>
-          <div className="text-2xl sm:text-[28px] font-bold text-m3-on-surface tabular-nums leading-none">
+          <div className="text-[0.65rem] sm:text-xs font-medium text-m3-on-variant truncate">Tổng danh sách</div>
+          <div className="text-2xl sm:text-[1.75rem] font-bold text-m3-on-surface tabular-nums leading-none">
             {snapshot.kpi.totalMembers}
           </div>
-          <div className="text-[11px] sm:text-[11.5px] text-m3-on-variant flex items-center gap-1 flex-wrap">
+          <div className="text-[0.65rem] sm:text-[0.65rem] text-m3-on-variant flex items-center gap-1 flex-wrap">
             <span>Báp-têm:</span>
             <DeltaText delta={snapshot.kpi.baptismsDelta} compact />
           </div>
@@ -994,32 +994,32 @@ export const StatsTab: React.FC<StatsTabProps> = ({
 
         {/* KPI 2: TB Bàn-Chúa */}
         <div className="bg-m3-surface-lowest dark:bg-m3-surface rounded-2xl p-4 flex flex-col justify-between gap-2 min-w-0 m3-transition">
-          <div className="text-[11px] sm:text-xs font-medium text-m3-on-variant truncate">
+          <div className="text-[0.65rem] sm:text-xs font-medium text-m3-on-variant truncate">
             {mode === 'week' ? 'Nhóm Bàn-Chúa' : 'TB Bàn-Chúa'}
           </div>
-          <div className="text-2xl sm:text-[28px] font-bold text-m3-primary tabular-nums leading-none">
+          <div className="text-2xl sm:text-[1.75rem] font-bold text-m3-primary tabular-nums leading-none">
             {snapshot.kpi.lordsTableValue}
           </div>
-          <div className="text-[11px] sm:text-[11.5px] text-m3-on-variant flex items-center gap-1 flex-wrap">
+          <div className="text-[0.65rem] sm:text-[0.65rem] text-m3-on-variant flex items-center gap-1 flex-wrap">
             <DeltaText delta={snapshot.kpi.lordsTableDelta} />
           </div>
         </div>
 
         {/* KPI 3: Nhóm thường xuyên */}
         <div className="bg-m3-surface-lowest dark:bg-m3-surface rounded-2xl p-4 flex flex-col justify-between gap-2 min-w-0 m3-transition">
-          <div className="text-[11px] sm:text-xs font-medium text-m3-on-variant truncate">Nhóm thường xuyên</div>
-          <div className="text-2xl sm:text-[28px] font-bold text-m3-secondary tabular-nums leading-none">
+          <div className="text-[0.65rem] sm:text-xs font-medium text-m3-on-variant truncate">Nhóm thường xuyên</div>
+          <div className="text-2xl sm:text-[1.75rem] font-bold text-m3-secondary tabular-nums leading-none">
             {snapshot.kpi.regularValue}
           </div>
-          <div className="text-[11px] sm:text-[11.5px] text-m3-on-variant flex items-center gap-1 flex-wrap">
+          <div className="text-[0.65rem] sm:text-[0.65rem] text-m3-on-variant flex items-center gap-1 flex-wrap">
             <DeltaText delta={snapshot.kpi.regularDelta} />
           </div>
         </div>
 
         {/* KPI 4: Biến động nổi bật */}
         <div className="bg-m3-surface-lowest dark:bg-m3-surface rounded-2xl p-4 flex flex-col justify-between gap-2 min-w-0 m3-transition">
-          <div className="text-[11px] sm:text-xs font-medium text-m3-on-variant truncate">Biến động nổi bật</div>
-          <div className="space-y-1.5 text-[11px] sm:text-xs">
+          <div className="text-[0.65rem] sm:text-xs font-medium text-m3-on-variant truncate">Biến động nổi bật</div>
+          <div className="space-y-1.5 text-[0.65rem] sm:text-xs">
             <div className="flex items-center justify-between gap-1.5 min-w-0">
               <span className="inline-flex items-center gap-1 text-m3-primary font-medium min-w-0">
                 <TrendingUp className="w-3.5 h-3.5 shrink-0" />
@@ -1062,16 +1062,16 @@ export const StatsTab: React.FC<StatsTabProps> = ({
       <div className="bg-m3-surface-low rounded-2xl overflow-hidden m3-transition">
         <div className="px-4 sm:px-5 py-3.5 border-b border-m3-outline-variant/60 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
           <div className="min-w-0">
-            <h2 className="text-[14px] sm:text-base font-bold text-m3-on-surface">
+            <h2 className="text-sm sm:text-base font-bold text-m3-on-surface">
               Bảng so sánh chi tiết — {snapshot.periodLabel}
             </h2>
-            <p className="mt-0.5 text-[11.5px] sm:text-xs text-m3-on-variant">
+            <p className="mt-0.5 text-[0.65rem] sm:text-xs text-m3-on-variant">
               {categoryLabel} · {groupLabel} · {snapshot.filteredMemberCount} thành viên ·{' '}
               {snapshot.recordedWeeksCount} tuần có điểm danh
               {showCompare ? ` · So với ${snapshot.prevPeriodLabel}` : ''}
             </p>
           </div>
-          <div className="flex items-center gap-3 text-[11px] flex-wrap text-m3-on-variant shrink-0">
+          <div className="flex items-center gap-3 text-[0.65rem] flex-wrap text-m3-on-variant shrink-0">
             <span className="font-semibold text-m3-primary">▲ Tăng</span>
             <span className="font-semibold text-m3-error">▼ Giảm</span>
             <span className="font-medium">— Không đổi</span>

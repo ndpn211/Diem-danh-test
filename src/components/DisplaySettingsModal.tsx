@@ -157,7 +157,7 @@ export const DisplaySettingsModal: React.FC<DisplaySettingsModalProps> = ({
 
             {/* Live Preview */}
             <div className="rounded-2xl bg-m3-surface p-3.5">
-              <div className="text-[11px] font-medium text-m3-on-surface-variant mb-1">
+              <div className="text-[0.65rem] font-medium text-m3-on-surface-variant mb-1">
                 Xem trước cỡ chữ
               </div>
               <div className="text-base font-semibold text-m3-on-surface">

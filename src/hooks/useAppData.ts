@@ -3,6 +3,7 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import { buildSeedStore } from '../data/seedData';
 import {
   auth,
+  BOOTSTRAP_ADMIN_EMAIL,
   formatFirestoreErrorForUser,
   signInWithGoogle,
   signOutUser,
@@ -10,8 +11,12 @@ import {
   testConnection,
 } from '../services/firebase';
 import {
+  batchImportToCloud,
+  type BatchImportProgress,
+  type BatchImportSummary,
   deleteFollowUpCloud,
   deleteMembersCloud,
+  type ExcelImportMode,
   resolveUserWorkspace,
   saveAttendanceWeekCloud,
   saveFollowUpCloud,
@@ -21,6 +26,7 @@ import {
   updateWorkspaceLeaders,
   uploadLocalBundleToCloud,
 } from '../services/dataService';
+import type { ParsedImportResult } from '../utils/excelImport';
 import {
   AttendanceWeekDoc,
   createEmptyTargets,
@@ -597,11 +603,78 @@ export function useAppData() {
     showToast('Đã khôi phục dữ liệu mẫu cục bộ.', 'info');
   }, [syncStatus.mode, showToast]);
 
+  const isBootstrapAdmin =
+    !!user?.email &&
+    user.email.trim().toLowerCase() === BOOTSTRAP_ADMIN_EMAIL &&
+    syncStatus.mode === 'cloud' &&
+    !!workspace;
+
+  const importExcelData = useCallback(
+    async (
+      parsed: ParsedImportResult,
+      mode: ExcelImportMode,
+      onProgress: (p: BatchImportProgress) => void
+    ): Promise<
+      { ok: true; summary: BatchImportSummary } | { ok: false; error: SyncErrorInfo }
+    > => {
+      if (!isBootstrapAdmin || !user || !workspace) {
+        const denied: SyncErrorInfo = {
+          action: 'Nhập dữ liệu từ Excel',
+          summary: 'Chỉ Quản trị viên mới có quyền nhập dữ liệu Excel',
+          detail: `Vui lòng đăng nhập đúng tài khoản Quản trị viên (${BOOTSTRAP_ADMIN_EMAIL}) để thực hiện thao tác này.`,
+          isPermissionDenied: true,
+        };
+        setSyncStatus((prev) => ({ ...prev, error: denied }));
+        showToast(denied.summary, 'error');
+        return { ok: false, error: denied };
+      }
+
+      setSyncStatus((prev) => ({ ...prev, syncing: true }));
+      try {
+        const summary = await batchImportToCloud({
+          workspaceId: workspace.id,
+          uid: user.uid,
+          mode,
+          members: parsed.members,
+          attendanceWeeks: parsed.attendanceWeeks,
+          attendanceRowCount: parsed.attendanceRows.length,
+          targetYears: parsed.targetYears,
+          targetRowCount: parsed.targetRows.length,
+          existingAttendance: store.attendance,
+          existingTargets: store.targets,
+          onProgress,
+        });
+        clearSyncError();
+        showToast(
+          `Đã nhập thành công ${parsed.totalValidRows} dòng dữ liệu lên Firebase Firestore.`
+        );
+        return { ok: true, summary };
+      } catch (err) {
+        const info = formatFirestoreErrorForUser(err, 'Nhập dữ liệu từ Excel');
+        setSyncStatus((prev) => ({ ...prev, error: info }));
+        showToast(`${info.summary} — ${info.detail}`, 'error');
+        return { ok: false, error: info };
+      } finally {
+        setSyncStatus((prev) => ({ ...prev, syncing: false }));
+      }
+    },
+    [
+      isBootstrapAdmin,
+      user,
+      workspace,
+      store.attendance,
+      store.targets,
+      clearSyncError,
+      showToast,
+    ]
+  );
+
   return {
     user,
     authReady,
     workspace,
     syncStatus,
+    isBootstrapAdmin,
     store,
     allGroups,
     toast,
@@ -621,5 +694,6 @@ export function useAppData() {
     saveLeaders,
     pushLocalSeedToCloud,
     resetLocalDemoData,
+    importExcelData,
   };
 }

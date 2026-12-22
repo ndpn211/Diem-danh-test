@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   Cloud,
   CloudOff,
+  FileSpreadsheet,
   LogIn,
   LogOut,
   Plus,
@@ -32,6 +33,8 @@ interface AccountModalProps {
   onPushLocalToCloud: () => Promise<void>;
   onResetLocalDemo: () => void;
   onOpenDisplaySettings?: () => void;
+  isBootstrapAdmin?: boolean;
+  onOpenExcelImport?: () => void;
 }
 
 export const AccountModal: React.FC<AccountModalProps> = ({
@@ -46,6 +49,8 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   onPushLocalToCloud,
   onResetLocalDemo,
   onOpenDisplaySettings,
+  isBootstrapAdmin = false,
+  onOpenExcelImport,
 }) => {
   const [newEmail, setNewEmail] = useState('');
   const [emailErr, setEmailErr] = useState('');
@@ -184,6 +189,16 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             </div>
           ) : (
             <div className="space-y-3">
+              {isBootstrapAdmin && onOpenExcelImport && (
+                <button
+                  type="button"
+                  onClick={onOpenExcelImport}
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-lg bg-[#1E3A5F] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#162C49] transition-colors"
+                >
+                  <FileSpreadsheet className="w-4 h-4 shrink-0" />
+                  <span>Nhập dữ liệu từ Excel (.xlsx / .csv)</span>
+                </button>
+              )}
               <button
                 type="button"
                 disabled={syncStatus.syncing}

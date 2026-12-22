@@ -22,6 +22,7 @@ import { TargetsTab } from './components/TargetsTab';
 import { FollowUpsTab } from './components/FollowUpsTab';
 import { AccountModal } from './components/AccountModal';
 import { DisplaySettingsModal } from './components/DisplaySettingsModal';
+import { ExcelImportModal } from './components/ExcelImportModal';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
@@ -38,6 +39,7 @@ function AppContent() {
     user,
     workspace,
     syncStatus,
+    isBootstrapAdmin,
     store,
     allGroups,
     toast,
@@ -57,6 +59,7 @@ function AppContent() {
     saveLeaders,
     pushLocalSeedToCloud,
     resetLocalDemoData,
+    importExcelData,
   } = useAppData();
 
   const {
@@ -77,6 +80,7 @@ function AppContent() {
   const [selectedMonth, setSelectedMonth] = useState<number>(todayInfo.month);
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [displayModalOpen, setDisplayModalOpen] = useState(false);
+  const [excelModalOpen, setExcelModalOpen] = useState(false);
 
   return (
     <div className="min-h-dvh bg-[#F7F8FA] text-[#111827] flex flex-col">
@@ -312,7 +316,25 @@ function AppContent() {
           setAccountModalOpen(false);
           setDisplayModalOpen(true);
         }}
+        isBootstrapAdmin={isBootstrapAdmin}
+        onOpenExcelImport={() => {
+          setAccountModalOpen(false);
+          setExcelModalOpen(true);
+        }}
       />
+
+      {/* Admin-only Excel (.xlsx / .csv) Batch Import Modal */}
+      {isBootstrapAdmin && (
+        <ExcelImportModal
+          open={excelModalOpen}
+          onClose={() => setExcelModalOpen(false)}
+          existingMembers={store.members}
+          existingAttendanceCount={Object.keys(store.attendance).length}
+          existingTargetsCount={Object.keys(store.targets).length}
+          onRunImport={importExcelData}
+          onToast={showToast}
+        />
+      )}
 
       {/* Display & Font Size Settings Modal */}
       <DisplaySettingsModal

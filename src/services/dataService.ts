@@ -3,6 +3,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   limit,
   onSnapshot,
   query,
@@ -650,3 +651,301 @@ export async function uploadLocalBundleToCloud(
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
+
+export type ExcelImportMode = 'merge' | 'overwrite';
+
+export interface BatchImportProgress {
+  completedRows: number;
+  totalRows: number;
+  stage: string;
+}
+
+export interface BatchImportSummary {
+  membersCreated: number;
+  membersUpdated: number;
+  attendanceWeeksSaved: number;
+  attendanceRowsSaved: number;
+  targetYearsSaved: number;
+  targetRowsSaved: number;
+  deletedDocs: number;
+}
+
+export async function batchImportToCloud(params: {
+  workspaceId: string;
+  uid: string;
+  mode: ExcelImportMode;
+  members: Array<{
+    id: string;
+    fullName: string;
+    group: string;
+    category: MemberCategory;
+    baptismDate: string;
+    phone: string;
+    note: string;
+    isActive: boolean;
+  }>;
+  attendanceWeeks: AttendanceWeekDoc[];
+  attendanceRowCount: number;
+  targetYears: TargetYearDoc[];
+  targetRowCount: number;
+  existingAttendance: Record<string, AttendanceWeekDoc>;
+  existingTargets: Record<number, TargetYearDoc>;
+  onProgress?: (p: BatchImportProgress) => void;
+}): Promise<BatchImportSummary> {
+  const {
+    workspaceId,
+    uid,
+    mode,
+    members,
+    attendanceWeeks,
+    attendanceRowCount,
+    targetYears,
+    targetRowCount,
+    existingAttendance,
+    existingTargets,
+    onProgress,
+  } = params;
+
+  const CHUNK_SIZE = 400;
+  const totalRows = members.length + attendanceRowCount + targetRowCount;
+  let completedRows = 0;
+  let deletedDocs = 0;
+  let membersCreated = 0;
+  let membersUpdated = 0;
+
+  const report = (stage: string) => {
+    onProgress?.({ completedRows: Math.min(completedRows, totalRows), totalRows, stage });
+  };
+
+  const pathBase = `workspaces/${workspaceId}`;
+
+  // Step 1: Fetch current server member IDs so we never confuse create vs update (createdAt immutability)
+  let serverMemberIds = new Set<string>();
+  let serverAttendanceIds: string[] = [];
+  let serverTargetIds: string[] = [];
+
+  try {
+    report('Đang kiểm tra dữ liệu hiện có trên Firebase...');
+    if (members.length > 0) {
+      const mSnap = await getDocs(
+        query(collection(db, 'workspaces', workspaceId, 'members'), limit(1000))
+      );
+      serverMemberIds = new Set(mSnap.docs.map((d) => d.id));
+    }
+    if (mode === 'overwrite' && attendanceWeeks.length > 0) {
+      const aSnap = await getDocs(
+        query(collection(db, 'workspaces', workspaceId, 'attendance'), limit(500))
+      );
+      serverAttendanceIds = aSnap.docs.map((d) => d.id);
+    }
+    if (mode === 'overwrite' && targetYears.length > 0) {
+      const tSnap = await getDocs(
+        query(collection(db, 'workspaces', workspaceId, 'targets'), limit(100))
+      );
+      serverTargetIds = tSnap.docs.map((d) => d.id);
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, pathBase);
+  }
+
+  // Step 2: If overwrite mode, delete old docs in collections that have imported data
+  if (mode === 'overwrite') {
+    const deleteRefs: ReturnType<typeof doc>[] = [];
+    if (members.length > 0) {
+      serverMemberIds.forEach((id) => {
+        deleteRefs.push(doc(db, 'workspaces', workspaceId, 'members', id));
+      });
+    }
+    if (attendanceWeeks.length > 0) {
+      serverAttendanceIds.forEach((id) => {
+        deleteRefs.push(doc(db, 'workspaces', workspaceId, 'attendance', id));
+      });
+    }
+    if (targetYears.length > 0) {
+      serverTargetIds.forEach((id) => {
+        deleteRefs.push(doc(db, 'workspaces', workspaceId, 'targets', id));
+      });
+    }
+
+    if (deleteRefs.length > 0) {
+      try {
+        for (let i = 0; i < deleteRefs.length; i += CHUNK_SIZE) {
+          const chunk = deleteRefs.slice(i, i + CHUNK_SIZE);
+          report(`Đang dọn dữ liệu cũ (${Math.min(i + chunk.length, deleteRefs.length)}/${deleteRefs.length})...`);
+          const batch = writeBatch(db);
+          chunk.forEach((ref) => batch.delete(ref));
+          await batch.commit();
+          deletedDocs += chunk.length;
+        }
+        if (members.length > 0) {
+          serverMemberIds.clear();
+        }
+      } catch (error) {
+        handleFirestoreError(error, OperationType.DELETE, pathBase);
+      }
+    }
+  }
+
+  // Step 3: Build write operations with row weights so progress bar reflects rows accurately
+  interface QueuedOp {
+    type: 'set' | 'update';
+    ref: ReturnType<typeof doc>;
+    data: Record<string, unknown>;
+    rowWeight: number;
+  }
+
+  const ops: QueuedOp[] = [];
+
+  // 3a. Members
+  for (const m of members) {
+    const safeId = sanitizeId(m.id);
+    const ref = doc(db, 'workspaces', workspaceId, 'members', safeId);
+    const baseData = {
+      fullName: clip(m.fullName, 100) || 'Chưa đặt tên',
+      group: clip(m.group, 40) || 'Chưa phân tổ',
+      category: sanitizeCategory(m.category),
+      baptismDate: sanitizeBaptismDate(m.baptismDate),
+      phone: clip(m.phone, 24),
+      note: clip(m.note, 300),
+      isActive: m.isActive !== false,
+      updatedAt: serverTimestamp(),
+      updatedBy: uid,
+    };
+
+    if (mode === 'merge' && serverMemberIds.has(safeId)) {
+      ops.push({ type: 'update', ref, data: baseData, rowWeight: 1 });
+      membersUpdated += 1;
+    } else {
+      ops.push({
+        type: 'set',
+        ref,
+        data: { ...baseData, createdAt: serverTimestamp() },
+        rowWeight: 1,
+      });
+      membersCreated += 1;
+    }
+  }
+
+  // 3b. Attendance weeks
+  for (const w of attendanceWeeks) {
+    const safeWeek = sanitizeId(w.weekKey);
+    const ref = doc(db, 'workspaces', workspaceId, 'attendance', safeWeek);
+    const baseRecords: Record<string, number> =
+      mode === 'merge' && existingAttendance[safeWeek]
+        ? { ...existingAttendance[safeWeek].records }
+        : {};
+
+    let importedEntriesInWeek = 0;
+    Object.entries(w.records).forEach(([memberId, mask]) => {
+      importedEntriesInWeek += 1;
+      const safeMemberId = sanitizeId(memberId);
+      const cleanMask = Math.floor(Number(mask) || 0);
+      if (cleanMask > 0 && cleanMask <= 127) {
+        baseRecords[safeMemberId] = cleanMask;
+      } else {
+        delete baseRecords[safeMemberId];
+      }
+    });
+
+    // Enforce rules map size limit <= 500
+    const cleanRecords: Record<string, number> = {};
+    Object.entries(baseRecords)
+      .slice(0, 500)
+      .forEach(([k, v]) => {
+        const cleanMask = Math.floor(Number(v) || 0);
+        if (cleanMask > 0 && cleanMask <= 127) {
+          cleanRecords[sanitizeId(k)] = cleanMask;
+        }
+      });
+
+    ops.push({
+      type: 'set',
+      ref,
+      data: {
+        weekKey: safeWeek,
+        year: Math.floor(w.year),
+        month: Math.min(12, Math.max(1, Math.floor(w.month))),
+        records: cleanRecords,
+        updatedAt: serverTimestamp(),
+        updatedBy: uid,
+      },
+      rowWeight: Math.max(1, importedEntriesInWeek),
+    });
+  }
+
+  // 3c. Targets
+  for (const t of targetYears) {
+    const yearInt = Math.floor(t.year);
+    const yearKey = String(yearInt);
+    const ref = doc(db, 'workspaces', workspaceId, 'targets', yearKey);
+    const existingDoc = mode === 'merge' ? existingTargets[yearInt] : undefined;
+    const cleanItems: Record<string, { annual: number; monthly: number }> = {};
+
+    let rowsInYear = 0;
+    for (const metric of METRICS) {
+      const importedPair = t.items[metric.key];
+      const existingPair = existingDoc?.items[metric.key];
+      const hasImportedVal =
+        importedPair && (importedPair.annual > 0 || importedPair.monthly > 0);
+      if (hasImportedVal) rowsInYear += 1;
+      const chosen =
+        mode === 'merge' && !hasImportedVal && existingPair
+          ? existingPair
+          : importedPair ?? { annual: 0, monthly: 0 };
+      cleanItems[metric.key] = {
+        annual: Math.max(0, Math.round((Number(chosen.annual) || 0) * 10) / 10),
+        monthly: Math.max(0, Math.round((Number(chosen.monthly) || 0) * 10) / 10),
+      };
+    }
+
+    ops.push({
+      type: 'set',
+      ref,
+      data: {
+        year: yearInt,
+        items: cleanItems,
+        updatedAt: serverTimestamp(),
+        updatedBy: uid,
+      },
+      rowWeight: Math.max(1, rowsInYear),
+    });
+  }
+
+  // Step 4: Commit WriteBatches in chunks of <= 400 docs
+  try {
+    for (let i = 0; i < ops.length; i += CHUNK_SIZE) {
+      const chunk = ops.slice(i, i + CHUNK_SIZE);
+      const batch = writeBatch(db);
+      let chunkRows = 0;
+      chunk.forEach((op) => {
+        chunkRows += op.rowWeight;
+        if (op.type === 'update') {
+          batch.update(op.ref, op.data);
+        } else {
+          batch.set(op.ref, op.data);
+        }
+      });
+
+      report(`Đang nhập ${Math.min(completedRows + chunkRows, totalRows)}/${totalRows} dòng...`);
+      await batch.commit();
+      completedRows = Math.min(totalRows, completedRows + chunkRows);
+      report(`Đang nhập ${completedRows}/${totalRows} dòng...`);
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, pathBase);
+  }
+
+  completedRows = totalRows;
+  report(`Đã hoàn tất ${totalRows}/${totalRows} dòng.`);
+
+  return {
+    membersCreated,
+    membersUpdated,
+    attendanceWeeksSaved: attendanceWeeks.length,
+    attendanceRowsSaved: attendanceRowCount,
+    targetYearsSaved: targetYears.length,
+    targetRowsSaved: targetRowCount,
+    deletedDocs,
+  };
+}
+

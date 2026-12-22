@@ -155,18 +155,44 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
     setExportingSvList(true);
     try {
       const allStudents: Member[] = [];
+      const mergedAttendance: Record<string, AttendanceWeekDoc> = {};
+
       for (const snap of snapshots) {
         const roomShort = snap.workspaceName.replace(/^PN\s+/i, '').trim() || snap.workspaceName;
+        const studentIdMap = new Map<string, string>();
+
         for (const m of snap.members) {
           if (m.isActive === false) continue;
           if (!isStudentMember(m)) continue;
+          const prefixedId = `${snap.workspaceId}_${m.id}`;
+          studentIdMap.set(m.id, prefixedId);
           allStudents.push({
             ...m,
-            id: `${snap.workspaceId}_${m.id}`,
+            id: prefixedId,
             group: m.group ? `${roomShort} · ${m.group}` : roomShort,
             category: (m.category || '').trim().toUpperCase() as Member['category'],
           });
         }
+
+        // Merge attendance records for this room's students using prefixed IDs (zero cross-room collisions)
+        Object.entries(snap.attendance || {}).forEach(([weekKey, weekDoc]) => {
+          if (!weekDoc || !weekDoc.records) return;
+          Object.entries(weekDoc.records).forEach(([rawMemberId, mask]) => {
+            const prefixedId = studentIdMap.get(rawMemberId);
+            if (!prefixedId) return;
+            const cleanMask = Number(mask) || 0;
+            if (cleanMask <= 0) return;
+            if (!mergedAttendance[weekKey]) {
+              mergedAttendance[weekKey] = {
+                weekKey: weekDoc.weekKey || weekKey,
+                year: weekDoc.year,
+                month: weekDoc.month,
+                records: {},
+              };
+            }
+            mergedAttendance[weekKey].records[prefixedId] = cleanMask;
+          });
+        });
       }
 
       if (allStudents.length === 0) {
@@ -181,12 +207,22 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
         groupFilterLabel: '3 phòng nhóm (KV Phía Tây)',
         groupBy: 'category',
         mode: 'download',
+        monthlyStats: {
+          enabled: true,
+          year,
+          month,
+          meetingKeys: MEETINGS.map((mt) => mt.key),
+          displayMode: 'count',
+          attendance: mergedAttendance,
+        },
         workspaceLabel: 'KV Phía Tây — Sinh viên (SV1–SV6)',
         workspaceSlug: 'SV1-SV6_KVPhiaTay',
       });
 
       if (result === 'downloaded' || result === 'shared') {
-        onToast(`Đã xuất PDF danh sách ${allStudents.length} sinh viên (SV1–SV6) của 3 phòng nhóm.`);
+        onToast(
+          `Đã xuất PDF danh sách ${allStudents.length} sinh viên (SV1–SV6) kèm tình trạng sinh hoạt T${month}/${year}.`
+        );
       }
     } catch (err) {
       console.error('West region students list PDF export error:', err);

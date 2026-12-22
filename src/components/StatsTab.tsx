@@ -768,13 +768,13 @@ export const StatsTab: React.FC<StatsTabProps> = ({
   return (
     <div className="space-y-4">
       {/* 1. Control Bar */}
-      <div className="print-hidden bg-m3-surface-low rounded-2xl p-3.5 sm:p-4 space-y-3 m3-transition">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
+      <div className="print-hidden bg-m3-surface-low rounded-2xl p-2.5 sm:p-3.5 space-y-2 sm:space-y-2.5 m3-transition">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-2.5">
           {/* 3-mode switch: Theo Tuần | Theo Tháng | Theo Năm */}
           <div
             role="tablist"
             aria-label="Chế độ xem thống kê"
-            className="grid grid-cols-3 w-full sm:w-auto sm:inline-flex items-center p-1 bg-m3-surface-high rounded-full"
+            className="grid grid-cols-3 w-full sm:w-auto sm:inline-flex items-center p-0.5 bg-m3-surface-high rounded-full"
           >
             {MODE_BUTTONS.map((btn) => {
               const active = mode === btn.id;
@@ -785,7 +785,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setMode(btn.id)}
-                  className={`min-h-[38px] px-2.5 sm:px-4 rounded-full text-xs sm:text-sm font-semibold m3-transition whitespace-nowrap shrink-0 ${
+                  className={`min-h-[32px] px-2 sm:px-3.5 rounded-full text-[12px] sm:text-[13px] font-semibold m3-transition whitespace-nowrap shrink-0 ${
                     active
                       ? 'bg-m3-primary text-m3-on-primary'
                       : 'text-m3-on-variant hover:text-m3-on-surface'
@@ -798,48 +798,49 @@ export const StatsTab: React.FC<StatsTabProps> = ({
           </div>
 
           {/* Export buttons (PRESERVED intact) */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 shrink-0 w-full sm:w-auto">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2 shrink-0 w-full sm:w-auto">
             <button
               type="button"
               disabled={exportingPdf}
               onClick={() => void handleExportPDF()}
-              className="min-h-[42px] inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-full bg-m3-tertiary px-4 text-xs sm:text-sm font-medium text-white dark:text-[#2A1604] hover:brightness-95 disabled:opacity-60 m3-transition whitespace-nowrap"
+              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-tertiary px-3 sm:px-3.5 text-[12px] sm:text-[12.5px] font-medium text-white dark:text-[#2A1604] hover:brightness-95 disabled:opacity-60 m3-transition whitespace-nowrap"
             >
               {exportingPdf ? (
-                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
               ) : (
-                <FileDown className="w-4 h-4 shrink-0" />
+                <FileDown className="w-3.5 h-3.5 shrink-0" />
               )}
-              <span>{exportingPdf ? 'Đang tạo...' : 'Xuất PDF Báo cáo thống kê'}</span>
+              <span className="sm:hidden">{exportingPdf ? 'Đang tạo...' : 'Xuất PDF'}</span>
+              <span className="hidden sm:inline">{exportingPdf ? 'Đang tạo...' : 'Xuất PDF Báo cáo thống kê'}</span>
             </button>
             <button
               type="button"
               onClick={() => setExcelModalOpen(true)}
-              className="min-h-[42px] inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-full bg-m3-secondary-container px-4 text-xs sm:text-sm font-medium text-m3-on-secondary-container hover:brightness-95 dark:hover:brightness-110 m3-transition whitespace-nowrap"
+              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-secondary-container px-3 sm:px-3.5 text-[12px] sm:text-[12.5px] font-medium text-m3-on-secondary-container hover:brightness-95 dark:hover:brightness-110 m3-transition whitespace-nowrap"
             >
-              <FileSpreadsheet className="w-4 h-4 text-m3-primary shrink-0" />
-              <span className="sm:hidden">Xuất Excel báo cáo tháng</span>
+              <FileSpreadsheet className="w-3.5 h-3.5 text-m3-primary shrink-0" />
+              <span className="sm:hidden">Xuất Excel</span>
               <span className="hidden sm:inline">Xuất Excel báo cáo tháng (.xlsx)</span>
             </button>
           </div>
         </div>
 
         {/* Time picker + Compare toggle + Group filter */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:flex-wrap pt-2.5 border-t border-m3-outline-variant/60">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 sm:flex-wrap pt-2 border-t border-m3-outline-variant/60">
           {mode === 'week' && (
             <div className="flex items-center gap-1.5 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => handleShiftWeek(-1)}
                 aria-label="Tuần trước"
-                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
+                className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-3.5 h-3.5" />
               </button>
               <select
                 value={selectedWeekKey}
                 onChange={(e) => handleSelectWeekOption(e.target.value)}
-                className="flex-1 min-w-0 sm:flex-none min-h-[40px] rounded-full bg-m3-surface-high px-4 text-xs sm:text-sm font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 sm:max-w-[230px]"
+                className="flex-1 min-w-0 sm:flex-none min-h-[32px] rounded-full bg-m3-surface-high px-3 text-[12px] sm:text-[12.5px] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 sm:max-w-[230px]"
               >
                 {yearWeekOptions.map((w) => (
                   <option key={w.weekKey} value={w.weekKey}>
@@ -851,19 +852,19 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 type="button"
                 onClick={() => handleShiftWeek(1)}
                 aria-label="Tuần sau"
-                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
+                className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
               >
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
 
           {mode === 'month' && (
-            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 w-full sm:w-auto">
               <select
                 value={selectedMonth}
                 onChange={(e) => onSelectMonth(Number(e.target.value))}
-                className="w-full sm:w-auto min-h-[40px] rounded-full bg-m3-surface-high px-4 text-sm font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
+                className="w-full sm:w-auto min-h-[32px] rounded-full bg-m3-surface-high px-3 text-[12px] sm:text-[12.5px] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
               >
                 {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                   <option key={m} value={m}>
@@ -874,7 +875,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
               <select
                 value={selectedYear}
                 onChange={(e) => onSelectYear(Number(e.target.value))}
-                className="w-full sm:w-auto min-h-[40px] rounded-full bg-m3-surface-high px-4 text-sm font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
+                className="w-full sm:w-auto min-h-[32px] rounded-full bg-m3-surface-high px-3 text-[12px] sm:text-[12.5px] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
               >
                 {[2025, 2026, 2027, 2028].map((y) => (
                   <option key={y} value={y}>
@@ -886,11 +887,11 @@ export const StatsTab: React.FC<StatsTabProps> = ({
           )}
 
           {mode === 'year' && (
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 w-full sm:w-auto">
               <select
                 value={selectedYear}
                 onChange={(e) => onSelectYear(Number(e.target.value))}
-                className="w-full sm:w-auto min-h-[40px] rounded-full bg-m3-surface-high px-4 text-sm font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
+                className="w-full sm:w-auto min-h-[32px] rounded-full bg-m3-surface-high px-3 text-[12px] sm:text-[12.5px] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
               >
                 {[2025, 2026, 2027, 2028].map((y) => (
                   <option key={y} value={y}>
@@ -898,11 +899,11 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                   </option>
                 ))}
               </select>
-              <div className="grid grid-cols-2 sm:inline-flex items-center p-1 bg-m3-surface-high rounded-full w-full sm:w-auto">
+              <div className="grid grid-cols-2 sm:inline-flex items-center p-0.5 bg-m3-surface-high rounded-full w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setYearGranularity('quarter')}
-                  className={`min-h-[34px] px-3 rounded-full text-xs font-medium whitespace-nowrap m3-transition ${
+                  className={`min-h-[28px] px-2.5 rounded-full text-[11.5px] font-medium whitespace-nowrap m3-transition ${
                     yearGranularity === 'quarter'
                       ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
                       : 'text-m3-on-variant hover:text-m3-on-surface'
@@ -913,7 +914,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setYearGranularity('month')}
-                  className={`min-h-[34px] px-3 rounded-full text-xs font-medium whitespace-nowrap m3-transition ${
+                  className={`min-h-[28px] px-2.5 rounded-full text-[11.5px] font-medium whitespace-nowrap m3-transition ${
                     yearGranularity === 'month'
                       ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
                       : 'text-m3-on-variant hover:text-m3-on-surface'
@@ -929,23 +930,23 @@ export const StatsTab: React.FC<StatsTabProps> = ({
           <button
             type="button"
             onClick={() => setShowCompare((v) => !v)}
-            className={`w-full sm:w-auto min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-full px-4 text-xs sm:text-sm font-medium m3-transition whitespace-nowrap shrink-0 ${
+            className={`w-full sm:w-auto min-h-[32px] inline-flex items-center justify-center gap-1.5 rounded-full px-3 text-[12px] sm:text-[12.5px] font-medium m3-transition whitespace-nowrap shrink-0 ${
               showCompare
                 ? 'bg-m3-primary-container text-m3-on-primary-container'
                 : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest'
             }`}
           >
-            <GitCompareArrows className="w-4 h-4 shrink-0" />
+            <GitCompareArrows className="w-3.5 h-3.5 shrink-0" />
             <span>{showCompare ? 'Đang so sánh kỳ trước' : 'Bật so sánh kỳ trước'}</span>
           </button>
 
           {/* Tổ filter */}
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <label className="text-xs font-medium text-m3-on-variant shrink-0">Tổ:</label>
+          <div className="flex items-center gap-1.5 w-full sm:w-auto">
+            <label className="text-[11.5px] font-medium text-m3-on-variant shrink-0">Tổ:</label>
             <select
               value={groupFilter}
               onChange={(e) => setGroupFilter(e.target.value)}
-              className="flex-1 sm:flex-none min-h-[40px] rounded-full bg-m3-surface-high px-4 text-sm font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+              className="flex-1 sm:flex-none min-h-[32px] rounded-full bg-m3-surface-high px-3 text-[12px] sm:text-[12.5px] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
             >
               <option value="ALL">Tất cả các tổ</option>
               {groups.map((g) => (
@@ -958,14 +959,14 @@ export const StatsTab: React.FC<StatsTabProps> = ({
         </div>
 
         {/* Category filter row */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap">
-          <span className="text-xs font-medium text-m3-on-variant mr-1 shrink-0">Phân loại:</span>
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap">
+          <span className="text-[11.5px] font-medium text-m3-on-variant mr-1 shrink-0">Phân loại:</span>
           {STATS_CATEGORY_OPTIONS.map((opt) => (
             <button
               key={opt.id}
               type="button"
               onClick={() => setCategoryFilter(opt.id)}
-              className={`min-h-[34px] px-3.5 rounded-full text-xs font-medium m3-transition whitespace-nowrap shrink-0 ${
+              className={`min-h-[28px] px-2.5 rounded-full text-[11.5px] font-medium m3-transition whitespace-nowrap shrink-0 ${
                 categoryFilter === opt.id
                   ? 'bg-m3-primary text-m3-on-primary'
                   : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest hover:text-m3-on-surface'

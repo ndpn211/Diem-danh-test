@@ -243,15 +243,15 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   return (
     <div className="space-y-4">
       {/* Toolbar: Mode Tuần/Tháng + Date picker + Group filter */}
-      <div className="bg-m3-surface-low rounded-2xl p-3.5 sm:p-4 space-y-3 m3-transition">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
+      <div className="bg-m3-surface-low rounded-2xl p-2.5 sm:p-3.5 space-y-2 sm:space-y-2.5 m3-transition">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-2.5">
           {/* Segmented mode toggle & date picker */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full lg:w-auto">
-            <div className="grid grid-cols-2 sm:inline-flex items-center p-1 bg-m3-surface-high rounded-full shrink-0 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 w-full lg:w-auto">
+            <div className="grid grid-cols-2 sm:inline-flex items-center p-0.5 bg-m3-surface-high rounded-full shrink-0 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setViewMode('week')}
-                className={`min-h-[38px] px-4 text-xs sm:text-sm font-medium rounded-full m3-transition whitespace-nowrap ${
+                className={`min-h-[32px] px-3 text-[12.5px] font-medium rounded-full m3-transition whitespace-nowrap ${
                   viewMode === 'week'
                     ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
                     : 'text-m3-on-variant hover:text-m3-on-surface'
@@ -262,7 +262,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               <button
                 type="button"
                 onClick={() => setViewMode('month')}
-                className={`min-h-[38px] px-4 text-xs sm:text-sm font-medium rounded-full m3-transition whitespace-nowrap ${
+                className={`min-h-[32px] px-3 text-[12.5px] font-medium rounded-full m3-transition whitespace-nowrap ${
                   viewMode === 'month'
                     ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
                     : 'text-m3-on-variant hover:text-m3-on-surface'
@@ -277,21 +277,21 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectWeekKey(shiftWeekKey(selectedWeekKey, -1))}
-                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
+                  className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
                   aria-label="Tuần trước"
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <div className="min-h-[40px] flex-1 min-w-0 sm:flex-none flex items-center justify-center px-3.5 rounded-full bg-m3-surface text-xs sm:text-sm font-medium text-m3-on-surface tabular-nums truncate">
+                <div className="min-h-[32px] flex-1 min-w-0 sm:flex-none flex items-center justify-center px-3 rounded-full bg-m3-surface text-[12.5px] font-medium text-m3-on-surface tabular-nums truncate">
                   {weekInfo.label}
                 </div>
                 <button
                   type="button"
                   onClick={() => onSelectWeekKey(shiftWeekKey(selectedWeekKey, 1))}
-                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
+                  className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
                   aria-label="Tuần sau"
                 >
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             ) : (
@@ -299,42 +299,42 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectMonth(selectedMonth === 1 ? 12 : selectedMonth - 1)}
-                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
+                  className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
                   aria-label="Tháng trước"
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <div className="min-h-[40px] flex-1 min-w-0 sm:flex-none flex items-center justify-center px-4 rounded-full bg-m3-surface text-xs sm:text-sm font-medium text-m3-on-surface tabular-nums whitespace-nowrap">
+                <div className="min-h-[32px] flex-1 min-w-0 sm:flex-none flex items-center justify-center px-3 rounded-full bg-m3-surface text-[12.5px] font-medium text-m3-on-surface tabular-nums whitespace-nowrap">
                   {formatMonthYearLabel(selectedYear, selectedMonth)}
                 </div>
                 <button
                   type="button"
                   onClick={() => onSelectMonth(selectedMonth === 12 ? 1 : selectedMonth + 1)}
-                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
+                  className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
                   aria-label="Tháng sau"
                 >
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             )}
           </div>
 
           {/* Search & Group filter */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full lg:w-auto">
-            <div className="relative flex-1 min-w-0 sm:w-56">
-              <Search className="w-4 h-4 text-m3-on-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 w-full lg:w-auto">
+            <div className="relative flex-1 min-w-0 sm:w-52">
+              <Search className="w-3.5 h-3.5 text-m3-on-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm họ tên..."
-                className="w-full min-h-[42px] rounded-full bg-m3-surface-high pl-10 pr-4 text-sm text-m3-on-surface placeholder:text-m3-on-variant focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
+                className="w-full min-h-[34px] rounded-full bg-m3-surface-high pl-8.5 pr-3 text-[12.5px] text-m3-on-surface placeholder:text-m3-on-variant focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
               />
             </div>
             <select
               value={groupFilter}
               onChange={(e) => setGroupFilter(e.target.value)}
-              className="w-full sm:w-auto min-h-[42px] rounded-full bg-m3-surface-high px-4 text-sm font-medium text-m3-on-surface focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
+              className="w-full sm:w-auto min-h-[34px] rounded-full bg-m3-surface-high px-3 text-[12.5px] font-medium text-m3-on-surface focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
             >
               <option value="ALL">Tất cả các tổ</option>
               {sortedGroups.map((g) => (
@@ -348,9 +348,9 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
 
         {/* Bulk quick attendance row (only in week mode and not viewer) */}
         {viewMode === 'week' && !isViewer && (
-          <div className="pt-3 border-t border-m3-outline-variant/60 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-medium text-m3-on-variant whitespace-nowrap">
+          <div className="pt-2 border-t border-m3-outline-variant/60 flex flex-col lg:flex-row lg:items-center justify-between gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[11.5px] font-medium text-m3-on-variant whitespace-nowrap">
                 Nhanh:
               </span>
               <select
@@ -358,7 +358,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 disabled={!hasAnyEditable}
                 onChange={(e) => setBulkMeetingKey(e.target.value as MeetingKey)}
                 aria-label="Chọn hạng mục điểm danh nhanh"
-                className="min-h-[38px] rounded-full bg-m3-surface-high px-3.5 text-xs font-medium text-m3-on-surface disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                className="min-h-[30px] rounded-full bg-m3-surface-high px-3 text-[11.5px] font-medium text-m3-on-surface disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
               >
                 {MEETINGS.map((mt) => (
                   <option key={mt.key} value={mt.key}>
@@ -370,38 +370,38 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 type="button"
                 disabled={!hasAnyEditable}
                 onClick={() => onBulkSetAttendance(selectedWeekKey, editableFilteredIds, bulkMeeting.bit, true)}
-                className="min-h-[38px] inline-flex items-center gap-1.5 rounded-full bg-m3-primary px-4 text-xs font-medium text-m3-on-primary hover:bg-m3-primary-hover disabled:opacity-45 disabled:cursor-not-allowed m3-transition whitespace-nowrap"
+                className="min-h-[30px] inline-flex items-center gap-1 rounded-full bg-m3-primary px-3 text-[11.5px] font-medium text-m3-on-primary hover:bg-m3-primary-hover disabled:opacity-45 disabled:cursor-not-allowed m3-transition whitespace-nowrap"
               >
-                <CheckCheck className="w-3.5 h-3.5 shrink-0" />
+                <CheckCheck className="w-3 h-3 shrink-0" />
                 <span>Có mặt tất cả</span>
               </button>
               <button
                 type="button"
                 disabled={!hasAnyEditable || checkedInBulkCount === 0}
                 onClick={() => setConfirmClearOpen(true)}
-                className="min-h-[38px] inline-flex items-center gap-1.5 rounded-full bg-m3-surface-high px-4 text-xs font-medium text-m3-on-surface hover:bg-m3-error-container hover:text-m3-on-error-container disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-m3-surface-high disabled:hover:text-m3-on-surface m3-transition whitespace-nowrap"
+                className="min-h-[30px] inline-flex items-center gap-1 rounded-full bg-m3-surface-high px-3 text-[11.5px] font-medium text-m3-on-surface hover:bg-m3-error-container hover:text-m3-on-error-container disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-m3-surface-high disabled:hover:text-m3-on-surface m3-transition whitespace-nowrap"
               >
-                <Eraser className="w-3.5 h-3.5 shrink-0" />
+                <Eraser className="w-3 h-3 shrink-0" />
                 <span>Bỏ chọn hết</span>
               </button>
             </div>
-            <div className="flex items-center gap-2 flex-wrap self-start lg:self-auto">
+            <div className="flex items-center gap-1.5 flex-wrap self-start lg:self-auto">
               {onUndoAttendance && (
                 <button
                   type="button"
                   disabled={undoCount === 0}
                   onClick={() => void handleUndo()}
                   title={lastAction ? `Hoàn tác: ${lastAction.label} (Ctrl+Z)` : 'Chưa có thao tác để hoàn tác'}
-                  className={`min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full px-4 text-xs font-medium m3-transition whitespace-nowrap ${
+                  className={`min-h-[30px] inline-flex items-center justify-center gap-1 rounded-full px-3 text-[11.5px] font-medium m3-transition whitespace-nowrap ${
                     undoCount > 0
                       ? 'bg-m3-secondary-container text-m3-on-secondary-container hover:brightness-95 dark:hover:brightness-110'
                       : 'bg-m3-surface text-m3-on-variant/60 cursor-not-allowed'
                   }`}
                 >
-                  <Undo2 className="w-3.5 h-3.5 shrink-0" />
+                  <Undo2 className="w-3 h-3 shrink-0" />
                   <span>Hoàn tác</span>
                   {undoCount > 0 && (
-                    <span className="tabular-nums text-[11px] font-semibold">
+                    <span className="tabular-nums text-[10.5px] font-semibold">
                       ({undoCount})
                     </span>
                   )}
@@ -411,9 +411,9 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 type="button"
                 disabled={!hasAnyEditable}
                 onClick={() => onCopyPreviousWeek(selectedWeekKey)}
-                className="min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-surface-high px-4 text-xs font-medium text-m3-on-surface hover:bg-m3-surface-highest disabled:opacity-45 disabled:cursor-not-allowed m3-transition whitespace-nowrap"
+                className="min-h-[30px] inline-flex items-center justify-center gap-1 rounded-full bg-m3-surface-high px-3 text-[11.5px] font-medium text-m3-on-surface hover:bg-m3-surface-highest disabled:opacity-45 disabled:cursor-not-allowed m3-transition whitespace-nowrap"
               >
-                <Copy className="w-3.5 h-3.5 shrink-0" />
+                <Copy className="w-3 h-3 shrink-0" />
                 <span>Chép tuần trước</span>
               </button>
             </div>
@@ -421,8 +421,8 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
         )}
 
         {isViewer && (
-          <div className="flex items-center gap-2 rounded-2xl bg-m3-tertiary-container px-3.5 py-2.5 text-xs text-m3-on-tertiary-container">
-            <Lock className="w-3.5 h-3.5 shrink-0" />
+          <div className="flex items-center gap-2 rounded-2xl bg-m3-tertiary-container px-3 py-2 text-[11.5px] text-m3-on-tertiary-container">
+            <Lock className="w-3 h-3 shrink-0" />
             <span>
               <strong>Chỉ xem</strong> — Tài khoản của bạn chỉ có quyền xem dữ liệu, không thể chỉnh sửa điểm danh.
             </span>
@@ -430,8 +430,8 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
         )}
 
         {isLeader && hasAnyReadOnly && (
-          <div className="flex items-center gap-2 rounded-2xl bg-m3-tertiary-container px-3.5 py-2.5 text-xs text-m3-on-tertiary-container">
-            <Lock className="w-3.5 h-3.5 shrink-0" />
+          <div className="flex items-center gap-2 rounded-2xl bg-m3-tertiary-container px-3 py-2 text-[11.5px] text-m3-on-tertiary-container">
+            <Lock className="w-3 h-3 shrink-0" />
             <span>
               {isViewFullyReadOnly ? (
                 <>
@@ -448,9 +448,9 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
         )}
 
         {/* Group filter quick summary */}
-        <div className="flex items-center gap-x-2.5 gap-y-1 text-xs text-m3-on-variant flex-wrap">
-          <span className="inline-flex items-center gap-1.5">
-            <Users className="w-3.5 h-3.5 opacity-75 shrink-0" />
+        <div className="flex items-center gap-x-2 gap-y-0.5 text-[11.5px] text-m3-on-variant flex-wrap leading-snug">
+          <span className="inline-flex items-center gap-1">
+            <Users className="w-3 h-3 opacity-75 shrink-0" />
             <strong className="tabular-nums font-semibold text-m3-on-surface">
               {filteredMembers.length} thành viên
             </strong>
@@ -458,7 +458,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           {viewMode === 'week' &&
             MEETINGS.map((mt) => (
               <span key={mt.key} className="whitespace-nowrap">
-                <span aria-hidden="true" className="mr-2.5 opacity-40">
+                <span aria-hidden="true" className="mr-2 opacity-40">
                   ·
                 </span>
                 {mt.shortLabel}:{' '}
@@ -548,7 +548,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                         title={mt.label}
                         aria-label={`${member.fullName} - ${mt.label}: ${checked ? 'Có mặt' : 'Vắng'}${!rowEditable ? ' (Chỉ xem)' : ''}`}
                         aria-pressed={checked}
-                        className={`min-h-[32px] px-1 sm:px-2 py-0.5 sm:py-1 flex items-center justify-center sm:justify-between gap-0.5 sm:gap-1 rounded-full text-center sm:text-left text-[12.5px] sm:text-[11.5px] font-medium m3-transition min-w-0 ${
+                        className={`min-h-[34px] px-1 sm:px-2 py-0.5 sm:py-1 flex items-center justify-center sm:justify-between gap-0.5 sm:gap-1 rounded-full text-center sm:text-left text-[13.5px] sm:text-[12px] font-medium m3-transition min-w-0 ${
                           !rowEditable ? 'opacity-55 cursor-not-allowed' : 'active:scale-[0.96]'
                         } ${
                           checked

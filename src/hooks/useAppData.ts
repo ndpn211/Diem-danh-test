@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { buildSeedStore } from '../data/seedData';
-import { auth, signInWithGoogle, signOutUser, testConnection } from '../services/firebase';
+import {
+  auth,
+  formatFirestoreErrorForUser,
+  signInWithGoogle,
+  signOutUser,
+  type SyncErrorInfo,
+  testConnection,
+} from '../services/firebase';
 import {
   deleteFollowUpCloud,
   deleteMembersCloud,
@@ -63,7 +70,7 @@ export interface SyncStatus {
   syncing: boolean;
   isSharedWorkspace: boolean;
   isWorkspaceOwner: boolean;
-  error: string | null;
+  error: SyncErrorInfo | null;
 }
 
 export function useAppData() {
@@ -86,9 +93,23 @@ export function useAppData() {
     setToast({ message, type });
   }, []);
 
+  const reportWriteError = useCallback(
+    (err: unknown, actionLabel: string) => {
+      const info = formatFirestoreErrorForUser(err, actionLabel);
+      setSyncStatus((prev) => ({ ...prev, error: info }));
+      showToast(`${info.summary} — ${info.detail}`, 'error');
+    },
+    [showToast]
+  );
+
+  const clearSyncError = useCallback(() => {
+    setSyncStatus((prev) => ({ ...prev, error: null }));
+  }, []);
+
   useEffect(() => {
     if (!toast) return;
-    const t = window.setTimeout(() => setToast(null), 3200);
+    const duration = toast.type === 'error' ? 7000 : 3200;
+    const t = window.setTimeout(() => setToast(null), duration);
     return () => window.clearTimeout(t);
   }, [toast]);
 
@@ -170,20 +191,22 @@ export function useAppData() {
             if (!active) return;
             setSyncStatus((prev) => ({
               ...prev,
-              error: err instanceof Error ? err.message : 'Lỗi đồng bộ dữ liệu',
+              error: formatFirestoreErrorForUser(err, 'Đọc/đồng bộ dữ liệu Cloud'),
             }));
           }
         );
       } catch (err) {
         if (!active) return;
+        const info = formatFirestoreErrorForUser(err, 'Kết nối kho dữ liệu Cloud');
         setSyncStatus({
           mode: 'guest',
           loading: false,
           syncing: false,
           isSharedWorkspace: false,
           isWorkspaceOwner: false,
-          error: err instanceof Error ? err.message : 'Không thể kết nối Firebase Firestore',
+          error: info,
         });
+        showToast(`${info.summary} — ${info.detail}`, 'error');
       }
     })();
 
@@ -237,9 +260,10 @@ export function useAppData() {
       if (user && workspace && syncStatus.mode === 'cloud') {
         try {
           await saveMemberCloud(workspace.id, user.uid, member, isNew);
+          clearSyncError();
           showToast(isNew ? 'Đã thêm thành viên.' : 'Đã cập nhật thành viên.');
-        } catch {
-          showToast('Lỗi lưu thành viên lên Cloud.', 'error');
+        } catch (err) {
+          reportWriteError(err, isNew ? 'Thêm thành viên' : 'Cập nhật thành viên');
         }
         return;
       }
@@ -252,7 +276,7 @@ export function useAppData() {
       });
       showToast(isNew ? 'Đã thêm thành viên (lưu cục bộ).' : 'Đã cập nhật thành viên.');
     },
-    [user, workspace, syncStatus.mode, mutateLocal, showToast]
+    [user, workspace, syncStatus.mode, mutateLocal, showToast, clearSyncError, reportWriteError]
   );
 
   const deleteMembers = useCallback(
@@ -262,9 +286,10 @@ export function useAppData() {
       if (user && workspace && syncStatus.mode === 'cloud') {
         try {
           await deleteMembersCloud(workspace.id, ids);
+          clearSyncError();
           showToast(`Đã xóa ${ids.length} thành viên.`);
-        } catch {
-          showToast('Không thể xóa thành viên.', 'error');
+        } catch (err) {
+          reportWriteError(err, 'Xóa thành viên');
         }
         return;
       }
@@ -282,13 +307,14 @@ export function useAppData() {
       });
       showToast(`Đã xóa ${ids.length} thành viên.`);
     },
-    [user, workspace, syncStatus.mode, mutateLocal, showToast]
+    [user, workspace, syncStatus.mode, mutateLocal, showToast, clearSyncError, reportWriteError]
   );
 
   const toggleAttendance = useCallback(
     async (weekKey: string, memberId: string, bit: number) => {
       const info = getWeekInfoFromKey(weekKey);
-      const currentDoc = store.attendance[weekKey] ?? {
+      const previousDoc = store.attendance[weekKey];
+      const currentDoc = previousDoc ?? {
         weekKey,
         year: info.year,
         month: info.month,
@@ -322,19 +348,28 @@ export function useAppData() {
       if (user && workspace && syncStatus.mode === 'cloud') {
         try {
           await saveAttendanceWeekCloud(workspace.id, user.uid, nextDoc);
-        } catch {
-          showToast('Lỗi đồng bộ điểm danh — sẽ thử lại khi có mạng.', 'error');
+          clearSyncError();
+        } catch (err) {
+          // Revert optimistic state if write was rejected
+          setStore((prev) => {
+            const nextAtt = { ...prev.attendance };
+            if (previousDoc) nextAtt[weekKey] = previousDoc;
+            else delete nextAtt[weekKey];
+            return { ...prev, attendance: nextAtt };
+          });
+          reportWriteError(err, 'Ghi điểm danh');
         }
       }
     },
-    [store.attendance, user, workspace, syncStatus.mode, showToast]
+    [store.attendance, user, workspace, syncStatus.mode, clearSyncError, reportWriteError]
   );
 
   const bulkSetAttendance = useCallback(
     async (weekKey: string, memberIds: string[], bit: number, present: boolean) => {
       if (memberIds.length === 0) return;
       const info = getWeekInfoFromKey(weekKey);
-      const currentDoc = store.attendance[weekKey] ?? {
+      const previousDoc = store.attendance[weekKey];
+      const currentDoc = previousDoc ?? {
         weekKey,
         year: info.year,
         month: info.month,
@@ -366,8 +401,15 @@ export function useAppData() {
       if (user && workspace && syncStatus.mode === 'cloud') {
         try {
           await saveAttendanceWeekCloud(workspace.id, user.uid, nextDoc);
-        } catch {
-          showToast('Lỗi đồng bộ điểm danh hàng loạt.', 'error');
+          clearSyncError();
+        } catch (err) {
+          setStore((prev) => {
+            const nextAtt = { ...prev.attendance };
+            if (previousDoc) nextAtt[weekKey] = previousDoc;
+            else delete nextAtt[weekKey];
+            return { ...prev, attendance: nextAtt };
+          });
+          reportWriteError(err, 'Điểm danh hàng loạt');
           return;
         }
       }
@@ -377,7 +419,7 @@ export function useAppData() {
           : `Đã bỏ chọn cho ${memberIds.length} thành viên.`
       );
     },
-    [store.attendance, user, workspace, syncStatus.mode, showToast]
+    [store.attendance, user, workspace, syncStatus.mode, showToast, clearSyncError, reportWriteError]
   );
 
   const copyPreviousWeek = useCallback(
@@ -388,6 +430,7 @@ export function useAppData() {
         showToast('Tuần trước chưa có dữ liệu điểm danh để sao chép.', 'info');
         return;
       }
+      const previousDoc = store.attendance[weekKey];
       const info = getWeekInfoFromKey(weekKey);
       const nextDoc: AttendanceWeekDoc = {
         weekKey,
@@ -405,14 +448,21 @@ export function useAppData() {
       if (user && workspace && syncStatus.mode === 'cloud') {
         try {
           await saveAttendanceWeekCloud(workspace.id, user.uid, nextDoc);
-        } catch {
-          showToast('Lỗi sao chép lên Cloud.', 'error');
+          clearSyncError();
+        } catch (err) {
+          setStore((prev) => {
+            const nextAtt = { ...prev.attendance };
+            if (previousDoc) nextAtt[weekKey] = previousDoc;
+            else delete nextAtt[weekKey];
+            return { ...prev, attendance: nextAtt };
+          });
+          reportWriteError(err, 'Chép điểm danh tuần trước');
           return;
         }
       }
       showToast(`Đã sao chép dữ liệu từ ${getWeekInfoFromKey(prevKey).shortLabel}.`);
     },
-    [store.attendance, user, workspace, syncStatus.mode, showToast]
+    [store.attendance, user, workspace, syncStatus.mode, showToast, clearSyncError, reportWriteError]
   );
 
   const saveTargets = useCallback(
@@ -420,9 +470,10 @@ export function useAppData() {
       if (user && workspace && syncStatus.mode === 'cloud') {
         try {
           await saveTargetsCloud(workspace.id, user.uid, targetDoc);
+          clearSyncError();
           showToast(`Đã lưu mục tiêu năm ${targetDoc.year}.`);
-        } catch {
-          showToast('Không thể lưu mục tiêu lên Cloud.', 'error');
+        } catch (err) {
+          reportWriteError(err, `Lưu mục tiêu năm ${targetDoc.year}`);
         }
         return;
       }
@@ -432,12 +483,13 @@ export function useAppData() {
       }));
       showToast(`Đã lưu mục tiêu năm ${targetDoc.year} (cục bộ).`);
     },
-    [user, workspace, syncStatus.mode, mutateLocal, showToast]
+    [user, workspace, syncStatus.mode, mutateLocal, showToast, clearSyncError, reportWriteError]
   );
 
   const saveFollowUp = useCallback(
     async (item: FollowUpItem) => {
-      const exists = !!store.followups[item.id];
+      const previousItem = store.followups[item.id];
+      const exists = !!previousItem;
       setStore((prev) => {
         const next = {
           ...prev,
@@ -450,16 +502,24 @@ export function useAppData() {
       if (user && workspace && syncStatus.mode === 'cloud') {
         try {
           await saveFollowUpCloud(workspace.id, user.uid, item, !exists);
-        } catch {
-          showToast('Lỗi lưu mục chăm sóc lên Cloud.', 'error');
+          clearSyncError();
+        } catch (err) {
+          setStore((prev) => {
+            const nextFu = { ...prev.followups };
+            if (previousItem) nextFu[item.id] = previousItem;
+            else delete nextFu[item.id];
+            return { ...prev, followups: nextFu };
+          });
+          reportWriteError(err, 'Lưu mục chăm sóc');
         }
       }
     },
-    [store.followups, user, workspace, syncStatus.mode, showToast]
+    [store.followups, user, workspace, syncStatus.mode, clearSyncError, reportWriteError]
   );
 
   const deleteFollowUp = useCallback(
     async (id: string) => {
+      const previousItem = store.followups[id];
       setStore((prev) => {
         const nextFollowups = { ...prev.followups };
         delete nextFollowups[id];
@@ -470,15 +530,22 @@ export function useAppData() {
       if (user && workspace && syncStatus.mode === 'cloud') {
         try {
           await deleteFollowUpCloud(workspace.id, id);
+          clearSyncError();
           showToast('Đã xóa mục chăm sóc.');
-        } catch {
-          showToast('Không thể xóa mục chăm sóc.', 'error');
+        } catch (err) {
+          if (previousItem) {
+            setStore((prev) => ({
+              ...prev,
+              followups: { ...prev.followups, [id]: previousItem },
+            }));
+          }
+          reportWriteError(err, 'Xóa mục chăm sóc');
         }
       } else {
         showToast('Đã xóa mục chăm sóc.');
       }
     },
-    [user, workspace, syncStatus.mode, showToast]
+    [store.followups, user, workspace, syncStatus.mode, showToast, clearSyncError, reportWriteError]
   );
 
   const saveLeaders = useCallback(
@@ -487,12 +554,13 @@ export function useAppData() {
       try {
         const updated = await updateWorkspaceLeaders(workspace.id, workspace.ownerEmail, emails);
         setWorkspace((prev) => (prev ? { ...prev, leaderEmails: updated } : prev));
+        clearSyncError();
         showToast(`Đã cập nhật danh sách phụ trách (${updated.length}/10).`);
-      } catch {
-        showToast('Chỉ quản trị viên mới có quyền cập nhật danh sách phụ trách.', 'error');
+      } catch (err) {
+        reportWriteError(err, 'Cập nhật danh sách phụ trách');
       }
     },
-    [workspace, user, showToast]
+    [workspace, user, showToast, clearSyncError, reportWriteError]
   );
 
   const pushLocalSeedToCloud = useCallback(async () => {
@@ -500,21 +568,26 @@ export function useAppData() {
     setSyncStatus((prev) => ({ ...prev, syncing: true }));
     try {
       const localSeed = readLocalStore();
+      const existingMemberIds = new Set(store.members.map((m) => m.id));
+      const existingFollowUpIds = new Set(Object.keys(store.followups));
       await uploadLocalBundleToCloud(
         workspace.id,
         user.uid,
         localSeed.members,
         localSeed.attendance,
         localSeed.targets,
-        localSeed.followups
+        localSeed.followups,
+        existingMemberIds,
+        existingFollowUpIds
       );
+      clearSyncError();
       showToast('Đã đồng bộ dữ liệu mẫu/cục bộ lên Cloud.');
-    } catch {
-      showToast('Không thể tải dữ liệu cục bộ lên Cloud.', 'error');
+    } catch (err) {
+      reportWriteError(err, 'Đẩy dữ liệu từ máy lên Cloud');
     } finally {
       setSyncStatus((prev) => ({ ...prev, syncing: false }));
     }
-  }, [user, workspace, showToast]);
+  }, [user, workspace, store.members, store.followups, showToast, clearSyncError, reportWriteError]);
 
   const resetLocalDemoData = useCallback(() => {
     if (syncStatus.mode === 'cloud') return;
@@ -534,6 +607,7 @@ export function useAppData() {
     toast,
     setToast,
     showToast,
+    clearSyncError,
     handleSignIn,
     handleSignOut,
     saveMember,

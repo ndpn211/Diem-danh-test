@@ -94,6 +94,90 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
+export interface SyncErrorInfo {
+  action: string;
+  summary: string;
+  detail: string;
+  path?: string | null;
+  email?: string | null;
+  isPermissionDenied: boolean;
+}
+
+export function formatFirestoreErrorForUser(error: unknown, action: string): SyncErrorInfo {
+  let rawMessage = error instanceof Error ? error.message : String(error);
+  let path: string | null = null;
+  let operationType: string | null = null;
+  let email: string | null = auth.currentUser?.email ?? null;
+  let emailVerified: boolean | null = auth.currentUser?.emailVerified ?? null;
+
+  try {
+    const parsed = JSON.parse(rawMessage) as Partial<FirestoreErrorInfo>;
+    if (parsed && typeof parsed === 'object' && typeof parsed.error === 'string') {
+      rawMessage = parsed.error;
+      path = parsed.path ?? null;
+      operationType = parsed.operationType ?? null;
+      if (parsed.authInfo?.email !== undefined) email = parsed.authInfo.email ?? null;
+      if (parsed.authInfo?.emailVerified !== undefined) {
+        emailVerified = parsed.authInfo.emailVerified ?? null;
+      }
+    }
+  } catch {
+    // Raw non-JSON FirebaseError message
+  }
+
+  const lower = rawMessage.toLowerCase();
+  const isPermissionDenied =
+    lower.includes('permission-denied') ||
+    lower.includes('missing or insufficient permissions') ||
+    lower.includes('permission_denied');
+
+  if (isPermissionDenied) {
+    const reasonHint =
+      emailVerified === false
+        ? 'Email Google chưa được xác minh (email_verified = false).'
+        : `Tài khoản ${email || '(chưa đăng nhập)'} không có quyền ${operationType || 'ghi/đọc'} hoặc dữ liệu không hợp lệ theo quy tắc bảo mật.`;
+    return {
+      action,
+      summary: `${action} bị chặn quyền (PERMISSION_DENIED)`,
+      detail: `${reasonHint}${path ? ` Đường dẫn: ${path}.` : ''} Chi tiết: ${rawMessage}`,
+      path,
+      email,
+      isPermissionDenied: true,
+    };
+  }
+
+  if (lower.includes('quota') || lower.includes('resource-exhausted')) {
+    return {
+      action,
+      summary: `${action} thất bại — Hết hạn mức Firestore`,
+      detail: `Cơ sở dữ liệu đã đạt giới hạn miễn phí trong ngày (sẽ đặt lại vào ngày mai). Chi tiết: ${rawMessage}`,
+      path,
+      email,
+      isPermissionDenied: false,
+    };
+  }
+
+  if (lower.includes('offline') || lower.includes('unavailable') || lower.includes('network')) {
+    return {
+      action,
+      summary: `${action} — Mất kết nối mạng`,
+      detail: `Không thể kết nối máy chủ Firebase. Dữ liệu sẽ thử đồng bộ lại khi có mạng. Chi tiết: ${rawMessage}`,
+      path,
+      email,
+      isPermissionDenied: false,
+    };
+  }
+
+  return {
+    action,
+    summary: `${action} không thành công`,
+    detail: `${path ? `Đường dẫn: ${path}. ` : ''}${rawMessage}`,
+    path,
+    email,
+    isPermissionDenied: false,
+  };
+}
+
 export async function testConnection(): Promise<boolean> {
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));

@@ -26,6 +26,10 @@ service cloud.firestore {
         && request.auth.token.email_verified == true;
     }
 
+    function userEmail() {
+      return request.auth.token.email.lower();
+    }
+
     function isValidId(id) {
       return id is string
         && id.size() >= 1
@@ -36,18 +40,11 @@ service cloud.firestore {
     function isBootstrapAdmin(workspaceId) {
       return isVerifiedUser()
         && workspaceId == 'tan-phu'
-        && request.auth.token.email == 'ndpn211@gmail.com';
+        && userEmail() == 'ndpn211@gmail.com';
     }
 
     function workspaceDoc(workspaceId) {
       return get(/databases/$(database)/documents/workspaces/$(workspaceId));
-    }
-
-    function isWorkspaceOwner(workspaceId) {
-      return isVerifiedUser() && (
-        isBootstrapAdmin(workspaceId)
-        || workspaceDoc(workspaceId).data.ownerUid == request.auth.uid
-      );
     }
 
     function isWorkspaceLeader(workspaceId) {
@@ -57,7 +54,7 @@ service cloud.firestore {
           exists(/databases/$(database)/documents/workspaces/$(workspaceId))
           && (
             workspaceDoc(workspaceId).data.ownerUid == request.auth.uid
-            || request.auth.token.email in workspaceDoc(workspaceId).data.leaderEmails
+            || userEmail() in workspaceDoc(workspaceId).data.leaderEmails
           )
         )
       );
@@ -190,8 +187,14 @@ service cloud.firestore {
         && isValidId(workspaceId)
         && (
           isBootstrapAdmin(workspaceId)
-          || existing().ownerUid == request.auth.uid
-          || request.auth.token.email in existing().leaderEmails
+          || workspaceId == ('ws_' + request.auth.uid)
+          || (
+            resource != null
+            && (
+              existing().ownerUid == request.auth.uid
+              || userEmail() in existing().leaderEmails
+            )
+          )
         );
       allow list: if false;
 
@@ -199,11 +202,11 @@ service cloud.firestore {
         && isValidId(workspaceId)
         && isValidWorkspace(incoming())
         && incoming().ownerUid == request.auth.uid
-        && incoming().ownerEmail == request.auth.token.email
+        && incoming().ownerEmail.lower() == userEmail()
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && (
-          (workspaceId == 'tan-phu' && request.auth.token.email == 'ndpn211@gmail.com')
+          (workspaceId == 'tan-phu' && userEmail() == 'ndpn211@gmail.com')
           || workspaceId == ('ws_' + request.auth.uid)
         );
 
@@ -303,7 +306,10 @@ service cloud.firestore {
           ])
           && isWorkspaceLeader(workspaceId);
 
-        allow delete: if false;
+        allow delete: if isVerifiedUser()
+          && isValidId(workspaceId)
+          && isValidId(yearKey)
+          && isWorkspaceLeader(workspaceId);
       }
 
       // ---------- FollowUps ----------

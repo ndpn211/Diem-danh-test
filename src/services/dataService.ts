@@ -112,14 +112,16 @@ export async function resolveUserWorkspace(
     const snap = await getDoc(sharedRef);
     if (snap.exists()) {
       const d = snap.data();
-      const leaders: string[] = Array.isArray(d.leaderEmails) ? d.leaderEmails.map(String) : [];
+      const leaders: string[] = Array.isArray(d.leaderEmails)
+        ? d.leaderEmails.map((e) => sanitizeEmail(String(e)))
+        : [];
       if (d.ownerUid === uid || leaders.includes(normalizedEmail)) {
         return {
           workspace: {
             id: SHARED_WORKSPACE_ID,
             name: String(d.name || 'Hội Thánh Tân Phú'),
             ownerUid: String(d.ownerUid),
-            ownerEmail: String(d.ownerEmail),
+            ownerEmail: sanitizeEmail(String(d.ownerEmail)),
             leaderEmails: leaders,
           },
           isShared: true,
@@ -488,7 +490,15 @@ export async function saveFollowUpCloud(
   };
 
   try {
-    if (isNew) {
+    let existsOnServer = !isNew;
+    try {
+      const snap = await getDoc(ref);
+      existsOnServer = snap.exists();
+    } catch {
+      // Fallback to caller hint if offline cache miss
+    }
+
+    if (!existsOnServer) {
       await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
     } else {
       const { source: _ignoredSource, ...updateFields } = payload;
@@ -515,27 +525,35 @@ export async function uploadLocalBundleToCloud(
   members: Member[],
   attendance: Record<string, AttendanceWeekDoc>,
   targets: Record<number, TargetYearDoc>,
-  followups: Record<string, FollowUpItem>
+  followups: Record<string, FollowUpItem>,
+  existingMemberIds: Set<string> = new Set(),
+  existingFollowUpIds: Set<string> = new Set()
 ): Promise<void> {
-  const ops: Array<{ type: 'set'; ref: ReturnType<typeof doc>; data: Record<string, unknown> }> = [];
+  const ops: Array<{
+    type: 'set' | 'update';
+    ref: ReturnType<typeof doc>;
+    data: Record<string, unknown>;
+  }> = [];
 
   members.forEach((m) => {
-    ops.push({
-      type: 'set',
-      ref: doc(db, 'workspaces', workspaceId, 'members', sanitizeId(m.id)),
-      data: {
-        fullName: clip(m.fullName, 100),
-        group: clip(m.group, 40),
-        category: sanitizeCategory(m.category),
-        baptismDate: sanitizeBaptismDate(m.baptismDate),
-        phone: clip(m.phone, 24),
-        note: clip(m.note, 300),
-        isActive: m.isActive !== false,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-        updatedBy: uid,
-      },
-    });
+    const safeId = sanitizeId(m.id);
+    const ref = doc(db, 'workspaces', workspaceId, 'members', safeId);
+    const baseData = {
+      fullName: clip(m.fullName, 100) || 'Chưa đặt tên',
+      group: clip(m.group, 40) || 'Chưa phân tổ',
+      category: sanitizeCategory(m.category),
+      baptismDate: sanitizeBaptismDate(m.baptismDate),
+      phone: clip(m.phone, 24),
+      note: clip(m.note, 300),
+      isActive: m.isActive !== false,
+      updatedAt: serverTimestamp(),
+      updatedBy: uid,
+    };
+    if (existingMemberIds.has(safeId)) {
+      ops.push({ type: 'update', ref, data: baseData });
+    } else {
+      ops.push({ type: 'set', ref, data: { ...baseData, createdAt: serverTimestamp() } });
+    }
   });
 
   Object.values(attendance).forEach((w) => {
@@ -582,33 +600,53 @@ export async function uploadLocalBundleToCloud(
   });
 
   Object.values(followups).forEach((f) => {
-    ops.push({
-      type: 'set',
-      ref: doc(db, 'workspaces', workspaceId, 'followups', sanitizeId(f.id)),
-      data: {
-        memberId: clip(f.memberId, 128),
-        memberName: clip(f.memberName, 100),
-        group: clip(f.group, 40),
-        category: clip(f.category, 40),
-        periodKey: clip(f.periodKey, 20),
-        absentCount: Math.max(0, Math.min(7, Math.floor(Number(f.absentCount) || 0))),
-        absentMeetings: f.absentMeetings.slice(0, 7).map((x) => clip(x, 40)),
-        method: clip(f.method, 300),
-        assignee: clip(f.assignee, 100),
-        note: clip(f.note, 300),
-        status: f.status === 'done' ? 'done' : 'pending',
-        source: f.source === 'manual' ? 'manual' : 'auto',
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-        updatedBy: uid,
-      },
-    });
+    const safeId = sanitizeId(f.id);
+    const ref = doc(db, 'workspaces', workspaceId, 'followups', safeId);
+    const updateData = {
+      memberId: clip(f.memberId, 128),
+      memberName: clip(f.memberName, 100) || 'Chưa đặt tên',
+      group: clip(f.group, 40) || 'Chưa phân tổ',
+      category: clip(f.category, 40) || 'Mới',
+      periodKey: clip(f.periodKey, 20) || '2026',
+      absentCount: Math.max(0, Math.min(7, Math.floor(Number(f.absentCount) || 0))),
+      absentMeetings: f.absentMeetings.slice(0, 7).map((x) => clip(x, 40)),
+      method: clip(f.method, 300),
+      assignee: clip(f.assignee, 100),
+      note: clip(f.note, 300),
+      status: f.status === 'done' ? 'done' : 'pending',
+      updatedAt: serverTimestamp(),
+      updatedBy: uid,
+    };
+    if (existingFollowUpIds.has(safeId)) {
+      ops.push({ type: 'update', ref, data: updateData });
+    } else {
+      ops.push({
+        type: 'set',
+        ref,
+        data: {
+          ...updateData,
+          source: f.source === 'manual' ? 'manual' : 'auto',
+          createdAt: serverTimestamp(),
+        },
+      });
+    }
   });
 
-  const chunkSize = 400;
-  for (let i = 0; i < ops.length; i += chunkSize) {
-    const batch = writeBatch(db);
-    ops.slice(i, i + chunkSize).forEach((op) => batch.set(op.ref, op.data));
-    await batch.commit();
+  const path = `workspaces/${workspaceId}`;
+  try {
+    const chunkSize = 400;
+    for (let i = 0; i < ops.length; i += chunkSize) {
+      const batch = writeBatch(db);
+      ops.slice(i, i + chunkSize).forEach((op) => {
+        if (op.type === 'update') {
+          batch.update(op.ref, op.data);
+        } else {
+          batch.set(op.ref, op.data);
+        }
+      });
+      await batch.commit();
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
   }
 }

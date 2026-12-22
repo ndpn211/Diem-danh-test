@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  AlertTriangle,
   BarChart3,
   ClipboardCheck,
   Cloud,
@@ -7,6 +8,7 @@ import {
   Target,
   User,
   Users,
+  X,
 } from 'lucide-react';
 import { TabId } from './types';
 import { getTodayWeekKey, getWeekInfoFromKey } from './utils/dates';
@@ -38,6 +40,7 @@ function AppContent() {
     toast,
     setToast,
     showToast,
+    clearSyncError,
     handleSignIn,
     handleSignOut,
     saveMember,
@@ -117,6 +120,44 @@ function AppContent() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 pt-4 pb-24 md:pb-10">
+        {syncStatus.error && (
+          <div
+            role="alert"
+            className="print-hidden mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-red-900"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <AlertTriangle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-red-900">
+                    {syncStatus.error.summary}
+                  </div>
+                  <p className="mt-1 text-xs text-red-800 leading-relaxed break-words">
+                    {syncStatus.error.detail}
+                  </p>
+                  <div className="mt-2.5 flex items-center gap-3 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => setAccountModalOpen(true)}
+                      className="text-xs font-semibold text-red-900 underline hover:text-red-700"
+                    >
+                      Kiểm tra tài khoản &amp; quyền phụ trách
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={clearSyncError}
+                className="min-h-[36px] min-w-[36px] -mr-1.5 -mt-1 flex items-center justify-center rounded-lg text-red-700 hover:bg-red-100 shrink-0"
+                aria-label="Đóng thông báo lỗi"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
         {syncStatus.loading ? (
           <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-sm text-slate-500">
             Đang tải dữ liệu...

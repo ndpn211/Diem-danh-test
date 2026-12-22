@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { type User } from 'firebase/auth';
 import {
+  AlertTriangle,
   Cloud,
   CloudOff,
   LogIn,
@@ -140,6 +141,20 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               )}
             </div>
           </div>
+
+          {syncStatus.error && (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-900">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-red-700 shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  <div className="font-semibold">{syncStatus.error.summary}</div>
+                  <p className="mt-1 text-red-800 leading-relaxed break-words">
+                    {syncStatus.error.detail}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Auth CTA */}
           {!user ? (

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Lock, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import {
   createSafeId,
@@ -9,7 +9,7 @@ import {
 import { formatFullDateVN } from '../utils/dates';
 import { ConfirmModal } from './ConfirmModal';
 import { DisplayPreferences } from '../hooks/useDisplayPrefs';
-import { compareMembersByNameAZ, getDefaultGroupFilter } from '../utils/sort';
+import { compareMembersByNameAZ } from '../utils/sort';
 
 interface MembersTabProps {
   members: Member[];
@@ -18,6 +18,10 @@ interface MembersTabProps {
   onDeleteMembers: (ids: string[]) => Promise<void>;
   displayPrefs: DisplayPreferences;
   canEdit?: boolean;
+  isLeader?: boolean;
+  assignedGroups?: string[];
+  roleReady?: boolean;
+  userKey?: string;
 }
 
 const EMPTY_FORM = {
@@ -37,9 +41,30 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   onDeleteMembers,
   displayPrefs,
   canEdit = true,
+  isLeader = false,
+  assignedGroups = [],
+  roleReady = true,
+  userKey = 'guest',
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [groupFilter, setGroupFilter] = useState<string>(() => getDefaultGroupFilter(groups));
+  const [groupFilter, setGroupFilter] = useState<string>(() =>
+    roleReady && isLeader && assignedGroups.length > 0 ? assignedGroups[0] : 'ALL'
+  );
+  const hasInitializedFilterRef = useRef<boolean>(roleReady);
+  const lastUserKeyRef = useRef<string>(userKey);
+
+  useEffect(() => {
+    if (lastUserKeyRef.current !== userKey) {
+      lastUserKeyRef.current = userKey;
+      hasInitializedFilterRef.current = false;
+    }
+    if (!roleReady || hasInitializedFilterRef.current) return;
+
+    const nextDefault = isLeader && assignedGroups.length > 0 ? assignedGroups[0] : 'ALL';
+    setGroupFilter(nextDefault);
+    hasInitializedFilterRef.current = true;
+  }, [roleReady, userKey, isLeader, assignedGroups]);
+
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | MemberCategory>('ALL');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
@@ -165,7 +190,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 onChange={(e) => setGroupFilter(e.target.value)}
                 className="w-full sm:w-auto min-h-[40px] rounded-lg border border-slate-200 bg-white px-2.5 sm:px-3 text-xs sm:text-sm font-medium text-slate-700 focus:border-[#1E3A5F] focus:outline-none"
               >
-                <option value="ALL">Tất cả tổ</option>
+                <option value="ALL">Tất cả các tổ</option>
                 {groups.map((g) => (
                   <option key={g} value={g}>
                     {g}

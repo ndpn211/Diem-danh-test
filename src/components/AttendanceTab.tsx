@@ -28,7 +28,7 @@ import {
 } from '../utils/dates';
 import { DisplayPreferences } from '../hooks/useDisplayPrefs';
 import type { AttendanceHistoryEntry } from '../hooks/useAppData';
-import { compareMembersByNameAZ, getDefaultGroupFilter } from '../utils/sort';
+import { compareMembersByNameAZ } from '../utils/sort';
 import { ConfirmModal } from './ConfirmModal';
 
 interface AttendanceTabProps {
@@ -49,6 +49,8 @@ interface AttendanceTabProps {
   displayPrefs: DisplayPreferences;
   isLeader?: boolean;
   assignedGroups?: string[];
+  roleReady?: boolean;
+  userKey?: string;
   canEditGroup?: (group: string) => boolean;
 }
 
@@ -70,12 +72,29 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   displayPrefs,
   isLeader = false,
   assignedGroups = [],
+  roleReady = true,
+  userKey = 'guest',
   canEditGroup = () => true,
 }) => {
   const [viewMode, setViewMode] = useState<'week' | 'month'>('week');
   const [groupFilter, setGroupFilter] = useState<string>(() =>
-    isLeader && assignedGroups.length > 0 ? assignedGroups[0] : getDefaultGroupFilter(groups)
+    roleReady && isLeader && assignedGroups.length > 0 ? assignedGroups[0] : 'ALL'
   );
+  const hasInitializedFilterRef = useRef<boolean>(roleReady);
+  const lastUserKeyRef = useRef<string>(userKey);
+
+  useEffect(() => {
+    if (lastUserKeyRef.current !== userKey) {
+      lastUserKeyRef.current = userKey;
+      hasInitializedFilterRef.current = false;
+    }
+    if (!roleReady || hasInitializedFilterRef.current) return;
+
+    const nextDefault = isLeader && assignedGroups.length > 0 ? assignedGroups[0] : 'ALL';
+    setGroupFilter(nextDefault);
+    hasInitializedFilterRef.current = true;
+  }, [roleReady, userKey, isLeader, assignedGroups]);
+
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [bulkMeetingKey, setBulkMeetingKey] = useState<MeetingKey>('lordsTable');
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);

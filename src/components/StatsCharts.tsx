@@ -73,6 +73,30 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
     })
   );
 
+  const coreMeetings: { key: 'homeMeeting' | 'smallGroup' | 'lordsTable'; label: string; color: string }[] = [
+    { key: 'homeMeeting', label: 'Tư gia', color: '#0891B2' },
+    { key: 'smallGroup', label: 'Nhóm tổ', color: '#059669' },
+    { key: 'lordsTable', label: 'Bàn-Chúa', color: '#1E3A5F' },
+  ];
+
+  const coreCompareData = snapshot.trendData.map((pt) => ({
+    label: pt.label,
+    fullLabel: pt.fullLabel,
+    homeMeeting: pt.homeMeeting ?? 0,
+    smallGroup: pt.smallGroup ?? 0,
+    lordsTable: pt.lordsTable ?? 0,
+    hasData: pt.homeMeeting !== null || pt.smallGroup !== null || pt.lordsTable !== null,
+  }));
+
+  const hasCoreCompareData = coreCompareData.some(
+    (d) => d.homeMeeting > 0 || d.smallGroup > 0 || d.lordsTable > 0
+  );
+
+  const coreRows = coreMeetings.map((m) => ({
+    ...m,
+    row: snapshot.rows.find((r) => r.key === m.key),
+  }));
+
   return (
     <div className="space-y-4">
       {/* Row 1: Chart 1 (BarChart) & Chart 3 (DonutChart) */}
@@ -406,6 +430,145 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
           </div>
         )}
       </div>
+      {/* Row 3: Chart 4 (So sánh Tư gia, Nhóm tổ & Bàn-Chúa — BarChart nhóm) */}
+      <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-5 min-w-0">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 mb-3">
+          <div>
+            <h3 className="text-[14px] sm:text-[15px] font-bold text-slate-900">
+              4. So sánh Tư gia, Nhóm tổ &amp; Bàn-Chúa
+            </h3>
+            <p className="text-[11.5px] sm:text-xs text-slate-500 mt-0.5">
+              {snapshot.trendSubtitle} · Đặt 3 buổi nhóm nòng cốt cạnh nhau để dễ theo dõi chênh lệch &amp; tỷ lệ duy trì.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 sm:gap-2.5 shrink-0">
+            {coreRows.map(({ key, label, color, row }) => {
+              const delta = row?.delta;
+              const deltaColor =
+                delta?.direction === 'up'
+                  ? 'text-emerald-700'
+                  : delta?.direction === 'down'
+                  ? 'text-red-600'
+                  : 'text-slate-500';
+              const arrow =
+                delta?.direction === 'up' ? '▲' : delta?.direction === 'down' ? '▼' : '—';
+              return (
+                <div
+                  key={key}
+                  className="border border-slate-200 rounded-lg px-2.5 py-1.5 bg-slate-50/70 min-w-[92px]"
+                >
+                  <div className="flex items-center gap-1.5 text-[10.5px] font-medium text-slate-600 whitespace-nowrap">
+                    <span
+                      className="w-2 h-2 rounded-xs shrink-0"
+                      style={{ backgroundColor: color }}
+                      aria-hidden="true"
+                    />
+                    <span>{label}</span>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-1.5 mt-0.5 tabular-nums">
+                    <span className="text-sm sm:text-base font-bold text-slate-900">
+                      {row?.currentValue ?? 0}
+                    </span>
+                    {showCompare && delta && (
+                      <span className={`text-[10px] font-semibold whitespace-nowrap ${deltaColor}`}>
+                        {arrow} {delta.direction === 'flat' ? '0%' : `${formatSigned(delta.percent)}%`}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {!hasCoreCompareData ? (
+          <div className="h-[220px] flex items-center justify-center text-sm text-slate-400 border border-dashed border-slate-200 rounded-lg">
+            Chưa có số liệu Tư gia, Nhóm tổ hoặc Bàn-Chúa trong giai đoạn này.
+          </div>
+        ) : (
+          <div className="w-full min-w-0 overflow-hidden">
+            <ResponsiveContainer width="100%" height={260}>
+              <BarChart
+                data={coreCompareData}
+                margin={{ top: 10, right: 8, left: -22, bottom: coreCompareData.length > 5 ? 18 : 6 }}
+                barGap={3}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fill: '#475569', fontSize: 10.5 }}
+                  tickLine={false}
+                  axisLine={{ stroke: '#CBD5E1' }}
+                  interval={coreCompareData.length > 8 ? 'preserveStartEnd' : 0}
+                  angle={coreCompareData.length > 5 ? -25 : 0}
+                  textAnchor={coreCompareData.length > 5 ? 'end' : 'middle'}
+                  height={coreCompareData.length > 5 ? 42 : 28}
+                />
+                <YAxis
+                  tick={{ fill: '#64748B', fontSize: 10 }}
+                  tickLine={false}
+                  axisLine={false}
+                  allowDecimals={false}
+                  width={42}
+                />
+                <Tooltip
+                  cursor={{ fill: '#F1F5F9' }}
+                  content={({ active, payload }) => {
+                    if (!active || !payload || payload.length === 0) return null;
+                    const pt = payload[0].payload as (typeof coreCompareData)[number];
+                    const base = pt.lordsTable;
+                    return (
+                      <div className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 shadow-lg text-xs">
+                        <div className="font-bold text-slate-900 mb-1.5">{pt.fullLabel}</div>
+                        <div className="space-y-1 tabular-nums">
+                          {coreMeetings.map((m) => {
+                            const val = pt[m.key];
+                            const ratio =
+                              m.key !== 'lordsTable' && base > 0
+                                ? Math.round((val / base) * 100)
+                                : null;
+                            return (
+                              <div key={m.key} className="flex items-center justify-between gap-4">
+                                <span className="inline-flex items-center gap-1.5 text-slate-600">
+                                  <span
+                                    className="w-2 h-2 rounded-xs shrink-0"
+                                    style={{ backgroundColor: m.color }}
+                                  />
+                                  <span>{m.label}:</span>
+                                </span>
+                                <span className="font-bold text-slate-900">
+                                  {val}
+                                  {ratio !== null && (
+                                    <span className="ml-1 font-normal text-[10.5px] text-slate-500">
+                                      ({ratio}% Bàn-Chúa)
+                                    </span>
+                                  )}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  }}
+                />
+                <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '6px' }} />
+                {coreMeetings.map((m) => (
+                  <Bar
+                    key={m.key}
+                    dataKey={m.key}
+                    name={m.label}
+                    fill={m.color}
+                    radius={[3, 3, 0, 0]}
+                    maxBarSize={26}
+                  />
+                ))}
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+      </div>
     </div>
   );
 };
@@ -432,213 +595,240 @@ export const StatsChartsPdfSheet: React.FC<StatsChartsPdfSheetProps> = ({
     })
   );
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      {/* Top row: BarChart (left) + DonutChart (right) */}
-      <div style={{ display: 'flex', gap: '16px', alignItems: 'stretch' }}>
-        {/* Biểu đồ 1 */}
-        <div
-          style={{
-            flex: '0 0 620px',
-            border: '1px solid #CBD5E1',
-            borderRadius: '10px',
-            padding: '14px 16px',
-            backgroundColor: '#FFFFFF',
-          }}
-        >
-          <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#0F172A' }}>
-            1. So sánh {snapshot.periodLabel} {showCompare ? `vs ${snapshot.prevPeriodLabel}` : ''}
-          </div>
-          <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px', marginBottom: '8px' }}>
-            {showCompare
-              ? 'Xanh đậm: kỳ hiện tại · Xám nhạt: kỳ trước'
-              : 'Số liệu thực tế theo từng hạng mục'}
-          </div>
+  const chartFontFamily = '"Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
+  const angleTrendX = snapshot.trendData.length > 5;
 
-          <BarChart
-            width={586}
-            height={255}
-            data={snapshot.barData}
-            margin={{ top: 18, right: 8, left: -16, bottom: 26 }}
-            barGap={3}
+  const coreMeetings: { key: 'homeMeeting' | 'smallGroup' | 'lordsTable'; label: string; color: string }[] = [
+    { key: 'homeMeeting', label: 'Tư gia', color: '#0891B2' },
+    { key: 'smallGroup', label: 'Nhóm tổ', color: '#059669' },
+    { key: 'lordsTable', label: 'Bàn-Chúa', color: '#1E3A5F' },
+  ];
+
+  const coreCompareData = snapshot.trendData.map((pt) => ({
+    label: pt.label,
+    homeMeeting: pt.homeMeeting ?? 0,
+    smallGroup: pt.smallGroup ?? 0,
+    lordsTable: pt.lordsTable ?? 0,
+  }));
+
+  const hasCoreCompareData = coreCompareData.some(
+    (d) => d.homeMeeting > 0 || d.smallGroup > 0 || d.lordsTable > 0
+  );
+
+  return (
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: '574px 574px',
+        gap: '10px 12px',
+        width: '1160px',
+        alignItems: 'stretch',
+        fontFamily: chartFontFamily,
+        letterSpacing: '0px',
+        lineHeight: 1.3,
+        boxSizing: 'border-box',
+        breakInside: 'avoid',
+        pageBreakInside: 'avoid',
+      }}
+    >
+      {/* Biểu đồ 1: BarChart (So sánh kỳ này vs kỳ trước) */}
+      <div
+        style={{
+          boxSizing: 'border-box',
+          border: '1px solid #CBD5E1',
+          borderRadius: '8px',
+          padding: '8px 12px',
+          backgroundColor: '#FFFFFF',
+          breakInside: 'avoid',
+          pageBreakInside: 'avoid',
+        }}
+      >
+        <div style={{ fontSize: '11px', fontWeight: 700, color: '#0F172A', lineHeight: 1.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          1. So sánh {snapshot.periodLabel} {showCompare ? `vs ${snapshot.prevPeriodLabel}` : ''}
+        </div>
+        <div style={{ fontSize: '9px', color: '#64748B', marginTop: '1px', marginBottom: '3px', lineHeight: 1.25, whiteSpace: 'nowrap' }}>
+          {showCompare ? 'Xanh đậm: kỳ hiện tại · Xám nhạt: kỳ trước' : 'Số liệu thực tế theo hạng mục'}
+        </div>
+
+        <BarChart
+          width={548}
+          height={146}
+          data={snapshot.barData}
+          margin={{ top: 14, right: 6, left: -24, bottom: 26 }}
+          barGap={2}
+        >
+          <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+          <XAxis
+            dataKey="name"
+            tick={{ fill: '#334155', fontSize: 8.5, fontFamily: chartFontFamily }}
+            tickLine={false}
+            axisLine={{ stroke: '#CBD5E1' }}
+            interval={0}
+            angle={-24}
+            textAnchor="end"
+            height={38}
+          />
+          <YAxis
+            width={36}
+            tick={{ fill: '#64748B', fontSize: 8.5, fontFamily: chartFontFamily }}
+            tickLine={false}
+            axisLine={false}
+            allowDecimals={false}
+          />
+          <Legend
+            verticalAlign="top"
+            height={18}
+            wrapperStyle={{ fontSize: '9px', fontFamily: chartFontFamily, lineHeight: '12px' }}
+          />
+          <Bar
+            dataKey="current"
+            name={snapshot.periodLabel}
+            fill="#1E3A5F"
+            radius={[2, 2, 0, 0]}
+            maxBarSize={20}
+            isAnimationActive={false}
           >
-            <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-            <XAxis
-              dataKey="name"
-              tick={{ fill: '#334155', fontSize: 10.5 }}
-              tickLine={false}
-              axisLine={{ stroke: '#CBD5E1' }}
-              interval={0}
-              angle={-18}
-              textAnchor="end"
-              height={46}
-            />
-            <YAxis
-              tick={{ fill: '#64748B', fontSize: 10.5 }}
-              tickLine={false}
-              axisLine={false}
-              allowDecimals={false}
-            />
-            <Legend verticalAlign="top" height={24} wrapperStyle={{ fontSize: '11px' }} />
-            <Bar
+            <LabelList
               dataKey="current"
-              name={snapshot.periodLabel}
-              fill="#1E3A5F"
-              radius={[3, 3, 0, 0]}
-              maxBarSize={26}
+              position="top"
+              style={{ fill: '#1E3A5F', fontSize: '7.5px', fontWeight: 700, fontFamily: chartFontFamily }}
+            />
+          </Bar>
+          {showCompare && (
+            <Bar
+              dataKey="previous"
+              name={snapshot.prevPeriodLabel}
+              fill="#CBD5E1"
+              radius={[2, 2, 0, 0]}
+              maxBarSize={20}
               isAnimationActive={false}
             >
               <LabelList
-                dataKey="current"
+                dataKey="previous"
                 position="top"
-                style={{ fill: '#1E3A5F', fontSize: '9.5px', fontWeight: 700 }}
+                style={{ fill: '#64748B', fontSize: '7px', fontFamily: chartFontFamily }}
               />
             </Bar>
-            {showCompare && (
-              <Bar
-                dataKey="previous"
-                name={snapshot.prevPeriodLabel}
-                fill="#CBD5E1"
-                radius={[3, 3, 0, 0]}
-                maxBarSize={26}
-                isAnimationActive={false}
-              >
-                <LabelList
-                  dataKey="previous"
-                  position="top"
-                  style={{ fill: '#64748B', fontSize: '9px' }}
-                />
-              </Bar>
-            )}
-          </BarChart>
-        </div>
-
-        {/* Biểu đồ 3 */}
-        <div
-          style={{
-            flex: '1 1 auto',
-            border: '1px solid #CBD5E1',
-            borderRadius: '10px',
-            padding: '14px 16px',
-            backgroundColor: '#FFFFFF',
-            display: 'flex',
-            flexDirection: 'column',
-          }}
-        >
-          <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#0F172A' }}>
-            3. Cơ cấu &amp; tỷ lệ đóng góp theo nhóm
-          </div>
-          <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px', marginBottom: '6px' }}>
-            {snapshot.pieBasis === 'attendance'
-              ? 'Theo tổng lượt tham dự (Sinh viên, TNDL, GDT, TLAO, TEEN)'
-              : 'Tạm theo cơ cấu danh sách thành viên hiện tại'}
-          </div>
-
-          {snapshot.pieData.length === 0 ? (
-            <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94A3B8', fontSize: '12px' }}>
-              Chưa có dữ liệu nhóm.
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
-              <PieChart width={340} height={175}>
-                <Pie
-                  data={snapshot.pieData}
-                  dataKey="value"
-                  nameKey="label"
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={44}
-                  outerRadius={74}
-                  paddingAngle={2}
-                  stroke="#FFFFFF"
-                  strokeWidth={1.5}
-                  isAnimationActive={false}
-                >
-                  {snapshot.pieData.map((entry) => (
-                    <Cell key={entry.code} fill={entry.color} />
-                  ))}
-                </Pie>
-              </PieChart>
-
-              <div
-                style={{
-                  width: '100%',
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  columnGap: '14px',
-                  rowGap: '5px',
-                  paddingTop: '8px',
-                  borderTop: '1px solid #E2E8F0',
-                  fontSize: '11px',
-                }}
-              >
-                {snapshot.pieData.map((s) => (
-                  <div
-                    key={s.code}
-                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}
-                  >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#334155' }}>
-                      <span
-                        style={{
-                          width: '9px',
-                          height: '9px',
-                          borderRadius: '2px',
-                          backgroundColor: s.color,
-                          display: 'inline-block',
-                        }}
-                      />
-                      <span style={{ fontWeight: 600 }}>{s.label}</span>
-                    </span>
-                    <span style={{ color: '#475569' }}>
-                      <strong style={{ color: '#0F172A' }}>{s.percent}%</strong> ({s.value})
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
           )}
-        </div>
+        </BarChart>
       </div>
 
-      {/* Bottom row: Biểu đồ 2 (AreaChart full width) */}
+      {/* Biểu đồ 3: DonutChart (side-by-side layout for crisp 1-page height) */}
       <div
         style={{
+          boxSizing: 'border-box',
           border: '1px solid #CBD5E1',
-          borderRadius: '10px',
-          padding: '14px 16px',
+          borderRadius: '8px',
+          padding: '8px 12px',
           backgroundColor: '#FFFFFF',
+          display: 'flex',
+          flexDirection: 'column',
+          breakInside: 'avoid',
+          pageBreakInside: 'avoid',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '6px' }}>
-          <div>
-            <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#0F172A' }}>
-              2. Xu hướng tham dự theo thời gian
-            </span>
-            <span style={{ fontSize: '11px', color: '#64748B', marginLeft: '10px' }}>
-              {snapshot.trendSubtitle}
-            </span>
+        <div style={{ fontSize: '11px', fontWeight: 700, color: '#0F172A', lineHeight: 1.3, whiteSpace: 'nowrap' }}>
+          3. Cơ cấu đóng góp theo nhóm
+        </div>
+        <div style={{ fontSize: '9px', color: '#64748B', marginTop: '1px', marginBottom: '3px', lineHeight: 1.25, whiteSpace: 'nowrap' }}>
+          {snapshot.pieBasis === 'attendance' ? 'Theo tổng lượt tham dự (Sinh viên, TNDL, GDT, TLAO, TEEN)' : 'Theo danh sách thành viên hiện tại'}
+        </div>
+
+        {snapshot.pieData.length === 0 ? (
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94A3B8', fontSize: '10px', height: '146px' }}>
+            Chưa có dữ liệu nhóm.
           </div>
-          <div style={{ fontSize: '10.5px', color: '#475569' }}>
-            Hạng mục hiển thị:{' '}
-            <strong>
-              {selectedTrendKeys
-                .map((k) => ANALYTICS_METRICS.find((x) => x.key === k)?.shortLabel)
-                .filter(Boolean)
-                .join(', ')}
-            </strong>
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, height: '146px' }}>
+            <PieChart width={150} height={144}>
+              <Pie
+                data={snapshot.pieData}
+                dataKey="value"
+                nameKey="label"
+                cx="50%"
+                cy="50%"
+                innerRadius={38}
+                outerRadius={64}
+                paddingAngle={2}
+                stroke="#FFFFFF"
+                strokeWidth={1.5}
+                isAnimationActive={false}
+              >
+                {snapshot.pieData.map((entry) => (
+                  <Cell key={entry.code} fill={entry.color} />
+                ))}
+              </Pie>
+            </PieChart>
+
+            <div
+              style={{
+                flex: 1,
+                minWidth: 0,
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                columnGap: '16px',
+                rowGap: '7px',
+                fontSize: '10px',
+                lineHeight: 1.3,
+              }}
+            >
+              {snapshot.pieData.map((s) => (
+                <div
+                  key={s.code}
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', whiteSpace: 'nowrap' }}
+                >
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#334155', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                    <span
+                      style={{
+                        width: '8px',
+                        height: '8px',
+                        borderRadius: '2px',
+                        backgroundColor: s.color,
+                        display: 'inline-block',
+                        flexShrink: 0,
+                      }}
+                    />
+                    <span style={{ fontWeight: 600 }}>{s.label}</span>
+                  </span>
+                  <span style={{ color: '#475569', whiteSpace: 'nowrap', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
+                    <span style={{ color: '#0F172A', fontWeight: 700 }}>{s.percent}%</span> ({s.value})
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
+        )}
+      </div>
+
+      {/* Biểu đồ 2: AreaChart */}
+      <div
+        style={{
+          boxSizing: 'border-box',
+          border: '1px solid #CBD5E1',
+          borderRadius: '8px',
+          padding: '8px 12px',
+          backgroundColor: '#FFFFFF',
+          breakInside: 'avoid',
+          pageBreakInside: 'avoid',
+        }}
+      >
+        <div style={{ fontSize: '11px', fontWeight: 700, color: '#0F172A', lineHeight: 1.3, whiteSpace: 'nowrap' }}>
+          2. Xu hướng tham dự theo thời gian
+        </div>
+        <div style={{ fontSize: '9px', color: '#64748B', marginTop: '1px', marginBottom: '3px', lineHeight: 1.25, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {snapshot.trendSubtitle}
         </div>
 
         {!hasTrendData ? (
-          <div style={{ height: '180px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94A3B8', fontSize: '12px' }}>
-            Chưa có số liệu điểm danh trong giai đoạn này.
+          <div style={{ height: '146px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94A3B8', fontSize: '10px' }}>
+            Chưa có số liệu điểm danh giai đoạn này.
           </div>
         ) : (
           <AreaChart
-            width={980}
-            height={230}
+            width={548}
+            height={146}
             data={snapshot.trendData}
-            margin={{ top: 14, right: 20, left: -12, bottom: 4 }}
+            margin={{ top: 10, right: 12, left: -24, bottom: angleTrendX ? 12 : 4 }}
           >
             <defs>
               {ANALYTICS_METRICS.map((m) => (
@@ -651,17 +841,22 @@ export const StatsChartsPdfSheet: React.FC<StatsChartsPdfSheetProps> = ({
             <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
             <XAxis
               dataKey="label"
-              tick={{ fill: '#334155', fontSize: 11 }}
+              tick={{ fill: '#334155', fontSize: 8.5, fontFamily: chartFontFamily }}
               tickLine={false}
               axisLine={{ stroke: '#CBD5E1' }}
+              interval={0}
+              angle={angleTrendX ? -24 : 0}
+              textAnchor={angleTrendX ? 'end' : 'middle'}
+              height={angleTrendX ? 30 : 20}
             />
             <YAxis
-              tick={{ fill: '#64748B', fontSize: 10.5 }}
+              width={36}
+              tick={{ fill: '#64748B', fontSize: 8.5, fontFamily: chartFontFamily }}
               tickLine={false}
               axisLine={false}
               allowDecimals={false}
             />
-            <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '4px' }} />
+            <Legend wrapperStyle={{ fontSize: '9px', fontFamily: chartFontFamily, paddingTop: '2px', lineHeight: '12px' }} />
             {selectedTrendKeys.map((k) => {
               const def = ANALYTICS_METRICS.find((x) => x.key === k);
               if (!def) return null;
@@ -672,15 +867,86 @@ export const StatsChartsPdfSheet: React.FC<StatsChartsPdfSheetProps> = ({
                   dataKey={k}
                   name={def.shortLabel}
                   stroke={def.color}
-                  strokeWidth={2.2}
+                  strokeWidth={2}
                   fill={`url(#pdf-grad-${k})`}
-                  dot={{ r: 3.5, strokeWidth: 1.5, fill: '#FFFFFF' }}
+                  dot={{ r: 2.5, strokeWidth: 1.2, fill: '#FFFFFF' }}
                   connectNulls={false}
                   isAnimationActive={false}
                 />
               );
             })}
           </AreaChart>
+        )}
+      </div>
+
+      {/* Biểu đồ 4: BarChart so sánh Tư gia, Nhóm tổ & Bàn-Chúa */}
+      <div
+        style={{
+          boxSizing: 'border-box',
+          border: '1px solid #CBD5E1',
+          borderRadius: '8px',
+          padding: '8px 12px',
+          backgroundColor: '#FFFFFF',
+          breakInside: 'avoid',
+          pageBreakInside: 'avoid',
+        }}
+      >
+        <div style={{ fontSize: '11px', fontWeight: 700, color: '#0F172A', lineHeight: 1.3, whiteSpace: 'nowrap' }}>
+          4. So sánh Tư gia, Nhóm tổ &amp; Bàn-Chúa
+        </div>
+        <div style={{ fontSize: '9px', color: '#64748B', marginTop: '1px', marginBottom: '3px', lineHeight: 1.25, whiteSpace: 'nowrap' }}>
+          {snapshot.trendSubtitle} · Đặt 3 buổi nhóm nòng cốt cạnh nhau
+        </div>
+
+        {!hasCoreCompareData ? (
+          <div style={{ height: '146px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94A3B8', fontSize: '10px' }}>
+            Chưa có số liệu 3 buổi nhóm giai đoạn này.
+          </div>
+        ) : (
+          <BarChart
+            width={548}
+            height={146}
+            data={coreCompareData}
+            margin={{ top: 14, right: 8, left: -24, bottom: angleTrendX ? 12 : 4 }}
+            barGap={2}
+          >
+            <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+            <XAxis
+              dataKey="label"
+              tick={{ fill: '#334155', fontSize: 8.5, fontFamily: chartFontFamily }}
+              tickLine={false}
+              axisLine={{ stroke: '#CBD5E1' }}
+              interval={0}
+              angle={angleTrendX ? -24 : 0}
+              textAnchor={angleTrendX ? 'end' : 'middle'}
+              height={angleTrendX ? 30 : 20}
+            />
+            <YAxis
+              width={36}
+              tick={{ fill: '#64748B', fontSize: 8.5, fontFamily: chartFontFamily }}
+              tickLine={false}
+              axisLine={false}
+              allowDecimals={false}
+            />
+            <Legend wrapperStyle={{ fontSize: '9px', fontFamily: chartFontFamily, paddingTop: '2px', lineHeight: '12px' }} />
+            {coreMeetings.map((m) => (
+              <Bar
+                key={m.key}
+                dataKey={m.key}
+                name={m.label}
+                fill={m.color}
+                radius={[2, 2, 0, 0]}
+                maxBarSize={20}
+                isAnimationActive={false}
+              >
+                <LabelList
+                  dataKey={m.key}
+                  position="top"
+                  style={{ fill: m.color, fontSize: '7.5px', fontWeight: 700, fontFamily: chartFontFamily }}
+                />
+              </Bar>
+            ))}
+          </BarChart>
         )}
       </div>
     </div>

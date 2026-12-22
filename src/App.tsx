@@ -324,6 +324,8 @@ function AppContent() {
                 displayPrefs={displayPrefs}
                 isLeader={isLeader}
                 assignedGroups={assignedGroups}
+                roleReady={!syncStatus.loading}
+                userKey={user?.email?.toLowerCase() ?? 'guest'}
                 canEditGroup={canEditGroup}
               />
             )}
@@ -336,6 +338,10 @@ function AppContent() {
                 onDeleteMembers={deleteMembers}
                 displayPrefs={displayPrefs}
                 canEdit={canEditStructure}
+                isLeader={isLeader}
+                assignedGroups={assignedGroups}
+                roleReady={!syncStatus.loading}
+                userKey={user?.email?.toLowerCase() ?? 'guest'}
               />
             )}
 

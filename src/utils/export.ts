@@ -7,6 +7,64 @@ import {
 } from '../types';
 import { StatsReport } from './statistics';
 
+const GOOGLE_FONTS_CSS_URL =
+  'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap';
+
+let cachedFontEmbedCSSPromise: Promise<string> | null = null;
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Không thể đọc dữ liệu font'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function getEmbeddedFontCSS(): Promise<string> {
+  if (cachedFontEmbedCSSPromise) return cachedFontEmbedCSSPromise;
+
+  cachedFontEmbedCSSPromise = (async () => {
+    try {
+      const cssRes = await fetch(GOOGLE_FONTS_CSS_URL, { mode: 'cors', credentials: 'omit' });
+      if (!cssRes.ok) return '';
+      let cssText = await cssRes.text();
+
+      const urls = Array.from(
+        new Set(
+          Array.from(cssText.matchAll(/url\((https:\/\/[^)]+)\)/g)).map((m) => m[1])
+        )
+      );
+
+      await Promise.all(
+        urls.map(async (url) => {
+          try {
+            const fontRes = await fetch(url, { mode: 'cors', credentials: 'omit' });
+            if (!fontRes.ok) return;
+            const dataUrl = await blobToDataUrl(await fontRes.blob());
+            if (dataUrl) {
+              cssText = cssText.split(url).join(dataUrl);
+            }
+          } catch {
+            // Keep original URL as fallback
+          }
+        })
+      );
+
+      return cssText;
+    } catch {
+      return '';
+    }
+  })();
+
+  const result = await cachedFontEmbedCSSPromise;
+  if (!result) {
+    // Allow retrying later if offline transiently
+    cachedFontEmbedCSSPromise = null;
+  }
+  return result;
+}
+
 export async function exportSectionsToPDF(
   elements: HTMLElement[],
   fileName: string
@@ -14,14 +72,26 @@ export async function exportSectionsToPDF(
   const validElements = elements.filter(Boolean);
   if (validElements.length === 0) return;
 
-  const [{ toPng }, { jsPDF }] = await Promise.all([
+  const [{ toPng }, { jsPDF }, fontEmbedCSS] = await Promise.all([
     import('html-to-image'),
     import('jspdf'),
+    getEmbeddedFontCSS(),
   ]);
 
-  if (document.fonts && document.fonts.ready) {
+  if (document.fonts) {
+    await Promise.allSettled([
+      document.fonts.load('400 12px "Be Vietnam Pro"'),
+      document.fonts.load('500 12px "Be Vietnam Pro"'),
+      document.fonts.load('600 12px "Be Vietnam Pro"'),
+      document.fonts.load('700 12px "Be Vietnam Pro"'),
+    ]);
     await document.fonts.ready;
   }
+
+  // Wait one frame after fonts settle so layout & SVG text metrics lock in
+  await new Promise<void>((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+  );
 
   const pdf = new jsPDF({
     orientation: 'landscape',
@@ -38,11 +108,25 @@ export async function exportSectionsToPDF(
 
   for (let i = 0; i < validElements.length; i++) {
     const el = validElements[i];
+    const rect = el.getBoundingClientRect();
+    const width = Math.ceil(Math.max(el.offsetWidth, el.scrollWidth, rect.width));
+    const height = Math.ceil(Math.max(el.offsetHeight, el.scrollHeight, rect.height));
+
     const dataUrl = await toPng(el, {
       quality: 1,
-      pixelRatio: 2.2,
+      pixelRatio: 2.5,
+      width,
+      height,
       backgroundColor: '#FFFFFF',
-      cacheBust: true,
+      cacheBust: false,
+      ...(fontEmbedCSS ? { fontEmbedCSS } : { skipFonts: false }),
+      style: {
+        margin: '0',
+        transform: 'none',
+        boxSizing: 'border-box',
+        height: 'auto',
+        overflow: 'visible',
+      },
       filter: (node) => {
         if (node instanceof HTMLElement && node.dataset.exportIgnore === 'true') {
           return false;

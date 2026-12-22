@@ -121,7 +121,6 @@ export const StatsTab: React.FC<StatsTabProps> = ({
   );
 
   const pdfPage1Ref = useRef<HTMLDivElement>(null);
-  const pdfPage2Ref = useRef<HTMLDivElement>(null);
 
   const currentWeekInfo = useMemo(
     () => getWeekInfoFromKey(selectedWeekKey),
@@ -201,7 +200,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
         requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 160)))
       );
 
-      const pages = [pdfPage1Ref.current, pdfPage2Ref.current].filter(
+      const pages = [pdfPage1Ref.current].filter(
         (el): el is HTMLDivElement => el !== null
       );
       if (pages.length === 0) {
@@ -210,7 +209,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
 
       const safeTitle = snapshot.periodLabel.replace(/[^a-zA-Z0-9\u00C0-\u024F\u1EA0-\u1EF9_-]/g, '-');
       await exportSectionsToPDF(pages, `BaoCao_TanPhu_${safeTitle}.pdf`);
-      onToast('Đã xuất PDF đầy đủ (gồm KPI, bảng so sánh & 3 biểu đồ) khổ A4 ngang.');
+      onToast('Đã xuất PDF trọn vẹn 1 trang A4 ngang (KPI, bảng so sánh & 4 biểu đồ).');
     } catch (err) {
       console.error(err);
       onToast('Không thể xuất PDF trên trình duyệt này.', 'error');
@@ -222,10 +221,23 @@ export const StatsTab: React.FC<StatsTabProps> = ({
   const renderComparisonTable = (isForExport = false) => {
     const compact = !isForExport && displayPrefs.compactMobile;
     const stickyFirst = !isForExport && (displayPrefs.stickyFirstCol || true);
-    const headPad = compact ? '7px 6px' : '10px 8px';
-    const cellPad = compact ? '6px 6px' : '9px 8px';
-    const firstHeadPad = isForExport ? '10px 12px' : compact ? '7px 10px' : '10px 14px';
-    const firstCellPad = isForExport ? '9px 12px' : compact ? '6px 10px' : '9px 14px';
+    const isDenseExport = isForExport && mode === 'year' && yearGranularity === 'month';
+    const headPad = isForExport
+      ? isDenseExport
+        ? '4.5px 3px'
+        : '5px 6px'
+      : compact
+      ? '7px 6px'
+      : '10px 8px';
+    const cellPad = isForExport
+      ? isDenseExport
+        ? '3.5px 3px'
+        : '4px 6px'
+      : compact
+      ? '6px 6px'
+      : '9px 8px';
+    const firstHeadPad = isForExport ? '5px 9px' : compact ? '7px 10px' : '10px 14px';
+    const firstCellPad = isForExport ? '4px 9px' : compact ? '6px 10px' : '9px 14px';
 
     const showPeriodCols = mode !== 'week';
     const avgColTitle =
@@ -238,11 +250,20 @@ export const StatsTab: React.FC<StatsTabProps> = ({
         style={{
           width: '100%',
           borderCollapse: 'collapse',
+          tableLayout: isForExport ? 'auto' : undefined,
+          fontFamily: isForExport
+            ? '"Be Vietnam Pro", "Segoe UI", Arial, sans-serif'
+            : undefined,
           fontSize: isForExport
-            ? '12px'
+            ? isDenseExport
+              ? '9.5px'
+              : '10.5px'
             : compact
             ? 'calc(12.5px * var(--app-font-scale, 1))'
             : 'calc(13.5px * var(--app-font-scale, 1))',
+          lineHeight: isForExport ? 1.32 : undefined,
+          letterSpacing: isForExport ? '0px' : undefined,
+          fontVariantNumeric: isForExport ? 'tabular-nums' : undefined,
           color: '#111827',
           backgroundColor: '#FFFFFF',
         }}
@@ -257,7 +278,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 fontWeight: 700,
                 textAlign: 'left',
                 padding: firstHeadPad,
-                minWidth: isForExport ? '170px' : compact ? '126px' : '142px',
+                minWidth: isForExport ? (isDenseExport ? '146px' : '162px') : compact ? '126px' : '142px',
                 position: stickyFirst ? 'sticky' : 'static',
                 left: 0,
                 zIndex: 10,
@@ -368,13 +389,22 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                         fontWeight: 600,
                         textAlign: 'center',
                         padding: headPad,
-                        minWidth: mode === 'year' && yearGranularity === 'month' ? '48px' : compact ? '60px' : '74px',
+                        minWidth:
+                          mode === 'year' && yearGranularity === 'month'
+                            ? isForExport
+                              ? '38px'
+                              : '48px'
+                            : isForExport
+                            ? '64px'
+                            : compact
+                            ? '60px'
+                            : '74px',
                         whiteSpace: 'nowrap',
                       }}
                     >
                       <div>{col.label}</div>
                       {col.subLabel && (
-                        <div style={{ fontSize: '10px', fontWeight: 400, color: '#64748B' }}>
+                        <div style={{ fontSize: isForExport ? '9.5px' : '10px', fontWeight: 400, color: '#64748B', marginTop: '1px' }}>
                           {col.subLabel}
                         </div>
                       )}
@@ -388,8 +418,8 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                     fontWeight: 700,
                     textAlign: 'center',
                     padding: headPad,
-                    minWidth: compact ? '78px' : '94px',
-                    whiteSpace: 'nowrap',
+                    minWidth: isForExport ? (isDenseExport ? '72px' : '86px') : compact ? '78px' : '94px',
+                    whiteSpace: isDenseExport ? 'normal' : 'nowrap',
                   }}
                 >
                   {avgColTitle}
@@ -404,8 +434,8 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                         fontWeight: 600,
                         textAlign: 'center',
                         padding: headPad,
-                        minWidth: compact ? '78px' : '96px',
-                        whiteSpace: 'nowrap',
+                        minWidth: isForExport ? (isDenseExport ? '74px' : '90px') : compact ? '78px' : '96px',
+                        whiteSpace: isDenseExport ? 'normal' : 'nowrap',
                       }}
                     >
                       {prevColTitle}
@@ -418,11 +448,11 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                         fontWeight: 700,
                         textAlign: 'center',
                         padding: headPad,
-                        minWidth: '104px',
-                        whiteSpace: 'nowrap',
+                        minWidth: isForExport ? (isDenseExport ? '78px' : '96px') : '104px',
+                        whiteSpace: isDenseExport ? 'normal' : 'nowrap',
                       }}
                     >
-                      Tăng/Giảm (+/-)
+                      {isDenseExport ? 'Tăng/Giảm' : 'Tăng/Giảm (+/-)'}
                     </th>
                     <th
                       style={{
@@ -432,7 +462,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                         fontWeight: 700,
                         textAlign: 'center',
                         padding: headPad,
-                        minWidth: '78px',
+                        minWidth: isForExport ? (isDenseExport ? '60px' : '74px') : '78px',
                         whiteSpace: 'nowrap',
                       }}
                     >
@@ -449,8 +479,8 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                       fontWeight: 700,
                       textAlign: 'center',
                       padding: headPad,
-                      minWidth: '88px',
-                      whiteSpace: 'nowrap',
+                      minWidth: isForExport ? (isDenseExport ? '68px' : '82px') : '88px',
+                      whiteSpace: isDenseExport ? 'normal' : 'nowrap',
                     }}
                   >
                     Mục tiêu năm
@@ -1008,58 +1038,104 @@ export const StatsTab: React.FC<StatsTabProps> = ({
         onResetTrendKeys={() => setSelectedTrendKeys(DEFAULT_TREND_METRICS)}
       />
 
-      {/* Dedicated Off-screen 2-page A4 Landscape Snapshot Nodes for Crisp Full PDF Export */}
+      {/* Dedicated Off-screen 1-page A4 Landscape Snapshot Node for Crisp Full PDF Export */}
       {exportingPdf && (
         <div
           aria-hidden="true"
           style={{
             position: 'fixed',
-            left: '-9999px',
+            left: '-12000px',
             top: 0,
-            width: '1080px',
+            width: '1200px',
             pointerEvents: 'none',
             opacity: 1,
             zIndex: -1,
+            fontFamily: '"Be Vietnam Pro", "Segoe UI", Arial, sans-serif',
+            letterSpacing: '0px',
+            wordSpacing: 'normal',
+            lineHeight: 1.35,
+            fontKerning: 'normal',
+            textRendering: 'geometricPrecision',
+            WebkitFontSmoothing: 'antialiased',
           }}
         >
-          {/* PDF PAGE 1: Header + 4 KPI Cards + Full Comparison Table */}
+          {/* SINGLE A4 LANDSCAPE PAGE: Header + 4 KPI Cards + Comparison Table + All 3 Charts */}
           <div
             ref={pdfPage1Ref}
             style={{
-              width: '1080px',
+              width: '1200px',
+              height: 'auto',
+              overflow: 'visible',
+              boxSizing: 'border-box',
               backgroundColor: '#FFFFFF',
-              padding: '26px 32px',
-              fontFamily: '"Be Vietnam Pro", system-ui, sans-serif',
+              padding: '12px 20px',
+              fontFamily: '"Be Vietnam Pro", "Segoe UI", Arial, sans-serif',
               color: '#0F172A',
+              letterSpacing: '0px',
+              lineHeight: 1.32,
             }}
           >
+            {/* Header */}
             <div
               style={{
                 display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'flex-end',
-                borderBottom: '2px solid #1E3A5F',
-                paddingBottom: '12px',
-                marginBottom: '16px',
+                flexDirection: 'column',
+                gap: '3px',
+                width: '100%',
+                height: 'auto',
+                boxSizing: 'border-box',
+                borderBottom: '1px solid #cbd5e1',
+                paddingBottom: '6px',
+                marginBottom: '8px',
+                breakInside: 'avoid',
+                pageBreakInside: 'avoid',
               }}
             >
-              <div>
-                <div style={{ fontSize: '20px', fontWeight: 700, color: '#1E3A5F' }}>
-                  BÁO CÁO THỐNG KÊ SO SÁNH — ĐIỂM DANH TÂN PHÚ
-                </div>
-                <div style={{ fontSize: '12.5px', color: '#475569', marginTop: '4px' }}>
-                  Kỳ báo cáo: <strong>{snapshot.periodLabel}</strong>
-                  {showCompare ? ` (so với ${snapshot.prevPeriodLabel})` : ''} &nbsp;·&nbsp; Phân loại:{' '}
-                  <strong>{categoryLabel}</strong> &nbsp;·&nbsp; Tổ: <strong>{groupLabel}</strong>
-                </div>
+              <div
+                style={{
+                  fontSize: '16px',
+                  fontWeight: 700,
+                  color: '#1E3A5F',
+                  lineHeight: 1.35,
+                  whiteSpace: 'nowrap',
+                  margin: 0,
+                  padding: 0,
+                }}
+              >
+                BÁO CÁO THỐNG KÊ SO SÁNH – PHÒNG NHÓM TÂN PHÚ
               </div>
-              <div style={{ textAlign: 'right', fontSize: '11.5px', color: '#475569' }}>
-                <div>
-                  Ngày xuất: {new Date().toLocaleDateString('vi-VN')} &nbsp;·&nbsp; <strong>Trang 1/2</strong>
+              <div
+                style={{
+                  fontSize: '11px',
+                  color: '#475569',
+                  lineHeight: 1.45,
+                  whiteSpace: 'nowrap',
+                  margin: 0,
+                  padding: 0,
+                }}
+              >
+                {`Kỳ báo cáo: ${snapshot.periodLabel}${showCompare ? ` (so với ${snapshot.prevPeriodLabel})` : ''}  ·  Phân loại: ${categoryLabel}  ·  Tổ: ${groupLabel}`}
+              </div>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'nowrap',
+                  gap: '12px',
+                  width: '100%',
+                  fontSize: '10px',
+                  color: '#64748B',
+                  lineHeight: 1.4,
+                  margin: 0,
+                  padding: 0,
+                }}
+              >
+                <div style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
+                  {`Thành viên lọc: ${snapshot.filteredMemberCount}  ·  Tuần có số liệu: ${snapshot.recordedWeeksCount}`}
                 </div>
-                <div>
-                  Thành viên lọc: <strong>{snapshot.filteredMemberCount}</strong> · Tuần có số liệu:{' '}
-                  <strong>{snapshot.recordedWeeksCount}</strong>
+                <div style={{ whiteSpace: 'nowrap', flexShrink: 0, textAlign: 'right' }}>
+                  {`Ngày xuất: ${new Date().toLocaleDateString('vi-VN')}  ·  Trang 1/1`}
                 </div>
               </div>
             </div>
@@ -1068,27 +1144,32 @@ export const StatsTab: React.FC<StatsTabProps> = ({
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(4, 1fr)',
-                gap: '12px',
-                marginBottom: '16px',
+                gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                gap: '10px',
+                marginBottom: '8px',
+                breakInside: 'avoid',
+                pageBreakInside: 'avoid',
               }}
             >
               <div
                 style={{
                   border: '1px solid #CBD5E1',
-                  borderRadius: '10px',
-                  padding: '12px 14px',
+                  borderRadius: '8px',
+                  padding: '8px 12px',
                   backgroundColor: '#F8FAFC',
+                  breakInside: 'avoid',
                 }}
               >
-                <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>Tổng danh sách</div>
-                <div style={{ fontSize: '24px', fontWeight: 700, color: '#0F172A', marginTop: '4px' }}>
-                  {snapshot.kpi.totalMembers}
-                </div>
-                <div style={{ fontSize: '11px', color: '#475569', marginTop: '4px' }}>
-                  Báp-têm kỳ này:{' '}
-                  <strong
+                <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 600, whiteSpace: 'nowrap' }}>Tổng danh sách</div>
+                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '8px', marginTop: '3px' }}>
+                  <span style={{ fontSize: '20px', fontWeight: 700, color: '#0F172A', lineHeight: 1.15 }}>
+                    {snapshot.kpi.totalMembers}
+                  </span>
+                  <span
                     style={{
+                      fontSize: '10px',
+                      fontWeight: 700,
+                      whiteSpace: 'nowrap',
                       color:
                         snapshot.kpi.baptismsDelta.direction === 'up'
                           ? '#15803D'
@@ -1098,177 +1179,151 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                     }}
                   >
                     {snapshot.kpi.baptismsDelta.direction === 'up'
-                      ? `▲ +${snapshot.kpi.baptismsDelta.diff}`
+                      ? `Báp-têm ▲ +${snapshot.kpi.baptismsDelta.diff}`
                       : snapshot.kpi.baptismsDelta.direction === 'down'
-                      ? `▼ ${snapshot.kpi.baptismsDelta.diff}`
-                      : '— 0'}
-                  </strong>
+                      ? `Báp-têm ▼ ${snapshot.kpi.baptismsDelta.diff}`
+                      : 'Báp-têm — 0'}
+                  </span>
                 </div>
               </div>
 
               <div
                 style={{
                   border: '1px solid #CBD5E1',
-                  borderRadius: '10px',
-                  padding: '12px 14px',
+                  borderRadius: '8px',
+                  padding: '8px 12px',
                   backgroundColor: '#F8FAFC',
+                  breakInside: 'avoid',
                 }}
               >
-                <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>
+                <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 600, whiteSpace: 'nowrap' }}>
                   {mode === 'week' ? 'Nhóm Bàn-Chúa' : 'TB Bàn-Chúa'}
                 </div>
-                <div style={{ fontSize: '24px', fontWeight: 700, color: '#1E3A5F', marginTop: '4px' }}>
-                  {snapshot.kpi.lordsTableValue}
-                </div>
-                <div
-                  style={{
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    marginTop: '4px',
-                    color:
-                      snapshot.kpi.lordsTableDelta.direction === 'up'
-                        ? '#15803D'
-                        : snapshot.kpi.lordsTableDelta.direction === 'down'
-                        ? '#DC2626'
-                        : '#64748B',
-                  }}
-                >
-                  {snapshot.kpi.lordsTableDelta.direction === 'up'
-                    ? `▲ +${snapshot.kpi.lordsTableDelta.diff} (+${snapshot.kpi.lordsTableDelta.percent}%)`
-                    : snapshot.kpi.lordsTableDelta.direction === 'down'
-                    ? `▼ ${snapshot.kpi.lordsTableDelta.diff} (${snapshot.kpi.lordsTableDelta.percent}%)`
-                    : '— 0 (0%)'}
-                </div>
-              </div>
-
-              <div
-                style={{
-                  border: '1px solid #CBD5E1',
-                  borderRadius: '10px',
-                  padding: '12px 14px',
-                  backgroundColor: '#F8FAFC',
-                }}
-              >
-                <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>Nhóm thường xuyên</div>
-                <div style={{ fontSize: '24px', fontWeight: 700, color: '#166534', marginTop: '4px' }}>
-                  {snapshot.kpi.regularValue}
-                </div>
-                <div
-                  style={{
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    marginTop: '4px',
-                    color:
-                      snapshot.kpi.regularDelta.direction === 'up'
-                        ? '#15803D'
-                        : snapshot.kpi.regularDelta.direction === 'down'
-                        ? '#DC2626'
-                        : '#64748B',
-                  }}
-                >
-                  {snapshot.kpi.regularDelta.direction === 'up'
-                    ? `▲ +${snapshot.kpi.regularDelta.diff} (+${snapshot.kpi.regularDelta.percent}%)`
-                    : snapshot.kpi.regularDelta.direction === 'down'
-                    ? `▼ ${snapshot.kpi.regularDelta.diff} (${snapshot.kpi.regularDelta.percent}%)`
-                    : '— 0 (0%)'}
+                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '8px', marginTop: '3px' }}>
+                  <span style={{ fontSize: '20px', fontWeight: 700, color: '#1E3A5F', lineHeight: 1.15 }}>
+                    {snapshot.kpi.lordsTableValue}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: '10px',
+                      fontWeight: 700,
+                      whiteSpace: 'nowrap',
+                      color:
+                        snapshot.kpi.lordsTableDelta.direction === 'up'
+                          ? '#15803D'
+                          : snapshot.kpi.lordsTableDelta.direction === 'down'
+                          ? '#DC2626'
+                          : '#64748B',
+                    }}
+                  >
+                    {snapshot.kpi.lordsTableDelta.direction === 'up'
+                      ? `▲ +${snapshot.kpi.lordsTableDelta.diff} (+${snapshot.kpi.lordsTableDelta.percent}%)`
+                      : snapshot.kpi.lordsTableDelta.direction === 'down'
+                      ? `▼ ${snapshot.kpi.lordsTableDelta.diff} (${snapshot.kpi.lordsTableDelta.percent}%)`
+                      : '— 0 (0%)'}
+                  </span>
                 </div>
               </div>
 
               <div
                 style={{
                   border: '1px solid #CBD5E1',
-                  borderRadius: '10px',
-                  padding: '12px 14px',
+                  borderRadius: '8px',
+                  padding: '8px 12px',
                   backgroundColor: '#F8FAFC',
+                  breakInside: 'avoid',
                 }}
               >
-                <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>Biến động nổi bật</div>
-                <div style={{ fontSize: '11.5px', color: '#15803D', fontWeight: 700, marginTop: '6px' }}>
-                  ▲{' '}
-                  {snapshot.kpi.topGainer
-                    ? `${snapshot.kpi.topGainer.shortLabel} (+${snapshot.kpi.topGainer.delta.percent}%)`
-                    : 'Chưa có tăng'}
+                <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 600, whiteSpace: 'nowrap' }}>Nhóm thường xuyên</div>
+                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '8px', marginTop: '3px' }}>
+                  <span style={{ fontSize: '20px', fontWeight: 700, color: '#166534', lineHeight: 1.15 }}>
+                    {snapshot.kpi.regularValue}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: '10px',
+                      fontWeight: 700,
+                      whiteSpace: 'nowrap',
+                      color:
+                        snapshot.kpi.regularDelta.direction === 'up'
+                          ? '#15803D'
+                          : snapshot.kpi.regularDelta.direction === 'down'
+                          ? '#DC2626'
+                          : '#64748B',
+                    }}
+                  >
+                    {snapshot.kpi.regularDelta.direction === 'up'
+                      ? `▲ +${snapshot.kpi.regularDelta.diff} (+${snapshot.kpi.regularDelta.percent}%)`
+                      : snapshot.kpi.regularDelta.direction === 'down'
+                      ? `▼ ${snapshot.kpi.regularDelta.diff} (${snapshot.kpi.regularDelta.percent}%)`
+                      : '— 0 (0%)'}
+                  </span>
                 </div>
-                <div style={{ fontSize: '11.5px', color: '#DC2626', fontWeight: 700, marginTop: '6px' }}>
-                  ▼{' '}
-                  {snapshot.kpi.topDropper
-                    ? `${snapshot.kpi.topDropper.shortLabel} (${snapshot.kpi.topDropper.delta.percent}%)`
-                    : 'Không có giảm'}
+              </div>
+
+              <div
+                style={{
+                  border: '1px solid #CBD5E1',
+                  borderRadius: '8px',
+                  padding: '8px 12px',
+                  backgroundColor: '#F8FAFC',
+                  breakInside: 'avoid',
+                }}
+              >
+                <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 600, whiteSpace: 'nowrap' }}>Biến động nổi bật</div>
+                <div style={{ fontSize: '10px', color: '#15803D', fontWeight: 700, marginTop: '3px', whiteSpace: 'nowrap' }}>
+                  {`▲ ${
+                    snapshot.kpi.topGainer
+                      ? `${snapshot.kpi.topGainer.shortLabel} (+${snapshot.kpi.topGainer.delta.percent}%)`
+                      : 'Chưa có tăng'
+                  }`}
+                </div>
+                <div style={{ fontSize: '10px', color: '#DC2626', fontWeight: 700, marginTop: '2px', whiteSpace: 'nowrap' }}>
+                  {`▼ ${
+                    snapshot.kpi.topDropper
+                      ? `${snapshot.kpi.topDropper.shortLabel} (${snapshot.kpi.topDropper.delta.percent}%)`
+                      : 'Không có giảm'
+                  }`}
                 </div>
               </div>
             </div>
 
-            {renderComparisonTable(true)}
-
-            <div
-              style={{
-                marginTop: '14px',
-                display: 'flex',
-                justifyContent: 'space-between',
-                fontSize: '11px',
-                color: '#64748B',
-              }}
-            >
-              <span>Chú thích: ▲ Xanh lá = Tăng · ▼ Đỏ = Giảm · — Xám = Không đổi</span>
-              <span>Hội Thánh Tân Phú — Trang 1/2</span>
-            </div>
-          </div>
-
-          {/* PDF PAGE 2: All 3 Charts (BarChart, DonutChart, AreaChart) */}
-          <div
-            ref={pdfPage2Ref}
-            style={{
-              width: '1080px',
-              backgroundColor: '#FFFFFF',
-              padding: '24px 32px',
-              marginTop: '24px',
-              fontFamily: '"Be Vietnam Pro", system-ui, sans-serif',
-              color: '#0F172A',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'flex-end',
-                borderBottom: '2px solid #1E3A5F',
-                paddingBottom: '10px',
-                marginBottom: '14px',
-              }}
-            >
-              <div>
-                <div style={{ fontSize: '18px', fontWeight: 700, color: '#1E3A5F' }}>
-                  BIỂU ĐỒ TRỰC QUAN — {snapshot.periodLabel.toUpperCase()}
-                </div>
-                <div style={{ fontSize: '12px', color: '#475569', marginTop: '3px' }}>
-                  Phân loại: <strong>{categoryLabel}</strong> &nbsp;·&nbsp; Tổ: <strong>{groupLabel}</strong>
-                  {showCompare ? ` · So sánh với ${snapshot.prevPeriodLabel}` : ''}
-                </div>
-              </div>
-              <div style={{ textAlign: 'right', fontSize: '11.5px', color: '#475569' }}>
-                <div>
-                  Ngày xuất: {new Date().toLocaleDateString('vi-VN')} &nbsp;·&nbsp; <strong>Trang 2/2</strong>
-                </div>
-              </div>
+            {/* Comparison Table */}
+            <div style={{ marginBottom: '8px', breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+              {renderComparisonTable(true)}
             </div>
 
+            {/* All 4 Charts in 2x2 Grid */}
             <StatsChartsPdfSheet
               snapshot={snapshot}
               showCompare={showCompare}
               selectedTrendKeys={selectedTrendKeys}
             />
 
+            {/* Footer */}
             <div
               style={{
-                marginTop: '12px',
+                marginTop: '8px',
+                paddingTop: '6px',
+                borderTop: '1px solid #e2e8f0',
                 display: 'flex',
                 justifyContent: 'space-between',
-                fontSize: '11px',
+                alignItems: 'center',
+                flexWrap: 'nowrap',
+                gap: '12px',
+                fontSize: '9.5px',
                 color: '#64748B',
+                lineHeight: 1.35,
+                breakInside: 'avoid',
+                pageBreakInside: 'avoid',
               }}
             >
-              <span>Dữ liệu đồng bộ trực tiếp từ ứng dụng Điểm Danh Tân Phú</span>
-              <span>Hội Thánh Tân Phú — Trang 2/2</span>
+              <div style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
+                Chú thích: ▲ Xanh lá = Tăng · ▼ Đỏ = Giảm · — Xám = Không đổi
+              </div>
+              <div style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
+                Phòng nhóm Tân Phú — Trang 1/1
+              </div>
             </div>
           </div>
         </div>

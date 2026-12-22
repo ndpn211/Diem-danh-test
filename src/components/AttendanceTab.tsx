@@ -485,7 +485,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           </p>
         </div>
       ) : viewMode === 'week' ? (
-        <div className="attendance-card-grid grid grid-cols-2 landscape:grid-cols-3 lg:grid-cols-3 gap-2 landscape:gap-2.5 lg:gap-3 min-w-0">
+        <div className="attendance-card-grid grid grid-cols-1 landscape:grid-cols-2 lg:grid-cols-3 gap-2.5 lg:gap-3 min-w-0">
           {filteredMembers.map((member, idx) => {
             const mask = weekDoc?.records[member.id] ?? 0;
             const attendedCount = countMeetings(mask);
@@ -500,33 +500,33 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                     : rowEditable
                     ? 'bg-m3-surface-lowest dark:bg-m3-surface hover:bg-m3-surface/60 dark:hover:bg-m3-surface-high/70'
                     : 'bg-m3-surface-low/80 opacity-90'
-                } ${displayPrefs.compactMobile ? 'p-2 sm:p-2.5 space-y-1.5 sm:space-y-2' : 'p-2.5 sm:p-3.5 space-y-2 sm:space-y-2.5'}`}
+                } ${displayPrefs.compactMobile ? 'p-3 space-y-2' : 'p-3.5 sm:p-4 space-y-2.5'}`}
               >
-                <div className="flex items-start justify-between gap-1.5 min-w-0">
+                <div className="flex items-start justify-between gap-2 min-w-0">
                   <div className="min-w-0 flex-1">
                     <div
-                      className="text-xs sm:text-sm font-semibold text-m3-on-surface leading-snug truncate"
+                      className="text-[15px] font-semibold text-m3-on-surface leading-snug line-clamp-2 break-words"
                       title={member.fullName}
                     >
-                      <span className="text-m3-on-variant/75 font-mono text-[10px] sm:text-[11px] mr-0.5 sm:mr-1 tabular-nums font-normal">
+                      <span className="text-m3-on-variant/75 font-mono text-xs mr-1.5 tabular-nums font-normal">
                         {idx + 1}.
                       </span>
                       {member.fullName}
                     </div>
-                    <div className="mt-0.5 text-[10px] sm:text-[11px] text-m3-on-variant flex items-center gap-1 min-w-0">
+                    <div className="mt-0.5 text-xs text-m3-on-variant flex items-center gap-1.5 min-w-0">
                       <span className="truncate">
                         {member.group} · {member.category}
                       </span>
                       {!rowEditable && (
                         <span className="inline-flex items-center gap-0.5 font-medium text-m3-tertiary shrink-0" title="Chỉ xem">
-                          <Lock className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                          <span className="hidden sm:inline">Chỉ xem</span>
+                          <Lock className="w-3 h-3" />
+                          <span>Chỉ xem</span>
                         </span>
                       )}
                     </div>
                   </div>
                   <span
-                    className={`shrink-0 font-mono text-[10px] sm:text-[11px] font-semibold tabular-nums px-1.5 sm:px-2 py-0.5 rounded-full ${
+                    className={`shrink-0 font-mono text-xs font-semibold tabular-nums px-2.5 py-1 rounded-full ${
                       attendedCount > 0
                         ? 'bg-m3-primary-container text-m3-on-primary-container'
                         : 'bg-m3-surface-high text-m3-on-variant'
@@ -536,7 +536,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 xl:grid-cols-3 gap-1 sm:gap-1.5">
+                <div className="grid grid-cols-3 sm:grid-cols-3 gap-1.5">
                   {MEETINGS.map((mt) => {
                     const checked = isAttending(mask, mt.bit);
                     return (
@@ -548,7 +548,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                         title={mt.label}
                         aria-label={`${member.fullName} - ${mt.label}: ${checked ? 'Có mặt' : 'Vắng'}${!rowEditable ? ' (Chỉ xem)' : ''}`}
                         aria-pressed={checked}
-                        className={`min-h-[30px] sm:min-h-[36px] px-1.5 sm:px-2.5 py-1 sm:py-1.5 flex items-center justify-between gap-0.5 sm:gap-1 rounded-full text-left text-[10px] sm:text-[11px] font-medium m3-transition min-w-0 ${
+                        className={`min-h-[38px] px-2.5 py-1.5 flex items-center justify-between gap-1 rounded-full text-left text-xs font-medium m3-transition min-w-0 ${
                           !rowEditable ? 'opacity-55 cursor-not-allowed' : 'active:scale-[0.97]'
                         } ${
                           checked
@@ -564,7 +564,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                             {displayPrefs.shortMeetingLabels ? mt.shortLabel : mt.label}
                           </span>
                         </span>
-                        {checked && <Check className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 shrink-0 stroke-[2.75]" />}
+                        {checked && <Check className="w-3.5 h-3.5 shrink-0 stroke-[2.75]" />}
                       </button>
                     );
                   })}

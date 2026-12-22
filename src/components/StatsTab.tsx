@@ -228,7 +228,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
 
   const renderComparisonTable = (isForExport = false) => {
     const compact = !isForExport && displayPrefs.compactMobile;
-    const stickyFirst = !isForExport && (displayPrefs.stickyFirstCol || true);
+    const stickyFirst = !isForExport && displayPrefs.stickyFirstCol;
     const isDenseExport = isForExport && mode === 'year' && yearGranularity === 'month';
     const headPad = isForExport
       ? isDenseExport

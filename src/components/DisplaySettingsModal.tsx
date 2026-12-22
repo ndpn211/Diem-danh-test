@@ -180,25 +180,25 @@ export const DisplaySettingsModal: React.FC<DisplaySettingsModalProps> = ({
             <div className="divide-y divide-m3-outline-variant/40">
               <ToggleRow
                 title="Chế độ gọn gàng"
-                description="Thu gọn khoảng đệm thẻ và bảng để hiển thị được nhiều người hơn trên màn hình điện thoại."
+                description="Giảm khoảng đệm ở Điểm danh, Thống kê và Thực hiện để xem được nhiều dòng hơn."
                 checked={prefs.compactMobile}
                 onChange={(v) => onUpdatePrefs({ compactMobile: v })}
               />
               <ToggleRow
                 title="Rút gọn tên buổi nhóm"
-                description="Dùng tên ngắn (Bàn-Chúa, Tư gia, Tổ nhỏ, NCSS...) trên nút điểm danh di động để không bị xuống dòng."
+                description="Dùng tên ngắn (Bàn-Chúa, Tư gia, Tổ nhỏ, NCSS...) trên thẻ Điểm danh."
                 checked={prefs.shortMeetingLabels}
                 onChange={(v) => onUpdatePrefs({ shortMeetingLabels: v })}
               />
               <ToggleRow
                 title="Ghim cột đầu khi cuộn ngang"
-                description="Giữ cố định cột Họ tên / Hạng mục khi vuốt ngang bảng Thống kê, Điểm danh và Thực hiện."
+                description="Cố định cột Họ tên / Hạng mục khi vuốt ngang bảng."
                 checked={prefs.stickyFirstCol}
                 onChange={(v) => onUpdatePrefs({ stickyFirstCol: v })}
               />
               <ToggleRow
-                title="Tab Thực hiện dạng thẻ di động"
-                description="Hiển thị danh sách chăm sóc dạng thẻ lớn dễ chạm một tay trên điện thoại (vẫn đánh STT 1, 2, 3...)."
+                title="Thẻ chăm sóc trên di động"
+                description="Hiển thị tab Thực hiện dạng thẻ thay cho bảng trên điện thoại."
                 checked={prefs.mobileFollowUpCards}
                 onChange={(v) => onUpdatePrefs({ mobileFollowUpCards: v })}
               />

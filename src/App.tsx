@@ -280,37 +280,48 @@ function AppContent() {
       <div className="flex-1 min-w-0 flex flex-col min-h-dvh">
         {/* M3 Top App Bar (compact tonal translucent header, rounded-full action pills) */}
         <header className="print-hidden sticky top-0 z-20 bg-m3-bg/92 backdrop-blur-md pt-safe m3-transition">
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 min-h-[54px] md:min-h-[62px] flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0 shrink">
-              <button
-                type="button"
-                onClick={() => canAccessTabs && setActiveTab('attendance')}
-                className="flex items-center gap-2 min-w-0 text-left shrink"
-              >
-                <span className="md:hidden w-8 h-8 rounded-xl bg-m3-primary-container text-m3-on-primary-container text-[0.65rem] font-bold flex items-center justify-center shrink-0">
-                  {activeWorkspaceBadge}
-                </span>
-                <span className="text-[0.9375rem] sm:text-[1.0625rem] md:text-[1.1875rem] font-bold tracking-tight text-m3-on-surface truncate">
-                  {canAccessTabs ? activeWorkspaceName : 'Điểm Danh Hội Thánh'}
-                </span>
-              </button>
-
-              {canAccessTabs && !isPasscodeViewer && allowedWorkspaces.length > 1 && (
-                <div className="relative inline-flex items-center shrink-0">
-                  <Building2 className="w-3.5 h-3.5 text-m3-primary absolute left-2.5 pointer-events-none" />
-                  <select
-                    value={activeWorkspaceId}
-                    onChange={(e) => selectWorkspace(e.target.value as WorkspaceId)}
-                    aria-label="Chọn phòng nhóm"
-                    className="min-h-[34px] max-w-[140px] sm:max-w-[180px] rounded-full bg-m3-primary-container/70 hover:bg-m3-primary-container pl-7 pr-3 text-[0.65rem] sm:text-xs font-semibold text-m3-on-primary-container focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition truncate"
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 min-h-[52px] md:min-h-[62px] flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              {canAccessTabs && !isPasscodeViewer && allowedWorkspaces.length > 1 ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('attendance')}
+                    className="hidden md:flex items-center gap-2 min-w-0 text-left shrink-0"
                   >
-                    {WORKSPACE_LIST.filter((ws) => allowedWorkspaces.includes(ws.id)).map((ws) => (
-                      <option key={ws.id} value={ws.id}>
-                        {workspaceNames[ws.id] || ws.defaultName}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                    <span className="text-[1.1875rem] font-bold tracking-tight text-m3-on-surface truncate">
+                      {activeWorkspaceName}
+                    </span>
+                  </button>
+                  <div className="relative inline-flex items-center min-w-0 max-w-full flex-1 md:flex-none">
+                    <Building2 className="w-3.5 h-3.5 text-m3-primary absolute left-2.5 pointer-events-none shrink-0" />
+                    <select
+                      value={activeWorkspaceId}
+                      onChange={(e) => selectWorkspace(e.target.value as WorkspaceId)}
+                      aria-label="Chọn phòng nhóm"
+                      className="w-full md:w-auto min-h-[36px] max-w-[190px] sm:max-w-[200px] rounded-full bg-m3-primary-container/75 hover:bg-m3-primary-container pl-7 pr-6 text-[0.725rem] sm:text-xs font-semibold text-m3-on-primary-container focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition truncate"
+                    >
+                      {WORKSPACE_LIST.filter((ws) => allowedWorkspaces.includes(ws.id)).map((ws) => (
+                        <option key={ws.id} value={ws.id}>
+                          {workspaceNames[ws.id] || ws.defaultName}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => canAccessTabs && setActiveTab('attendance')}
+                  className="flex items-center gap-2 min-w-0 text-left"
+                >
+                  <span className="md:hidden w-8 h-8 rounded-xl bg-m3-primary-container text-m3-on-primary-container text-[0.65rem] font-bold flex items-center justify-center shrink-0">
+                    {activeWorkspaceBadge}
+                  </span>
+                  <span className="text-[0.9375rem] sm:text-[1.0625rem] md:text-[1.1875rem] font-bold tracking-tight text-m3-on-surface truncate">
+                    {canAccessTabs ? activeWorkspaceName : 'Điểm Danh Hội Thánh'}
+                  </span>
+                </button>
               )}
             </div>
 
@@ -319,18 +330,18 @@ function AppContent() {
               <button
                 type="button"
                 onClick={toggleTheme}
-                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full bg-m3-surface-low hover:bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface m3-transition shrink-0 md:hidden"
+                className="h-9 w-9 sm:min-h-[40px] sm:min-w-[40px] inline-flex items-center justify-center rounded-full bg-m3-surface-low hover:bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface m3-transition shrink-0 md:hidden"
                 aria-label={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
                 title={isDark ? 'Chế độ sáng' : 'Chế độ tối'}
               >
-                {isDark ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
+                {isDark ? <Sun className="w-[17px] h-[17px]" /> : <Moon className="w-[17px] h-[17px]" />}
               </button>
 
               {/* Display / Font scale trigger */}
               <button
                 type="button"
                 onClick={() => setDisplayModalOpen(true)}
-                className={`min-h-[40px] min-w-[40px] inline-flex items-center justify-center gap-1 rounded-full px-3 text-[0.6875rem] font-semibold m3-transition whitespace-nowrap shrink-0 md:hidden ${
+                className={`h-9 w-9 sm:h-auto sm:w-auto sm:min-h-[40px] sm:min-w-[40px] inline-flex items-center justify-center gap-1 rounded-full sm:px-3 text-[0.6875rem] font-semibold m3-transition whitespace-nowrap shrink-0 md:hidden ${
                   displayPrefs.fontScale !== 100 || displayPrefs.compactMobile
                     ? 'bg-m3-secondary-container text-m3-on-secondary-container'
                     : 'bg-m3-surface-low hover:bg-m3-surface-high text-m3-on-variant'
@@ -361,7 +372,7 @@ function AppContent() {
               <button
                 type="button"
                 onClick={() => setAccountModalOpen(true)}
-                className="min-h-[40px] inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-m3-surface-low hover:bg-m3-surface-high px-3 sm:px-4 text-[0.6875rem] sm:text-[0.725rem] font-medium text-m3-on-surface m3-transition whitespace-nowrap shrink-0"
+                className="h-9 sm:min-h-[40px] inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-m3-surface-low hover:bg-m3-surface-high px-2.5 sm:px-4 text-[0.6875rem] sm:text-[0.725rem] font-medium text-m3-on-surface m3-transition whitespace-nowrap shrink-0"
                 title={accountRoleLabel ? `${user?.email ?? ''} · ${accountRoleLabel}` : undefined}
               >
                 {isUnauthorized ? (
@@ -371,7 +382,7 @@ function AppContent() {
                 ) : (
                   <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-m3-on-variant shrink-0" />
                 )}
-                <span className="max-w-[92px] sm:max-w-[200px] truncate">
+                <span className="max-w-[78px] sm:max-w-[200px] truncate">
                   {hasGoogleSession
                     ? user?.displayName?.split(' ').pop() || 'Tài khoản'
                     : isPasscodeViewer

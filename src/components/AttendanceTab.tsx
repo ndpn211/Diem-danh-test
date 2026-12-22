@@ -34,6 +34,7 @@ import {
   compareMembersByGroupThenNameAZ,
 } from '../utils/sort';
 import { ConfirmModal } from './ConfirmModal';
+import { FloatingQuickSearch } from './FloatingQuickSearch';
 
 interface AttendanceTabProps {
   members: Member[];
@@ -102,33 +103,12 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   }, [roleReady, userKey, isLeader, assignedGroups]);
 
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [quickSearchOpen, setQuickSearchOpen] = useState(false);
-  const [showQuickSearchFab, setShowQuickSearchFab] = useState(false);
-  const quickSearchInputRef = useRef<HTMLInputElement>(null);
   const [bulkMeetingKey, setBulkMeetingKey] = useState<MeetingKey>('lordsTable');
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [showUndoBar, setShowUndoBar] = useState(false);
   const [highlightedIds, setHighlightedIds] = useState<Set<string>>(() => new Set());
   const prevActionIdRef = useRef<string | null>(lastAction?.id ?? null);
   const highlightTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const onScroll = () => {
-      setShowQuickSearchFab(window.scrollY > 180);
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  useEffect(() => {
-    if (quickSearchOpen) {
-      const id = window.requestAnimationFrame(() => {
-        quickSearchInputRef.current?.focus();
-      });
-      return () => window.cancelAnimationFrame(id);
-    }
-  }, [quickSearchOpen]);
 
   const flashHighlights = useCallback((ids: string[]) => {
     if (ids.length === 0) return;
@@ -752,75 +732,12 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           </div>
         </div>
       )}
-      {/* Floating Quick Search Bar (docked near top so mobile keyboard never covers results) */}
-      {quickSearchOpen && (
-        <div
-          role="search"
-          className="print-hidden fixed top-[58px] md:top-[68px] left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-lg"
-        >
-          <div className="flex items-center gap-1.5 rounded-full bg-m3-surface-lowest dark:bg-m3-surface-high border border-m3-outline-variant/60 pl-3.5 pr-1.5 py-1.5 shadow-lg">
-            <Search className="w-4 h-4 text-m3-primary shrink-0" />
-            <input
-              ref={quickSearchInputRef}
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.currentTarget.blur();
-                } else if (e.key === 'Escape') {
-                  setQuickSearchOpen(false);
-                }
-              }}
-              placeholder="Tìm nhanh họ tên..."
-              aria-label="Tìm nhanh họ tên"
-              className="flex-1 min-w-0 bg-transparent text-sm text-m3-on-surface placeholder:text-m3-on-variant focus:outline-none"
-            />
-            {searchQuery.trim() && (
-              <>
-                <span className="text-[0.65rem] font-semibold tabular-nums px-2 py-0.5 rounded-full bg-m3-primary-container text-m3-on-primary-container shrink-0">
-                  {filteredMembers.length}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    quickSearchInputRef.current?.focus();
-                  }}
-                  aria-label="Xóa từ khóa tìm kiếm"
-                  className="h-8 w-8 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-high m3-transition shrink-0"
-                >
-                  <Eraser className="w-3.5 h-3.5" />
-                </button>
-              </>
-            )}
-            <button
-              type="button"
-              onClick={() => setQuickSearchOpen(false)}
-              aria-label="Đóng tìm kiếm nhanh"
-              className="h-8 w-8 flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Floating Quick Search FAB (appears when scrolled down or filter active) */}
-      {(showQuickSearchFab || searchQuery.trim().length > 0) && !quickSearchOpen && (
-        <button
-          type="button"
-          onClick={() => setQuickSearchOpen(true)}
-          aria-label="Mở tìm kiếm nhanh"
-          title="Tìm kiếm nhanh"
-          className="print-hidden fixed right-4 bottom-[86px] md:bottom-6 z-40 h-12 min-w-[3rem] px-3.5 inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary text-m3-on-primary shadow-lg hover:bg-m3-primary-hover active:scale-95 m3-transition"
-        >
-          <Search className="w-4 h-4 shrink-0" />
-          <span className="text-xs font-semibold whitespace-nowrap">
-            {searchQuery.trim() ? `Tìm (${filteredMembers.length})` : 'Tìm'}
-          </span>
-        </button>
-      )}
+      <FloatingQuickSearch
+        query={searchQuery}
+        onChangeQuery={setSearchQuery}
+        matchCount={filteredMembers.length}
+        placeholder="Tìm nhanh họ tên..."
+      />
     </div>
   );
 };

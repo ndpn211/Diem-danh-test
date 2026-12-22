@@ -24,6 +24,7 @@ import {
 } from '../types';
 import { formatDateVN, formatFullDateVN } from '../utils/dates';
 import { ConfirmModal } from './ConfirmModal';
+import { FloatingQuickSearch } from './FloatingQuickSearch';
 import { DisplayPreferences } from '../hooks/useDisplayPrefs';
 import {
   compareGroupsNatural,
@@ -1385,6 +1386,13 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         danger
         onConfirm={() => void handleConfirmSingleDelete()}
         onCancel={() => setSingleDeleteTarget(null)}
+      />
+      <FloatingQuickSearch
+        query={searchQuery}
+        onChangeQuery={setSearchQuery}
+        matchCount={filteredMembers.length}
+        placeholder="Tìm tên, SĐT, ghi chú..."
+        offsetForFab={canEdit}
       />
     </div>
   );

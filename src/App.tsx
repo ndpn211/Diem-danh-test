@@ -4,7 +4,10 @@ import {
   BarChart3,
   ClipboardCheck,
   Cloud,
+  Eye,
+  EyeOff,
   HeartHandshake,
+  KeyRound,
   Lock,
   LogOut,
   Target,
@@ -48,6 +51,8 @@ function AppContent() {
     isAdmin,
     isLeader,
     isViewer,
+    isPasscodeViewer,
+    viewerPassword,
     isUnauthorized,
     canEditStructure,
     canEditGroup,
@@ -59,6 +64,9 @@ function AppContent() {
     clearSyncError,
     handleSignIn,
     handleSignOut,
+    enterPasscodeViewer,
+    exitPasscodeViewer,
+    saveViewerPassword,
     saveMember,
     deleteMembers,
     toggleAttendance,
@@ -95,6 +103,20 @@ function AppContent() {
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [displayModalOpen, setDisplayModalOpen] = useState(false);
   const [excelModalOpen, setExcelModalOpen] = useState(false);
+  const [lockPwdInput, setLockPwdInput] = useState('');
+  const [showLockPwd, setShowLockPwd] = useState(false);
+  const [lockPwdErr, setLockPwdErr] = useState('');
+
+  const handleLockPasscodeSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = enterPasscodeViewer(lockPwdInput);
+    if (res.ok) {
+      setLockPwdInput('');
+      setLockPwdErr('');
+    } else {
+      setLockPwdErr(res.error || 'Mật khẩu không đúng.');
+    }
+  };
 
   const leaderRoleLabel =
     assignedGroups.length === 1
@@ -187,8 +209,10 @@ function AppContent() {
               <span className="max-w-[96px] sm:max-w-[200px] truncate">
                 {user
                   ? user.displayName?.split(' ').pop() || 'Tài khoản'
+                  : isPasscodeViewer
+                  ? 'Chỉ xem'
                   : 'Đăng nhập'}
-                {accountRoleLabel && (
+                {accountRoleLabel && (user || !isPasscodeViewer) && (
                   <span
                     className={`hidden sm:inline font-normal ${
                       isUnauthorized
@@ -297,7 +321,54 @@ function AppContent() {
                 </p>
               )}
             </div>
-            <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5">
+            <form
+              onSubmit={handleLockPasscodeSubmit}
+              className="pt-2 border-t border-slate-100 text-left space-y-2"
+            >
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                <KeyRound className="w-3.5 h-3.5 text-[#1E3A5F]" />
+                <span>Vào xem bằng mật khẩu (Chỉ xem)</span>
+              </label>
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1 min-w-0">
+                  <input
+                    type={showLockPwd ? 'text' : 'password'}
+                    value={lockPwdInput}
+                    onChange={(e) => {
+                      setLockPwdInput(e.target.value);
+                      if (lockPwdErr) setLockPwdErr('');
+                    }}
+                    maxLength={64}
+                    placeholder="Nhập mật khẩu..."
+                    autoComplete="off"
+                    className="w-full min-h-[42px] rounded-lg border border-slate-300 bg-white pl-3 pr-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/15"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowLockPwd((v) => !v)}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700"
+                    aria-label={showLockPwd ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  >
+                    {showLockPwd ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+                <button
+                  type="submit"
+                  className="min-h-[42px] shrink-0 rounded-lg bg-slate-800 px-4 text-sm font-medium text-white hover:bg-slate-900 transition-colors whitespace-nowrap"
+                >
+                  Vào xem
+                </button>
+              </div>
+              {lockPwdErr && (
+                <p className="text-xs font-medium text-red-700">{lockPwdErr}</p>
+              )}
+            </form>
+
+            <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5">
               <button
                 type="button"
                 onClick={() => void handleSignOut()}
@@ -445,12 +516,17 @@ function AppContent() {
         isAdmin={isAdmin}
         isLeader={isLeader}
         isViewer={isViewer}
+        isPasscodeViewer={isPasscodeViewer}
+        viewerPassword={viewerPassword}
         isUnauthorized={isUnauthorized}
         assignedGroups={assignedGroups}
         allGroups={allGroups}
         userPermissions={userPermissions}
         onSignIn={handleSignIn}
         onSignOut={handleSignOut}
+        onEnterPasscodeViewer={enterPasscodeViewer}
+        onExitPasscodeViewer={exitPasscodeViewer}
+        onSaveViewerPassword={saveViewerPassword}
         onSaveUserPermission={saveUserPermission}
         onDeleteUserPermission={deleteUserPermission}
         onResetLocalDemo={resetLocalDemoData}

@@ -20,6 +20,7 @@ import {
   batchImportToCloud,
   type BatchImportProgress,
   type BatchImportSummary,
+  DEFAULT_VIEWER_PASSWORD,
   deleteFollowUpCloud,
   deleteMembersCloud,
   deleteUserPermissionCloud,
@@ -30,8 +31,10 @@ import {
   saveMemberCloud,
   saveTargetsCloud,
   saveUserPermissionCloud,
+  saveViewerPasswordCloud,
   seedDefaultTanPhuToCloud,
   subscribeUserPermissions,
+  subscribeViewerPassword,
   subscribeWorkspace,
   updateWorkspaceLeaders,
   uploadLocalBundleToCloud,
@@ -123,6 +126,8 @@ export function useAppData() {
   const [assignedGroups, setAssignedGroups] = useState<string[]>([]);
   const [roleDisplayName, setRoleDisplayName] = useState<string>('');
   const [userPermissions, setUserPermissions] = useState<UserPermissionDoc[]>([]);
+  const [passcodeViewerActive, setPasscodeViewerActive] = useState(false);
+  const [viewerPassword, setViewerPassword] = useState<string>(DEFAULT_VIEWER_PASSWORD);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>({
     mode: 'guest',
     loading: true,
@@ -204,6 +209,7 @@ export function useAppData() {
     if (!authReady) return;
 
     clearAttendanceHistory();
+    setPasscodeViewerActive(false);
 
     if (!user || !user.email) {
       setWorkspace(null);
@@ -211,6 +217,7 @@ export function useAppData() {
       setAssignedGroups([]);
       setRoleDisplayName('');
       setUserPermissions([]);
+      setViewerPassword(DEFAULT_VIEWER_PASSWORD);
       setStore(readLocalStore());
       setSyncStatus({
         mode: 'guest',
@@ -226,6 +233,7 @@ export function useAppData() {
     let active = true;
     let unsubscribeData: (() => void) | null = null;
     let unsubscribePerms: (() => void) | null = null;
+    let unsubscribeAppConfig: (() => void) | null = null;
 
     setSyncStatus((prev) => ({ ...prev, loading: true, error: null }));
 
@@ -308,8 +316,22 @@ export function useAppData() {
               }));
             }
           );
+          unsubscribeAppConfig = subscribeViewerPassword(
+            (pwd) => {
+              if (!active) return;
+              setViewerPassword(pwd || DEFAULT_VIEWER_PASSWORD);
+            },
+            (err) => {
+              if (!active) return;
+              setSyncStatus((prev) => ({
+                ...prev,
+                error: formatFirestoreErrorForUser(err, 'Đọc cài đặt mật khẩu chỉ xem'),
+              }));
+            }
+          );
         } else {
           setUserPermissions([]);
+          setViewerPassword(DEFAULT_VIEWER_PASSWORD);
         }
       } catch (err) {
         if (!active) return;
@@ -334,6 +356,7 @@ export function useAppData() {
       active = false;
       if (unsubscribeData) unsubscribeData();
       if (unsubscribePerms) unsubscribePerms();
+      if (unsubscribeAppConfig) unsubscribeAppConfig();
     };
   }, [authReady, user, showToast, clearAttendanceHistory]);
 
@@ -356,22 +379,25 @@ export function useAppData() {
   ).sort(compareGroupsNatural);
 
   const isAdmin =
-    userRole === 'admin' && syncStatus.mode === 'cloud' && !!workspace;
+    !passcodeViewerActive && userRole === 'admin' && syncStatus.mode === 'cloud' && !!workspace;
   const isLeader =
-    userRole === 'leader' && syncStatus.mode === 'cloud' && !!workspace;
-  const isViewer =
+    !passcodeViewerActive && userRole === 'leader' && syncStatus.mode === 'cloud' && !!workspace;
+  const isCloudViewer =
     userRole === 'viewer' && syncStatus.mode === 'cloud' && !!workspace;
-  const isUnauthorized = userRole === 'unauthorized';
-  const canEditStructure = userRole === 'guest' || isAdmin;
+  const isPasscodeViewer = passcodeViewerActive;
+  const isViewer = isCloudViewer || isPasscodeViewer;
+  const isUnauthorized = !passcodeViewerActive && userRole === 'unauthorized';
+  const canEditStructure = !passcodeViewerActive && (userRole === 'guest' || isAdmin);
 
   const canEditGroup = useCallback(
     (group: string): boolean => {
+      if (passcodeViewerActive) return false;
       if (userRole === 'guest') return true;
       if (isAdmin) return true;
       if (isLeader) return assignedGroups.includes(group);
       return false;
     },
-    [userRole, isAdmin, isLeader, assignedGroups]
+    [passcodeViewerActive, userRole, isAdmin, isLeader, assignedGroups]
   );
 
   // ---------- Actions ----------
@@ -390,14 +416,72 @@ export function useAppData() {
   const handleSignOut = useCallback(async () => {
     try {
       await signOutUser();
+      setPasscodeViewerActive(false);
       showToast('Đã chuyển về chế độ Khách cục bộ.', 'info');
     } catch {
       showToast('Đăng xuất không thành công.', 'error');
     }
   }, [showToast]);
 
+  const enterPasscodeViewer = useCallback(
+    (inputRaw: string): { ok: boolean; error?: string } => {
+      const candidate = inputRaw.trim();
+      if (!candidate) {
+        return { ok: false, error: 'Vui lòng nhập mật khẩu chỉ xem.' };
+      }
+      const expected = (viewerPassword || '').trim() || DEFAULT_VIEWER_PASSWORD;
+      if (candidate !== expected) {
+        return { ok: false, error: 'Mật khẩu không đúng. Vui lòng kiểm tra lại.' };
+      }
+      if (userRole === 'unauthorized') {
+        setStore(readLocalStore());
+      }
+      setPasscodeViewerActive(true);
+      showToast('Đã vào chế độ Chỉ xem (không được chỉnh sửa).', 'info');
+      return { ok: true };
+    },
+    [viewerPassword, userRole, showToast]
+  );
+
+  const exitPasscodeViewer = useCallback(() => {
+    setPasscodeViewerActive(false);
+    if (userRole === 'unauthorized') {
+      setStore(emptyStoreState());
+    }
+    showToast('Đã thoát chế độ Chỉ xem.', 'info');
+  }, [userRole, showToast]);
+
+  const saveViewerPassword = useCallback(
+    async (nextPasswordRaw: string): Promise<boolean> => {
+      if (!isAdmin || !user) {
+        showToast('Chỉ Quản trị viên mới được đổi mật khẩu chỉ xem.', 'error');
+        return false;
+      }
+      const nextPassword = nextPasswordRaw.trim();
+      if (!nextPassword) {
+        showToast('Mật khẩu không được để trống.', 'error');
+        return false;
+      }
+      try {
+        const saved = await saveViewerPasswordCloud(user.uid, nextPassword);
+        setViewerPassword(saved);
+        clearSyncError();
+        showToast('Đã cập nhật mật khẩu chế độ Chỉ xem trên Cloud.');
+        return true;
+      } catch (err) {
+        reportWriteError(err, 'Cập nhật mật khẩu chỉ xem');
+        return false;
+      }
+    },
+    [isAdmin, user, clearSyncError, showToast, reportWriteError]
+  );
+
   const saveMember = useCallback(
     async (member: Member, isNew: boolean) => {
+      if (passcodeViewerActive) {
+        showToast('Đang ở chế độ Chỉ xem, không thể chỉnh sửa thành viên.', 'error');
+        return;
+      }
       if (user && syncStatus.mode === 'cloud') {
         if (!isAdmin || !workspace) {
           showToast('Chỉ Quản trị viên mới được thêm hoặc sửa thành viên.', 'error');
@@ -426,6 +510,10 @@ export function useAppData() {
 
   const deleteMembers = useCallback(
     async (ids: string[]) => {
+      if (passcodeViewerActive) {
+        showToast('Đang ở chế độ Chỉ xem, không thể xóa thành viên.', 'error');
+        return;
+      }
       if (ids.length === 0) return;
       const idSet = new Set(ids);
       if (user && syncStatus.mode === 'cloud') {
@@ -701,6 +789,10 @@ export function useAppData() {
 
   const copyPreviousWeek = useCallback(
     async (weekKey: string) => {
+      if (passcodeViewerActive) {
+        showToast('Đang ở chế độ Chỉ xem, không thể sao chép điểm danh.', 'error');
+        return;
+      }
       const prevKey = shiftWeekKey(weekKey, -1);
       const prevDoc = store.attendance[prevKey];
       if (!prevDoc || Object.keys(prevDoc.records).length === 0) {
@@ -813,6 +905,10 @@ export function useAppData() {
   );
 
   const undoLastAttendance = useCallback(async (): Promise<AttendanceHistoryEntry | null> => {
+    if (passcodeViewerActive) {
+      showToast('Đang ở chế độ Chỉ xem, không thể hoàn tác điểm danh.', 'error');
+      return null;
+    }
     const currentHistory = historyRef.current;
     if (currentHistory.length === 0) return null;
 
@@ -887,6 +983,10 @@ export function useAppData() {
 
   const saveTargets = useCallback(
     async (targetDoc: TargetYearDoc) => {
+      if (passcodeViewerActive) {
+        showToast('Đang ở chế độ Chỉ xem, không thể chỉnh sửa mục tiêu.', 'error');
+        return;
+      }
       if (user && syncStatus.mode === 'cloud') {
         if (!isAdmin || !workspace) {
           showToast('Chỉ Quản trị viên mới được chỉnh sửa mục tiêu.', 'error');
@@ -912,6 +1012,10 @@ export function useAppData() {
 
   const saveFollowUp = useCallback(
     async (item: FollowUpItem) => {
+      if (passcodeViewerActive) {
+        showToast('Đang ở chế độ Chỉ xem, không thể chỉnh sửa mục chăm sóc.', 'error');
+        return;
+      }
       if (user && syncStatus.mode === 'cloud' && !isAdmin) {
         showToast('Chỉ Quản trị viên mới được chỉnh sửa mục chăm sóc.', 'error');
         return;
@@ -947,6 +1051,10 @@ export function useAppData() {
 
   const deleteFollowUp = useCallback(
     async (id: string) => {
+      if (passcodeViewerActive) {
+        showToast('Đang ở chế độ Chỉ xem, không thể xóa mục chăm sóc.', 'error');
+        return;
+      }
       if (user && syncStatus.mode === 'cloud' && !isAdmin) {
         showToast('Chỉ Quản trị viên mới được xóa mục chăm sóc.', 'error');
         return;
@@ -1171,6 +1279,8 @@ export function useAppData() {
     isAdmin,
     isLeader,
     isViewer,
+    isPasscodeViewer,
+    viewerPassword,
     isUnauthorized,
     canEditStructure,
     canEditGroup,
@@ -1183,6 +1293,9 @@ export function useAppData() {
     clearSyncError,
     handleSignIn,
     handleSignOut,
+    enterPasscodeViewer,
+    exitPasscodeViewer,
+    saveViewerPassword,
     saveMember,
     deleteMembers,
     toggleAttendance,

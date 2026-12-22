@@ -1342,4 +1342,65 @@ export async function seedDefaultTanPhuToCloud(params: {
   };
 }
 
+export const DEFAULT_VIEWER_PASSWORD = '115';
 
+const APP_CONFIG_COLLECTION = 'settings';
+const APP_CONFIG_DOC_ID = 'appConfig';
+
+export function subscribeViewerPassword(
+  onPassword: (password: string) => void,
+  onError?: (err: unknown) => void
+): Unsubscribe {
+  const path = `${APP_CONFIG_COLLECTION}/${APP_CONFIG_DOC_ID}`;
+  return onSnapshot(
+    doc(db, APP_CONFIG_COLLECTION, APP_CONFIG_DOC_ID),
+    (snap) => {
+      if (!snap.exists()) {
+        onPassword(DEFAULT_VIEWER_PASSWORD);
+        return;
+      }
+      const raw = snap.data().viewerPassword;
+      const cleaned = typeof raw === 'string' ? raw.trim() : '';
+      onPassword(cleaned || DEFAULT_VIEWER_PASSWORD);
+    },
+    (err) => {
+      if (onError) onError(err);
+      try {
+        handleFirestoreError(err, OperationType.GET, path);
+      } catch {
+        // Already logged
+      }
+    }
+  );
+}
+
+export async function saveViewerPasswordCloud(
+  adminUid: string,
+  nextPasswordRaw: string
+): Promise<string> {
+  const nextPassword = nextPasswordRaw.trim().slice(0, 64);
+  if (!nextPassword) {
+    throw new Error('Mật khẩu không được để trống.');
+  }
+  const ref = doc(db, APP_CONFIG_COLLECTION, APP_CONFIG_DOC_ID);
+  const path = `${APP_CONFIG_COLLECTION}/${APP_CONFIG_DOC_ID}`;
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, {
+        viewerPassword: nextPassword,
+        updatedAt: serverTimestamp(),
+        updatedBy: adminUid,
+      });
+    } else {
+      await updateDoc(ref, {
+        viewerPassword: nextPassword,
+        updatedAt: serverTimestamp(),
+        updatedBy: adminUid,
+      });
+    }
+    return nextPassword;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}

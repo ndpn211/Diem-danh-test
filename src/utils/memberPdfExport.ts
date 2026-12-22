@@ -148,6 +148,10 @@ function applyStyle(el: HTMLElement, styles: Partial<CSSStyleDeclaration>): void
   Object.assign(el.style, styles);
 }
 
+function abbreviatePhongNhom(text: string): string {
+  return text.replace(/phòng\s+nhóm/gi, 'PN');
+}
+
 function buildMemberStatsMap(
   members: Member[],
   attendance: Record<string, AttendanceWeekDoc>,
@@ -305,15 +309,17 @@ function createHeaderElement(params: {
     });
 
     const titleBox = document.createElement('div');
+    applyStyle(titleBox, { minWidth: '0', flex: '1' });
     const title = document.createElement('h1');
     title.textContent = titleText;
     applyStyle(title, {
       margin: '0',
-      fontSize: isLandscape ? '15.5px' : '16px',
+      fontSize: isLandscape ? '15.5px' : '15.5px',
       lineHeight: '1.3',
       fontWeight: '700',
       color: '#1E3A5F',
       letterSpacing: '0.01em',
+      whiteSpace: 'nowrap',
     });
     titleBox.appendChild(title);
 
@@ -423,6 +429,7 @@ function createHeaderElement(params: {
       fontSize: '11.25px',
       fontWeight: '700',
       color: '#1E3A5F',
+      whiteSpace: 'nowrap',
     });
 
     const metaParts: string[] = [];
@@ -522,7 +529,7 @@ function createRowElement(params: {
       border: '1px solid #CBD5E1',
       textAlign: 'left',
     });
-    td.textContent = `${item.label} (${item.count} thành viên)`;
+    td.textContent = `${abbreviatePhongNhom(item.label)} (${item.count} thành viên)`;
     tr.appendChild(td);
     return tr;
   }
@@ -588,9 +595,12 @@ function createRowElement(params: {
       color = '#0F172A';
       fontWeight = '600';
     } else if (col.kind === 'group') {
-      text = m.group || 'Chưa phân tổ';
+      text = abbreviatePhongNhom(m.group || 'Chưa phân tổ');
+      if (/\bPN\b/i.test(text)) {
+        whiteSpace = 'nowrap';
+      }
     } else if (col.kind === 'category') {
-      text = m.category || '—';
+      text = abbreviatePhongNhom(m.category || '—');
     } else if (col.kind === 'baptism') {
       text = m.baptismDate ? formatFullDateVN(m.baptismDate) : '—';
       whiteSpace = 'nowrap';
@@ -598,7 +608,7 @@ function createRowElement(params: {
       text = m.phone || '—';
       wordBreak = 'break-all';
     } else if (col.kind === 'note') {
-      text = m.note || '';
+      text = abbreviatePhongNhom(m.note || '');
       fontSize = '9px';
     } else if (col.kind === 'metric' && col.meetingKey) {
       whiteSpace = 'nowrap';
@@ -662,7 +672,10 @@ function createFooterElement(exportDateStr: string): {
   });
 
   const left = document.createElement('span');
-  left.textContent = `Phòng nhóm Tân Phú  •  Xuất ngày ${exportDateStr}`;
+  left.textContent = `PN Tân Phú  •  Xuất ngày ${exportDateStr}`;
+  applyStyle(left, {
+    whiteSpace: 'nowrap',
+  });
 
   const pageLabel = document.createElement('span');
   pageLabel.textContent = 'Trang 1 / 1';
@@ -858,8 +871,8 @@ export async function exportMembersListToPDF(
   }
 
   const titleText = isLandscape
-    ? 'DANH SÁCH THÀNH VIÊN & THỐNG KÊ SINH HOẠT - PHÒNG NHÓM TÂN PHÚ'
-    : 'DANH SÁCH THÀNH VIÊN - PHÒNG NHÓM TÂN PHÚ';
+    ? 'DANH SÁCH THÀNH VIÊN & THỐNG KÊ SINH HOẠT - PN TÂN PHÚ'
+    : 'DANH SÁCH THÀNH VIÊN - PN TÂN PHÚ';
 
   const offscreenHost = document.createElement('div');
   applyStyle(offscreenHost, {
@@ -1023,12 +1036,12 @@ export async function exportMembersListToPDF(
 
     const safeName =
       isLandscape && monthlyStats
-        ? `DanhSach_ThongKe_T${monthlyStats.month}-${monthlyStats.year}_PhongNhomTanPhu.pdf`
-        : 'DanhSachThanhVien_PhongNhomTanPhu.pdf';
+        ? `DanhSach_ThongKe_T${monthlyStats.month}-${monthlyStats.year}_PNTanPhu.pdf`
+        : 'DanhSachThanhVien_PNTanPhu.pdf';
     const docTitle =
       isLandscape && monthlyStats
-        ? `Danh sách & thống kê Tháng ${monthlyStats.month}/${monthlyStats.year} - Phòng nhóm Tân Phú`
-        : 'Danh sách thành viên - Phòng nhóm Tân Phú';
+        ? `Danh sách & thống kê Tháng ${monthlyStats.month}/${monthlyStats.year} - PN Tân Phú`
+        : 'Danh sách thành viên - PN Tân Phú';
 
     if (
       mode === 'share' &&

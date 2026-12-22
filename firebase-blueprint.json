@@ -334,6 +334,29 @@
         }
       },
       "required": ["weekKey", "year", "month", "group", "records", "updatedAt", "updatedBy"]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Application configuration storing the admin-editable read-only viewer password (default '115').",
+      "type": "object",
+      "properties": {
+        "viewerPassword": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Shared passcode for read-only viewer mode; falls back to '115' when unset."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": ["viewerPassword", "updatedAt", "updatedBy"]
     }
   },
   "firestore": {
@@ -364,6 +387,10 @@
     "/workspaces/{workspaceId}/followups/{followupId}": {
       "schema": { "$ref": "#/entities/FollowUp" },
       "description": "Pastoral care follow-up actions inside a workspace."
+    },
+    "/settings/{configId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Admin-managed app configuration including viewerPassword at settings/appConfig."
     }
   }
 }

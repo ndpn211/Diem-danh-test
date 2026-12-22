@@ -128,6 +128,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
   );
 
   const pdfPage1Ref = useRef<HTMLDivElement>(null);
+  const pdfPage2Ref = useRef<HTMLDivElement>(null);
 
   const currentWeekInfo = useMemo(
     () => getWeekInfoFromKey(selectedWeekKey),
@@ -207,7 +208,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
         requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 160)))
       );
 
-      const pages = [pdfPage1Ref.current].filter(
+      const pages = [pdfPage1Ref.current, pdfPage2Ref.current].filter(
         (el): el is HTMLDivElement => el !== null
       );
       if (pages.length === 0) {
@@ -216,7 +217,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
 
       const safeTitle = snapshot.periodLabel.replace(/[^a-zA-Z0-9\u00C0-\u024F\u1EA0-\u1EF9_-]/g, '-');
       await exportSectionsToPDF(pages, `BaoCao_ThongKe_${workspaceSlug}_${safeTitle}.pdf`);
-      onToast('Đã xuất PDF Báo cáo thống kê (1 trang A4 ngang: KPI, bảng so sánh & 4 biểu đồ).');
+      onToast('Đã xuất PDF Báo cáo thống kê (2 trang A4 ngang: Trang 1 bảng so sánh, Trang 2 biểu đồ).');
     } catch (err) {
       console.error(err);
       onToast('Không thể xuất PDF trên trình duyệt này.', 'error');
@@ -1117,7 +1118,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
             WebkitFontSmoothing: 'antialiased',
           }}
         >
-          {/* SINGLE A4 LANDSCAPE PAGE: Header + 4 KPI Cards + Comparison Table + All 3 Charts */}
+          {/* PAGE 1 (A4 LANDSCAPE): Header + 4 KPI Cards + Comparison Table */}
           <div
             ref={pdfPage1Ref}
             style={{
@@ -1126,11 +1127,11 @@ export const StatsTab: React.FC<StatsTabProps> = ({
               overflow: 'visible',
               boxSizing: 'border-box',
               backgroundColor: '#FFFFFF',
-              padding: '12px 20px',
+              padding: '20px 24px',
               fontFamily: '"Be Vietnam Pro", "Segoe UI", Arial, sans-serif',
               color: '#0F172A',
               letterSpacing: '0px',
-              lineHeight: 1.32,
+              lineHeight: 1.35,
             }}
           >
             {/* Header */}
@@ -1138,33 +1139,33 @@ export const StatsTab: React.FC<StatsTabProps> = ({
               style={{
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '3px',
+                gap: '4px',
                 width: '100%',
                 height: 'auto',
                 boxSizing: 'border-box',
-                borderBottom: '1px solid #cbd5e1',
-                paddingBottom: '6px',
-                marginBottom: '8px',
+                borderBottom: '2px solid #4F6D5A',
+                paddingBottom: '10px',
+                marginBottom: '14px',
                 breakInside: 'avoid',
                 pageBreakInside: 'avoid',
               }}
             >
               <div
                 style={{
-                  fontSize: '16px',
+                  fontSize: '19px',
                   fontWeight: 700,
-                  color: '#1E3A5F',
+                  color: '#143220',
                   lineHeight: 1.35,
                   whiteSpace: 'nowrap',
                   margin: 0,
                   padding: 0,
                 }}
               >
-                BÁO CÁO THỐNG KÊ SO SÁNH – PN TÂN PHÚ
+                {`BÁO CÁO THỐNG KÊ SO SÁNH – ${workspaceLabel.toUpperCase()}`}
               </div>
               <div
                 style={{
-                  fontSize: '11px',
+                  fontSize: '11.5px',
                   color: '#475569',
                   lineHeight: 1.45,
                   whiteSpace: 'nowrap',
@@ -1182,7 +1183,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                   flexWrap: 'nowrap',
                   gap: '12px',
                   width: '100%',
-                  fontSize: '10px',
+                  fontSize: '10.5px',
                   color: '#64748B',
                   lineHeight: 1.4,
                   margin: 0,
@@ -1193,7 +1194,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                   {`Thành viên lọc: ${snapshot.filteredMemberCount}  ·  Tuần có số liệu: ${snapshot.recordedWeeksCount}`}
                 </div>
                 <div style={{ whiteSpace: 'nowrap', flexShrink: 0, textAlign: 'right' }}>
-                  {`Ngày xuất: ${formatDateVN(new Date())}  ·  Trang 1/1`}
+                  {`Ngày xuất: ${formatDateVN(new Date())}  ·  Trang 1/2`}
                 </div>
               </div>
             </div>
@@ -1347,29 +1348,22 @@ export const StatsTab: React.FC<StatsTabProps> = ({
             </div>
 
             {/* Comparison Table */}
-            <div style={{ marginBottom: '8px', breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+            <div style={{ marginTop: '6px', marginBottom: '10px', breakInside: 'avoid', pageBreakInside: 'avoid' }}>
               {renderComparisonTable(true)}
             </div>
 
-            {/* All 4 Charts in 2x2 Grid */}
-            <StatsChartsPdfSheet
-              snapshot={snapshot}
-              showCompare={showCompare}
-              selectedTrendKeys={selectedTrendKeys}
-            />
-
-            {/* Footer */}
+            {/* Footer Page 1 */}
             <div
               style={{
-                marginTop: '8px',
-                paddingTop: '6px',
+                marginTop: '14px',
+                paddingTop: '8px',
                 borderTop: '1px solid #e2e8f0',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 flexWrap: 'nowrap',
                 gap: '12px',
-                fontSize: '9.5px',
+                fontSize: '10px',
                 color: '#64748B',
                 lineHeight: 1.35,
                 breakInside: 'avoid',
@@ -1380,7 +1374,83 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 Chú thích: ▲ Xanh lá = Tăng · ▼ Đỏ = Giảm · — Xám = Không đổi
               </div>
               <div style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
-                {workspaceLabel} — Trang 1/1
+                {workspaceLabel} — Trang 1/2
+              </div>
+            </div>
+          </div>
+
+          {/* PAGE 2 (A4 LANDSCAPE): Charts Header + 4 Charts in 2x2 Grid + Footer */}
+          <div
+            ref={pdfPage2Ref}
+            style={{
+              width: '1200px',
+              height: 'auto',
+              overflow: 'visible',
+              boxSizing: 'border-box',
+              backgroundColor: '#FFFFFF',
+              padding: '20px 24px',
+              fontFamily: '"Be Vietnam Pro", "Segoe UI", Arial, sans-serif',
+              color: '#0F172A',
+              letterSpacing: '0px',
+              lineHeight: 1.35,
+              marginTop: '24px',
+            }}
+          >
+            {/* Header Page 2 */}
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-end',
+                borderBottom: '2px solid #4F6D5A',
+                paddingBottom: '8px',
+                marginBottom: '14px',
+                gap: '12px',
+              }}
+            >
+              <div>
+                <div style={{ fontSize: '17px', fontWeight: 700, color: '#143220', whiteSpace: 'nowrap' }}>
+                  {`BIỂU ĐỒ THỐNG KÊ – ${workspaceLabel.toUpperCase()}`}
+                </div>
+                <div style={{ fontSize: '11px', color: '#475569', marginTop: '2px', whiteSpace: 'nowrap' }}>
+                  {`Kỳ báo cáo: ${snapshot.periodLabel}${showCompare ? ` (so với ${snapshot.prevPeriodLabel})` : ''}  ·  Phân loại: ${categoryLabel}  ·  Tổ: ${groupLabel}`}
+                </div>
+              </div>
+              <div style={{ fontSize: '10.5px', color: '#64748B', whiteSpace: 'nowrap', textAlign: 'right' }}>
+                {`Ngày xuất: ${formatDateVN(new Date())}  ·  Trang 2/2`}
+              </div>
+            </div>
+
+            {/* All 4 Charts in 2x2 Grid */}
+            <div style={{ display: 'flex', justifyContent: 'center' }}>
+              <StatsChartsPdfSheet
+                snapshot={snapshot}
+                showCompare={showCompare}
+                selectedTrendKeys={selectedTrendKeys}
+              />
+            </div>
+
+            {/* Footer Page 2 */}
+            <div
+              style={{
+                marginTop: '14px',
+                paddingTop: '8px',
+                borderTop: '1px solid #e2e8f0',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'nowrap',
+                gap: '12px',
+                fontSize: '10px',
+                color: '#64748B',
+                lineHeight: 1.35,
+              }}
+            >
+              <div style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
+                Chú thích: ▲ Xanh lá = Tăng · ▼ Đỏ = Giảm · — Xám = Không đổi
+              </div>
+              <div style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
+                {workspaceLabel} — Trang 2/2
               </div>
             </div>
           </div>

@@ -210,6 +210,8 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     ? 'Chưa được cấp quyền'
     : 'Chưa đăng nhập';
 
+  const hasGoogleSession = !!user && !user.isAnonymous;
+
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-2.5 sm:p-4">
       <div className="w-[95vw] sm:w-full sm:max-w-xl max-h-[85dvh] overflow-y-auto rounded-2xl bg-white shadow-xl border border-slate-200">
@@ -247,11 +249,17 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-sm font-semibold text-slate-900">
-                {user ? user.displayName || 'Tài khoản Google' : 'Chưa đăng nhập'}
+                {hasGoogleSession
+                  ? user?.displayName || 'Tài khoản Google'
+                  : isPasscodeViewer
+                  ? 'Chế độ Chỉ xem (Mật khẩu)'
+                  : 'Chưa đăng nhập'}
               </div>
               <div className="mt-0.5 text-xs text-slate-500 break-all">
-                {user
-                  ? user.email
+                {hasGoogleSession
+                  ? user?.email
+                  : isPasscodeViewer
+                  ? 'Đang xem dữ liệu qua mật khẩu dùng chung (không được chỉnh sửa).'
                   : 'Vui lòng đăng nhập Google để xem và đồng bộ dữ liệu Điểm Danh Tân Phú.'}
               </div>
               <div
@@ -299,8 +307,21 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           )}
 
           {/* Auth CTA & Admin Data Actions */}
-          {!user ? (
+          {!hasGoogleSession ? (
             <div className="space-y-3">
+              {isPasscodeViewer && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onExitPasscodeViewer?.();
+                    onClose();
+                  }}
+                  className="w-full min-h-[42px] flex items-center justify-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-900 hover:bg-amber-100 transition-colors"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>Thoát chế độ Chỉ xem</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => void onSignIn()}
@@ -309,9 +330,11 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 <LogIn className="w-4 h-4" />
                 <span>Đăng nhập Google (Đồng bộ Cloud)</span>
               </button>
-              <p className="text-xs text-slate-500 text-center leading-relaxed">
-                Dữ liệu chỉ hiển thị sau khi đăng nhập bằng tài khoản Google đã được cấp quyền.
-              </p>
+              {!isPasscodeViewer && (
+                <p className="text-xs text-slate-500 text-center leading-relaxed">
+                  Dữ liệu chỉ hiển thị sau khi đăng nhập bằng tài khoản Google đã được cấp quyền hoặc mật khẩu Chỉ xem.
+                </p>
+              )}
             </div>
           ) : (
             <div className="space-y-2.5">

@@ -10,6 +10,8 @@ import {
   auth,
   BOOTSTRAP_ADMIN_EMAIL,
   formatFirestoreErrorForUser,
+  SHARED_WORKSPACE_ID,
+  signInAnonymouslyUser,
   signInWithGoogle,
   signOutUser,
   type SyncErrorInfo,
@@ -105,6 +107,10 @@ export function useAppData() {
   const [roleDisplayName, setRoleDisplayName] = useState<string>('');
   const [userPermissions, setUserPermissions] = useState<UserPermissionDoc[]>([]);
   const [passcodeViewerActive, setPasscodeViewerActive] = useState(false);
+  const passcodeViewerRef = useRef(false);
+  useEffect(() => {
+    passcodeViewerRef.current = passcodeViewerActive;
+  }, [passcodeViewerActive]);
   const [viewerPassword, setViewerPassword] = useState<string>(DEFAULT_VIEWER_PASSWORD);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>({
     mode: 'guest',
@@ -182,32 +188,37 @@ export function useAppData() {
     return unsub;
   }, []);
 
-  // Bridge guest localStorage vs Cloud Firestore realtime listeners with RBAC
+  // Bridge verified Google Cloud RBAC listeners vs unauthenticated / anonymous state
   useEffect(() => {
     if (!authReady) return;
 
     clearAttendanceHistory();
-    setPasscodeViewerActive(false);
 
-    if (!user || !user.email) {
-      clearLegacyLocalStore();
-      setWorkspace(null);
-      setUserRole('guest');
-      setAssignedGroups([]);
-      setRoleDisplayName('');
-      setUserPermissions([]);
-      setViewerPassword(DEFAULT_VIEWER_PASSWORD);
-      setStore(emptyStoreState());
-      setSyncStatus({
-        mode: 'guest',
-        loading: false,
-        syncing: false,
-        isSharedWorkspace: false,
-        isWorkspaceOwner: false,
-        error: null,
-      });
+    // No user OR anonymous user (passcode viewer handles its own read-only subscription below)
+    if (!user || user.isAnonymous || !user.email) {
+      if (!passcodeViewerRef.current) {
+        clearLegacyLocalStore();
+        setWorkspace(null);
+        setUserRole('guest');
+        setAssignedGroups([]);
+        setRoleDisplayName('');
+        setUserPermissions([]);
+        setViewerPassword(DEFAULT_VIEWER_PASSWORD);
+        setStore(emptyStoreState());
+        setSyncStatus({
+          mode: 'guest',
+          loading: false,
+          syncing: false,
+          isSharedWorkspace: false,
+          isWorkspaceOwner: false,
+          error: null,
+        });
+      }
       return;
     }
+
+    // Verified Google sign-in takes precedence over passcode viewer mode
+    setPasscodeViewerActive(false);
 
     let active = true;
     let unsubscribeData: (() => void) | null = null;
@@ -339,6 +350,87 @@ export function useAppData() {
     };
   }, [authReady, user, showToast, clearAttendanceHistory]);
 
+  // Dedicated read-only Firestore listener when passcode viewer mode (115) is active
+  useEffect(() => {
+    if (!authReady || !passcodeViewerActive) return;
+
+    // Wait for anonymous or Google auth session to be present before opening listeners
+    if (!user) return;
+
+    let active = true;
+    setSyncStatus({
+      mode: 'cloud',
+      loading: true,
+      syncing: false,
+      isSharedWorkspace: true,
+      isWorkspaceOwner: false,
+      error: null,
+    });
+    setWorkspace((prev) =>
+      prev ?? {
+        id: SHARED_WORKSPACE_ID,
+        name: 'Hội Thánh Tân Phú',
+        ownerUid: '',
+        ownerEmail: BOOTSTRAP_ADMIN_EMAIL,
+        leaderEmails: [],
+      }
+    );
+
+    const unsubscribeViewer = subscribeWorkspace(
+      SHARED_WORKSPACE_ID,
+      (meta) => {
+        if (!active) return;
+        setWorkspace(meta);
+        setSyncStatus((prev) => ({ ...prev, loading: false, mode: 'cloud' }));
+      },
+      (members) => {
+        if (!active) return;
+        setStore((prev) => ({ ...prev, members }));
+        setSyncStatus((prev) => ({ ...prev, loading: false, mode: 'cloud' }));
+      },
+      (attendance) => {
+        if (!active) return;
+        setStore((prev) => ({ ...prev, attendance }));
+        setSyncStatus((prev) => ({ ...prev, loading: false, mode: 'cloud' }));
+      },
+      (targets) => {
+        if (!active) return;
+        setStore((prev) => ({ ...prev, targets }));
+        setSyncStatus((prev) => ({ ...prev, loading: false, mode: 'cloud' }));
+      },
+      (followups) => {
+        if (!active) return;
+        setStore((prev) => ({ ...prev, followups }));
+        setSyncStatus((prev) => ({ ...prev, loading: false, mode: 'cloud' }));
+      },
+      (err) => {
+        if (!active) return;
+        const info = formatFirestoreErrorForUser(
+          err,
+          'Tải dữ liệu chế độ Chỉ xem'
+        );
+        setSyncStatus((prev) => ({
+          ...prev,
+          loading: false,
+          mode: 'cloud',
+          error: info,
+        }));
+      }
+    );
+
+    // Ensure loading spinner never stays stuck if workspace metadata is forbidden or empty
+    const loadingTimer = window.setTimeout(() => {
+      if (!active) return;
+      setSyncStatus((prev) => (prev.loading ? { ...prev, loading: false } : prev));
+    }, 4500);
+
+    return () => {
+      active = false;
+      window.clearTimeout(loadingTimer);
+      unsubscribeViewer();
+    };
+  }, [authReady, passcodeViewerActive, user]);
+
   // Always clear any legacy cached local demo data once on mount
   useEffect(() => {
     clearLegacyLocalStore();
@@ -399,7 +491,7 @@ export function useAppData() {
   }, [showToast]);
 
   const enterPasscodeViewer = useCallback(
-    (inputRaw: string): { ok: boolean; error?: string } => {
+    async (inputRaw: string): Promise<{ ok: boolean; error?: string }> => {
       const candidate = inputRaw.trim();
       if (!candidate) {
         return { ok: false, error: 'Vui lòng nhập mật khẩu chỉ xem.' };
@@ -408,20 +500,74 @@ export function useAppData() {
       if (candidate !== expected) {
         return { ok: false, error: 'Mật khẩu không đúng. Vui lòng kiểm tra lại.' };
       }
+
+      // If no Firebase Auth session exists yet, sign in anonymously so request.auth != null
+      if (!auth.currentUser) {
+        try {
+          await signInAnonymouslyUser();
+        } catch (err) {
+          const code = (err as { code?: string })?.code ?? '';
+          const msg = err instanceof Error ? err.message : String(err);
+          let friendlyError =
+            'Không thể tạo phiên xem ẩn danh với Firebase. Vui lòng thử lại hoặc đăng nhập Google.';
+          if (
+            code === 'auth/operation-not-allowed' ||
+            code === 'auth/admin-restricted-operation'
+          ) {
+            friendlyError =
+              'Firebase chưa bật đăng nhập ẩn danh (Anonymous). Quản trị viên cần vào Firebase Console > Authentication > Sign-in method để bật Anonymous, hoặc cấp quyền Chỉ xem cho tài khoản Google của bạn.';
+          } else if (code === 'auth/network-request-failed') {
+            friendlyError = 'Lỗi kết nối mạng khi xác thực với Firebase. Vui lòng kiểm tra internet.';
+          }
+          setSyncStatus((prev) => ({
+            ...prev,
+            loading: false,
+            error: {
+              action: 'Xác thực chế độ Chỉ xem',
+              summary: 'Không thể đăng nhập chế độ Chỉ xem',
+              detail: `${friendlyError}${code ? ` (${code})` : ''} ${msg}`,
+              isPermissionDenied:
+                code === 'auth/operation-not-allowed' ||
+                code === 'auth/admin-restricted-operation',
+            },
+          }));
+          showToast(friendlyError, 'error');
+          return { ok: false, error: friendlyError };
+        }
+      }
+
+      clearSyncError();
+      passcodeViewerRef.current = true;
       setPasscodeViewerActive(true);
-      showToast('Đã vào chế độ Chỉ xem (không được chỉnh sửa).', 'info');
+      setSyncStatus((prev) => ({
+        ...prev,
+        mode: 'cloud',
+        loading: true,
+        error: null,
+      }));
+      showToast('Đã vào chế độ Chỉ xem — đang tải dữ liệu từ Cloud...', 'info');
       return { ok: true };
     },
-    [viewerPassword, showToast]
+    [viewerPassword, clearSyncError, showToast]
   );
 
-  const exitPasscodeViewer = useCallback(() => {
+  const exitPasscodeViewer = useCallback(async () => {
+    passcodeViewerRef.current = false;
     setPasscodeViewerActive(false);
-    if (userRole === 'unauthorized') {
+    clearSyncError();
+    if (auth.currentUser?.isAnonymous) {
+      try {
+        await signOutUser();
+      } catch {
+        // Ignore anonymous sign-out failures
+      }
+    }
+    if (!auth.currentUser || auth.currentUser.isAnonymous || userRole === 'unauthorized') {
       setStore(emptyStoreState());
+      setWorkspace(null);
     }
     showToast('Đã thoát chế độ Chỉ xem.', 'info');
-  }, [userRole, showToast]);
+  }, [userRole, clearSyncError, showToast]);
 
   const saveViewerPassword = useCallback(
     async (nextPasswordRaw: string): Promise<boolean> => {

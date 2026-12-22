@@ -106,15 +106,28 @@ function AppContent() {
   const [lockPwdInput, setLockPwdInput] = useState('');
   const [showLockPwd, setShowLockPwd] = useState(false);
   const [lockPwdErr, setLockPwdErr] = useState('');
+  const [lockPwdBusy, setLockPwdBusy] = useState(false);
 
-  const handleLockPasscodeSubmit = (e: React.FormEvent) => {
+  const hasGoogleSession = !!user && !user.isAnonymous;
+  const showSignInGate = !hasGoogleSession && !isPasscodeViewer;
+  const showUnauthorizedGate = hasGoogleSession && isUnauthorized && !isPasscodeViewer;
+  const canAccessTabs = !showSignInGate && !showUnauthorizedGate;
+
+  const handleLockPasscodeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = enterPasscodeViewer(lockPwdInput);
-    if (res.ok) {
-      setLockPwdInput('');
-      setLockPwdErr('');
-    } else {
-      setLockPwdErr(res.error || 'Mật khẩu không đúng.');
+    if (lockPwdBusy) return;
+    setLockPwdBusy(true);
+    setLockPwdErr('');
+    try {
+      const res = await enterPasscodeViewer(lockPwdInput);
+      if (res.ok) {
+        setLockPwdInput('');
+        setLockPwdErr('');
+      } else {
+        setLockPwdErr(res.error || 'Mật khẩu không đúng.');
+      }
+    } finally {
+      setLockPwdBusy(false);
     }
   };
 
@@ -150,7 +163,7 @@ function AppContent() {
           </button>
 
           {/* Zone 2: Desktop 5 single-line nav links */}
-          {user && !isUnauthorized ? (
+          {canAccessTabs ? (
             <nav className="hidden md:flex items-center gap-1 lg:gap-2" aria-label="Điều hướng chính">
               {NAV_TABS.map((tab) => {
                 const active = activeTab === tab.id;
@@ -207,12 +220,12 @@ function AppContent() {
                 <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-500 shrink-0" />
               )}
               <span className="max-w-[96px] sm:max-w-[200px] truncate">
-                {user
-                  ? user.displayName?.split(' ').pop() || 'Tài khoản'
+                {hasGoogleSession
+                  ? user?.displayName?.split(' ').pop() || 'Tài khoản'
                   : isPasscodeViewer
                   ? 'Chỉ xem'
                   : 'Đăng nhập'}
-                {accountRoleLabel && (user || !isPasscodeViewer) && (
+                {accountRoleLabel && (hasGoogleSession || !isPasscodeViewer) && (
                   <span
                     className={`hidden sm:inline font-normal ${
                       isUnauthorized
@@ -302,7 +315,7 @@ function AppContent() {
           <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-sm text-slate-500">
             Đang tải dữ liệu...
           </div>
-        ) : !user ? (
+        ) : showSignInGate ? (
           <div className="max-w-md mx-auto mt-10 sm:mt-14 bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 text-center shadow-sm space-y-5">
             <div className="mx-auto w-12 h-12 rounded-full bg-[#E8F0FE] text-[#1E3A5F] flex items-center justify-center">
               <Lock className="w-6 h-6" />
@@ -312,7 +325,7 @@ function AppContent() {
                 Đăng nhập để xem dữ liệu
               </h1>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Dữ liệu Điểm Danh Tân Phú được bảo mật trên Cloud. Vui lòng đăng nhập bằng tài khoản Google đã được cấp quyền để truy cập.
+                Dữ liệu Điểm Danh Tân Phú được bảo mật trên Cloud. Vui lòng đăng nhập bằng tài khoản Google đã được cấp quyền hoặc nhập mật khẩu Chỉ xem.
               </p>
             </div>
             <button
@@ -323,12 +336,61 @@ function AppContent() {
               <LogIn className="w-4 h-4" />
               <span>Đăng nhập Google</span>
             </button>
+
+            <form
+              onSubmit={(e) => void handleLockPasscodeSubmit(e)}
+              className="pt-4 border-t border-slate-100 text-left space-y-2"
+            >
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                <KeyRound className="w-3.5 h-3.5 text-[#1E3A5F]" />
+                <span>Vào xem bằng mật khẩu (Chỉ xem)</span>
+              </label>
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1 min-w-0">
+                  <input
+                    type={showLockPwd ? 'text' : 'password'}
+                    value={lockPwdInput}
+                    onChange={(e) => {
+                      setLockPwdInput(e.target.value);
+                      if (lockPwdErr) setLockPwdErr('');
+                    }}
+                    maxLength={64}
+                    placeholder="Nhập mật khẩu..."
+                    autoComplete="off"
+                    className="w-full min-h-[42px] rounded-lg border border-slate-300 bg-white pl-3 pr-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/15"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowLockPwd((v) => !v)}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700"
+                    aria-label={showLockPwd ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  >
+                    {showLockPwd ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+                <button
+                  type="submit"
+                  disabled={lockPwdBusy}
+                  className="min-h-[42px] shrink-0 rounded-lg bg-slate-800 px-4 text-sm font-medium text-white hover:bg-slate-900 disabled:opacity-60 transition-colors whitespace-nowrap"
+                >
+                  {lockPwdBusy ? 'Đang vào...' : 'Vào xem'}
+                </button>
+              </div>
+              {lockPwdErr && (
+                <p className="text-xs font-medium text-red-700 leading-relaxed">{lockPwdErr}</p>
+              )}
+            </form>
+
             <p className="text-xs text-slate-500 leading-relaxed">
               Nếu chưa có quyền truy cập, vui lòng liên hệ Quản trị viên (
               <strong className="font-medium text-slate-700">{BOOTSTRAP_ADMIN_EMAIL}</strong>).
             </p>
           </div>
-        ) : isUnauthorized ? (
+        ) : showUnauthorizedGate ? (
           <div className="max-w-md mx-auto mt-10 bg-white border border-amber-200 rounded-2xl p-6 sm:p-8 text-center shadow-sm space-y-4">
             <div className="mx-auto w-12 h-12 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center">
               <Lock className="w-6 h-6" />
@@ -348,7 +410,7 @@ function AppContent() {
               )}
             </div>
             <form
-              onSubmit={handleLockPasscodeSubmit}
+              onSubmit={(e) => void handleLockPasscodeSubmit(e)}
               className="pt-2 border-t border-slate-100 text-left space-y-2"
             >
               <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
@@ -384,13 +446,14 @@ function AppContent() {
                 </div>
                 <button
                   type="submit"
-                  className="min-h-[42px] shrink-0 rounded-lg bg-slate-800 px-4 text-sm font-medium text-white hover:bg-slate-900 transition-colors whitespace-nowrap"
+                  disabled={lockPwdBusy}
+                  className="min-h-[42px] shrink-0 rounded-lg bg-slate-800 px-4 text-sm font-medium text-white hover:bg-slate-900 disabled:opacity-60 transition-colors whitespace-nowrap"
                 >
-                  Vào xem
+                  {lockPwdBusy ? 'Đang vào...' : 'Vào xem'}
                 </button>
               </div>
               {lockPwdErr && (
-                <p className="text-xs font-medium text-red-700">{lockPwdErr}</p>
+                <p className="text-xs font-medium text-red-700 leading-relaxed">{lockPwdErr}</p>
               )}
             </form>
 
@@ -503,7 +566,7 @@ function AppContent() {
       </main>
 
       {/* Mobile Fixed Bottom Tab Bar (Thumb Zone, 5 tabs, h-16 pb-safe) */}
-      {user && !isUnauthorized && (
+      {canAccessTabs && (
         <nav
           aria-label="Thanh điều hướng di động"
           className="print-hidden md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-safe"

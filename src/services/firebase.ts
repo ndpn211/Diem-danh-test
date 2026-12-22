@@ -2,6 +2,7 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
+  signInAnonymously,
   signInWithPopup,
   signOut as firebaseSignOut,
 } from 'firebase/auth';
@@ -132,10 +133,12 @@ export function formatFirestoreErrorForUser(error: unknown, action: string): Syn
     lower.includes('permission_denied');
 
   if (isPermissionDenied) {
-    const reasonHint =
-      emailVerified === false
-        ? 'Email Google chưa được xác minh (email_verified = false).'
-        : `Tài khoản ${email || '(chưa đăng nhập)'} không có quyền ${operationType || 'ghi/đọc'} hoặc dữ liệu không hợp lệ theo quy tắc bảo mật.`;
+    const isAnon = auth.currentUser?.isAnonymous === true;
+    const reasonHint = isAnon
+      ? 'Đang ở chế độ Chỉ xem ẩn danh (mật khẩu 115), nhưng Firestore Rules hiện tại đang chặn quyền đọc dữ liệu cho tài khoản ẩn danh. Vui lòng cập nhật Firestore Rules hoặc đăng nhập bằng tài khoản Google đã được cấp quyền Chỉ xem.'
+      : emailVerified === false
+      ? 'Email Google chưa được xác minh (email_verified = false).'
+      : `Tài khoản ${email || '(chưa đăng nhập)'} không có quyền ${operationType || 'ghi/đọc'} hoặc dữ liệu không hợp lệ theo quy tắc bảo mật.`;
     return {
       action,
       summary: `${action} bị chặn quyền (PERMISSION_DENIED)`,
@@ -193,6 +196,10 @@ export async function testConnection(): Promise<boolean> {
 
 export async function signInWithGoogle() {
   return signInWithPopup(auth, googleProvider);
+}
+
+export async function signInAnonymouslyUser() {
+  return signInAnonymously(auth);
 }
 
 export async function signOutUser() {

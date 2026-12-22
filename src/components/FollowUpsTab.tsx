@@ -486,18 +486,33 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                         </div>
                       </td>
                       <td className={`px-3 ${cellPy} text-xs border-r border-m3-outline-variant/40`}>
-                        {item.absentCount > 0 ? (
-                          <div>
-                            <div className="font-semibold text-m3-error tabular-nums">
-                              {item.absentCount === MEETINGS.length
-                                ? '0/7 buổi (vắng hết)'
-                                : `Vắng ${item.absentCount}/7 buổi`}
+                        {item.absentCount > 0 ? (() => {
+                          const attendedCount = MEETINGS.length - item.absentCount;
+                          const attendedNames =
+                            attendedCount === 1
+                              ? MEETINGS.filter((mt) => !item.absentMeetings.includes(mt.shortLabel)).map((mt) => mt.shortLabel)
+                              : [];
+                          return (
+                            <div>
+                              <div className="font-semibold text-m3-error tabular-nums">
+                                {attendedCount === 0
+                                  ? '0/7'
+                                  : attendedCount === 1
+                                  ? '1/7'
+                                  : `Vắng ${item.absentCount}/7`}
+                              </div>
+                              {attendedCount === 1 && attendedNames.length > 0 ? (
+                                <div className="text-[0.65rem] text-m3-on-variant leading-tight mt-0.5 max-w-[190px]">
+                                  Chỉ có: <span className="font-medium text-m3-on-surface">{attendedNames.join(', ')}</span>
+                                </div>
+                              ) : attendedCount > 1 ? (
+                                <div className="text-[0.65rem] text-m3-on-variant leading-tight mt-0.5 max-w-[190px]">
+                                  {item.absentMeetings.join(', ')}
+                                </div>
+                              ) : null}
                             </div>
-                            <div className="text-[0.65rem] text-m3-on-variant leading-tight mt-0.5 max-w-[190px]">
-                              {item.absentMeetings.join(', ')}
-                            </div>
-                          </div>
-                        ) : (
+                          );
+                        })() : (
                           <span className="text-m3-on-variant">Thêm thủ công</span>
                         )}
                       </td>
@@ -624,19 +639,41 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                         {item.source === 'manual' ? ' · Thủ công' : ''}
                       </div>
                     </div>
-                    {item.absentCount > 0 && (
-                      <span className="text-xs font-semibold text-m3-error bg-m3-error-container/70 px-2.5 py-1 rounded-full tabular-nums shrink-0">
-                        {item.absentCount === MEETINGS.length ? '0/7 buổi' : `Vắng ${item.absentCount}/7`}
-                      </span>
-                    )}
+                    {item.absentCount > 0 && (() => {
+                      const attendedCount = MEETINGS.length - item.absentCount;
+                      return (
+                        <span className="text-xs font-semibold text-m3-error bg-m3-error-container/70 px-2.5 py-1 rounded-full tabular-nums shrink-0">
+                          {attendedCount === 0
+                            ? '0/7'
+                            : attendedCount === 1
+                            ? '1/7'
+                            : `Vắng ${item.absentCount}/7`}
+                        </span>
+                      );
+                    })()}
                   </div>
 
-                  {item.absentCount > 0 && (
-                    <div className="text-xs text-m3-on-variant leading-relaxed">
-                      <span className="font-medium">Vắng: </span>
-                      {item.absentMeetings.join(', ')}
-                    </div>
-                  )}
+                  {item.absentCount > 0 && (() => {
+                    const attendedCount = MEETINGS.length - item.absentCount;
+                    if (attendedCount === 0) return null;
+                    if (attendedCount === 1) {
+                      const attendedNames = MEETINGS.filter(
+                        (mt) => !item.absentMeetings.includes(mt.shortLabel)
+                      ).map((mt) => mt.shortLabel);
+                      return attendedNames.length > 0 ? (
+                        <div className="text-xs text-m3-on-variant leading-relaxed">
+                          <span className="font-medium">Chỉ có: </span>
+                          <span className="text-m3-on-surface font-medium">{attendedNames.join(', ')}</span>
+                        </div>
+                      ) : null;
+                    }
+                    return (
+                      <div className="text-xs text-m3-on-variant leading-relaxed">
+                        <span className="font-medium">Vắng: </span>
+                        {item.absentMeetings.join(', ')}
+                      </div>
+                    );
+                  })()}
 
                   <button
                     type="button"

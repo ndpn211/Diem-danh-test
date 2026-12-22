@@ -5,10 +5,15 @@
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+:root {
+  --app-font-scale: 1;
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
     background-color: #F7F8FA;
     color: #111827;
   }

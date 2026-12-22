@@ -10,6 +10,7 @@ import {
   RotateCcw,
   ShieldCheck,
   Trash2,
+  Type,
   UploadCloud,
   X,
 } from 'lucide-react';
@@ -30,6 +31,7 @@ interface AccountModalProps {
   onSaveLeaders: (emails: string[]) => Promise<void>;
   onPushLocalToCloud: () => Promise<void>;
   onResetLocalDemo: () => void;
+  onOpenDisplaySettings?: () => void;
 }
 
 export const AccountModal: React.FC<AccountModalProps> = ({
@@ -43,6 +45,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   onSaveLeaders,
   onPushLocalToCloud,
   onResetLocalDemo,
+  onOpenDisplaySettings,
 }) => {
   const [newEmail, setNewEmail] = useState('');
   const [emailErr, setEmailErr] = useState('');
@@ -271,6 +274,20 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   );
                 })}
               </ul>
+            </div>
+          )}
+
+          {/* Display & Font Size Settings Shortcut */}
+          {onOpenDisplaySettings && (
+            <div className="pt-4 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={onOpenDisplaySettings}
+                className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50 transition-colors"
+              >
+                <Type className="w-4 h-4 text-[#1E3A5F]" />
+                <span>Tùy chỉnh hiển thị &amp; cỡ chữ</span>
+              </button>
             </div>
           )}
 

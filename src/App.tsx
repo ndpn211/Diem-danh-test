@@ -6,6 +6,7 @@ import {
   Cloud,
   HeartHandshake,
   Target,
+  Type,
   User,
   Users,
   X,
@@ -13,12 +14,14 @@ import {
 import { TabId } from './types';
 import { getTodayWeekKey, getWeekInfoFromKey } from './utils/dates';
 import { useAppData } from './hooks/useAppData';
+import { useDisplayPrefs } from './hooks/useDisplayPrefs';
 import { AttendanceTab } from './components/AttendanceTab';
 import { MembersTab } from './components/MembersTab';
 import { StatsTab } from './components/StatsTab';
 import { TargetsTab } from './components/TargetsTab';
 import { FollowUpsTab } from './components/FollowUpsTab';
 import { AccountModal } from './components/AccountModal';
+import { DisplaySettingsModal } from './components/DisplaySettingsModal';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
@@ -56,6 +59,15 @@ function AppContent() {
     resetLocalDemoData,
   } = useAppData();
 
+  const {
+    prefs: displayPrefs,
+    setFontScale,
+    increaseFont,
+    decreaseFont,
+    updatePrefs,
+    resetPrefs,
+  } = useDisplayPrefs();
+
   const todayWeek = getTodayWeekKey();
   const todayInfo = getWeekInfoFromKey(todayWeek);
 
@@ -64,17 +76,18 @@ function AppContent() {
   const [selectedYear, setSelectedYear] = useState<number>(todayInfo.year);
   const [selectedMonth, setSelectedMonth] = useState<number>(todayInfo.month);
   const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [displayModalOpen, setDisplayModalOpen] = useState(false);
 
   return (
     <div className="min-h-dvh bg-[#F7F8FA] text-[#111827] flex flex-col">
       {/* Top Bar Contract: 3 clean single-line zones */}
       <header className="print-hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 pt-safe">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-[54px] md:h-[60px] flex items-center justify-between gap-4 md:gap-8">
+        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 h-[54px] md:h-[60px] flex items-center justify-between gap-2 sm:gap-4 md:gap-8">
           {/* Zone 1: Brand wordmark (single text element) */}
           <button
             type="button"
             onClick={() => setActiveTab('attendance')}
-            className="text-[16px] md:text-[17px] font-bold tracking-tight text-[#1E3A5F] whitespace-nowrap shrink-0"
+            className="text-[15px] sm:text-[16px] md:text-[17px] font-bold tracking-tight text-[#1E3A5F] whitespace-nowrap shrink-0"
           >
             Điểm Danh Tân Phú
           </button>
@@ -88,7 +101,7 @@ function AppContent() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  className={`px-3.5 py-2 rounded-lg text-[14px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                     active
                       ? 'bg-[#1E3A5F]/10 text-[#1E3A5F]'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
@@ -100,21 +113,40 @@ function AppContent() {
             })}
           </nav>
 
-          {/* Zone 3: 1 compact primary action button */}
-          <button
-            type="button"
-            onClick={() => setAccountModalOpen(true)}
-            className="min-h-[38px] inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs sm:text-sm font-medium text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
-          >
-            {syncStatus.mode === 'cloud' ? (
-              <Cloud className="w-4 h-4 text-[#1E3A8A] shrink-0" />
-            ) : (
-              <User className="w-4 h-4 text-slate-500 shrink-0" />
-            )}
-            <span className="max-w-[110px] truncate">
-              {user ? user.displayName?.split(' ').pop() || 'Tài khoản' : 'Đăng nhập'}
-            </span>
-          </button>
+          {/* Zone 3: Compact Display (Aa) & Account action controls */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setDisplayModalOpen(true)}
+              className={`min-h-[38px] min-w-[38px] inline-flex items-center justify-center gap-1 rounded-lg border px-2 sm:px-2.5 text-[12px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                displayPrefs.fontScale !== 100 || displayPrefs.compactMobile
+                  ? 'border-[#1E3A5F]/40 bg-[#1E3A5F]/5 text-[#1E3A5F]'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+              aria-label="Tùy chỉnh hiển thị và cỡ chữ"
+              title="Hiển thị & Cỡ chữ"
+            >
+              <Type className="w-4 h-4 shrink-0" />
+              <span className="tabular-nums">
+                {displayPrefs.fontScale !== 100 ? `${displayPrefs.fontScale}%` : 'Aa'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setAccountModalOpen(true)}
+              className="min-h-[38px] inline-flex items-center gap-1.5 sm:gap-2 rounded-lg border border-slate-200 bg-white px-2.5 sm:px-3 text-[12px] sm:text-[13px] font-medium text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+            >
+              {syncStatus.mode === 'cloud' ? (
+                <Cloud className="w-4 h-4 text-[#1E3A8A] shrink-0" />
+              ) : (
+                <User className="w-4 h-4 text-slate-500 shrink-0" />
+              )}
+              <span className="max-w-[82px] sm:max-w-[110px] truncate">
+                {user ? user.displayName?.split(' ').pop() || 'Tài khoản' : 'Đăng nhập'}
+              </span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -179,6 +211,7 @@ function AppContent() {
                   void bulkSetAttendance(wk, mids, bit, p)
                 }
                 onCopyPreviousWeek={(wk) => void copyPreviousWeek(wk)}
+                displayPrefs={displayPrefs}
               />
             )}
 
@@ -188,6 +221,7 @@ function AppContent() {
                 groups={allGroups}
                 onSaveMember={saveMember}
                 onDeleteMembers={deleteMembers}
+                displayPrefs={displayPrefs}
               />
             )}
 
@@ -203,6 +237,7 @@ function AppContent() {
                 selectedMonth={selectedMonth}
                 onSelectMonth={setSelectedMonth}
                 onToast={showToast}
+                displayPrefs={displayPrefs}
               />
             )}
 
@@ -226,6 +261,7 @@ function AppContent() {
                 onSaveFollowUp={saveFollowUp}
                 onDeleteFollowUp={deleteFollowUp}
                 onToast={showToast}
+                displayPrefs={displayPrefs}
               />
             )}
           </>
@@ -272,6 +308,22 @@ function AppContent() {
         onSaveLeaders={saveLeaders}
         onPushLocalToCloud={pushLocalSeedToCloud}
         onResetLocalDemo={resetLocalDemoData}
+        onOpenDisplaySettings={() => {
+          setAccountModalOpen(false);
+          setDisplayModalOpen(true);
+        }}
+      />
+
+      {/* Display & Font Size Settings Modal */}
+      <DisplaySettingsModal
+        open={displayModalOpen}
+        onClose={() => setDisplayModalOpen(false)}
+        prefs={displayPrefs}
+        onIncreaseFont={increaseFont}
+        onDecreaseFont={decreaseFont}
+        onSetFontScale={setFontScale}
+        onUpdatePrefs={updatePrefs}
+        onResetPrefs={resetPrefs}
       />
 
       {/* Toast Feedback */}

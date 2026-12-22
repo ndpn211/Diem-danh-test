@@ -23,6 +23,7 @@ import {
   getWeeksInMonth,
   shiftWeekKey,
 } from '../utils/dates';
+import { DisplayPreferences } from '../hooks/useDisplayPrefs';
 
 interface AttendanceTabProps {
   members: Member[];
@@ -36,6 +37,7 @@ interface AttendanceTabProps {
   onToggleAttendance: (weekKey: string, memberId: string, bit: number) => void;
   onBulkSetAttendance: (weekKey: string, memberIds: string[], bit: number, present: boolean) => void;
   onCopyPreviousWeek: (weekKey: string) => void;
+  displayPrefs: DisplayPreferences;
 }
 
 export const AttendanceTab: React.FC<AttendanceTabProps> = ({
@@ -50,6 +52,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   onToggleAttendance,
   onBulkSetAttendance,
   onCopyPreviousWeek,
+  displayPrefs,
 }) => {
   const [viewMode, setViewMode] = useState<'week' | 'month'>('week');
   const [groupFilter, setGroupFilter] = useState<string>('ALL');
@@ -296,10 +299,18 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               <table className="w-full border-collapse text-sm">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-700">
-                    <th className="sticky left-0 z-10 bg-slate-50 text-left font-semibold px-3 py-3 w-12 border-r border-slate-200">
+                    <th
+                      className={`${
+                        displayPrefs.stickyFirstCol ? 'sticky left-0 z-10' : ''
+                      } bg-slate-50 text-left font-semibold px-3 py-3 w-12 border-r border-slate-200`}
+                    >
                       STT
                     </th>
-                    <th className="sticky left-12 z-10 bg-slate-50 text-left font-semibold px-4 py-3 min-w-[210px] border-r border-slate-200">
+                    <th
+                      className={`${
+                        displayPrefs.stickyFirstCol ? 'sticky left-12 z-10' : ''
+                      } bg-slate-50 text-left font-semibold px-4 py-3 min-w-[210px] border-r border-slate-200`}
+                    >
                       Họ và tên
                     </th>
                     {MEETINGS.map((mt) => (
@@ -307,7 +318,9 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                         key={mt.key}
                         className="text-center font-semibold px-2 py-2.5 min-w-[96px] border-r border-slate-200 last:border-r-0"
                       >
-                        <div className="text-xs leading-tight">{mt.label}</div>
+                        <div className="text-xs leading-tight">
+                          {displayPrefs.shortMeetingLabels ? mt.shortLabel : mt.label}
+                        </div>
                         <div className="mt-0.5 text-[11px] font-mono font-normal tabular-nums text-[#1E3A8A]">
                           {meetingTotals[mt.key]}/{filteredMembers.length}
                         </div>
@@ -322,12 +335,21 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                   {filteredMembers.map((member, idx) => {
                     const mask = weekDoc?.records[member.id] ?? 0;
                     const totalAtt = countMeetings(mask);
+                    const cellPy = displayPrefs.compactMobile ? 'py-1.5' : 'py-2.5';
                     return (
                       <tr key={member.id} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="sticky left-0 z-10 bg-white px-3 py-2.5 text-xs font-mono tabular-nums text-slate-500 border-r border-slate-200">
+                        <td
+                          className={`${
+                            displayPrefs.stickyFirstCol ? 'sticky left-0 z-10' : ''
+                          } bg-white px-3 ${cellPy} text-xs font-mono tabular-nums text-slate-500 border-r border-slate-200`}
+                        >
                           {idx + 1}
                         </td>
-                        <td className="sticky left-12 z-10 bg-white px-4 py-2.5 border-r border-slate-200">
+                        <td
+                          className={`${
+                            displayPrefs.stickyFirstCol ? 'sticky left-12 z-10' : ''
+                          } bg-white px-4 ${cellPy} border-r border-slate-200`}
+                        >
                           <div className="font-medium text-slate-900 whitespace-nowrap">
                             {member.fullName}
                           </div>
@@ -376,18 +398,20 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           </div>
 
           {/* Mobile Touch-First Cards (Full Name Always Visible!) */}
-          <div className="md:hidden space-y-2.5">
+          <div className={`md:hidden ${displayPrefs.compactMobile ? 'space-y-2' : 'space-y-2.5'}`}>
             {filteredMembers.map((member, idx) => {
               const mask = weekDoc?.records[member.id] ?? 0;
               const totalAtt = countMeetings(mask);
               return (
                 <div
                   key={member.id}
-                  className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-3"
+                  className={`bg-white border border-slate-200 rounded-xl ${
+                    displayPrefs.compactMobile ? 'p-2.5 space-y-2' : 'p-3.5 space-y-3'
+                  }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="text-[15px] font-semibold text-slate-900 leading-snug">
+                      <div className="text-base font-semibold text-slate-900 leading-snug">
                         <span className="text-slate-400 font-mono text-xs mr-1.5 tabular-nums">
                           {idx + 1}.
                         </span>
@@ -410,7 +434,11 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div
+                    className={`grid grid-cols-2 ${
+                      displayPrefs.compactMobile ? 'gap-1' : 'gap-1.5'
+                    }`}
+                  >
                     {MEETINGS.map((mt) => {
                       const checked = isAttending(mask, mt.bit);
                       return (
@@ -419,13 +447,19 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                           type="button"
                           onClick={() => onToggleAttendance(selectedWeekKey, member.id, mt.bit)}
                           aria-pressed={checked}
-                          className={`min-h-[44px] flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs font-medium transition-colors ${
+                          className={`${
+                            displayPrefs.compactMobile
+                              ? 'min-h-[40px] px-2.5 py-1.5'
+                              : 'min-h-[44px] px-3 py-2'
+                          } flex items-center justify-between gap-1.5 rounded-lg border text-left text-xs font-medium transition-colors ${
                             checked
                               ? 'bg-[#1E3A5F] border-[#1E3A5F] text-white'
                               : 'bg-slate-50 border-slate-200 text-slate-700 active:bg-slate-100'
                           }`}
                         >
-                          <span className="leading-tight">{mt.label}</span>
+                          <span className="leading-tight">
+                            {displayPrefs.shortMeetingLabels ? mt.shortLabel : mt.label}
+                          </span>
                           {checked && <Check className="w-4 h-4 shrink-0 stroke-[2.5]" />}
                         </button>
                       );
@@ -451,7 +485,13 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200">
-                  <th className="sticky left-0 z-10 bg-slate-50 text-left font-semibold px-4 py-3 min-w-[200px] border-r border-slate-200 text-slate-700">
+                  <th
+                    className={`${
+                      displayPrefs.stickyFirstCol ? 'sticky left-0 z-10' : ''
+                    } bg-slate-50 text-left font-semibold ${
+                      displayPrefs.compactMobile ? 'px-3 py-2 min-w-[155px]' : 'px-4 py-3 min-w-[200px]'
+                    } border-r border-slate-200 text-slate-700`}
+                  >
                     Họ và tên
                   </th>
                   {monthWeeks.map((w, idx) => (
@@ -486,7 +526,13 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                   let monthTotal = 0;
                   return (
                     <tr key={member.id} className="hover:bg-slate-50/70">
-                      <td className="sticky left-0 z-10 bg-white px-4 py-2.5 border-r border-slate-200">
+                      <td
+                        className={`${
+                          displayPrefs.stickyFirstCol ? 'sticky left-0 z-10' : ''
+                        } bg-white ${
+                          displayPrefs.compactMobile ? 'px-3 py-1.5' : 'px-4 py-2.5'
+                        } border-r border-slate-200`}
+                      >
                         <div className="font-medium text-slate-900 whitespace-nowrap">
                           {member.fullName}
                         </div>

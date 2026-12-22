@@ -11,6 +11,7 @@ import {
 } from '../types';
 import { buildStatsReport } from '../utils/statistics';
 import { exportReportToPDF, exportStatsToExcel } from '../utils/export';
+import { DisplayPreferences } from '../hooks/useDisplayPrefs';
 
 interface StatsTabProps {
   members: Member[];
@@ -23,6 +24,7 @@ interface StatsTabProps {
   selectedMonth: number;
   onSelectMonth: (m: number) => void;
   onToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
+  displayPrefs: DisplayPreferences;
 }
 
 const PERIOD_BUTTONS: { id: StatsPeriod; label: string }[] = [
@@ -45,6 +47,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
   selectedMonth,
   onSelectMonth,
   onToast,
+  displayPrefs,
 }) => {
   const [period, setPeriod] = useState<StatsPeriod>('q4');
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | MemberCategory>('ALL');
@@ -103,241 +106,254 @@ export const StatsTab: React.FC<StatsTabProps> = ({
     }
   };
 
-  const renderReportTable = (isForExport = false) => (
-    <table
-      style={{
-        width: '100%',
-        borderCollapse: 'collapse',
-        fontSize: isForExport ? '13px' : '14px',
-        color: '#111827',
-        backgroundColor: '#FFFFFF',
-      }}
-    >
-      <thead>
-        <tr>
-          <th
-            style={{
-              border: '1px solid #CBD5E1',
-              backgroundColor: '#F1F5F9',
-              color: '#0F172A',
-              fontWeight: 700,
-              textAlign: 'left',
-              padding: isForExport ? '10px 12px' : '10px 14px',
-              minWidth: isForExport ? '190px' : '175px',
-              position: isForExport ? 'static' : 'sticky',
-              left: 0,
-              zIndex: 10,
-            }}
-          >
-            Hạng mục
-          </th>
-          <th
-            style={{
-              border: '1px solid #CBD5E1',
-              backgroundColor: '#FDF3E3',
-              color: '#8C5319',
-              fontWeight: 700,
-              textAlign: 'center',
-              padding: '10px 8px',
-              minWidth: '92px',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            M.Tiêu {selectedYear}
-          </th>
-          {report.columns.map((col) => (
+  const renderReportTable = (isForExport = false) => {
+    const compact = !isForExport && displayPrefs.compactMobile;
+    const stickyFirst = !isForExport && displayPrefs.stickyFirstCol;
+    const headPad = compact ? '7px 6px' : '10px 8px';
+    const cellPad = compact ? '6px 6px' : '9px 8px';
+    const firstHeadPad = isForExport ? '10px 12px' : compact ? '7px 10px' : '10px 14px';
+    const firstCellPad = isForExport ? '9px 12px' : compact ? '6px 10px' : '10px 14px';
+
+    return (
+      <table
+        style={{
+          width: '100%',
+          borderCollapse: 'collapse',
+          fontSize: isForExport
+            ? '13px'
+            : compact
+            ? 'calc(13px * var(--app-font-scale, 1))'
+            : 'calc(14px * var(--app-font-scale, 1))',
+          color: '#111827',
+          backgroundColor: '#FFFFFF',
+        }}
+      >
+        <thead>
+          <tr>
             <th
-              key={col.id}
               style={{
                 border: '1px solid #CBD5E1',
-                backgroundColor: '#F8FAFC',
-                color: '#1E293B',
-                fontWeight: 600,
-                textAlign: 'center',
-                padding: '10px 8px',
-                minWidth: '78px',
-                whiteSpace: 'nowrap',
+                backgroundColor: '#F1F5F9',
+                color: '#0F172A',
+                fontWeight: 700,
+                textAlign: 'left',
+                padding: firstHeadPad,
+                minWidth: isForExport ? '190px' : compact ? '138px' : '175px',
+                position: stickyFirst ? 'sticky' : 'static',
+                left: 0,
+                zIndex: 10,
               }}
             >
-              {col.label}
+              Hạng mục
             </th>
-          ))}
-          {report.hasTarget2027 && (
             <th
               style={{
                 border: '1px solid #CBD5E1',
-                backgroundColor: '#FEF9EC',
-                color: '#7C4A10',
+                backgroundColor: '#FDF3E3',
+                color: '#8C5319',
                 fontWeight: 700,
                 textAlign: 'center',
-                padding: '10px 8px',
-                minWidth: '92px',
+                padding: headPad,
+                minWidth: compact ? '74px' : '92px',
                 whiteSpace: 'nowrap',
               }}
             >
-              M.Tiêu {selectedYear + 1}
+              M.Tiêu {selectedYear}
             </th>
-          )}
-          <th
-            style={{
-              border: '1px solid #CBD5E1',
-              backgroundColor: '#E8F0FE',
-              color: '#1E3A8A',
-              fontWeight: 700,
-              textAlign: 'center',
-              padding: '10px 8px',
-              minWidth: '84px',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {report.avgColumnLabel}
-          </th>
-          <th
-            style={{
-              border: '1px solid #CBD5E1',
-              backgroundColor: '#FDF3E3',
-              color: '#8C5319',
-              fontWeight: 700,
-              textAlign: 'center',
-              padding: '10px 8px',
-              minWidth: '78px',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            Đạt %
-          </th>
-          <th
-            style={{
-              border: '1px solid #CBD5E1',
-              backgroundColor: '#FDECEC',
-              color: '#B91C1C',
-              fontWeight: 700,
-              textAlign: 'center',
-              padding: '10px 8px',
-              minWidth: '78px',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            Còn lại
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {report.rows.map((row, idx) => {
-          const isEven = idx % 2 === 1;
-          const rowBg = isEven ? '#FAFBFD' : '#FFFFFF';
-          return (
-            <tr key={row.metricKey}>
-              <td
+            {report.columns.map((col) => (
+              <th
+                key={col.id}
                 style={{
                   border: '1px solid #CBD5E1',
-                  backgroundColor: rowBg,
-                  color: '#0F172A',
+                  backgroundColor: '#F8FAFC',
+                  color: '#1E293B',
                   fontWeight: 600,
-                  padding: isForExport ? '9px 12px' : '10px 14px',
-                  position: isForExport ? 'static' : 'sticky',
-                  left: 0,
-                  zIndex: 5,
+                  textAlign: 'center',
+                  padding: headPad,
+                  minWidth: compact ? '64px' : '78px',
                   whiteSpace: 'nowrap',
                 }}
               >
-                {row.label}
-              </td>
-              <td
-                className="tabular-nums"
+                {col.label}
+              </th>
+            ))}
+            {report.hasTarget2027 && (
+              <th
                 style={{
                   border: '1px solid #CBD5E1',
-                  backgroundColor: '#FDF3E3',
-                  color: '#8C5319',
+                  backgroundColor: '#FEF9EC',
+                  color: '#7C4A10',
                   fontWeight: 700,
                   textAlign: 'center',
-                  padding: '9px 8px',
-                  fontFamily: 'var(--font-mono)',
+                  padding: headPad,
+                  minWidth: compact ? '74px' : '92px',
+                  whiteSpace: 'nowrap',
                 }}
               >
-                {row.target2026 > 0 ? row.target2026 : '—'}
-              </td>
-              {row.values.map((val, cIdx) => (
+                M.Tiêu {selectedYear + 1}
+              </th>
+            )}
+            <th
+              style={{
+                border: '1px solid #CBD5E1',
+                backgroundColor: '#E8F0FE',
+                color: '#1E3A8A',
+                fontWeight: 700,
+                textAlign: 'center',
+                padding: headPad,
+                minWidth: compact ? '68px' : '84px',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {report.avgColumnLabel}
+            </th>
+            <th
+              style={{
+                border: '1px solid #CBD5E1',
+                backgroundColor: '#FDF3E3',
+                color: '#8C5319',
+                fontWeight: 700,
+                textAlign: 'center',
+                padding: headPad,
+                minWidth: compact ? '64px' : '78px',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              Đạt %
+            </th>
+            <th
+              style={{
+                border: '1px solid #CBD5E1',
+                backgroundColor: '#FDECEC',
+                color: '#B91C1C',
+                fontWeight: 700,
+                textAlign: 'center',
+                padding: headPad,
+                minWidth: compact ? '64px' : '78px',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              Còn lại
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {report.rows.map((row, idx) => {
+            const isEven = idx % 2 === 1;
+            const rowBg = isEven ? '#FAFBFD' : '#FFFFFF';
+            return (
+              <tr key={row.metricKey}>
                 <td
-                  key={cIdx}
-                  className="tabular-nums"
                   style={{
                     border: '1px solid #CBD5E1',
                     backgroundColor: rowBg,
-                    color: val === null ? '#94A3B8' : '#1E293B',
-                    fontWeight: 500,
-                    textAlign: 'center',
-                    padding: '9px 8px',
-                    fontFamily: 'var(--font-mono)',
+                    color: '#0F172A',
+                    fontWeight: 600,
+                    padding: firstCellPad,
+                    position: stickyFirst ? 'sticky' : 'static',
+                    left: 0,
+                    zIndex: 5,
+                    whiteSpace: 'nowrap',
                   }}
                 >
-                  {val === null ? '—' : val}
+                  {row.label}
                 </td>
-              ))}
-              {report.hasTarget2027 && (
                 <td
                   className="tabular-nums"
                   style={{
                     border: '1px solid #CBD5E1',
-                    backgroundColor: '#FEF9EC',
-                    color: '#7C4A10',
-                    fontWeight: 600,
+                    backgroundColor: '#FDF3E3',
+                    color: '#8C5319',
+                    fontWeight: 700,
                     textAlign: 'center',
-                    padding: '9px 8px',
+                    padding: cellPad,
                     fontFamily: 'var(--font-mono)',
                   }}
                 >
-                  {row.target2027 && row.target2027 > 0 ? row.target2027 : '—'}
+                  {row.target2026 > 0 ? row.target2026 : '—'}
                 </td>
-              )}
-              <td
-                className="tabular-nums"
-                style={{
-                  border: '1px solid #CBD5E1',
-                  backgroundColor: '#E8F0FE',
-                  color: '#1E3A8A',
-                  fontWeight: 700,
-                  textAlign: 'center',
-                  padding: '9px 8px',
-                  fontFamily: 'var(--font-mono)',
-                }}
-              >
-                {row.average}
-              </td>
-              <td
-                className="tabular-nums"
-                style={{
-                  border: '1px solid #CBD5E1',
-                  backgroundColor: '#FDF3E3',
-                  color: '#8C5319',
-                  fontWeight: 700,
-                  textAlign: 'center',
-                  padding: '9px 8px',
-                  fontFamily: 'var(--font-mono)',
-                }}
-              >
-                {row.percent === null ? '—' : `${row.percent}%`}
-              </td>
-              <td
-                className="tabular-nums"
-                style={{
-                  border: '1px solid #CBD5E1',
-                  backgroundColor: '#FDECEC',
-                  color: row.remaining === 0 ? '#15803D' : '#B91C1C',
-                  fontWeight: 700,
-                  textAlign: 'center',
-                  padding: '9px 8px',
-                  fontFamily: 'var(--font-mono)',
-                }}
-              >
-                {row.remaining === null ? '—' : row.remaining === 0 ? 'Đạt' : row.remaining}
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
-  );
+                {row.values.map((val, cIdx) => (
+                  <td
+                    key={cIdx}
+                    className="tabular-nums"
+                    style={{
+                      border: '1px solid #CBD5E1',
+                      backgroundColor: rowBg,
+                      color: val === null ? '#94A3B8' : '#1E293B',
+                      fontWeight: 500,
+                      textAlign: 'center',
+                      padding: cellPad,
+                      fontFamily: 'var(--font-mono)',
+                    }}
+                  >
+                    {val === null ? '—' : val}
+                  </td>
+                ))}
+                {report.hasTarget2027 && (
+                  <td
+                    className="tabular-nums"
+                    style={{
+                      border: '1px solid #CBD5E1',
+                      backgroundColor: '#FEF9EC',
+                      color: '#7C4A10',
+                      fontWeight: 600,
+                      textAlign: 'center',
+                      padding: cellPad,
+                      fontFamily: 'var(--font-mono)',
+                    }}
+                  >
+                    {row.target2027 && row.target2027 > 0 ? row.target2027 : '—'}
+                  </td>
+                )}
+                <td
+                  className="tabular-nums"
+                  style={{
+                    border: '1px solid #CBD5E1',
+                    backgroundColor: '#E8F0FE',
+                    color: '#1E3A8A',
+                    fontWeight: 700,
+                    textAlign: 'center',
+                    padding: cellPad,
+                    fontFamily: 'var(--font-mono)',
+                  }}
+                >
+                  {row.average}
+                </td>
+                <td
+                  className="tabular-nums"
+                  style={{
+                    border: '1px solid #CBD5E1',
+                    backgroundColor: '#FDF3E3',
+                    color: '#8C5319',
+                    fontWeight: 700,
+                    textAlign: 'center',
+                    padding: cellPad,
+                    fontFamily: 'var(--font-mono)',
+                  }}
+                >
+                  {row.percent === null ? '—' : `${row.percent}%`}
+                </td>
+                <td
+                  className="tabular-nums"
+                  style={{
+                    border: '1px solid #CBD5E1',
+                    backgroundColor: '#FDECEC',
+                    color: row.remaining === 0 ? '#15803D' : '#B91C1C',
+                    fontWeight: 700,
+                    textAlign: 'center',
+                    padding: cellPad,
+                    fontFamily: 'var(--font-mono)',
+                  }}
+                >
+                  {row.remaining === null ? '—' : row.remaining === 0 ? 'Đạt' : row.remaining}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    );
+  };
 
   return (
     <div className="space-y-4">
@@ -503,7 +519,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
           </div>
         </div>
 
-        <div className="scroll-smooth-x p-3 sm:p-4">{renderReportTable(false)}</div>
+        <div className={`scroll-smooth-x ${displayPrefs.compactMobile ? 'p-2 sm:p-3' : 'p-3 sm:p-4'}`}>
+          {renderReportTable(false)}
+        </div>
 
         <div className="px-5 py-3 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between gap-2 flex-wrap">
           <span>

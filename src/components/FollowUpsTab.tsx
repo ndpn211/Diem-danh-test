@@ -21,6 +21,7 @@ import {
 } from '../types';
 import { getWeekInfoFromKey, shiftWeekKey } from '../utils/dates';
 import { ConfirmModal } from './ConfirmModal';
+import { DisplayPreferences } from '../hooks/useDisplayPrefs';
 
 interface FollowUpsTabProps {
   members: Member[];
@@ -32,6 +33,7 @@ interface FollowUpsTabProps {
   onSaveFollowUp: (item: FollowUpItem) => Promise<void>;
   onDeleteFollowUp: (id: string) => Promise<void>;
   onToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
+  displayPrefs: DisplayPreferences;
 }
 
 export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
@@ -44,6 +46,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
   onSaveFollowUp,
   onDeleteFollowUp,
   onToast,
+  displayPrefs,
 }) => {
   const [groupFilter, setGroupFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | FollowUpStatus>('ALL');
@@ -313,15 +316,29 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
       </div>
 
       {/* Summary Table with STT Column (Both Mobile Scrollable & Desktop Crisp) */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <div
+        className={`${
+          displayPrefs.mobileFollowUpCards ? 'hidden md:block' : ''
+        } bg-white border border-slate-200 rounded-xl overflow-hidden`}
+      >
         <div className="scroll-smooth-x">
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-700">
-                <th className="w-12 px-2 py-3 text-center font-semibold border-r border-slate-200">
+                <th
+                  className={`${
+                    displayPrefs.stickyFirstCol ? 'sticky left-0 z-10' : ''
+                  } bg-slate-50 w-12 px-2 py-3 text-center font-semibold border-r border-slate-200`}
+                >
                   STT
                 </th>
-                <th className="px-3 py-3 text-left font-semibold min-w-[180px] border-r border-slate-200">
+                <th
+                  className={`${
+                    displayPrefs.stickyFirstCol ? 'sticky left-12 z-10' : ''
+                  } bg-slate-50 px-3 py-3 text-left font-semibold ${
+                    displayPrefs.compactMobile ? 'min-w-[148px]' : 'min-w-[180px]'
+                  } border-r border-slate-200`}
+                >
                   Họ và tên
                 </th>
                 <th className="px-3 py-3 text-left font-semibold min-w-[130px] border-r border-slate-200">
@@ -349,6 +366,8 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
               ) : (
                 combinedList.map((item, idx) => {
                   const isDone = item.status === 'done';
+                  const cellPy = displayPrefs.compactMobile ? 'py-1.5' : 'py-2.5';
+                  const stickyCellBg = isDone ? 'bg-[#F3FBF7]' : 'bg-white';
                   return (
                     <tr
                       key={item.id}
@@ -356,10 +375,18 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                         isDone ? 'bg-emerald-50/35 text-slate-500' : 'hover:bg-slate-50/80'
                       }`}
                     >
-                      <td className="px-2 py-2.5 text-center font-mono text-xs tabular-nums border-r border-slate-200">
+                      <td
+                        className={`${
+                          displayPrefs.stickyFirstCol ? `sticky left-0 z-10 ${stickyCellBg}` : ''
+                        } px-2 ${cellPy} text-center font-mono text-xs tabular-nums border-r border-slate-200`}
+                      >
                         {idx + 1}
                       </td>
-                      <td className="px-3 py-2.5 border-r border-slate-200">
+                      <td
+                        className={`${
+                          displayPrefs.stickyFirstCol ? `sticky left-12 z-10 ${stickyCellBg}` : ''
+                        } px-3 ${cellPy} border-r border-slate-200`}
+                      >
                         <div
                           className={`font-medium whitespace-nowrap ${
                             isDone ? 'line-through text-slate-500' : 'text-slate-900'
@@ -372,7 +399,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                           {item.source === 'manual' ? ' · Thủ công' : ''}
                         </div>
                       </td>
-                      <td className="px-3 py-2.5 text-xs border-r border-slate-200">
+                      <td className={`px-3 ${cellPy} text-xs border-r border-slate-200`}>
                         {item.absentCount > 0 ? (
                           <div>
                             <div className="font-semibold text-red-700 tabular-nums">
@@ -386,7 +413,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                           <span className="text-slate-500">Thêm thủ công</span>
                         )}
                       </td>
-                      <td className="px-3 py-2.5 text-xs border-r border-slate-200">
+                      <td className={`px-3 ${cellPy} text-xs border-r border-slate-200`}>
                         <button
                           type="button"
                           onClick={() => openEdit(item)}
@@ -397,7 +424,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                           )}
                         </button>
                       </td>
-                      <td className="px-3 py-2.5 text-xs border-r border-slate-200">
+                      <td className={`px-3 ${cellPy} text-xs border-r border-slate-200`}>
                         <button
                           type="button"
                           onClick={() => openEdit(item)}
@@ -457,6 +484,115 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
           </table>
         </div>
       </div>
+
+      {/* Optional Mobile Touch-First Cards (with STT 1, 2, 3...) */}
+      {displayPrefs.mobileFollowUpCards && (
+        <div className={`md:hidden ${displayPrefs.compactMobile ? 'space-y-2' : 'space-y-2.5'}`}>
+          {combinedList.length === 0 ? (
+            <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-sm text-slate-500">
+              Chưa có mục chăm sóc nào theo bộ lọc hiện tại.
+            </div>
+          ) : (
+            combinedList.map((item, idx) => {
+              const isDone = item.status === 'done';
+              return (
+                <div
+                  key={item.id}
+                  className={`rounded-xl border ${
+                    displayPrefs.compactMobile ? 'p-3 space-y-2' : 'p-3.5 space-y-2.5'
+                  } ${
+                    isDone
+                      ? 'bg-emerald-50/40 border-emerald-200'
+                      : 'bg-white border-slate-200'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div
+                        className={`text-base font-semibold leading-snug ${
+                          isDone ? 'line-through text-slate-500' : 'text-slate-900'
+                        }`}
+                      >
+                        <span className="font-mono text-xs text-slate-400 mr-1.5 tabular-nums">
+                          {idx + 1}.
+                        </span>
+                        {item.memberName}
+                      </div>
+                      <div className="mt-0.5 text-xs text-slate-500">
+                        {item.group} · {item.category}
+                        {item.source === 'manual' ? ' · Thủ công' : ''}
+                      </div>
+                    </div>
+                    {item.absentCount > 0 && (
+                      <span className="text-xs font-semibold text-red-700 tabular-nums shrink-0">
+                        Vắng {item.absentCount}/7
+                      </span>
+                    )}
+                  </div>
+
+                  {item.absentCount > 0 && (
+                    <div className="text-xs text-slate-600 leading-relaxed">
+                      <span className="text-slate-500">Vắng: </span>
+                      {item.absentMeetings.join(', ')}
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => openEdit(item)}
+                    className="w-full text-left rounded-lg bg-slate-50 border border-slate-200/80 px-3 py-2 text-xs space-y-1 active:bg-slate-100"
+                  >
+                    <div className="text-slate-800">
+                      <span className="font-semibold text-slate-500">Phương cách: </span>
+                      {item.method || <span className="italic text-slate-400">Chạm để nhập...</span>}
+                    </div>
+                    <div className="text-slate-700">
+                      <span className="font-semibold text-slate-500">Phụ trách: </span>
+                      {item.assignee || <span className="italic text-slate-400">Chưa phân công</span>}
+                    </div>
+                  </button>
+
+                  <div className="flex items-center justify-between gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleDone(item)}
+                      aria-pressed={isDone}
+                      className={`min-h-[40px] flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                        isDone
+                          ? 'bg-emerald-600 border-emerald-600 text-white'
+                          : 'bg-white border-slate-300 text-slate-700 active:bg-slate-50'
+                      }`}
+                    >
+                      <Check className="w-4 h-4 stroke-[2.5]" />
+                      <span>{isDone ? 'Đã hoàn thành' : 'Đánh dấu hoàn thành'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => openEdit(item)}
+                      className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                      aria-label={`Sửa ${item.memberName}`}
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+
+                    {item.source === 'manual' && (
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(item)}
+                        className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-red-200 bg-red-50/50 text-red-700 hover:bg-red-50"
+                        aria-label={`Xóa ${item.memberName}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
 
       {/* Add/Edit FollowUp Modal */}
       {editModalOpen && (

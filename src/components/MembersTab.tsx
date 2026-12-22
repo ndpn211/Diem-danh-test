@@ -8,12 +8,14 @@ import {
 } from '../types';
 import { formatFullDateVN } from '../utils/dates';
 import { ConfirmModal } from './ConfirmModal';
+import { DisplayPreferences } from '../hooks/useDisplayPrefs';
 
 interface MembersTabProps {
   members: Member[];
   groups: string[];
   onSaveMember: (member: Member, isNew: boolean) => Promise<void>;
   onDeleteMembers: (ids: string[]) => Promise<void>;
+  displayPrefs: DisplayPreferences;
 }
 
 const EMPTY_FORM = {
@@ -31,6 +33,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   groups,
   onSaveMember,
   onDeleteMembers,
+  displayPrefs,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [groupFilter, setGroupFilter] = useState('ALL');
@@ -321,7 +324,9 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           return (
             <div
               key={m.id}
-              className={`bg-white border rounded-xl p-3.5 flex items-start gap-3 ${
+              className={`bg-white border rounded-xl ${
+                displayPrefs.compactMobile ? 'p-2.5 gap-2' : 'p-3.5 gap-3'
+              } flex items-start ${
                 checked ? 'border-[#1E3A5F] bg-[#E8F0FE]/25' : 'border-slate-200'
               }`}
             >
@@ -339,7 +344,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 />
               </button>
               <div className="flex-1 min-w-0">
-                <div className="text-[15px] font-semibold text-slate-900 leading-snug">
+                <div className="text-base font-semibold text-slate-900 leading-snug">
                   <span className="font-mono text-xs text-slate-400 mr-1.5 tabular-nums">
                     {idx + 1}.
                   </span>

@@ -1,11 +1,22 @@
-import React, { useEffect, useState } from 'react';
-import { Calculator, Lock, Save } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Calculator,
+  Check,
+  Copy,
+  Eye,
+  EyeOff,
+  Lock,
+  MessageCircle,
+  Save,
+  Share2,
+} from 'lucide-react';
 import {
   createEmptyTargets,
   MetricKey,
   METRICS,
   TargetYearDoc,
 } from '../types';
+import { formatDateVN } from '../utils/dates';
 
 interface TargetsTabProps {
   targets: Record<number, TargetYearDoc>;
@@ -13,6 +24,7 @@ interface TargetsTabProps {
   onSelectYear: (y: number) => void;
   onSaveTargets: (doc: TargetYearDoc) => Promise<void>;
   canEdit?: boolean;
+  onToast?: (message: string, type?: 'success' | 'info' | 'error') => void;
 }
 
 export const TargetsTab: React.FC<TargetsTabProps> = ({
@@ -21,6 +33,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
   onSelectYear,
   onSaveTargets,
   canEdit = true,
+  onToast,
 }) => {
   const [draft, setDraft] = useState<TargetYearDoc>(() =>
     targets[selectedYear]
@@ -28,6 +41,11 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
       : createEmptyTargets(selectedYear)
   );
   const [saving, setSaving] = useState(false);
+  const [copiedZalo, setCopiedZalo] = useState(false);
+  const [showSharePreview, setShowSharePreview] = useState(false);
+
+  const canNativeShare =
+    typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
   useEffect(() => {
     setDraft(
@@ -86,6 +104,74 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
     }
   };
 
+  const zaloShareText = useMemo(() => {
+    const todayVN = formatDateVN(new Date());
+    const fmtNum = (n: number) =>
+      Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, '');
+    const lines = [
+      `MỤC TIÊU NĂM ${selectedYear} – PHÒNG NHÓM TÂN PHÚ`,
+      `Cập nhật: ${todayVN}`,
+      '',
+      ...METRICS.map((m, idx) => {
+        const pair = draft.items[m.key] ?? { annual: 0, monthly: 0 };
+        return `${idx + 1}. ${m.label}: Năm ${fmtNum(pair.annual)} | Tháng ${fmtNum(pair.monthly)}`;
+      }),
+    ];
+    return lines.join('\n');
+  }, [draft, selectedYear]);
+
+  const copyTextSafely = async (text: string): Promise<boolean> => {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {
+      // Fallback below for sandboxed iframe environments
+    }
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.top = '-9999px';
+      textarea.style.left = '-9999px';
+      document.body.appendChild(textarea);
+      textarea.select();
+      textarea.setSelectionRange(0, text.length);
+      const ok = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      return ok;
+    } catch {
+      return false;
+    }
+  };
+
+  const handleCopyForZalo = async () => {
+    const ok = await copyTextSafely(zaloShareText);
+    if (ok) {
+      setCopiedZalo(true);
+      onToast?.('Đã sao chép mục tiêu — mở Zalo để dán gửi ngay', 'success');
+      window.setTimeout(() => setCopiedZalo(false), 2500);
+    } else {
+      setShowSharePreview(true);
+      onToast?.('Vui lòng chọn nội dung bên dưới để sao chép thủ công', 'info');
+    }
+  };
+
+  const handleNativeShare = async () => {
+    if (!canNativeShare) return;
+    try {
+      await navigator.share({
+        title: `Mục tiêu năm ${selectedYear} – Phòng nhóm Tân Phú`,
+        text: zaloShareText,
+      });
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') return;
+      await handleCopyForZalo();
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -140,6 +226,90 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
           </span>
         </div>
       )}
+
+      {/* Quick Share via Zalo */}
+      <div className="bg-[#F0F7FF] border border-[#CFE2FF] rounded-xl p-3 sm:px-4 sm:py-3 space-y-2.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-[#0068FF] text-white flex items-center justify-center shrink-0">
+              <MessageCircle className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs sm:text-sm font-semibold text-slate-900 leading-tight">
+                Chia sẻ nhanh qua Zalo
+              </div>
+              <div className="text-[11px] text-slate-600 leading-snug truncate">
+                Gửi nhanh 10 chỉ số mục tiêu năm {selectedYear} · Phòng nhóm Tân Phú
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowSharePreview((v) => !v)}
+              className="min-h-[40px] flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#B8D4FF] bg-white px-3 text-xs font-medium text-[#0057D6] hover:bg-[#E6F0FF] transition-colors whitespace-nowrap"
+            >
+              {showSharePreview ? (
+                <>
+                  <EyeOff className="w-3.5 h-3.5 shrink-0" />
+                  <span>Ẩn nội dung</span>
+                </>
+              ) : (
+                <>
+                  <Eye className="w-3.5 h-3.5 shrink-0" />
+                  <span>Xem trước</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleCopyForZalo()}
+              className={`min-h-[40px] flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold text-white transition-colors whitespace-nowrap ${
+                copiedZalo
+                  ? 'bg-emerald-600 hover:bg-emerald-700'
+                  : 'bg-[#0068FF] hover:bg-[#0057D6]'
+              }`}
+            >
+              {copiedZalo ? (
+                <>
+                  <Check className="w-3.5 h-3.5 shrink-0" />
+                  <span>Đã sao chép</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5 shrink-0" />
+                  <span>Sao chép gửi Zalo</span>
+                </>
+              )}
+            </button>
+
+            {canNativeShare && (
+              <button
+                type="button"
+                onClick={() => void handleNativeShare()}
+                className="min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#0068FF]/30 bg-white px-3 text-xs font-semibold text-[#0068FF] hover:bg-[#E6F0FF] transition-colors whitespace-nowrap"
+                aria-label="Chia sẻ trực tiếp"
+              >
+                <Share2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Chia sẻ</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {showSharePreview && (
+          <textarea
+            readOnly
+            value={zaloShareText}
+            onFocus={(e) => e.currentTarget.select()}
+            rows={Math.min(14, METRICS.length + 4)}
+            aria-label="Nội dung mục tiêu chia sẻ qua Zalo"
+            className="w-full rounded-lg border border-[#CFE2FF] bg-white px-3 py-2.5 text-xs leading-relaxed text-slate-800 font-mono focus:border-[#0068FF] focus:outline-none focus:ring-2 focus:ring-[#0068FF]/15"
+          />
+        )}
+      </div>
 
       {/* 10 Metrics Grid-Bordered Form */}
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">

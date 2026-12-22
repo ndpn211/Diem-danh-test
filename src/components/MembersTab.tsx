@@ -9,7 +9,7 @@ import {
 import { formatDateVN, formatFullDateVN } from '../utils/dates';
 import { ConfirmModal } from './ConfirmModal';
 import { DisplayPreferences } from '../hooks/useDisplayPrefs';
-import { compareMembersByNameAZ } from '../utils/sort';
+import { compareMembersByNameAZ, getDefaultGroupFilter } from '../utils/sort';
 
 interface MembersTabProps {
   members: Member[];
@@ -47,10 +47,14 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   userKey = 'guest',
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [groupFilter, setGroupFilter] = useState<string>(() =>
-    roleReady && isLeader && assignedGroups.length > 0 ? assignedGroups[0] : 'ALL'
+  const [groupFilter, setGroupFilter] = useState<string>(() => {
+    if (!roleReady) return 'Tổ 1';
+    if (isLeader && assignedGroups.length > 0) return assignedGroups[0];
+    return getDefaultGroupFilter(groups);
+  });
+  const hasInitializedFilterRef = useRef<boolean>(
+    roleReady && (isLeader ? assignedGroups.length > 0 : groups.length > 0)
   );
-  const hasInitializedFilterRef = useRef<boolean>(roleReady);
   const lastUserKeyRef = useRef<string>(userKey);
 
   useEffect(() => {
@@ -59,11 +63,15 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       hasInitializedFilterRef.current = false;
     }
     if (!roleReady || hasInitializedFilterRef.current) return;
+    if (!isLeader && groups.length === 0) return;
 
-    const nextDefault = isLeader && assignedGroups.length > 0 ? assignedGroups[0] : 'ALL';
+    const nextDefault =
+      isLeader && assignedGroups.length > 0
+        ? assignedGroups[0]
+        : getDefaultGroupFilter(groups);
     setGroupFilter(nextDefault);
     hasInitializedFilterRef.current = true;
-  }, [roleReady, userKey, isLeader, assignedGroups]);
+  }, [roleReady, userKey, isLeader, assignedGroups, groups]);
 
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | MemberCategory>('ALL');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());

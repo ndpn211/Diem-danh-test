@@ -370,6 +370,7 @@ function AppContent() {
                 onSelectYear={setSelectedYear}
                 onSaveTargets={saveTargets}
                 canEdit={canEditStructure}
+                onToast={showToast}
               />
             )}
 

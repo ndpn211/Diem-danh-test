@@ -5,6 +5,8 @@ import {
   ClipboardCheck,
   Cloud,
   HeartHandshake,
+  Lock,
+  LogOut,
   Target,
   Type,
   User,
@@ -12,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { TabId } from './types';
+import { BOOTSTRAP_ADMIN_EMAIL } from './services/firebase';
 import { getWeekInfoFromKey } from './utils/dates';
 import { DEFAULT_DEC_2026_WEEK_KEY } from './data/seedData';
 import { useAppData } from './hooks/useAppData';
@@ -40,7 +43,13 @@ function AppContent() {
     user,
     workspace,
     syncStatus,
-    isBootstrapAdmin,
+    assignedGroups,
+    userPermissions,
+    isAdmin,
+    isLeader,
+    isUnauthorized,
+    canEditStructure,
+    canEditGroup,
     store,
     allGroups,
     toast,
@@ -54,11 +63,14 @@ function AppContent() {
     toggleAttendance,
     bulkSetAttendance,
     copyPreviousWeek,
+    undoLastAttendance,
+    attendanceUndoCount,
+    lastAttendanceAction,
     saveTargets,
     saveFollowUp,
     deleteFollowUp,
-    saveLeaders,
-    pushLocalSeedToCloud,
+    saveUserPermission,
+    deleteUserPermission,
     resetLocalDemoData,
     importExcelData,
     loadDefault112ToCloud,
@@ -83,6 +95,21 @@ function AppContent() {
   const [displayModalOpen, setDisplayModalOpen] = useState(false);
   const [excelModalOpen, setExcelModalOpen] = useState(false);
 
+  const leaderRoleLabel =
+    assignedGroups.length === 1
+      ? `Tổ trưởng — ${assignedGroups[0]}`
+      : assignedGroups.length > 1
+      ? `Tổ trưởng — ${assignedGroups.length} tổ`
+      : 'Tổ trưởng';
+
+  const accountRoleLabel = isAdmin
+    ? 'Quản trị viên'
+    : isLeader
+    ? leaderRoleLabel
+    : isUnauthorized
+    ? 'Chưa cấp quyền'
+    : '';
+
   return (
     <div className="min-h-dvh bg-[#F7F8FA] text-[#111827] flex flex-col">
       {/* Top Bar Contract: 3 clean single-line zones */}
@@ -98,25 +125,29 @@ function AppContent() {
           </button>
 
           {/* Zone 2: Desktop 5 single-line nav links */}
-          <nav className="hidden md:flex items-center gap-1 lg:gap-2" aria-label="Điều hướng chính">
-            {NAV_TABS.map((tab) => {
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`px-3.5 py-2 rounded-lg text-[14px] font-medium transition-colors whitespace-nowrap shrink-0 ${
-                    active
-                      ? 'bg-[#1E3A5F]/10 text-[#1E3A5F]'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </nav>
+          {!isUnauthorized ? (
+            <nav className="hidden md:flex items-center gap-1 lg:gap-2" aria-label="Điều hướng chính">
+              {NAV_TABS.map((tab) => {
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`px-3.5 py-2 rounded-lg text-[14px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                      active
+                        ? 'bg-[#1E3A5F]/10 text-[#1E3A5F]'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </nav>
+          ) : (
+            <div className="hidden md:block" />
+          )}
 
           {/* Zone 3: Compact Display (Aa) & Account action controls */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -141,14 +172,33 @@ function AppContent() {
               type="button"
               onClick={() => setAccountModalOpen(true)}
               className="min-h-[38px] inline-flex items-center gap-1.5 sm:gap-2 rounded-lg border border-slate-200 bg-white px-2.5 sm:px-3 text-[12px] sm:text-[13px] font-medium text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+              title={accountRoleLabel ? `${user?.email ?? ''} · ${accountRoleLabel}` : undefined}
             >
-              {syncStatus.mode === 'cloud' ? (
+              {isUnauthorized ? (
+                <Lock className="w-4 h-4 text-amber-700 shrink-0" />
+              ) : syncStatus.mode === 'cloud' ? (
                 <Cloud className="w-4 h-4 text-[#1E3A8A] shrink-0" />
               ) : (
                 <User className="w-4 h-4 text-slate-500 shrink-0" />
               )}
-              <span className="max-w-[82px] sm:max-w-[110px] truncate">
-                {user ? user.displayName?.split(' ').pop() || 'Tài khoản' : 'Đăng nhập'}
+              <span className="max-w-[130px] sm:max-w-[200px] truncate">
+                {user
+                  ? user.displayName?.split(' ').pop() || 'Tài khoản'
+                  : 'Đăng nhập'}
+                {accountRoleLabel && (
+                  <span
+                    className={`hidden sm:inline font-normal ${
+                      isUnauthorized
+                        ? 'text-amber-700'
+                        : isLeader
+                        ? 'text-emerald-700'
+                        : 'text-[#1E3A5F]'
+                    }`}
+                  >
+                    {' · '}
+                    {accountRoleLabel}
+                  </span>
+                )}
               </span>
             </button>
           </div>
@@ -199,8 +249,44 @@ function AppContent() {
           <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-sm text-slate-500">
             Đang tải dữ liệu...
           </div>
+        ) : isUnauthorized ? (
+          <div className="max-w-md mx-auto mt-10 bg-white border border-amber-200 rounded-2xl p-6 sm:p-8 text-center shadow-sm space-y-4">
+            <div className="mx-auto w-12 h-12 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center">
+              <Lock className="w-6 h-6" />
+            </div>
+            <div className="space-y-2">
+              <h1 className="text-base sm:text-lg font-semibold text-slate-900">
+                Chưa được cấp quyền truy cập
+              </h1>
+              <p className="text-sm text-slate-700 leading-relaxed">
+                Tài khoản chưa được cấp quyền. Vui lòng liên hệ Quản trị viên (
+                <strong className="font-semibold text-slate-900">{BOOTSTRAP_ADMIN_EMAIL}</strong>) để được phân tổ.
+              </p>
+              {user?.email && (
+                <p className="text-xs text-slate-500 pt-1 break-all">
+                  Đang đăng nhập: {user.email}
+                </p>
+              )}
+            </div>
+            <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                className="min-h-[42px] inline-flex items-center justify-center gap-2 rounded-lg bg-[#1E3A5F] px-5 text-sm font-medium text-white hover:bg-[#162C49] transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Đăng xuất</span>
+              </button>
+            </div>
+          </div>
         ) : (
           <>
+            {isLeader && (
+              <div className="print-hidden sm:hidden mb-3 flex items-center gap-2 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-medium text-emerald-900">
+                <span className="truncate">{leaderRoleLabel}</span>
+              </div>
+            )}
+
             {activeTab === 'attendance' && (
               <AttendanceTab
                 members={store.members}
@@ -216,7 +302,13 @@ function AppContent() {
                   void bulkSetAttendance(wk, mids, bit, p)
                 }
                 onCopyPreviousWeek={(wk) => void copyPreviousWeek(wk)}
+                onUndoAttendance={undoLastAttendance}
+                undoCount={attendanceUndoCount}
+                lastAction={lastAttendanceAction}
                 displayPrefs={displayPrefs}
+                isLeader={isLeader}
+                assignedGroups={assignedGroups}
+                canEditGroup={canEditGroup}
               />
             )}
 
@@ -227,6 +319,7 @@ function AppContent() {
                 onSaveMember={saveMember}
                 onDeleteMembers={deleteMembers}
                 displayPrefs={displayPrefs}
+                canEdit={canEditStructure}
               />
             )}
 
@@ -254,6 +347,7 @@ function AppContent() {
                 selectedYear={selectedYear}
                 onSelectYear={setSelectedYear}
                 onSaveTargets={saveTargets}
+                canEdit={canEditStructure}
               />
             )}
 
@@ -269,6 +363,7 @@ function AppContent() {
                 onDeleteFollowUp={deleteFollowUp}
                 onToast={showToast}
                 displayPrefs={displayPrefs}
+                canEdit={canEditStructure}
               />
             )}
           </>
@@ -276,50 +371,57 @@ function AppContent() {
       </main>
 
       {/* Mobile Fixed Bottom Tab Bar (Thumb Zone, 5 tabs, h-16 pb-safe) */}
-      <nav
-        aria-label="Thanh điều hướng di động"
-        className="print-hidden md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-safe"
-      >
-        <div className="grid grid-cols-5 items-center h-[60px]">
-          {NAV_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 transition-colors ${
-                  active ? 'text-[#1E3A5F]' : 'text-slate-500 active:text-slate-800'
-                }`}
-              >
-                <Icon className={`w-5 h-5 ${active ? 'stroke-[2.4]' : 'stroke-[1.8]'}`} />
-                <span className={`text-[10.5px] leading-tight whitespace-nowrap ${active ? 'font-semibold' : 'font-medium'}`}>
-                  {tab.shortLabel}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      {!isUnauthorized && (
+        <nav
+          aria-label="Thanh điều hướng di động"
+          className="print-hidden md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-safe"
+        >
+          <div className="grid grid-cols-5 items-center h-[60px]">
+            {NAV_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                    active ? 'text-[#1E3A5F]' : 'text-slate-500 active:text-slate-800'
+                  }`}
+                >
+                  <Icon className={`w-5 h-5 ${active ? 'stroke-[2.4]' : 'stroke-[1.8]'}`} />
+                  <span className={`text-[10.5px] leading-tight whitespace-nowrap ${active ? 'font-semibold' : 'font-medium'}`}>
+                    {tab.shortLabel}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      )}
 
-      {/* Account & Sync & Leader Management Modal */}
+      {/* Account & Sync & RBAC Manager Modal */}
       <AccountModal
         open={accountModalOpen}
         onClose={() => setAccountModalOpen(false)}
         user={user}
         workspace={workspace}
         syncStatus={syncStatus}
+        isAdmin={isAdmin}
+        isLeader={isLeader}
+        isUnauthorized={isUnauthorized}
+        assignedGroups={assignedGroups}
+        allGroups={allGroups}
+        userPermissions={userPermissions}
         onSignIn={handleSignIn}
         onSignOut={handleSignOut}
-        onSaveLeaders={saveLeaders}
-        onPushLocalToCloud={pushLocalSeedToCloud}
+        onSaveUserPermission={saveUserPermission}
+        onDeleteUserPermission={deleteUserPermission}
         onResetLocalDemo={resetLocalDemoData}
         onOpenDisplaySettings={() => {
           setAccountModalOpen(false);
           setDisplayModalOpen(true);
         }}
-        isBootstrapAdmin={isBootstrapAdmin}
         onOpenExcelImport={() => {
           setAccountModalOpen(false);
           setExcelModalOpen(true);
@@ -328,7 +430,7 @@ function AppContent() {
       />
 
       {/* Admin-only Excel (.xlsx / .csv) Batch Import Modal */}
-      {isBootstrapAdmin && (
+      {isAdmin && (
         <ExcelImportModal
           open={excelModalOpen}
           onClose={() => setExcelModalOpen(false)}

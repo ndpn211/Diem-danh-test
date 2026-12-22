@@ -6,21 +6,23 @@ import {
   CloudOff,
   Database,
   FileSpreadsheet,
+  Lock,
   LogIn,
   LogOut,
+  Pencil,
   Plus,
   RotateCcw,
   ShieldCheck,
   Trash2,
   Type,
-  UploadCloud,
   X,
 } from 'lucide-react';
-import { MAX_LEADERS } from '../services/firebase';
+import { BOOTSTRAP_ADMIN_EMAIL } from '../services/firebase';
 import { isValidEmail } from '../services/dataService';
-import { WorkspaceMeta } from '../types';
+import { UserPermissionDoc, UserRoleType, WorkspaceMeta } from '../types';
 import { SyncStatus } from '../hooks/useAppData';
 import { PWAInstallButton } from './PWAInstallButton';
+import { ConfirmModal } from './ConfirmModal';
 
 interface AccountModalProps {
   open: boolean;
@@ -28,13 +30,18 @@ interface AccountModalProps {
   user: User | null;
   workspace: WorkspaceMeta | null;
   syncStatus: SyncStatus;
+  isAdmin: boolean;
+  isLeader: boolean;
+  isUnauthorized: boolean;
+  assignedGroups: string[];
+  allGroups: string[];
+  userPermissions: UserPermissionDoc[];
   onSignIn: () => Promise<void>;
   onSignOut: () => Promise<void>;
-  onSaveLeaders: (emails: string[]) => Promise<void>;
-  onPushLocalToCloud: () => Promise<void>;
+  onSaveUserPermission: (perm: UserPermissionDoc) => Promise<boolean>;
+  onDeleteUserPermission: (email: string) => Promise<boolean>;
   onResetLocalDemo: () => void;
   onOpenDisplaySettings?: () => void;
-  isBootstrapAdmin?: boolean;
   onOpenExcelImport?: () => void;
   onLoadDefault112?: () => Promise<void>;
 }
@@ -45,63 +52,121 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   user,
   workspace,
   syncStatus,
+  isAdmin,
+  isLeader,
+  isUnauthorized,
+  assignedGroups,
+  allGroups,
+  userPermissions,
   onSignIn,
   onSignOut,
-  onSaveLeaders,
-  onPushLocalToCloud,
+  onSaveUserPermission,
+  onDeleteUserPermission,
   onResetLocalDemo,
   onOpenDisplaySettings,
-  isBootstrapAdmin = false,
   onOpenExcelImport,
   onLoadDefault112,
 }) => {
-  const [newEmail, setNewEmail] = useState('');
-  const [emailErr, setEmailErr] = useState('');
+  const [emailInput, setEmailInput] = useState('');
+  const [nameInput, setNameInput] = useState('');
+  const [roleInput, setRoleInput] = useState<UserRoleType>('leader');
+  const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
+  const [editingEmail, setEditingEmail] = useState<string | null>(null);
+  const [formErr, setFormErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [revokeTarget, setRevokeTarget] = useState<string | null>(null);
 
   if (!open) return null;
 
-  const leaderEmails = workspace?.leaderEmails ?? [];
-  const canManageLeaders = !!user && !!workspace && syncStatus.isWorkspaceOwner;
+  const resetForm = () => {
+    setEmailInput('');
+    setNameInput('');
+    setRoleInput('leader');
+    setSelectedGroups([]);
+    setEditingEmail(null);
+    setFormErr('');
+  };
 
-  const handleAddLeader = async (e: React.FormEvent) => {
+  const toggleGroup = (group: string) => {
+    setSelectedGroups((prev) =>
+      prev.includes(group) ? prev.filter((g) => g !== group) : [...prev, group]
+    );
+  };
+
+  const handleEditPerm = (perm: UserPermissionDoc) => {
+    setEditingEmail(perm.email);
+    setEmailInput(perm.email);
+    setNameInput(perm.displayName || '');
+    setRoleInput(perm.email === BOOTSTRAP_ADMIN_EMAIL ? 'admin' : perm.role);
+    setSelectedGroups(perm.role === 'leader' ? [...perm.assignedGroups] : []);
+    setFormErr('');
+  };
+
+  const handleSubmitPerm = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleaned = newEmail.trim().toLowerCase();
+    const cleaned = emailInput.trim().toLowerCase();
     if (!isValidEmail(cleaned)) {
-      setEmailErr('Email chưa đúng định dạng.');
+      setFormErr('Email Google chưa đúng định dạng (vd: to1@gmail.com).');
       return;
     }
-    if (leaderEmails.includes(cleaned)) {
-      setEmailErr('Email này đã có trong danh sách phụ trách.');
+    const finalRole: UserRoleType = cleaned === BOOTSTRAP_ADMIN_EMAIL ? 'admin' : roleInput;
+    if (finalRole === 'leader' && selectedGroups.length === 0) {
+      setFormErr('Vui lòng chọn ít nhất 1 Tổ phụ trách cho Tổ trưởng.');
       return;
     }
-    if (leaderEmails.length >= MAX_LEADERS) {
-      setEmailErr(`Chỉ hỗ trợ tối đa ${MAX_LEADERS} người phụ trách.`);
-      return;
-    }
-    setEmailErr('');
+
+    setFormErr('');
     setBusy(true);
     try {
-      await onSaveLeaders([...leaderEmails, cleaned]);
-      setNewEmail('');
+      const ok = await onSaveUserPermission({
+        email: cleaned,
+        role: finalRole,
+        assignedGroups: finalRole === 'leader' ? selectedGroups : [],
+        displayName: nameInput.trim(),
+      });
+      if (ok) resetForm();
     } finally {
       setBusy(false);
     }
   };
 
-  const handleRemoveLeader = async (email: string) => {
-    if (!workspace || email === workspace.ownerEmail) return;
+  const handleConfirmRevoke = async () => {
+    if (!revokeTarget) return;
+    const email = revokeTarget;
+    setRevokeTarget(null);
     setBusy(true);
     try {
-      await onSaveLeaders(leaderEmails.filter((e) => e !== email));
+      await onDeleteUserPermission(email);
+      if (editingEmail === email) resetForm();
     } finally {
       setBusy(false);
     }
   };
+
+  const hasRootInList = userPermissions.some((p) => p.email === BOOTSTRAP_ADMIN_EMAIL);
+  const displayedPermissions: UserPermissionDoc[] = hasRootInList
+    ? userPermissions
+    : [
+        {
+          email: BOOTSTRAP_ADMIN_EMAIL,
+          role: 'admin',
+          assignedGroups: [],
+          displayName: 'Quản trị viên gốc',
+        },
+        ...userPermissions,
+      ];
+
+  const roleSummaryLabel = isAdmin
+    ? 'Quản trị viên (Toàn quyền)'
+    : isLeader
+    ? `Tổ trưởng — ${assignedGroups.length > 0 ? assignedGroups.join(', ') : 'Chưa phân tổ'}`
+    : isUnauthorized
+    ? 'Chưa được cấp quyền'
+    : 'Chế độ Khách (cục bộ)';
 
   return (
     <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-0 sm:p-4">
-      <div className="w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-white shadow-xl border border-slate-200">
+      <div className="w-full sm:max-w-xl max-h-[92dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-white shadow-xl border border-slate-200">
         <div className="sticky top-0 z-10 flex items-center justify-between gap-4 bg-white border-b border-slate-100 px-6 py-4">
           <h2 className="text-base font-semibold text-slate-900">Tài khoản &amp; Đồng bộ</h2>
           <button
@@ -114,17 +179,21 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           </button>
         </div>
 
-        <div className="p-6 space-y-6">
+        <div className="p-5 sm:p-6 space-y-5">
           {/* Status Summary */}
-          <div className="flex items-start gap-3 pb-5 border-b border-slate-100">
+          <div className="flex items-start gap-3 pb-4 border-b border-slate-100">
             <div
               className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
-                syncStatus.mode === 'cloud'
+                isUnauthorized
+                  ? 'bg-amber-100 text-amber-800'
+                  : syncStatus.mode === 'cloud'
                   ? 'bg-[#E8F0FE] text-[#1E3A8A]'
                   : 'bg-slate-100 text-slate-600'
               }`}
             >
-              {syncStatus.mode === 'cloud' ? (
+              {isUnauthorized ? (
+                <Lock className="w-5 h-5" />
+              ) : syncStatus.mode === 'cloud' ? (
                 <Cloud className="w-5 h-5" />
               ) : (
                 <CloudOff className="w-5 h-5" />
@@ -132,26 +201,40 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-sm font-semibold text-slate-900">
-                {user ? user.displayName || 'Tài khoản phụ trách' : 'Chế độ Khách (cục bộ)'}
+                {user ? user.displayName || 'Tài khoản Google' : 'Chế độ Khách (cục bộ)'}
               </div>
               <div className="mt-0.5 text-xs text-slate-500 break-all">
                 {user
                   ? user.email
                   : 'Dữ liệu hiện lưu ngay trên thiết bị này. Đăng nhập Google để đồng bộ realtime.'}
               </div>
-              {workspace && (
-                <div className="mt-1.5 text-xs font-medium text-[#1E3A5F]">
+              <div
+                className={`mt-1.5 text-xs font-semibold ${
+                  isUnauthorized
+                    ? 'text-amber-800'
+                    : isAdmin
+                    ? 'text-[#1E3A5F]'
+                    : isLeader
+                    ? 'text-emerald-800'
+                    : 'text-slate-600'
+                }`}
+              >
+                Vai trò: {roleSummaryLabel}
+              </div>
+              {workspace && !isUnauthorized && (
+                <div className="mt-0.5 text-[11px] text-slate-500">
                   Kho dữ liệu: {workspace.name}
-                  {!syncStatus.isSharedWorkspace && (
-                    <span className="text-amber-700 font-normal">
-                      {' '}
-                      · Chưa được mời vào nhóm Tân Phú (đang dùng kho riêng)
-                    </span>
-                  )}
                 </div>
               )}
             </div>
           </div>
+
+          {isUnauthorized && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950 leading-relaxed">
+              Tài khoản chưa được cấp quyền. Vui lòng liên hệ Quản trị viên (
+              <strong className="font-semibold">{BOOTSTRAP_ADMIN_EMAIL}</strong>) để được phân tổ.
+            </div>
+          )}
 
           {syncStatus.error && (
             <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-900">
@@ -167,7 +250,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             </div>
           )}
 
-          {/* Auth CTA */}
+          {/* Auth CTA & Admin Data Actions */}
           {!user ? (
             <div className="space-y-3">
               <button
@@ -191,8 +274,8 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               </button>
             </div>
           ) : (
-            <div className="space-y-3">
-              {isBootstrapAdmin && onLoadDefault112 && (
+            <div className="space-y-2.5">
+              {isAdmin && onLoadDefault112 && (
                 <button
                   type="button"
                   disabled={syncStatus.syncing}
@@ -207,7 +290,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   </span>
                 </button>
               )}
-              {isBootstrapAdmin && onOpenExcelImport && (
+              {isAdmin && onOpenExcelImport && (
                 <button
                   type="button"
                   disabled={syncStatus.syncing}
@@ -218,94 +301,204 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   <span>Nhập dữ liệu từ Excel (.xlsx / .csv)</span>
                 </button>
               )}
-              {!isBootstrapAdmin && (
-                <button
-                  type="button"
-                  disabled={syncStatus.syncing}
-                  onClick={() => void onPushLocalToCloud()}
-                  className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-60 transition-colors"
-                >
-                  <UploadCloud className="w-4 h-4" />
-                  <span>
-                    {syncStatus.syncing
-                      ? 'Đang đồng bộ...'
-                      : 'Đẩy dữ liệu cục bộ lên Cloud'}
-                  </span>
-                </button>
-              )}
               <button
                 type="button"
                 onClick={() => void onSignOut()}
                 className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50/50 px-4 py-2.5 text-sm font-medium text-red-700 hover:bg-red-50 transition-colors"
               >
                 <LogOut className="w-4 h-4" />
-                <span>Đăng xuất (chuyển về Khách)</span>
+                <span>Đăng xuất</span>
               </button>
             </div>
           )}
 
-          {/* Leader Management (max 10) */}
-          {canManageLeaders && workspace && (
-            <div className="pt-4 border-t border-slate-100 space-y-3">
+          {/* RBAC Account & Group Assignment Manager (Admin Only) */}
+          {isAdmin && (
+            <div className="pt-4 border-t border-slate-200 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-[#1E3A5F]" />
                   <h3 className="text-sm font-semibold text-slate-900">
-                    Người phụ trách đồng bộ
+                    Quản lý tài khoản &amp; Phân tổ
                   </h3>
                 </div>
                 <span className="text-xs font-mono tabular-nums text-slate-500">
-                  {leaderEmails.length}/{MAX_LEADERS}
+                  {displayedPermissions.length} tài khoản
                 </span>
               </div>
               <p className="text-xs text-slate-500 leading-relaxed">
-                Thêm Gmail của các anh/chị phụ trách (tối đa 10 người) để cùng điểm danh, chỉnh sửa và xem báo cáo thời gian thực có lưu đệm offline.
+                Phân quyền Tổ trưởng chỉ được điểm danh đúng tổ phụ trách (các tổ khác và tab Thống kê ở chế độ chỉ xem).
               </p>
 
-              <form onSubmit={handleAddLeader} className="flex gap-2">
-                <input
-                  type="email"
-                  value={newEmail}
-                  onChange={(e) => setNewEmail(e.target.value)}
-                  placeholder="vd: phutrach@gmail.com"
-                  className="flex-1 min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/15"
-                />
-                <button
-                  type="submit"
-                  disabled={busy || leaderEmails.length >= MAX_LEADERS}
-                  className="min-h-[42px] flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-3.5 text-sm font-medium text-white hover:bg-[#162C49] disabled:opacity-50 whitespace-nowrap"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Thêm</span>
-                </button>
-              </form>
-              {emailErr && <p className="text-xs text-red-700">{emailErr}</p>}
+              <form onSubmit={handleSubmitPerm} className="space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Email Google <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      type="email"
+                      value={emailInput}
+                      disabled={editingEmail !== null}
+                      onChange={(e) => setEmailInput(e.target.value)}
+                      placeholder="vd: to1@gmail.com"
+                      className="w-full min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 disabled:bg-slate-100 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/15"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Tên gợi nhớ (tuỳ chọn)
+                    </label>
+                    <input
+                      type="text"
+                      value={nameInput}
+                      maxLength={80}
+                      onChange={(e) => setNameInput(e.target.value)}
+                      placeholder="vd: Anh Minh — Tổ 1"
+                      className="w-full min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A5F] focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/15"
+                    />
+                  </div>
+                </div>
 
-              <ul className="divide-y divide-slate-100 border-t border-slate-100">
-                {leaderEmails.map((em) => {
-                  const isOwnerEmail = em === workspace.ownerEmail;
-                  return (
-                    <li
-                      key={em}
-                      className="flex items-center justify-between gap-2 py-2.5 text-sm"
-                    >
-                      <div className="min-w-0 truncate">
-                        <span className="text-slate-800">{em}</span>
-                        {isOwnerEmail && (
-                          <span className="ml-2 text-xs text-slate-500">· Quản trị viên</span>
-                        )}
-                      </div>
-                      {!isOwnerEmail && (
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Vai trò
+                  </label>
+                  <select
+                    value={roleInput}
+                    disabled={editingEmail === BOOTSTRAP_ADMIN_EMAIL}
+                    onChange={(e) => setRoleInput(e.target.value as UserRoleType)}
+                    className="w-full min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 disabled:bg-slate-100 focus:border-[#1E3A5F] focus:outline-none"
+                  >
+                    <option value="leader">Tổ trưởng (leader)</option>
+                    <option value="admin">Quản trị viên (admin)</option>
+                  </select>
+                </div>
+
+                {roleInput === 'leader' && editingEmail !== BOOTSTRAP_ADMIN_EMAIL && (
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-[11px] font-semibold text-slate-600">
+                        Tổ phụ trách ({selectedGroups.length} đã chọn)
+                      </label>
+                      {selectedGroups.length > 0 && (
                         <button
                           type="button"
-                          disabled={busy}
-                          onClick={() => void handleRemoveLeader(em)}
-                          className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-700 transition-colors"
-                          aria-label={`Gỡ ${em}`}
+                          onClick={() => setSelectedGroups([])}
+                          className="text-[11px] text-[#1E3A5F] hover:underline"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          Bỏ chọn
                         </button>
                       )}
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[150px] overflow-y-auto p-1 bg-white rounded-lg border border-slate-200">
+                      {allGroups.map((g) => {
+                        const checked = selectedGroups.includes(g);
+                        return (
+                          <label
+                            key={g}
+                            className={`flex items-center gap-2 px-2.5 py-2 rounded-md text-xs font-medium cursor-pointer select-none transition-colors ${
+                              checked
+                                ? 'bg-[#E8F0FE] text-[#1E3A8A]'
+                                : 'text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleGroup(g)}
+                              className="h-3.5 w-3.5 rounded border-slate-300 text-[#1E3A5F] focus:ring-[#1E3A5F]"
+                            />
+                            <span className="truncate">{g}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {formErr && <p className="text-xs font-medium text-red-700">{formErr}</p>}
+
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#1E3A5F] px-3.5 text-sm font-medium text-white hover:bg-[#162C49] disabled:opacity-50"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>{editingEmail ? 'Cập nhật quyền' : 'Thêm / Cập nhật'}</span>
+                  </button>
+                  {editingEmail && (
+                    <button
+                      type="button"
+                      onClick={resetForm}
+                      className="min-h-[40px] px-3 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                      Hủy sửa
+                    </button>
+                  )}
+                </div>
+              </form>
+
+              <ul className="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden bg-white">
+                {displayedPermissions.map((perm) => {
+                  const isRoot = perm.email === BOOTSTRAP_ADMIN_EMAIL;
+                  return (
+                    <li
+                      key={perm.email}
+                      className="flex items-start justify-between gap-2 px-3.5 py-2.5 text-sm"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="font-medium text-slate-900 break-all">
+                          {perm.email}
+                          {perm.displayName && (
+                            <span className="ml-1.5 text-xs font-normal text-slate-500">
+                              ({perm.displayName})
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-0.5 text-xs text-slate-600">
+                          {perm.role === 'admin' ? (
+                            <span className="font-semibold text-[#1E3A5F]">
+                              Quản trị viên{isRoot ? ' gốc (mặc định)' : ''}
+                            </span>
+                          ) : (
+                            <span>
+                              <strong className="font-medium text-emerald-800">Tổ trưởng</strong>
+                              {' · '}
+                              {perm.assignedGroups.length > 0
+                                ? perm.assignedGroups.join(', ')
+                                : 'Chưa gán tổ'}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-0.5 shrink-0">
+                        {!isRoot && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleEditPerm(perm)}
+                            className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-[#1E3A5F]"
+                            aria-label={`Chỉnh sửa ${perm.email}`}
+                            title="Sửa phân quyền"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                        )}
+                        {!isRoot && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => setRevokeTarget(perm.email)}
+                            className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-700"
+                            aria-label={`Thu hồi quyền ${perm.email}`}
+                            title="Thu hồi quyền"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
                     </li>
                   );
                 })}
@@ -333,6 +526,17 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           </div>
         </div>
       </div>
+
+      <ConfirmModal
+        open={!!revokeTarget}
+        title="Thu hồi quyền tài khoản?"
+        description={`Tài khoản "${revokeTarget ?? ''}" sẽ không còn quyền truy cập dữ liệu Điểm Danh Tân Phú cho đến khi được cấp quyền lại.`}
+        confirmLabel="Thu hồi quyền"
+        cancelLabel="Hủy"
+        danger
+        onConfirm={() => void handleConfirmRevoke()}
+        onCancel={() => setRevokeTarget(null)}
+      />
     </div>
   );
 };

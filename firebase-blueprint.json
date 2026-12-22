@@ -257,6 +257,83 @@
         "updatedAt",
         "updatedBy"
       ]
+    },
+    "UserRole": {
+      "title": "UserRole",
+      "description": "Role-based access control document keyed by normalized lowercase Gmail address.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 150,
+          "pattern": "^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "leader"]
+        },
+        "assignedGroups": {
+          "type": "array",
+          "description": "List of group names this leader may record attendance for (e.g. ['Tổ 1', 'Tổ 4'])."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": ["email", "role", "assignedGroups", "displayName", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "AttendanceGroup": {
+      "title": "AttendanceGroup",
+      "description": "Per-group weekly attendance map enabling strict Firestore RBAC enforcement by assigned group.",
+      "type": "object",
+      "properties": {
+        "weekKey": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 16,
+          "pattern": "^[0-9]{4}-W[0-9]{2}$"
+        },
+        "year": {
+          "type": "integer"
+        },
+        "month": {
+          "type": "integer"
+        },
+        "group": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "records": {
+          "type": "object",
+          "description": "Map of memberId (belonging to group) to 7-bit meeting bitmask (0..127)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": ["weekKey", "year", "month", "group", "records", "updatedAt", "updatedBy"]
     }
   },
   "firestore": {
@@ -275,6 +352,14 @@
     "/workspaces/{workspaceId}/targets/{yearKey}": {
       "schema": { "$ref": "#/entities/TargetYear" },
       "description": "Annual and monthly targets for 10 indicators per year."
+    },
+    "/users/{email}": {
+      "schema": { "$ref": "#/entities/UserRole" },
+      "description": "RBAC role and assigned groups per verified Google email address."
+    },
+    "/workspaces/{workspaceId}/attendanceGroups/{docId}": {
+      "schema": { "$ref": "#/entities/AttendanceGroup" },
+      "description": "Per-group weekly attendance records writable by admins or leaders assigned to that exact group."
     },
     "/workspaces/{workspaceId}/followups/{followupId}": {
       "schema": { "$ref": "#/entities/FollowUp" },

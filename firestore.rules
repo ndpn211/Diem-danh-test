@@ -20,14 +20,51 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isVerifiedUser() {
-      return isSignedIn()
-        && request.auth.token.email is string
-        && request.auth.token.email_verified == true;
+    function hasEmail() {
+      return isSignedIn() && request.auth.token.email is string;
     }
 
     function userEmail() {
       return request.auth.token.email.lower();
+    }
+
+    function isVerifiedUser() {
+      return hasEmail() && request.auth.token.email_verified == true;
+    }
+
+    // 1. Primary Admin check evaluated FIRST with zero get()/exists() calls
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'ndpn211@gmail.com';
+    }
+
+    // 2. Delegated Admin check from /users/{email} (always guards get() with exists())
+    function isAssignedAdmin() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/users/$(userEmail()))
+        && get(/databases/$(database)/documents/users/$(userEmail())).data.role == 'admin';
+    }
+
+    // 3. Leader check from /users/{email} (always guards get() with exists())
+    function isLeader() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/users/$(userEmail()))
+        && get(/databases/$(database)/documents/users/$(userEmail())).data.role == 'leader'
+        && get(/databases/$(database)/documents/users/$(userEmail())).data.assignedGroups is list;
+    }
+
+    function canLeaderWriteGroup(groupName) {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/users/$(userEmail()))
+        && get(/databases/$(database)/documents/users/$(userEmail())).data.role == 'leader'
+        && get(/databases/$(database)/documents/users/$(userEmail())).data.assignedGroups is list
+        && groupName in get(/databases/$(database)/documents/users/$(userEmail())).data.assignedGroups;
+    }
+
+    function canReadSharedTanPhu(workspaceId) {
+      return workspaceId == 'tan-phu'
+        && (isAssignedAdmin() || isLeader());
     }
 
     function isValidId(id) {
@@ -37,27 +74,11 @@ service cloud.firestore {
         && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
-    function isBootstrapAdmin(workspaceId) {
-      return isVerifiedUser()
-        && workspaceId == 'tan-phu'
-        && userEmail() == 'ndpn211@gmail.com';
-    }
-
-    function workspaceDoc(workspaceId) {
-      return get(/databases/$(database)/documents/workspaces/$(workspaceId));
-    }
-
-    function isWorkspaceLeader(workspaceId) {
-      return isVerifiedUser() && (
-        isBootstrapAdmin(workspaceId)
-        || (
-          exists(/databases/$(database)/documents/workspaces/$(workspaceId))
-          && (
-            workspaceDoc(workspaceId).data.ownerUid == request.auth.uid
-            || userEmail() in workspaceDoc(workspaceId).data.leaderEmails
-          )
-        )
-      );
+    function isValidEmailDocId(id) {
+      return id is string
+        && id.size() >= 3
+        && id.size() <= 150
+        && id.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
     }
 
     // ---------- Validation Blueprints ----------
@@ -75,6 +96,26 @@ service cloud.firestore {
         'Trung lão',
         'Mới'
       ];
+    }
+
+    function isValidUserRole(data) {
+      return data.keys().hasAll([
+          'email', 'role', 'assignedGroups', 'displayName',
+          'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'email', 'role', 'assignedGroups', 'displayName',
+          'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && data.email is string && isValidEmailDocId(data.email)
+        && data.role in ['admin', 'leader']
+        && data.assignedGroups is list
+        && data.assignedGroups.size() <= 30
+        && (data.assignedGroups.size() == 0 || (data.assignedGroups[0] is string && data.assignedGroups[0].size() >= 1 && data.assignedGroups[0].size() <= 40))
+        && data.displayName is string && data.displayName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid;
     }
 
     function isValidWorkspace(data) {
@@ -135,6 +176,23 @@ service cloud.firestore {
         && data.updatedBy is string && data.updatedBy == request.auth.uid;
     }
 
+    function isValidAttendanceGroup(data) {
+      return data.keys().hasAll([
+          'weekKey', 'year', 'month', 'group', 'records', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'weekKey', 'year', 'month', 'group', 'records', 'updatedAt', 'updatedBy'
+        ])
+        && data.weekKey is string && data.weekKey.size() >= 7 && data.weekKey.size() <= 16
+        && data.weekKey.matches('^[0-9]{4}-W[0-9]{2}$')
+        && data.year is int && data.year >= 2020 && data.year <= 2100
+        && data.month is int && data.month >= 1 && data.month <= 12
+        && data.group is string && data.group.size() >= 1 && data.group.size() <= 40
+        && data.records is map && data.records.size() <= 200
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid;
+    }
+
     function isValidTargetYear(data) {
       return data.keys().hasAll([
           'year', 'items', 'updatedAt', 'updatedBy'
@@ -182,153 +240,223 @@ service cloud.firestore {
         && data.updatedBy is string && data.updatedBy == request.auth.uid;
     }
 
+    // ---------- RBAC User Roles ----------
+    match /users/{email} {
+      // Unconditional full access for root admin ndpn211@gmail.com (no get/exists)
+      allow read, write: if isAdmin();
+
+      // Users can read their own role doc; delegated admins can read/manage non-root docs
+      allow get: if isVerifiedUser()
+        && isValidEmailDocId(email)
+        && (email == userEmail() || isAssignedAdmin());
+      allow list: if isAssignedAdmin();
+
+      allow create: if isAssignedAdmin()
+        && isValidEmailDocId(email)
+        && email != 'ndpn211@gmail.com'
+        && isValidUserRole(incoming())
+        && incoming().email == email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAssignedAdmin()
+        && isValidEmailDocId(email)
+        && email != 'ndpn211@gmail.com'
+        && isValidUserRole(incoming())
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'role', 'assignedGroups', 'displayName', 'updatedAt', 'updatedBy'
+        ]);
+
+      allow delete: if isAssignedAdmin()
+        && isValidEmailDocId(email)
+        && email != 'ndpn211@gmail.com';
+    }
+
     // ---------- Workspaces ----------
     match /workspaces/{workspaceId} {
+      // Unconditional full access for root admin ndpn211@gmail.com (no get/exists)
+      allow read, write: if isAdmin();
+
       allow get: if isVerifiedUser()
         && isValidId(workspaceId)
-        && (
-          isBootstrapAdmin(workspaceId)
-          || workspaceId == ('ws_' + request.auth.uid)
-          || (
-            resource != null
-            && (
-              existing().ownerUid == request.auth.uid
-              || userEmail() in existing().leaderEmails
-            )
-          )
-        );
+        && canReadSharedTanPhu(workspaceId);
       allow list: if false;
 
-      allow create: if isVerifiedUser()
-        && isValidId(workspaceId)
+      allow create: if isAssignedAdmin()
+        && workspaceId == 'tan-phu'
         && isValidWorkspace(incoming())
         && incoming().ownerUid == request.auth.uid
         && incoming().ownerEmail.lower() == userEmail()
         && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time
-        && (
-          (workspaceId == 'tan-phu' && userEmail() == 'ndpn211@gmail.com')
-          || workspaceId == ('ws_' + request.auth.uid)
-        );
+        && incoming().updatedAt == request.time;
 
-      allow update: if isVerifiedUser()
-        && isValidId(workspaceId)
+      allow update: if isAssignedAdmin()
+        && workspaceId == 'tan-phu'
         && isValidWorkspace(incoming())
         && incoming().ownerUid == existing().ownerUid
         && incoming().ownerEmail == existing().ownerEmail
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && (isBootstrapAdmin(workspaceId) || existing().ownerUid == request.auth.uid)
         && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'leaderEmails', 'updatedAt']);
 
       allow delete: if false;
 
-      // ---------- Members ----------
+      // ---------- Members (Admin write, Admin+Leader read) ----------
       match /members/{memberId} {
-        allow get: if isVerifiedUser() && isValidId(workspaceId) && isValidId(memberId) && isWorkspaceLeader(workspaceId);
-        allow list: if isVerifiedUser() && isWorkspaceLeader(workspaceId);
+        allow read, write: if isAdmin();
 
-        allow create: if isVerifiedUser()
-          && isValidId(workspaceId)
+        allow get: if isValidId(workspaceId) && isValidId(memberId) && canReadSharedTanPhu(workspaceId);
+        allow list: if isValidId(workspaceId) && canReadSharedTanPhu(workspaceId);
+
+        allow create: if isValidId(workspaceId)
           && isValidId(memberId)
+          && workspaceId == 'tan-phu'
+          && isAssignedAdmin()
           && isValidMember(incoming())
           && incoming().createdAt == request.time
-          && incoming().updatedAt == request.time
-          && isWorkspaceLeader(workspaceId);
+          && incoming().updatedAt == request.time;
 
-        allow update: if isVerifiedUser()
-          && isValidId(workspaceId)
+        allow update: if isValidId(workspaceId)
           && isValidId(memberId)
+          && workspaceId == 'tan-phu'
+          && isAssignedAdmin()
           && isValidMember(incoming())
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly([
             'fullName', 'group', 'category', 'baptismDate',
             'phone', 'note', 'isActive', 'updatedAt', 'updatedBy'
-          ])
-          && isWorkspaceLeader(workspaceId);
+          ]);
 
-        allow delete: if isVerifiedUser()
-          && isValidId(workspaceId)
+        allow delete: if isValidId(workspaceId)
           && isValidId(memberId)
-          && isWorkspaceLeader(workspaceId);
+          && workspaceId == 'tan-phu'
+          && isAssignedAdmin();
       }
 
-      // ---------- Attendance Weeks ----------
+      // ---------- Legacy Full-Week Attendance (Admin write, Admin+Leader read) ----------
       match /attendance/{weekKey} {
-        allow get: if isVerifiedUser() && isValidId(workspaceId) && isValidId(weekKey) && isWorkspaceLeader(workspaceId);
-        allow list: if isVerifiedUser() && isWorkspaceLeader(workspaceId);
+        allow read, write: if isAdmin();
 
-        allow create: if isVerifiedUser()
-          && isValidId(workspaceId)
+        allow get: if isValidId(workspaceId) && isValidId(weekKey) && canReadSharedTanPhu(workspaceId);
+        allow list: if isValidId(workspaceId) && canReadSharedTanPhu(workspaceId);
+
+        allow create: if isValidId(workspaceId)
           && isValidId(weekKey)
+          && workspaceId == 'tan-phu'
+          && isAssignedAdmin()
           && isValidAttendanceWeek(incoming())
           && incoming().weekKey == weekKey
-          && incoming().updatedAt == request.time
-          && isWorkspaceLeader(workspaceId);
+          && incoming().updatedAt == request.time;
 
-        allow update: if isVerifiedUser()
-          && isValidId(workspaceId)
+        allow update: if isValidId(workspaceId)
           && isValidId(weekKey)
+          && workspaceId == 'tan-phu'
+          && isAssignedAdmin()
           && isValidAttendanceWeek(incoming())
           && incoming().weekKey == existing().weekKey
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly([
             'year', 'month', 'records', 'updatedAt', 'updatedBy'
-          ])
-          && isWorkspaceLeader(workspaceId);
+          ]);
 
-        allow delete: if isVerifiedUser()
-          && isValidId(workspaceId)
+        allow delete: if isValidId(workspaceId)
           && isValidId(weekKey)
-          && isWorkspaceLeader(workspaceId);
+          && workspaceId == 'tan-phu'
+          && isAssignedAdmin();
       }
 
-      // ---------- Targets ----------
-      match /targets/{yearKey} {
-        allow get: if isVerifiedUser() && isValidId(workspaceId) && isValidId(yearKey) && isWorkspaceLeader(workspaceId);
-        allow list: if isVerifiedUser() && isWorkspaceLeader(workspaceId);
+      // ---------- Per-Group Attendance (Leader strictly scoped to assignedGroups) ----------
+      match /attendanceGroups/{docId} {
+        allow read, write: if isAdmin();
 
-        allow create: if isVerifiedUser()
-          && isValidId(workspaceId)
-          && isValidId(yearKey)
-          && isValidTargetYear(incoming())
+        allow get: if isValidId(workspaceId) && isValidId(docId) && canReadSharedTanPhu(workspaceId);
+        allow list: if isValidId(workspaceId) && canReadSharedTanPhu(workspaceId);
+
+        allow create: if isValidId(workspaceId)
+          && isValidId(docId)
+          && workspaceId == 'tan-phu'
+          && isValidAttendanceGroup(incoming())
           && incoming().updatedAt == request.time
-          && isWorkspaceLeader(workspaceId);
+          && (
+            isAssignedAdmin()
+            || canLeaderWriteGroup(incoming().group)
+          );
 
-        allow update: if isVerifiedUser()
-          && isValidId(workspaceId)
+        allow update: if isValidId(workspaceId)
+          && isValidId(docId)
+          && workspaceId == 'tan-phu'
+          && isValidAttendanceGroup(incoming())
+          && incoming().weekKey == existing().weekKey
+          && incoming().group == existing().group
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'year', 'month', 'records', 'updatedAt', 'updatedBy'
+          ])
+          && (
+            isAssignedAdmin()
+            || canLeaderWriteGroup(existing().group)
+          );
+
+        allow delete: if isValidId(workspaceId)
+          && isValidId(docId)
+          && workspaceId == 'tan-phu'
+          && isAssignedAdmin();
+      }
+
+      // ---------- Targets (Admin write, Admin+Leader read) ----------
+      match /targets/{yearKey} {
+        allow read, write: if isAdmin();
+
+        allow get: if isValidId(workspaceId) && isValidId(yearKey) && canReadSharedTanPhu(workspaceId);
+        allow list: if isValidId(workspaceId) && canReadSharedTanPhu(workspaceId);
+
+        allow create: if isValidId(workspaceId)
           && isValidId(yearKey)
+          && workspaceId == 'tan-phu'
+          && isAssignedAdmin()
+          && isValidTargetYear(incoming())
+          && incoming().updatedAt == request.time;
+
+        allow update: if isValidId(workspaceId)
+          && isValidId(yearKey)
+          && workspaceId == 'tan-phu'
+          && isAssignedAdmin()
           && isValidTargetYear(incoming())
           && incoming().year == existing().year
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly([
             'items', 'updatedAt', 'updatedBy'
-          ])
-          && isWorkspaceLeader(workspaceId);
+          ]);
 
-        allow delete: if isVerifiedUser()
-          && isValidId(workspaceId)
+        allow delete: if isValidId(workspaceId)
           && isValidId(yearKey)
-          && isWorkspaceLeader(workspaceId);
+          && workspaceId == 'tan-phu'
+          && isAssignedAdmin();
       }
 
-      // ---------- FollowUps ----------
+      // ---------- FollowUps (Admin write, Admin+Leader read) ----------
       match /followups/{followupId} {
-        allow get: if isVerifiedUser() && isValidId(workspaceId) && isValidId(followupId) && isWorkspaceLeader(workspaceId);
-        allow list: if isVerifiedUser() && isWorkspaceLeader(workspaceId);
+        allow read, write: if isAdmin();
 
-        allow create: if isVerifiedUser()
-          && isValidId(workspaceId)
+        allow get: if isValidId(workspaceId) && isValidId(followupId) && canReadSharedTanPhu(workspaceId);
+        allow list: if isValidId(workspaceId) && canReadSharedTanPhu(workspaceId);
+
+        allow create: if isValidId(workspaceId)
           && isValidId(followupId)
+          && workspaceId == 'tan-phu'
+          && isAssignedAdmin()
           && isValidFollowUp(incoming())
           && incoming().createdAt == request.time
-          && incoming().updatedAt == request.time
-          && isWorkspaceLeader(workspaceId);
+          && incoming().updatedAt == request.time;
 
-        allow update: if isVerifiedUser()
-          && isValidId(workspaceId)
+        allow update: if isValidId(workspaceId)
           && isValidId(followupId)
+          && workspaceId == 'tan-phu'
+          && isAssignedAdmin()
           && isValidFollowUp(incoming())
           && incoming().createdAt == existing().createdAt
           && incoming().source == existing().source
@@ -337,13 +465,12 @@ service cloud.firestore {
             'memberId', 'memberName', 'group', 'category', 'periodKey',
             'absentCount', 'absentMeetings', 'method', 'assignee', 'note',
             'status', 'updatedAt', 'updatedBy'
-          ])
-          && isWorkspaceLeader(workspaceId);
+          ]);
 
-        allow delete: if isVerifiedUser()
-          && isValidId(workspaceId)
+        allow delete: if isValidId(workspaceId)
           && isValidId(followupId)
-          && isWorkspaceLeader(workspaceId);
+          && workspaceId == 'tan-phu'
+          && isAssignedAdmin();
       }
     }
   }

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { Lock, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import {
   createSafeId,
   Member,
@@ -17,6 +17,7 @@ interface MembersTabProps {
   onSaveMember: (member: Member, isNew: boolean) => Promise<void>;
   onDeleteMembers: (ids: string[]) => Promise<void>;
   displayPrefs: DisplayPreferences;
+  canEdit?: boolean;
 }
 
 const EMPTY_FORM = {
@@ -35,6 +36,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   onSaveMember,
   onDeleteMembers,
   displayPrefs,
+  canEdit = true,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [groupFilter, setGroupFilter] = useState<string>(() => getDefaultGroupFilter(groups));
@@ -184,34 +186,45 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             </select>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {selectedIds.size > 0 && (
+          {canEdit && (
+            <div className="flex items-center gap-2 shrink-0">
+              {selectedIds.size > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteOpen(true)}
+                  className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg bg-red-700 px-3.5 text-sm font-medium text-white hover:bg-red-800 transition-colors whitespace-nowrap"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span>Xóa đã chọn ({selectedIds.size})</span>
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => setConfirmDeleteOpen(true)}
-                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg bg-red-700 px-3.5 text-sm font-medium text-white hover:bg-red-800 transition-colors whitespace-nowrap"
+                onClick={openAddModal}
+                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-4 text-sm font-medium text-white hover:bg-[#162C49] transition-colors whitespace-nowrap"
               >
-                <Trash2 className="w-4 h-4" />
-                <span>Xóa đã chọn ({selectedIds.size})</span>
+                <Plus className="w-4 h-4" />
+                <span>Thêm thành viên</span>
               </button>
-            )}
-            <button
-              type="button"
-              onClick={openAddModal}
-              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-4 text-sm font-medium text-white hover:bg-[#162C49] transition-colors whitespace-nowrap"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Thêm thành viên</span>
-            </button>
-          </div>
+            </div>
+          )}
         </div>
+
+        {!canEdit && (
+          <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <Lock className="w-3.5 h-3.5 shrink-0 text-amber-700" />
+            <span>
+              <strong>Chỉ xem</strong> — Chỉ Quản trị viên mới được thêm, sửa hoặc xóa thành viên.
+            </span>
+          </div>
+        )}
 
         <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
           <span>
             Hiển thị <strong className="text-slate-800 tabular-nums">{filteredMembers.length}</strong> /{' '}
             <span className="tabular-nums">{members.length}</span> thành viên
           </span>
-          {selectedIds.size > 0 && (
+          {canEdit && selectedIds.size > 0 && (
             <button
               type="button"
               onClick={() => setSelectedIds(new Set())}
@@ -229,15 +242,17 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-700">
-                <th className="w-12 px-3 py-3 text-center">
-                  <input
-                    type="checkbox"
-                    checked={allVisibleSelected}
-                    onChange={toggleSelectAll}
-                    aria-label="Chọn tất cả thành viên đang lọc"
-                    className="h-4 w-4 rounded border-slate-300 text-[#1E3A5F] focus:ring-[#1E3A5F]"
-                  />
-                </th>
+                {canEdit && (
+                  <th className="w-12 px-3 py-3 text-center">
+                    <input
+                      type="checkbox"
+                      checked={allVisibleSelected}
+                      onChange={toggleSelectAll}
+                      aria-label="Chọn tất cả thành viên đang lọc"
+                      className="h-4 w-4 rounded border-slate-300 text-[#1E3A5F] focus:ring-[#1E3A5F]"
+                    />
+                  </th>
+                )}
                 <th className="w-12 px-2 py-3 text-left font-semibold">STT</th>
                 <th className="px-4 py-3 text-left font-semibold">Họ và tên</th>
                 <th className="px-3 py-3 text-left font-semibold">Tổ</th>
@@ -245,13 +260,13 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 <th className="px-3 py-3 text-left font-semibold">Ngày báp-têm</th>
                 <th className="px-3 py-3 text-left font-semibold">Điện thoại</th>
                 <th className="px-3 py-3 text-left font-semibold">Ghi chú</th>
-                <th className="w-16 px-3 py-3 text-right font-semibold">Sửa</th>
+                {canEdit && <th className="w-16 px-3 py-3 text-right font-semibold">Sửa</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
               {filteredMembers.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-6 py-10 text-center text-sm text-slate-500">
+                  <td colSpan={canEdit ? 9 : 7} className="px-6 py-10 text-center text-sm text-slate-500">
                     Không tìm thấy thành viên phù hợp.
                   </td>
                 </tr>
@@ -261,17 +276,19 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   return (
                     <tr
                       key={m.id}
-                      className={`hover:bg-slate-50/80 transition-colors ${checked ? 'bg-[#E8F0FE]/35' : ''}`}
+                      className={`hover:bg-slate-50/80 transition-colors ${checked && canEdit ? 'bg-[#E8F0FE]/35' : ''}`}
                     >
-                      <td className="px-3 py-2.5 text-center">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleSelectOne(m.id)}
-                          aria-label={`Chọn ${m.fullName}`}
-                          className="h-4 w-4 rounded border-slate-300 text-[#1E3A5F] focus:ring-[#1E3A5F]"
-                        />
-                      </td>
+                      {canEdit && (
+                        <td className="px-3 py-2.5 text-center">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleSelectOne(m.id)}
+                            aria-label={`Chọn ${m.fullName}`}
+                            className="h-4 w-4 rounded border-slate-300 text-[#1E3A5F] focus:ring-[#1E3A5F]"
+                          />
+                        </td>
+                      )}
                       <td className="px-2 py-2.5 font-mono text-xs tabular-nums text-slate-500">
                         {idx + 1}
                       </td>
@@ -289,16 +306,18 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                       <td className="px-3 py-2.5 text-xs text-slate-500 max-w-[220px] truncate">
                         {m.note || '—'}
                       </td>
-                      <td className="px-3 py-2.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(m)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-[#1E3A5F]"
-                          aria-label={`Sửa ${m.fullName}`}
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                      </td>
+                      {canEdit && (
+                        <td className="px-3 py-2.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(m)}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-[#1E3A5F]"
+                            aria-label={`Sửa ${m.fullName}`}
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   );
                 })
@@ -310,7 +329,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
 
       {/* Mobile Cards */}
       <div className="md:hidden space-y-2">
-        {filteredMembers.length > 0 && (
+        {canEdit && filteredMembers.length > 0 && (
           <label className="flex items-center gap-2.5 px-1 py-1 text-xs font-medium text-slate-600">
             <input
               type="checkbox"
@@ -330,22 +349,24 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               className={`bg-white border rounded-xl ${
                 displayPrefs.compactMobile ? 'p-2.5 gap-2' : 'p-3.5 gap-3'
               } flex items-start ${
-                checked ? 'border-[#1E3A5F] bg-[#E8F0FE]/25' : 'border-slate-200'
+                checked && canEdit ? 'border-[#1E3A5F] bg-[#E8F0FE]/25' : 'border-slate-200'
               }`}
             >
-              <button
-                type="button"
-                onClick={() => toggleSelectOne(m.id)}
-                className="min-h-[44px] min-w-[32px] -ml-1 flex items-center justify-center shrink-0"
-                aria-label={`Chọn ${m.fullName}`}
-              >
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  readOnly
-                  className="h-4 w-4 rounded border-slate-300 text-[#1E3A5F] pointer-events-none"
-                />
-              </button>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => toggleSelectOne(m.id)}
+                  className="min-h-[44px] min-w-[32px] -ml-1 flex items-center justify-center shrink-0"
+                  aria-label={`Chọn ${m.fullName}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    readOnly
+                    className="h-4 w-4 rounded border-slate-300 text-[#1E3A5F] pointer-events-none"
+                  />
+                </button>
+              )}
               <div className="flex-1 min-w-0">
                 <div className="text-base font-semibold text-slate-900 leading-snug">
                   <span className="font-mono text-xs text-slate-400 mr-1.5 tabular-nums">
@@ -370,14 +391,16 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   </div>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => openEditModal(m)}
-                className="min-h-[44px] min-w-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
-                aria-label={`Sửa ${m.fullName}`}
-              >
-                <Pencil className="w-4 h-4" />
-              </button>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => openEditModal(m)}
+                  className="min-h-[44px] min-w-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+                  aria-label={`Sửa ${m.fullName}`}
+                >
+                  <Pencil className="w-4 h-4" />
+                </button>
+              )}
             </div>
           );
         })}

@@ -144,6 +144,40 @@ export interface WorkspaceMeta {
   leaderEmails: string[];
 }
 
+export type UserRoleType = 'admin' | 'leader';
+export type AppUserRole = 'guest' | 'unauthorized' | 'leader' | 'admin';
+
+export interface UserPermissionDoc {
+  email: string; // lowercase email (doc ID in /users/{email})
+  role: UserRoleType;
+  assignedGroups: string[]; // e.g. ['Tổ 1', 'Tổ 4']
+  displayName: string;
+}
+
+export interface AttendanceGroupDoc {
+  weekKey: string;
+  year: number;
+  month: number;
+  group: string;
+  records: Record<string, number>;
+}
+
+export function makeGroupSlug(group: string): string {
+  const slug = group
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return slug || 'chua_phan_to';
+}
+
+export function makeAttendanceGroupDocId(weekKey: string, group: string): string {
+  return `${weekKey}__${makeGroupSlug(group)}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+}
+
 export type StatsPeriod = 'monthly' | 'q1' | 'q2' | 'q3' | 'q4' | 'year';
 
 export interface LocalStoreState {

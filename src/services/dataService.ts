@@ -14,14 +14,18 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import {
+  AttendanceGroupDoc,
   AttendanceWeekDoc,
   createEmptyTargets,
   FollowUpItem,
+  makeAttendanceGroupDocId,
   Member,
   MemberCategory,
   MEMBER_CATEGORIES,
   METRICS,
   TargetYearDoc,
+  UserPermissionDoc,
+  UserRoleType,
   WorkspaceMeta,
 } from '../types';
 import {
@@ -61,45 +65,63 @@ export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }
 
-export async function resolveUserWorkspace(
+export interface ResolvedUserAccess {
+  role: 'admin' | 'leader' | 'unauthorized';
+  assignedGroups: string[];
+  displayName: string;
+  workspace: WorkspaceMeta | null;
+  isShared: boolean;
+  isOwner: boolean;
+}
+
+export async function resolveUserAccess(
   uid: string,
   email: string
-): Promise<{ workspace: WorkspaceMeta; isShared: boolean; isOwner: boolean }> {
+): Promise<ResolvedUserAccess> {
   const normalizedEmail = sanitizeEmail(email);
   const sharedRef = doc(db, 'workspaces', SHARED_WORKSPACE_ID);
   const sharedPath = `workspaces/${SHARED_WORKSPACE_ID}`;
 
-  // 1. Bootstrap admin owns & initializes 'tan-phu'
+  const readOrInitSharedWorkspace = async (allowInit: boolean): Promise<WorkspaceMeta | null> => {
+    const snap = await getDoc(sharedRef);
+    if (!snap.exists()) {
+      if (!allowInit) return null;
+      const initial: WorkspaceMeta = {
+        id: SHARED_WORKSPACE_ID,
+        name: 'Hội Thánh Tân Phú',
+        ownerUid: uid,
+        ownerEmail: normalizedEmail,
+        leaderEmails: [normalizedEmail],
+      };
+      await setDoc(sharedRef, {
+        name: initial.name,
+        ownerUid: initial.ownerUid,
+        ownerEmail: initial.ownerEmail,
+        leaderEmails: initial.leaderEmails,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      return initial;
+    }
+    const d = snap.data();
+    return {
+      id: SHARED_WORKSPACE_ID,
+      name: String(d.name || 'Hội Thánh Tân Phú'),
+      ownerUid: String(d.ownerUid || uid),
+      ownerEmail: sanitizeEmail(String(d.ownerEmail || normalizedEmail)),
+      leaderEmails: Array.isArray(d.leaderEmails) ? d.leaderEmails.map(String) : [normalizedEmail],
+    };
+  };
+
+  // 1. Bootstrap admin always has full access and initializes shared workspace if missing
   if (normalizedEmail === BOOTSTRAP_ADMIN_EMAIL) {
     try {
-      const snap = await getDoc(sharedRef);
-      if (!snap.exists()) {
-        const initial: WorkspaceMeta = {
-          id: SHARED_WORKSPACE_ID,
-          name: 'Hội Thánh Tân Phú',
-          ownerUid: uid,
-          ownerEmail: normalizedEmail,
-          leaderEmails: [normalizedEmail],
-        };
-        await setDoc(sharedRef, {
-          name: initial.name,
-          ownerUid: initial.ownerUid,
-          ownerEmail: initial.ownerEmail,
-          leaderEmails: initial.leaderEmails,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-        return { workspace: initial, isShared: true, isOwner: true };
-      }
-      const d = snap.data();
+      const workspace = await readOrInitSharedWorkspace(true);
       return {
-        workspace: {
-          id: SHARED_WORKSPACE_ID,
-          name: String(d.name || 'Hội Thánh Tân Phú'),
-          ownerUid: String(d.ownerUid || uid),
-          ownerEmail: String(d.ownerEmail || normalizedEmail),
-          leaderEmails: Array.isArray(d.leaderEmails) ? d.leaderEmails.map(String) : [normalizedEmail],
-        },
+        role: 'admin',
+        assignedGroups: [],
+        displayName: 'Quản trị viên',
+        workspace,
         isShared: true,
         isOwner: true,
       };
@@ -108,70 +130,154 @@ export async function resolveUserWorkspace(
     }
   }
 
-  // 2. Check if invited into 'tan-phu'
+  // 2. Check RBAC record at /users/{normalizedEmail}
+  const userDocPath = `users/${normalizedEmail}`;
+  let roleData: { role: UserRoleType; assignedGroups: string[]; displayName: string } | null = null;
   try {
-    const snap = await getDoc(sharedRef);
-    if (snap.exists()) {
-      const d = snap.data();
-      const leaders: string[] = Array.isArray(d.leaderEmails)
-        ? d.leaderEmails.map((e) => sanitizeEmail(String(e)))
-        : [];
-      if (d.ownerUid === uid || leaders.includes(normalizedEmail)) {
-        return {
-          workspace: {
-            id: SHARED_WORKSPACE_ID,
-            name: String(d.name || 'Hội Thánh Tân Phú'),
-            ownerUid: String(d.ownerUid),
-            ownerEmail: sanitizeEmail(String(d.ownerEmail)),
-            leaderEmails: leaders,
-          },
-          isShared: true,
-          isOwner: d.ownerUid === uid,
+    const roleSnap = await getDoc(doc(db, 'users', normalizedEmail));
+    if (roleSnap.exists()) {
+      const d = roleSnap.data();
+      const rawRole = d.role;
+      if (rawRole === 'admin' || rawRole === 'leader') {
+        const groups = Array.isArray(d.assignedGroups)
+          ? d.assignedGroups
+              .map((g) => clip(String(g), 40))
+              .filter(Boolean)
+              .slice(0, 30)
+          : [];
+        roleData = {
+          role: rawRole,
+          assignedGroups: groups,
+          displayName: clip(String(d.displayName || ''), 80),
         };
       }
     }
-  } catch {
-    // Non-invited users get permission-denied on shared workspace; fall through to personal workspace.
+  } catch (error) {
+    // Non-granted users may hit permission-denied or missing doc; treat as unauthorized
+    const code = (error as { code?: string })?.code ?? '';
+    if (code !== 'permission-denied') {
+      handleFirestoreError(error, OperationType.GET, userDocPath);
+    }
   }
 
-  // 3. Fallback personal cloud workspace ws_{uid}
-  const personalId = sanitizeId(`ws_${uid}`);
-  const personalRef = doc(db, 'workspaces', personalId);
-  const personalPath = `workspaces/${personalId}`;
-  try {
-    const snap = await getDoc(personalRef);
-    if (!snap.exists()) {
-      const initial: WorkspaceMeta = {
-        id: personalId,
-        name: 'Kho riêng của tôi',
-        ownerUid: uid,
-        ownerEmail: normalizedEmail,
-        leaderEmails: [normalizedEmail],
-      };
-      await setDoc(personalRef, {
-        name: initial.name,
-        ownerUid: initial.ownerUid,
-        ownerEmail: initial.ownerEmail,
-        leaderEmails: initial.leaderEmails,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      return { workspace: initial, isShared: false, isOwner: true };
-    }
-    const d = snap.data();
+  if (!roleData) {
     return {
-      workspace: {
-        id: personalId,
-        name: String(d.name || 'Kho riêng của tôi'),
-        ownerUid: String(d.ownerUid || uid),
-        ownerEmail: String(d.ownerEmail || normalizedEmail),
-        leaderEmails: Array.isArray(d.leaderEmails) ? d.leaderEmails.map(String) : [normalizedEmail],
-      },
+      role: 'unauthorized',
+      assignedGroups: [],
+      displayName: '',
+      workspace: null,
       isShared: false,
-      isOwner: d.ownerUid === uid,
+      isOwner: false,
+    };
+  }
+
+  try {
+    const workspace = await readOrInitSharedWorkspace(roleData.role === 'admin');
+    return {
+      role: roleData.role,
+      assignedGroups: roleData.role === 'leader' ? roleData.assignedGroups : [],
+      displayName: roleData.displayName,
+      workspace,
+      isShared: !!workspace,
+      isOwner: workspace?.ownerUid === uid,
     };
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, personalPath);
+    handleFirestoreError(error, OperationType.GET, sharedPath);
+  }
+}
+
+export function subscribeUserPermissions(
+  onList: (perms: UserPermissionDoc[]) => void,
+  onError?: (err: unknown) => void
+): Unsubscribe {
+  const path = 'users';
+  return onSnapshot(
+    query(collection(db, path), limit(200)),
+    (snap) => {
+      const list: UserPermissionDoc[] = snap.docs
+        .map((d) => {
+          const v = d.data();
+          const role: UserRoleType = v.role === 'admin' ? 'admin' : 'leader';
+          const assignedGroups = Array.isArray(v.assignedGroups)
+            ? v.assignedGroups.map((g) => clip(String(g), 40)).filter(Boolean)
+            : [];
+          return {
+            email: sanitizeEmail(String(v.email || d.id)),
+            role,
+            assignedGroups,
+            displayName: clip(String(v.displayName || ''), 80),
+          };
+        })
+        .sort((a, b) => {
+          if (a.role !== b.role) return a.role === 'admin' ? -1 : 1;
+          return a.email.localeCompare(b.email);
+        });
+      onList(list);
+    },
+    (err) => {
+      if (onError) onError(err);
+      try {
+        handleFirestoreError(err, OperationType.LIST, path);
+      } catch {
+        // Already logged
+      }
+    }
+  );
+}
+
+export async function saveUserPermissionCloud(
+  adminUid: string,
+  perm: UserPermissionDoc
+): Promise<void> {
+  const email = sanitizeEmail(perm.email);
+  if (!isValidEmail(email)) {
+    throw new Error('Email không hợp lệ.');
+  }
+  const role: UserRoleType = email === BOOTSTRAP_ADMIN_EMAIL ? 'admin' : perm.role;
+  const assignedGroups =
+    role === 'leader'
+      ? Array.from(new Set(perm.assignedGroups.map((g) => clip(g, 40)).filter(Boolean))).slice(0, 30)
+      : [];
+  const displayName = clip(perm.displayName, 80);
+  const ref = doc(db, 'users', email);
+  const path = `users/${email}`;
+
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, {
+        email,
+        role,
+        assignedGroups,
+        displayName,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+        updatedBy: adminUid,
+      });
+    } else {
+      await updateDoc(ref, {
+        role,
+        assignedGroups,
+        displayName,
+        updatedAt: serverTimestamp(),
+        updatedBy: adminUid,
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteUserPermissionCloud(emailRaw: string): Promise<void> {
+  const email = sanitizeEmail(emailRaw);
+  if (email === BOOTSTRAP_ADMIN_EMAIL) {
+    throw new Error('Không thể thu hồi quyền của Quản trị viên gốc.');
+  }
+  const path = `users/${email}`;
+  try {
+    await deleteDoc(doc(db, 'users', email));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
 
@@ -232,6 +338,53 @@ export function subscribeWorkspace(
     )
   );
 
+  let latestMembers: Member[] = [];
+  let latestLegacyAtt: Record<string, AttendanceWeekDoc> = {};
+  let latestGroupDocs: AttendanceGroupDoc[] = [];
+
+  const emitMergedAttendance = () => {
+    const memberGroupMap = new Map<string, string>();
+    latestMembers.forEach((m) => memberGroupMap.set(m.id, m.group));
+
+    const merged: Record<string, AttendanceWeekDoc> = {};
+    Object.entries(latestLegacyAtt).forEach(([wk, docData]) => {
+      merged[wk] = {
+        weekKey: docData.weekKey,
+        year: docData.year,
+        month: docData.month,
+        records: { ...docData.records },
+      };
+    });
+
+    // Apply per-group authoritative slices. Guard each key by member's true group.
+    latestGroupDocs.forEach((gd) => {
+      if (!merged[gd.weekKey]) {
+        merged[gd.weekKey] = {
+          weekKey: gd.weekKey,
+          year: gd.year,
+          month: gd.month,
+          records: {},
+        };
+      }
+      const targetRecs = merged[gd.weekKey].records;
+      // Remove stale legacy entries for members belonging to this group so unchecked-all persists
+      Object.keys(targetRecs).forEach((mid) => {
+        if (memberGroupMap.get(mid) === gd.group) {
+          delete targetRecs[mid];
+        }
+      });
+      Object.entries(gd.records).forEach(([mid, mask]) => {
+        if (memberGroupMap.size === 0 || memberGroupMap.get(mid) === gd.group) {
+          if (mask > 0 && mask <= 127) {
+            targetRecs[mid] = mask;
+          }
+        }
+      });
+    });
+
+    onAttendance(merged);
+  };
+
   const membersPath = `workspaces/${workspaceId}/members`;
   unsubs.push(
     onSnapshot(
@@ -258,7 +411,9 @@ export function subscribeWorkspace(
           if (mb) return 1;
           return a.fullName.localeCompare(b.fullName, 'vi');
         });
+        latestMembers = list;
         onMembers(list);
+        if (latestGroupDocs.length > 0) emitMergedAttendance();
       },
       handleErr(OperationType.LIST, membersPath)
     )
@@ -287,9 +442,40 @@ export function subscribeWorkspace(
             records: recs,
           };
         });
-        onAttendance(map);
+        latestLegacyAtt = map;
+        emitMergedAttendance();
       },
       handleErr(OperationType.LIST, attPath)
+    )
+  );
+
+  const attGroupsPath = `workspaces/${workspaceId}/attendanceGroups`;
+  unsubs.push(
+    onSnapshot(
+      query(collection(db, attGroupsPath), limit(500)),
+      (snap) => {
+        const list: AttendanceGroupDoc[] = snap.docs.map((d) => {
+          const v = d.data();
+          const recs: Record<string, number> = {};
+          if (v.records && typeof v.records === 'object') {
+            Object.entries(v.records as Record<string, unknown>).forEach(([k, val]) => {
+              if (typeof val === 'number' && val > 0 && val <= 127) {
+                recs[k] = Math.floor(val);
+              }
+            });
+          }
+          return {
+            weekKey: String(v.weekKey || ''),
+            year: Number(v.year || 2026),
+            month: Number(v.month || 1),
+            group: String(v.group || 'Chưa phân tổ'),
+            records: recs,
+          };
+        }).filter((g) => !!g.weekKey);
+        latestGroupDocs = list;
+        emitMergedAttendance();
+      },
+      handleErr(OperationType.LIST, attGroupsPath)
     )
   );
 
@@ -433,6 +619,40 @@ export async function saveAttendanceWeekCloud(
       weekKey: safeWeek,
       year: Math.floor(weekDoc.year),
       month: Math.min(12, Math.max(1, Math.floor(weekDoc.month))),
+      records: cleanRecords,
+      updatedAt: serverTimestamp(),
+      updatedBy: uid,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function saveAttendanceGroupCloud(
+  workspaceId: string,
+  uid: string,
+  groupDoc: AttendanceGroupDoc
+): Promise<void> {
+  const safeWeek = sanitizeId(groupDoc.weekKey);
+  const safeGroup = clip(groupDoc.group, 40) || 'Chưa phân tổ';
+  const docId = makeAttendanceGroupDocId(safeWeek, safeGroup);
+  const path = `workspaces/${workspaceId}/attendanceGroups/${docId}`;
+  const cleanRecords: Record<string, number> = {};
+  Object.entries(groupDoc.records)
+    .slice(0, 200)
+    .forEach(([k, v]) => {
+      const m = Math.floor(Number(v) || 0);
+      if (m > 0 && m <= 127) {
+        cleanRecords[sanitizeId(k)] = m;
+      }
+    });
+
+  try {
+    await setDoc(doc(db, 'workspaces', workspaceId, 'attendanceGroups', docId), {
+      weekKey: safeWeek,
+      year: Math.floor(groupDoc.year),
+      month: Math.min(12, Math.max(1, Math.floor(groupDoc.month))),
+      group: safeGroup,
       records: cleanRecords,
       updatedAt: serverTimestamp(),
       updatedBy: uid,
@@ -729,6 +949,7 @@ export async function batchImportToCloud(params: {
   // Step 1: Fetch current server member IDs so we never confuse create vs update (createdAt immutability)
   let serverMemberIds = new Set<string>();
   let serverAttendanceIds: string[] = [];
+  let serverAttendanceGroupIds: string[] = [];
   let serverTargetIds: string[] = [];
 
   try {
@@ -738,6 +959,19 @@ export async function batchImportToCloud(params: {
         query(collection(db, 'workspaces', workspaceId, 'members'), limit(1000))
       );
       serverMemberIds = new Set(mSnap.docs.map((d) => d.id));
+    }
+    if (attendanceWeeks.length > 0) {
+      const agSnap = await getDocs(
+        query(collection(db, 'workspaces', workspaceId, 'attendanceGroups'), limit(1000))
+      );
+      if (mode === 'overwrite') {
+        serverAttendanceGroupIds = agSnap.docs.map((d) => d.id);
+      } else {
+        const importedWeekSet = new Set(attendanceWeeks.map((w) => sanitizeId(w.weekKey)));
+        serverAttendanceGroupIds = agSnap.docs
+          .filter((d) => importedWeekSet.has(String(d.data().weekKey || '')))
+          .map((d) => d.id);
+      }
     }
     if (mode === 'overwrite' && attendanceWeeks.length > 0) {
       const aSnap = await getDocs(
@@ -755,20 +989,25 @@ export async function batchImportToCloud(params: {
     handleFirestoreError(error, OperationType.LIST, pathBase);
   }
 
-  // Step 2: If overwrite mode, delete old docs in collections that have imported data
-  if (mode === 'overwrite') {
+  // Step 2: Delete old docs in overwrite mode (and stale attendanceGroups for imported weeks in merge mode)
+  {
     const deleteRefs: ReturnType<typeof doc>[] = [];
-    if (members.length > 0) {
+    if (mode === 'overwrite' && members.length > 0) {
       serverMemberIds.forEach((id) => {
         deleteRefs.push(doc(db, 'workspaces', workspaceId, 'members', id));
       });
     }
-    if (attendanceWeeks.length > 0) {
+    if (mode === 'overwrite' && attendanceWeeks.length > 0) {
       serverAttendanceIds.forEach((id) => {
         deleteRefs.push(doc(db, 'workspaces', workspaceId, 'attendance', id));
       });
     }
-    if (targetYears.length > 0) {
+    if (attendanceWeeks.length > 0 && serverAttendanceGroupIds.length > 0) {
+      serverAttendanceGroupIds.forEach((id) => {
+        deleteRefs.push(doc(db, 'workspaces', workspaceId, 'attendanceGroups', id));
+      });
+    }
+    if (mode === 'overwrite' && targetYears.length > 0) {
       serverTargetIds.forEach((id) => {
         deleteRefs.push(doc(db, 'workspaces', workspaceId, 'targets', id));
       });
@@ -784,7 +1023,7 @@ export async function batchImportToCloud(params: {
           await batch.commit();
           deletedDocs += chunk.length;
         }
-        if (members.length > 0) {
+        if (mode === 'overwrite' && members.length > 0) {
           serverMemberIds.clear();
         }
       } catch (error) {
@@ -970,31 +1209,36 @@ export async function seedDefaultTanPhuToCloud(params: {
   const canonicalIds = new Set(members.map((m) => sanitizeId(m.id)));
   let serverMemberIds = new Set<string>();
   let serverTargetIds = new Set<string>();
+  let serverAttendanceGroupIds: string[] = [];
 
   try {
-    const [mSnap, tSnap] = await Promise.all([
+    const [mSnap, tSnap, agSnap] = await Promise.all([
       getDocs(query(collection(db, 'workspaces', workspaceId, 'members'), limit(1000))),
       getDocs(query(collection(db, 'workspaces', workspaceId, 'targets'), limit(50))),
+      getDocs(query(collection(db, 'workspaces', workspaceId, 'attendanceGroups'), limit(1000))),
     ]);
     serverMemberIds = new Set(mSnap.docs.map((d) => d.id));
     serverTargetIds = new Set(tSnap.docs.map((d) => d.id));
+    serverAttendanceGroupIds = agSnap.docs.map((d) => d.id);
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, pathBase);
   }
 
-  // 1. Remove non-canonical old demo members so roster contains exact 112 people
+  // 1. Remove non-canonical old demo members and stale per-group attendance overrides
   const toDelete = Array.from(serverMemberIds).filter((id) => !canonicalIds.has(id));
-  if (toDelete.length > 0) {
+  const deleteRefs: ReturnType<typeof doc>[] = [
+    ...toDelete.map((id) => doc(db, 'workspaces', workspaceId, 'members', id)),
+    ...serverAttendanceGroupIds.map((id) => doc(db, 'workspaces', workspaceId, 'attendanceGroups', id)),
+  ];
+  if (deleteRefs.length > 0) {
     try {
-      for (let i = 0; i < toDelete.length; i += CHUNK_SIZE) {
+      for (let i = 0; i < deleteRefs.length; i += CHUNK_SIZE) {
         const batch = writeBatch(db);
-        toDelete.slice(i, i + CHUNK_SIZE).forEach((id) => {
-          batch.delete(doc(db, 'workspaces', workspaceId, 'members', id));
-        });
+        deleteRefs.slice(i, i + CHUNK_SIZE).forEach((ref) => batch.delete(ref));
         await batch.commit();
       }
     } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `${pathBase}/members`);
+      handleFirestoreError(error, OperationType.DELETE, pathBase);
     }
   }
 

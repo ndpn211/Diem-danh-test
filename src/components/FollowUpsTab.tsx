@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Lock,
   Pencil,
   Plus,
   Trash2,
@@ -34,6 +35,7 @@ interface FollowUpsTabProps {
   onDeleteFollowUp: (id: string) => Promise<void>;
   onToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
   displayPrefs: DisplayPreferences;
+  canEdit?: boolean;
 }
 
 export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
@@ -47,6 +49,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
   onDeleteFollowUp,
   onToast,
   displayPrefs,
+  canEdit = true,
 }) => {
   const [groupFilter, setGroupFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | FollowUpStatus>('ALL');
@@ -262,16 +265,27 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
               <Copy className="w-3.5 h-3.5" />
               <span>Chép gửi Zalo</span>
             </button>
-            <button
-              type="button"
-              onClick={openManualAdd}
-              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-4 text-sm font-medium text-white hover:bg-[#162C49] whitespace-nowrap"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Thêm thủ công</span>
-            </button>
+            {canEdit && (
+              <button
+                type="button"
+                onClick={openManualAdd}
+                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-4 text-sm font-medium text-white hover:bg-[#162C49] whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Thêm thủ công</span>
+              </button>
+            )}
           </div>
         </div>
+
+        {!canEdit && (
+          <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <Lock className="w-3.5 h-3.5 shrink-0 text-amber-700" />
+            <span>
+              <strong>Chỉ xem</strong> — Chỉ Quản trị viên mới được cập nhật danh sách chăm sóc. Bạn vẫn có thể chép gửi Zalo.
+            </span>
+          </div>
+        )}
 
         {/* Filters */}
         <div className="flex items-center justify-between gap-3 flex-wrap pt-2 border-t border-slate-100">
@@ -367,13 +381,15 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                 <th className="w-20 px-2 py-3 text-center font-semibold border-r border-slate-200">
                   Xong
                 </th>
-                <th className="w-20 px-2 py-3 text-center font-semibold">Sửa</th>
+                {canEdit && (
+                  <th className="w-20 px-2 py-3 text-center font-semibold">Sửa</th>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
               {combinedList.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-10 text-center text-sm text-slate-500">
+                  <td colSpan={canEdit ? 7 : 6} className="px-6 py-10 text-center text-sm text-slate-500">
                     Chưa có mục chăm sóc nào theo bộ lọc hiện tại.
                   </td>
                 </tr>
@@ -432,19 +448,27 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                       <td className={`px-3 ${cellPy} text-xs border-r border-slate-200`}>
                         <button
                           type="button"
+                          disabled={!canEdit}
                           onClick={() => openEdit(item)}
-                          className="w-full text-left min-h-[36px] flex items-center text-slate-700 hover:text-[#1E3A5F]"
+                          className={`w-full text-left min-h-[36px] flex items-center text-slate-700 ${
+                            canEdit ? 'hover:text-[#1E3A5F]' : 'cursor-default'
+                          }`}
                         >
                           {item.method || (
-                            <span className="italic text-slate-400">Chạm để nhập phương cách...</span>
+                            <span className="italic text-slate-400">
+                              {canEdit ? 'Chạm để nhập phương cách...' : '—'}
+                            </span>
                           )}
                         </button>
                       </td>
                       <td className={`px-3 ${cellPy} text-xs border-r border-slate-200`}>
                         <button
                           type="button"
+                          disabled={!canEdit}
                           onClick={() => openEdit(item)}
-                          className="w-full text-left min-h-[36px] flex items-center text-slate-700 hover:text-[#1E3A5F]"
+                          className={`w-full text-left min-h-[36px] flex items-center text-slate-700 ${
+                            canEdit ? 'hover:text-[#1E3A5F]' : 'cursor-default'
+                          }`}
                         >
                           {item.assignee || (
                             <span className="italic text-slate-400">Chưa phân công</span>
@@ -454,10 +478,13 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                       <td className="p-0 text-center border-r border-slate-200">
                         <button
                           type="button"
+                          disabled={!canEdit}
                           onClick={() => void handleToggleDone(item)}
                           aria-label={isDone ? 'Đánh dấu chưa xong' : 'Đánh dấu hoàn thành'}
                           aria-pressed={isDone}
-                          className="w-full min-h-[48px] flex items-center justify-center hover:bg-slate-100/70 transition-colors"
+                          className={`w-full min-h-[48px] flex items-center justify-center transition-colors ${
+                            canEdit ? 'hover:bg-slate-100/70' : 'opacity-60 cursor-not-allowed'
+                          }`}
                         >
                           <span
                             className={`h-7 w-7 rounded-md flex items-center justify-center border transition-colors ${
@@ -470,28 +497,30 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                           </span>
                         </button>
                       </td>
-                      <td className="px-1.5 py-2 text-center">
-                        <div className="inline-flex items-center gap-0.5">
-                          <button
-                            type="button"
-                            onClick={() => openEdit(item)}
-                            className="min-h-[36px] min-w-[32px] flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-[#1E3A5F]"
-                            aria-label={`Sửa ${item.memberName}`}
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
-                          {item.source === 'manual' && (
+                      {canEdit && (
+                        <td className="px-1.5 py-2 text-center">
+                          <div className="inline-flex items-center gap-0.5">
                             <button
                               type="button"
-                              onClick={() => setDeleteTarget(item)}
-                              className="min-h-[36px] min-w-[32px] flex items-center justify-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-700"
-                              aria-label={`Xóa ${item.memberName}`}
+                              onClick={() => openEdit(item)}
+                              className="min-h-[36px] min-w-[32px] flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-[#1E3A5F]"
+                              aria-label={`Sửa ${item.memberName}`}
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Pencil className="w-3.5 h-3.5" />
                             </button>
-                          )}
-                        </div>
-                      </td>
+                            {item.source === 'manual' && (
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTarget(item)}
+                                className="min-h-[36px] min-w-[32px] flex items-center justify-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-700"
+                                aria-label={`Xóa ${item.memberName}`}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   );
                 })
@@ -555,12 +584,19 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
 
                   <button
                     type="button"
+                    disabled={!canEdit}
                     onClick={() => openEdit(item)}
-                    className="w-full text-left rounded-lg bg-slate-50 border border-slate-200/80 px-3 py-2 text-xs space-y-1 active:bg-slate-100"
+                    className={`w-full text-left rounded-lg bg-slate-50 border border-slate-200/80 px-3 py-2 text-xs space-y-1 ${
+                      canEdit ? 'active:bg-slate-100' : 'cursor-default'
+                    }`}
                   >
                     <div className="text-slate-800">
                       <span className="font-semibold text-slate-500">Phương cách: </span>
-                      {item.method || <span className="italic text-slate-400">Chạm để nhập...</span>}
+                      {item.method || (
+                        <span className="italic text-slate-400">
+                          {canEdit ? 'Chạm để nhập...' : '—'}
+                        </span>
+                      )}
                     </div>
                     <div className="text-slate-700">
                       <span className="font-semibold text-slate-500">Phụ trách: </span>
@@ -568,41 +604,43 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                     </div>
                   </button>
 
-                  <div className="flex items-center justify-between gap-2 pt-0.5">
-                    <button
-                      type="button"
-                      onClick={() => void handleToggleDone(item)}
-                      aria-pressed={isDone}
-                      className={`min-h-[40px] flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${
-                        isDone
-                          ? 'bg-emerald-600 border-emerald-600 text-white'
-                          : 'bg-white border-slate-300 text-slate-700 active:bg-slate-50'
-                      }`}
-                    >
-                      <Check className="w-4 h-4 stroke-[2.5]" />
-                      <span>{isDone ? 'Đã hoàn thành' : 'Đánh dấu hoàn thành'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => openEdit(item)}
-                      className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                      aria-label={`Sửa ${item.memberName}`}
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
-
-                    {item.source === 'manual' && (
+                  {canEdit && (
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
                       <button
                         type="button"
-                        onClick={() => setDeleteTarget(item)}
-                        className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-red-200 bg-red-50/50 text-red-700 hover:bg-red-50"
-                        aria-label={`Xóa ${item.memberName}`}
+                        onClick={() => void handleToggleDone(item)}
+                        aria-pressed={isDone}
+                        className={`min-h-[40px] flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                          isDone
+                            ? 'bg-emerald-600 border-emerald-600 text-white'
+                            : 'bg-white border-slate-300 text-slate-700 active:bg-slate-50'
+                        }`}
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Check className="w-4 h-4 stroke-[2.5]" />
+                        <span>{isDone ? 'Đã hoàn thành' : 'Đánh dấu hoàn thành'}</span>
                       </button>
-                    )}
-                  </div>
+
+                      <button
+                        type="button"
+                        onClick={() => openEdit(item)}
+                        className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                        aria-label={`Sửa ${item.memberName}`}
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+
+                      {item.source === 'manual' && (
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(item)}
+                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-red-200 bg-red-50/50 text-red-700 hover:bg-red-50"
+                          aria-label={`Xóa ${item.memberName}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })

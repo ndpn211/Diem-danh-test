@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Calculator, Save } from 'lucide-react';
+import { Calculator, Lock, Save } from 'lucide-react';
 import {
   createEmptyTargets,
   MetricKey,
@@ -12,6 +12,7 @@ interface TargetsTabProps {
   selectedYear: number;
   onSelectYear: (y: number) => void;
   onSaveTargets: (doc: TargetYearDoc) => Promise<void>;
+  canEdit?: boolean;
 }
 
 export const TargetsTab: React.FC<TargetsTabProps> = ({
@@ -19,6 +20,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
   selectedYear,
   onSelectYear,
   onSaveTargets,
+  canEdit = true,
 }) => {
   const [draft, setDraft] = useState<TargetYearDoc>(() =>
     targets[selectedYear]
@@ -107,26 +109,37 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 flex-wrap">
-          <button
-            type="button"
-            onClick={handleAutoDivideMonthly}
-            className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
-          >
-            <Calculator className="w-4 h-4 text-slate-500" />
-            <span>Đồng bộ tháng từ năm</span>
-          </button>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => void handleSave()}
-            className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-5 text-sm font-medium text-white hover:bg-[#162C49] disabled:opacity-60 transition-colors whitespace-nowrap"
-          >
-            <Save className="w-4 h-4" />
-            <span>{saving ? 'Đang lưu...' : 'Lưu mục tiêu'}</span>
-          </button>
-        </div>
+        {canEdit && (
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            <button
+              type="button"
+              onClick={handleAutoDivideMonthly}
+              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
+            >
+              <Calculator className="w-4 h-4 text-slate-500" />
+              <span>Đồng bộ tháng từ năm</span>
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void handleSave()}
+              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-5 text-sm font-medium text-white hover:bg-[#162C49] disabled:opacity-60 transition-colors whitespace-nowrap"
+            >
+              <Save className="w-4 h-4" />
+              <span>{saving ? 'Đang lưu...' : 'Lưu mục tiêu'}</span>
+            </button>
+          </div>
+        )}
       </div>
+
+      {!canEdit && (
+        <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+          <Lock className="w-3.5 h-3.5 shrink-0 text-amber-700" />
+          <span>
+            <strong>Chỉ xem</strong> — Chỉ Quản trị viên mới được chỉnh sửa mục tiêu.
+          </span>
+        </div>
+      )}
 
       {/* 10 Metrics Grid-Bordered Form */}
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
@@ -170,10 +183,11 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                         min={0}
                         step="any"
                         inputMode="decimal"
+                        disabled={!canEdit}
                         value={pair.annual === 0 ? '' : pair.annual}
                         placeholder="0"
                         onChange={(e) => handleFieldChange(metric.key, 'annual', e.target.value)}
-                        className="w-28 min-h-[42px] text-center font-mono tabular-nums rounded-lg border border-[#E2C9A2] bg-white px-2 text-sm font-semibold text-[#8C5319] focus:border-[#8C5319] focus:outline-none focus:ring-2 focus:ring-[#8C5319]/15"
+                        className="w-28 min-h-[42px] text-center font-mono tabular-nums rounded-lg border border-[#E2C9A2] bg-white px-2 text-sm font-semibold text-[#8C5319] disabled:opacity-65 disabled:bg-slate-50 disabled:cursor-not-allowed focus:border-[#8C5319] focus:outline-none focus:ring-2 focus:ring-[#8C5319]/15"
                       />
                     </td>
                     <td className="px-3 py-2.5 text-center bg-[#E8F0FE]/40">
@@ -182,10 +196,11 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                         min={0}
                         step="any"
                         inputMode="decimal"
+                        disabled={!canEdit}
                         value={pair.monthly === 0 ? '' : pair.monthly}
                         placeholder="0"
                         onChange={(e) => handleFieldChange(metric.key, 'monthly', e.target.value)}
-                        className="w-28 min-h-[42px] text-center font-mono tabular-nums rounded-lg border border-[#B9CCF2] bg-white px-2 text-sm font-semibold text-[#1E3A8A] focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
+                        className="w-28 min-h-[42px] text-center font-mono tabular-nums rounded-lg border border-[#B9CCF2] bg-white px-2 text-sm font-semibold text-[#1E3A8A] disabled:opacity-65 disabled:bg-slate-50 disabled:cursor-not-allowed focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
                       />
                     </td>
                   </tr>

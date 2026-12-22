@@ -104,7 +104,7 @@ function parseBoolCell(val: unknown): boolean | null {
   if (['0', 'khong', 'k', 'false', 'no', 'n', 'vang', 'o'].includes(s)) {
     return false;
   }
-  if (String(val).includes('✓') || String(val).includes('✔')) return true;
+  if (String(val).includes('✓') || String(val).includes('✔') || String(val).trim() === '*') return true;
   return null;
 }
 
@@ -245,7 +245,7 @@ function resolveMemberCategory(raw: unknown): { category: MemberCategory; matche
   if (s === 'sv 4' || s === 'sinh vien 4' || s === 'nam 4') return { category: 'SV4', matched: true };
   if (s === 'sv 5' || s === 'sinh vien 5' || s === 'nam 5') return { category: 'SV5', matched: true };
   if (s === 'sv 6' || s === 'sinh vien 6' || s === 'nam 6') return { category: 'SV6', matched: true };
-  if (s.includes('thieu nien') || s === 'tn' || s === 'teen' || s === 'thieu nhi') {
+  if (s.includes('thieu nien') || s === 'tn' || s === 'teen' || s === 'thieu nhi' || s === 'nhi' || s === 'au' || s === 'au nhi') {
     return { category: 'Thiếu niên', matched: true };
   }
   if (s.includes('di lam') || s.includes('thanh nien') || s === 'tndl') {
@@ -420,6 +420,385 @@ export async function downloadExcelTemplate(): Promise<void> {
 
 // ---------- 2. Parse & Validate (.xlsx / .csv) ----------
 
+function parseMonthSheetNumber(sheetName: string): number | null {
+  const norm = normalizeText(sheetName);
+  // Strictly match Tháng 1..12, Thang 1..12, Thang1..12, T1..12 (excludes Tháng 0 & summary sheets)
+  const m = norm.match(/^(?:thang|t)\s*0?([1-9]|1[0-2])(?:\s|$)/);
+  if (!m) return null;
+  const num = Number(m[1]);
+  return num >= 1 && num <= 12 ? num : null;
+}
+
+function matchMeetingHeaderKey(rawHeader: unknown): { key: MeetingKey; bit: number; shortLabel: string } | null {
+  const norm = normalizeText(rawHeader);
+  if (!norm) return null;
+  const find = (key: MeetingKey) => MEETINGS.find((mt) => mt.key === key)!;
+  if (norm.includes('cau nguyen') || norm === 'c nguyen' || norm === 'cn') {
+    const mt = find('prayer');
+    return { key: mt.key, bit: mt.bit, shortLabel: mt.shortLabel };
+  }
+  if (norm.includes('phuc am') || norm.includes('p am') || norm.includes('di ra')) {
+    const mt = find('gospel');
+    return { key: mt.key, bit: mt.bit, shortLabel: mt.shortLabel };
+  }
+  if (norm.includes('ncss') || norm.includes('nghien cuu')) {
+    const mt = find('lifeStudy');
+    return { key: mt.key, bit: mt.bit, shortLabel: mt.shortLabel };
+  }
+  if (norm.includes('tu gia') || norm.includes('t gia') || norm.includes('n d')) {
+    const mt = find('homeMeeting');
+    return { key: mt.key, bit: mt.bit, shortLabel: mt.shortLabel };
+  }
+  if (norm.includes('to nho') || norm.includes('sh to')) {
+    const mt = find('smallGroup');
+    return { key: mt.key, bit: mt.bit, shortLabel: mt.shortLabel };
+  }
+  if (norm.includes('ban chua') || norm.includes('b chua') || norm === 'bc') {
+    const mt = find('lordsTable');
+    return { key: mt.key, bit: mt.bit, shortLabel: mt.shortLabel };
+  }
+  if (norm.includes('tien tri') || norm.includes('t tri') || norm === 'tt') {
+    const mt = find('prophesying');
+    return { key: mt.key, bit: mt.bit, shortLabel: mt.shortLabel };
+  }
+  return null;
+}
+
+function parseDayMonthToken(val: unknown): { day: number; month: number } | null {
+  if (val === undefined || val === null || val === '') return null;
+  if (val instanceof Date && !Number.isNaN(val.getTime())) {
+    return { day: val.getDate(), month: val.getMonth() + 1 };
+  }
+  if (typeof val === 'number') {
+    const d = excelSerialToDate(val);
+    return d ? { day: d.getDate(), month: d.getMonth() + 1 } : null;
+  }
+  const s = String(val).trim();
+  const match = s.match(/^(\d{1,2})\s*\/\s*(\d{1,2})(?:\s*\/\s*\d{2,4})?$/);
+  if (!match) return null;
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  if (day < 1 || day > 31 || month < 1 || month > 12) return null;
+  return { day, month };
+}
+
+function formatGroupFromCell(raw: unknown): string {
+  const s = String(raw ?? '').trim();
+  if (!s) return 'Chưa phân tổ';
+  if (/^\d+$/.test(s)) return `Tổ ${Number(s)}`;
+  if (/^to\s*\d+/i.test(normalizeText(s))) {
+    const digits = s.match(/\d+/);
+    if (digits) return `Tổ ${Number(digits[0])}`;
+  }
+  return clip(s, 40);
+}
+
+function isSummaryRowName(name: string): boolean {
+  const norm = normalizeText(name);
+  if (!norm) return true;
+  return (
+    norm.startsWith('tong ') ||
+    norm === 'tong' ||
+    norm.startsWith('cong ') ||
+    norm.startsWith('so td ') ||
+    norm.includes('phan tram') ||
+    norm.startsWith('so thanh do')
+  );
+}
+
+function parseMonthlyMatrixWorkbook(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  XLSX: any,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  wb: any,
+  fileName: string,
+  monthSheets: Array<{ name: string; month: number }>,
+  existingMembers: Member[]
+): ParsedImportResult {
+  const issues: ImportIssue[] = [];
+  const existingByName = new Map<string, Member>();
+  existingMembers.forEach((m) => existingByName.set(normalizePersonName(m.fullName), m));
+
+  const memberMap = new Map<string, ParsedMemberRow>();
+  const weekMap = new Map<string, AttendanceWeekDoc>();
+  const attendanceRows: ParsedAttendanceRow[] = [];
+  let rowCounter = 1;
+  let validMonthSheetCount = 0;
+
+  // Sort strictly from Tháng 1 -> Tháng 12 so latest month updates member metadata (group/category)
+  const orderedSheets = [...monthSheets].sort((a, b) => a.month - b.month);
+
+  for (const sheetEntry of orderedSheets) {
+    const ws = wb.Sheets[sheetEntry.name];
+    if (!ws) continue;
+    const rawRows: unknown[][] = XLSX.utils.sheet_to_json(ws, {
+      header: 1,
+      defval: '',
+      blankrows: true,
+    });
+    if (rawRows.length < 5) continue;
+
+    // 1. Find the vertical header row (contains HỌ + TÊN or Họ tên, plus >= 2 meeting headers)
+    let headerRowIdx = -1;
+    let hoCol = -1;
+    let tenCol = -1;
+    let fullNameCol = -1;
+    let groupCol = -1;
+    let birthYearCol = -1;
+    let genderCol = -1;
+    let categoryCol = -1;
+
+    const maxScan = Math.min(20, rawRows.length);
+    for (let r = 0; r < maxScan; r++) {
+      const row = rawRows[r] || [];
+      let meetingHits = 0;
+      let tmpHo = -1;
+      let tmpTen = -1;
+      let tmpFull = -1;
+      let tmpGroup = -1;
+      let tmpBirth = -1;
+      let tmpGender = -1;
+      let tmpCat = -1;
+
+      for (let c = 0; c < row.length; c++) {
+        const norm = normalizeText(row[c]);
+        if (!norm) continue;
+        if (norm === 'ho' && tmpHo === -1) tmpHo = c;
+        else if (norm === 'ten' && tmpTen === -1) tmpTen = c;
+        else if ((norm === 'ho ten' || norm === 'ho va ten') && tmpFull === -1) tmpFull = c;
+        else if ((norm === 'to' || norm === 'to nho') && tmpGroup === -1 && c < 15) tmpGroup = c;
+        else if (norm.includes('nam sinh') && tmpBirth === -1) tmpBirth = c;
+        else if (norm.includes('gioi tinh') && tmpGender === -1) tmpGender = c;
+        else if ((norm.includes('tnsv') || norm.includes('phan loai') || norm === 'nhom') && tmpCat === -1 && c < 15) tmpCat = c;
+        if (matchMeetingHeaderKey(row[c])) meetingHits++;
+      }
+
+      if (meetingHits >= 4 && ((tmpHo !== -1 && tmpTen !== -1) || tmpFull !== -1)) {
+        headerRowIdx = r;
+        hoCol = tmpHo;
+        tenCol = tmpTen;
+        fullNameCol = tmpFull;
+        groupCol = tmpGroup;
+        birthYearCol = tmpBirth;
+        genderCol = tmpGender;
+        categoryCol = tmpCat;
+        break;
+      }
+    }
+
+    if (headerRowIdx === -1) {
+      issues.push({
+        sheet: sheetEntry.name,
+        severity: 'warning',
+        message: `Bỏ qua sheet "${sheetEntry.name}" vì không tìm thấy dòng tiêu đề bảng điểm danh.`,
+      });
+      continue;
+    }
+
+    // 2. Detect year from rows above header (e.g. "Thống Kê Phòng Nhóm Tân Phú Năm 2026")
+    let sheetYear = new Date().getFullYear();
+    for (let r = 0; r < headerRowIdx; r++) {
+      const text = (rawRows[r] || []).map((c) => String(c ?? '')).join(' ');
+      const yMatch = text.match(/\b(202[0-9]|203[0-9])\b/);
+      if (yMatch) {
+        sheetYear = Number(yMatch[1]);
+        break;
+      }
+    }
+
+    // 3. Detect week blocks ("Tuần 1".."Tuần 6") and their start date ("26/1".."1/2")
+    const headerRow = rawRows[headerRowIdx] || [];
+    const maxCols = headerRow.length;
+    const weekMarkers: Array<{ col: number; label: string }> = [];
+
+    for (let r = 0; r < headerRowIdx; r++) {
+      const row = rawRows[r] || [];
+      for (let c = 0; c < row.length; c++) {
+        const norm = normalizeText(row[c]);
+        const wm = norm.match(/^tuan\s*([1-6])$/);
+        if (wm) {
+          weekMarkers.push({ col: c, label: `Tuần ${wm[1]}` });
+        }
+      }
+      if (weekMarkers.length > 0) break;
+    }
+    weekMarkers.sort((a, b) => a.col - b.col);
+
+    interface WeekColumnGroup {
+      weekKey: string;
+      year: number;
+      month: number;
+      cols: Array<{ col: number; key: MeetingKey; bit: number; shortLabel: string }>;
+    }
+    const weekGroups: WeekColumnGroup[] = [];
+
+    for (let wIdx = 0; wIdx < weekMarkers.length; wIdx++) {
+      const startCol = weekMarkers[wIdx].col;
+      const endCol = wIdx + 1 < weekMarkers.length ? weekMarkers[wIdx + 1].col - 1 : Math.min(startCol + 9, maxCols - 1);
+
+      // Find the first D/M date token inside this week span in rows above header
+      let startDM: { day: number; month: number } | null = null;
+      for (let r = 0; r < headerRowIdx && !startDM; r++) {
+        const row = rawRows[r] || [];
+        for (let c = startCol; c <= endCol; c++) {
+          const dm = parseDayMonthToken(row[c]);
+          if (dm) {
+            startDM = dm;
+            break;
+          }
+        }
+      }
+      if (!startDM) continue;
+
+      let dateYear = sheetYear;
+      if (sheetEntry.month === 1 && startDM.month === 12) dateYear = sheetYear - 1;
+      if (sheetEntry.month === 12 && startDM.month === 1) dateYear = sheetYear + 1;
+      const info = getWeekInfoFromDate(new Date(dateYear, startDM.month - 1, startDM.day));
+
+      const cols: WeekColumnGroup['cols'] = [];
+      for (let c = startCol; c <= endCol; c++) {
+        const mt = matchMeetingHeaderKey(headerRow[c]);
+        if (mt) cols.push({ col: c, ...mt });
+      }
+      if (cols.length === 0) continue;
+
+      weekGroups.push({ weekKey: info.weekKey, year: info.year, month: info.month, cols });
+    }
+
+    if (weekGroups.length === 0) {
+      issues.push({
+        sheet: sheetEntry.name,
+        severity: 'warning',
+        message: `Sheet "${sheetEntry.name}": Không tìm thấy cột ngày của các tuần (vd: 26/1 - 1/2).`,
+      });
+      continue;
+    }
+
+    validMonthSheetCount++;
+
+    // 4. Parse member rows below headerRowIdx
+    let sheetMemberCount = 0;
+    let sheetAttendanceCount = 0;
+
+    for (let r = headerRowIdx + 1; r < rawRows.length; r++) {
+      const row = rawRows[r] || [];
+      let fullName = '';
+      if (hoCol !== -1 && tenCol !== -1) {
+        const ho = String(row[hoCol] ?? '').trim();
+        const ten = String(row[tenCol] ?? '').trim();
+        fullName = clip(`${ho} ${ten}`.replace(/\s+/g, ' ').trim(), 100);
+      } else if (fullNameCol !== -1) {
+        fullName = clip(String(row[fullNameCol] ?? '').replace(/\s+/g, ' ').trim(), 100);
+      }
+
+      if (!fullName || isSummaryRowName(fullName)) continue;
+      // Ignore pure numbers/symbols in name column
+      if (!/[a-zA-ZÀ-ỹ]/.test(fullName)) continue;
+
+      const normName = normalizePersonName(fullName);
+      const existing = existingByName.get(normName) || null;
+      const prevParsed = memberMap.get(normName);
+
+      const rawGroup = groupCol !== -1 ? row[groupCol] : '';
+      const group = String(rawGroup ?? '').trim()
+        ? formatGroupFromCell(rawGroup)
+        : prevParsed?.group || existing?.group || 'Chưa phân tổ';
+
+      const rawCat = categoryCol !== -1 ? row[categoryCol] : '';
+      const { category } = resolveMemberCategory(rawCat);
+      const finalCategory = String(rawCat ?? '').trim()
+        ? category
+        : prevParsed?.category || existing?.category || 'Mới';
+
+      const birthYear = birthYearCol !== -1 ? String(row[birthYearCol] ?? '').trim() : '';
+      const rawGender = genderCol !== -1 ? String(row[genderCol] ?? '').trim() : '';
+      const genderNorm = normalizeText(rawGender);
+      const gender = genderNorm === 'na' || genderNorm === 'nam' ? 'Nam' : genderNorm === 'nu' ? 'Nữ' : rawGender;
+      const noteParts: string[] = [];
+      if (/^\d{4}$/.test(birthYear)) noteParts.push(`NS: ${birthYear}`);
+      if (gender) noteParts.push(gender);
+      const note = noteParts.length > 0 ? noteParts.join(' · ') : prevParsed?.note || existing?.note || '';
+
+      const memberId = prevParsed?.id || existing?.id || createSafeId('m');
+      const memberRow: ParsedMemberRow = {
+        rowNumber: prevParsed?.rowNumber ?? rowCounter++,
+        id: memberId,
+        isUpdate: Boolean(existing),
+        fullName,
+        group,
+        category: finalCategory,
+        baptismDate: existing?.baptismDate ?? '',
+        phone: existing?.phone ?? '',
+        note,
+        isActive: existing?.isActive ?? true,
+      };
+      memberMap.set(normName, memberRow);
+      sheetMemberCount++;
+
+      // Parse each weekly attendance block on this row
+      for (const wg of weekGroups) {
+        let mask = 0;
+        const presentLabels: string[] = [];
+        for (const colDef of wg.cols) {
+          const val = row[colDef.col];
+          if (parseBoolCell(val) === true) {
+            mask |= colDef.bit;
+            presentLabels.push(colDef.shortLabel);
+          }
+        }
+        if (mask === 0) continue;
+
+        sheetAttendanceCount++;
+        attendanceRows.push({
+          rowNumber: r + 1,
+          weekKey: wg.weekKey,
+          year: wg.year,
+          month: wg.month,
+          memberId,
+          memberName: fullName,
+          bitmask: mask,
+          presentLabels,
+        });
+
+        const existingWeek = weekMap.get(wg.weekKey) ?? {
+          weekKey: wg.weekKey,
+          year: wg.year,
+          month: wg.month,
+          records: {},
+        };
+        existingWeek.records[memberId] = (existingWeek.records[memberId] ?? 0) | mask;
+        weekMap.set(wg.weekKey, existingWeek);
+      }
+    }
+
+    issues.push({
+      sheet: sheetEntry.name,
+      severity: 'warning',
+      message: `Đã đọc sheet "${sheetEntry.name}" (${sheetYear}): ${sheetMemberCount} thành viên, ${weekGroups.length} tuần, ${sheetAttendanceCount} lượt điểm danh tuần.`,
+    });
+  }
+
+  const parsedMembers = Array.from(memberMap.values()).sort((a, b) => a.rowNumber - b.rowNumber);
+  const attendanceWeeks = Array.from(weekMap.values()).sort((a, b) => a.weekKey.localeCompare(b.weekKey));
+  const detectedSheets: ImportSheetType[] = [];
+  if (parsedMembers.length > 0) detectedSheets.push('members');
+  if (attendanceRows.length > 0) detectedSheets.push('attendance');
+
+  const totalValidRows = parsedMembers.length + attendanceRows.length;
+  return {
+    fileName,
+    detectedSheets,
+    members: parsedMembers,
+    attendanceRows,
+    attendanceWeeks,
+    targetRows: [],
+    targetYears: [],
+    issues,
+    totalValidRows,
+    hasBlockingErrors: validMonthSheetCount === 0 || totalValidRows === 0,
+  };
+}
+
 export async function parseImportFile(
   file: File,
   existingMembers: Member[]
@@ -427,6 +806,18 @@ export async function parseImportFile(
   const XLSX = await import('xlsx');
   const buffer = await file.arrayBuffer();
   const wb = XLSX.read(buffer, { type: 'array', cellDates: false });
+
+  // Auto-detect Google Sheets monthly summary workbooks: ONLY process sheets from Tháng 1..12
+  const monthSheets: Array<{ name: string; month: number }> = [];
+  for (const sheetName of wb.SheetNames) {
+    const monthNum = parseMonthSheetNumber(sheetName);
+    if (monthNum !== null) {
+      monthSheets.push({ name: sheetName, month: monthNum });
+    }
+  }
+  if (monthSheets.length >= 1) {
+    return parseMonthlyMatrixWorkbook(XLSX, wb, file.name, monthSheets, existingMembers);
+  }
 
   const issues: ImportIssue[] = [];
   const detectedSheets: ImportSheetType[] = [];

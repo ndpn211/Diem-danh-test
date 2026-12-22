@@ -101,7 +101,6 @@ function AppContent() {
     saveUserPermission,
     deleteUserPermission,
     importExcelData,
-    loadDefault112ToCloud,
     restoreFromBackup,
   } = useAppData();
 
@@ -833,7 +832,6 @@ function AppContent() {
               }
             : undefined
         }
-        onLoadDefault112={loadDefault112ToCloud}
       />
 
       {/* Admin-only Excel (.xlsx / .csv) Batch Import Modal */}

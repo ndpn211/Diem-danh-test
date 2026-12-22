@@ -5,7 +5,6 @@ import {
   Building2,
   Cloud,
   CloudOff,
-  Database,
   Eye,
   EyeOff,
   FileSpreadsheet,
@@ -70,7 +69,6 @@ interface AccountModalProps {
   onOpenExcelImport?: () => void;
   onOpenDriveBackup?: () => void;
   onOpenWestRegionReport?: () => void;
-  onLoadDefault112?: () => Promise<void>;
 }
 
 export const AccountModal: React.FC<AccountModalProps> = ({
@@ -105,7 +103,6 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   onOpenExcelImport,
   onOpenDriveBackup,
   onOpenWestRegionReport,
-  onLoadDefault112,
 }) => {
   const [emailInput, setEmailInput] = useState('');
   const [nameInput, setNameInput] = useState('');
@@ -429,21 +426,6 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             </div>
           ) : (
             <div className="space-y-2.5">
-              {isAdmin && onLoadDefault112 && (
-                <button
-                  type="button"
-                  disabled={syncStatus.syncing}
-                  onClick={() => void onLoadDefault112()}
-                  className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-full bg-m3-primary px-5 py-2.5 text-sm font-medium text-m3-on-primary hover:bg-m3-primary-hover disabled:opacity-60 transition-colors"
-                >
-                  <Database className="w-4 h-4 shrink-0" />
-                  <span>
-                    {syncStatus.syncing
-                      ? 'Đang đồng bộ 112 thành viên...'
-                      : 'Nạp dữ liệu mặc định (112 người)'}
-                  </span>
-                </button>
-              )}
               {isAdmin && onOpenExcelImport && (
                 <button
                   type="button"

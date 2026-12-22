@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
-  buildSeedAttendance,
-  SEED_MEMBERS,
-  SEED_TARGETS_2026,
-  SEED_TARGETS_2027,
-} from '../data/seedData';
-import {
   auth,
   BOOTSTRAP_ADMIN_EMAIL,
   formatFirestoreErrorForUser,
@@ -37,7 +31,6 @@ import {
   saveViewerPasswordCloud,
   saveWorkspaceNameCloud,
   saveWorkspacePasswordCloud,
-  seedDefaultTanPhuToCloud,
   subscribeAppConfig,
   subscribeUserPermissions,
   subscribeWorkspace,
@@ -1407,35 +1400,6 @@ export function useAppData() {
     ]
   );
 
-  const loadDefault112ToCloud = useCallback(async () => {
-    if (!isAdmin || !user || !workspace) {
-      showToast('Chỉ tài khoản Quản trị viên mới có quyền nạp dữ liệu mặc định.', 'error');
-      return;
-    }
-    setSyncStatus((prev) => ({ ...prev, syncing: true }));
-    try {
-      const res = await seedDefaultTanPhuToCloud({
-        workspaceId: workspace.id,
-        uid: user.uid,
-        members: SEED_MEMBERS,
-        attendance: buildSeedAttendance(),
-        targets: {
-          2026: SEED_TARGETS_2026,
-          2027: SEED_TARGETS_2027,
-        },
-      });
-      clearSyncError();
-      clearAttendanceHistory();
-      showToast(
-        `Đã đồng bộ ${res.membersCount} thành viên và ${res.weeksCount} tuần điểm danh Tháng 12/2026 lên Firestore.`
-      );
-    } catch (err) {
-      reportWriteError(err, 'Nạp dữ liệu mặc định (112 người)');
-    } finally {
-      setSyncStatus((prev) => ({ ...prev, syncing: false }));
-    }
-  }, [isAdmin, user, workspace, clearSyncError, clearAttendanceHistory, showToast, reportWriteError]);
-
   const restoreFromBackup = useCallback(
     async (
       data: LocalStoreState,
@@ -1551,7 +1515,6 @@ export function useAppData() {
     deleteUserPermission,
     saveLeaders,
     importExcelData,
-    loadDefault112ToCloud,
     restoreFromBackup,
   };
 }

@@ -684,23 +684,23 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             )}
           </div>
         ) : (
-          <div className="members-card-grid grid grid-cols-3 landscape:grid-cols-4 lg:grid-cols-4 gap-2 landscape:gap-2.5 lg:gap-3 min-w-0">
+          <div className="members-card-grid grid grid-cols-2 landscape:grid-cols-3 lg:grid-cols-4 gap-2 landscape:gap-2.5 lg:gap-3 min-w-0">
             {filteredMembers.map((m, idx) => {
               const checked = selectedIds.has(m.id);
               const hasMeta = Boolean(m.baptismDate || m.phone || m.note);
               return (
                 <div
                   key={m.id}
-                  className={`rounded-2xl p-2 sm:p-3 flex flex-col justify-between gap-1.5 sm:gap-2 m3-transition min-w-0 overflow-hidden ${
+                  className={`rounded-2xl p-2.5 lg:p-3 flex flex-col justify-between gap-1.5 lg:gap-2 m3-transition min-w-0 overflow-hidden ${
                     checked && canEdit
                       ? 'bg-m3-primary-container/65 ring-2 ring-m3-primary/40'
                       : 'bg-m3-surface-lowest dark:bg-m3-surface hover:bg-m3-surface/65 dark:hover:bg-m3-surface-high/70'
                   }`}
                 >
-                  {/* Mobile (< sm): compact top control bar so name gets full card width; Desktop (sm+): single inline row */}
-                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1 sm:gap-1.5 min-w-0">
+                  {/* Mobile & Landscape (< lg): compact top control bar so name gets full card width; Desktop (lg+): single inline row */}
+                  <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-1 lg:gap-1.5 min-w-0">
                     {canEdit && (
-                      <div className="flex items-center justify-between gap-1 sm:hidden -mt-0.5">
+                      <div className="flex items-center justify-between gap-1 lg:hidden -mt-0.5">
                         <button
                           type="button"
                           onClick={() => toggleSelectOne(m.id)}
@@ -742,7 +742,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                         <button
                           type="button"
                           onClick={() => toggleSelectOne(m.id)}
-                          className="hidden sm:flex mt-0.5 min-h-[28px] min-w-[24px] -ml-0.5 items-center justify-center shrink-0"
+                          className="hidden lg:flex mt-0.5 min-h-[28px] min-w-[24px] -ml-0.5 items-center justify-center shrink-0"
                           aria-label={`Chọn ${m.fullName}`}
                         >
                           <input
@@ -755,16 +755,16 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                       )}
                       <div className="min-w-0 flex-1">
                         <div
-                          className="text-xs sm:text-sm font-semibold text-m3-on-surface leading-tight sm:leading-snug line-clamp-2 sm:truncate break-words"
+                          className="text-[12.5px] lg:text-sm font-semibold text-m3-on-surface leading-snug line-clamp-2 break-words"
                           title={m.fullName}
                         >
-                          <span className="font-mono text-[10px] sm:text-[11px] font-normal text-m3-on-variant/75 mr-0.5 sm:mr-1 tabular-nums">
+                          <span className="font-mono text-[10.5px] lg:text-[11px] font-normal text-m3-on-variant/75 mr-1 tabular-nums">
                             {idx + 1}.
                           </span>
                           {m.fullName}
                         </div>
                         <div
-                          className="mt-0.5 text-[10px] sm:text-[11px] text-m3-on-variant truncate"
+                          className="mt-0.5 text-[10.5px] lg:text-[11px] text-m3-on-variant leading-tight line-clamp-1"
                           title={`${m.group} · ${m.category}`}
                         >
                           {m.group} · {m.category}
@@ -773,7 +773,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     </div>
 
                     {canEdit && (
-                      <div className="hidden sm:flex items-center gap-0.5 shrink-0 -mr-0.5 -mt-0.5">
+                      <div className="hidden lg:flex items-center gap-0.5 shrink-0 -mr-0.5 -mt-0.5">
                         <button
                           type="button"
                           onClick={() => openEditModal(m)}

@@ -193,20 +193,20 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
 
   return (
     <>
-      <div className="fixed inset-0 z-[66] flex items-end sm:items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-0 sm:p-4">
+      <div className="fixed inset-0 z-[66] flex items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-2.5 sm:p-4">
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Nhập dữ liệu từ Excel hoặc CSV"
-          className="w-full sm:max-w-3xl max-h-[92dvh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-white shadow-xl border border-slate-200 overflow-hidden"
+          className="w-[95vw] sm:w-full sm:max-w-3xl max-h-[85dvh] flex flex-col rounded-2xl bg-white shadow-xl border border-slate-200 overflow-hidden"
         >
           {/* Sticky Header */}
-          <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-5 sm:px-6 py-4 bg-white shrink-0">
+          <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 sm:px-6 py-3.5 sm:py-4 bg-white shrink-0">
             <div className="min-w-0">
-              <h2 className="text-base font-semibold text-slate-900">
+              <h2 className="text-sm sm:text-base font-semibold text-slate-900">
                 Nhập dữ liệu từ Excel (.xlsx / .csv)
               </h2>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-[11.5px] sm:text-xs text-slate-500">
                 Dành riêng cho Quản trị viên · Đồng bộ hàng loạt lên Firebase Firestore
               </p>
             </div>
@@ -222,7 +222,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
           </div>
 
           {/* Scrollable Body */}
-          <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 sm:space-y-6">
             {/* Step 1: Download Template & File Picker */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Template Box */}
@@ -444,7 +444,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                 {parsed.detectedSheets.length > 0 && (
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg">
+                      <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg overflow-x-auto no-scrollbar max-w-full">
                         {parsed.detectedSheets.map((st) => {
                           const count =
                             st === 'members'
@@ -463,7 +463,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                               key={st}
                               type="button"
                               onClick={() => setPreviewTab(st)}
-                              className={`min-h-[34px] px-3 rounded-md text-xs font-medium transition-colors whitespace-nowrap tabular-nums ${
+                              className={`min-h-[34px] px-2.5 sm:px-3 rounded-md text-xs font-medium transition-colors whitespace-nowrap tabular-nums shrink-0 ${
                                 previewTab === st
                                   ? 'bg-white text-slate-900 shadow-sm'
                                   : 'text-slate-600 hover:text-slate-900'
@@ -481,7 +481,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
 
                     {/* Preview Table Container */}
                     <div className="border border-slate-200 rounded-xl overflow-hidden">
-                      <div className="scroll-smooth-x max-h-60 overflow-y-auto">
+                      <div className="overflow-x-auto w-full max-h-60 overflow-y-auto">
                         {previewTab === 'members' && (
                           <table className="w-full border-collapse text-xs">
                             <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-700">
@@ -687,12 +687,12 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
           </div>
 
           {/* Sticky Footer */}
-          <div className="flex items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-5 sm:px-6 py-3.5 shrink-0">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 border-t border-slate-200 bg-slate-50/70 px-4 sm:px-6 py-3 sm:py-3.5 shrink-0">
             <button
               type="button"
               disabled={importing}
               onClick={handleClose}
-              className="min-h-[42px] px-4 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="w-full sm:w-auto min-h-[42px] px-4 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
               Đóng
             </button>
@@ -701,7 +701,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
               type="button"
               disabled={!parsed || parsed.hasBlockingErrors || importing}
               onClick={handleClickStartImport}
-              className={`min-h-[42px] inline-flex items-center gap-2 px-5 rounded-lg text-sm font-medium text-white disabled:opacity-45 transition-colors whitespace-nowrap ${
+              className={`w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-4 sm:px-5 rounded-lg text-sm font-medium text-white disabled:opacity-45 transition-colors whitespace-nowrap ${
                 importMode === 'overwrite'
                   ? 'bg-red-700 hover:bg-red-800'
                   : 'bg-[#1E3A5F] hover:bg-[#162C49]'

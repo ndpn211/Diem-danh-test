@@ -165,9 +165,9 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     : 'Chế độ Khách (cục bộ)';
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-0 sm:p-4">
-      <div className="w-full sm:max-w-xl max-h-[92dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-white shadow-xl border border-slate-200">
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 bg-white border-b border-slate-100 px-6 py-4">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-2.5 sm:p-4">
+      <div className="w-[95vw] sm:w-full sm:max-w-xl max-h-[85dvh] overflow-y-auto rounded-2xl bg-white shadow-xl border border-slate-200">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 bg-white border-b border-slate-100 px-4 sm:px-6 py-3.5 sm:py-4">
           <h2 className="text-base font-semibold text-slate-900">Tài khoản &amp; Đồng bộ</h2>
           <button
             type="button"
@@ -179,7 +179,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           </button>
         </div>
 
-        <div className="p-5 sm:p-6 space-y-5">
+        <div className="p-4 sm:p-6 space-y-4 sm:space-y-5">
           {/* Status Summary */}
           <div className="flex items-start gap-3 pb-4 border-b border-slate-100">
             <div
@@ -391,13 +391,13 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                         </button>
                       )}
                     </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[150px] overflow-y-auto p-1 bg-white rounded-lg border border-slate-200">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[160px] overflow-y-auto p-1.5 bg-white rounded-lg border border-slate-200">
                       {allGroups.map((g) => {
                         const checked = selectedGroups.includes(g);
                         return (
                           <label
                             key={g}
-                            className={`flex items-center gap-2 px-2.5 py-2 rounded-md text-xs font-medium cursor-pointer select-none transition-colors ${
+                            className={`min-h-[40px] flex items-center gap-2 px-2.5 py-2 rounded-md text-xs font-medium cursor-pointer select-none transition-colors ${
                               checked
                                 ? 'bg-[#E8F0FE] text-[#1E3A8A]'
                                 : 'text-slate-700 hover:bg-slate-50'
@@ -407,7 +407,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                               type="checkbox"
                               checked={checked}
                               onChange={() => toggleGroup(g)}
-                              className="h-3.5 w-3.5 rounded border-slate-300 text-[#1E3A5F] focus:ring-[#1E3A5F]"
+                              className="h-4 w-4 rounded border-slate-300 text-[#1E3A5F] focus:ring-[#1E3A5F]"
                             />
                             <span className="truncate">{g}</span>
                           </label>

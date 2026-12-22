@@ -111,11 +111,11 @@ function AppContent() {
     : '';
 
   return (
-    <div className="min-h-dvh bg-[#F7F8FA] text-[#111827] flex flex-col">
-      {/* Top Bar Contract: 3 clean single-line zones */}
+    <div className="min-h-dvh w-full max-w-full overflow-x-hidden bg-[#F7F8FA] text-[#111827] flex flex-col">
+      {/* Top Bar Contract: clean 2-row wrap on mobile portrait (360-430px), 3 single-line zones on md+ */}
       <header className="print-hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 pt-safe">
-        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 h-[54px] md:h-[60px] flex items-center justify-between gap-2 sm:gap-4 md:gap-8">
-          {/* Zone 1: Brand wordmark (single text element) */}
+        <div className="max-w-7xl mx-auto px-3 py-2 md:py-0 sm:px-6 min-h-[52px] md:h-[60px] flex flex-wrap md:flex-nowrap items-center justify-between gap-x-2 gap-y-1.5 md:gap-8">
+          {/* Zone 1: Brand wordmark */}
           <button
             type="button"
             onClick={() => setActiveTab('attendance')}
@@ -154,7 +154,7 @@ function AppContent() {
             <button
               type="button"
               onClick={() => setDisplayModalOpen(true)}
-              className={`min-h-[38px] min-w-[38px] inline-flex items-center justify-center gap-1 rounded-lg border px-2 sm:px-2.5 text-[12px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              className={`min-h-[36px] min-w-[36px] sm:min-h-[38px] sm:min-w-[38px] inline-flex items-center justify-center gap-1 rounded-lg border px-2 sm:px-2.5 text-[12px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 displayPrefs.fontScale !== 100 || displayPrefs.compactMobile
                   ? 'border-[#1E3A5F]/40 bg-[#1E3A5F]/5 text-[#1E3A5F]'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -171,17 +171,17 @@ function AppContent() {
             <button
               type="button"
               onClick={() => setAccountModalOpen(true)}
-              className="min-h-[38px] inline-flex items-center gap-1.5 sm:gap-2 rounded-lg border border-slate-200 bg-white px-2.5 sm:px-3 text-[12px] sm:text-[13px] font-medium text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+              className="min-h-[36px] sm:min-h-[38px] inline-flex items-center gap-1.5 sm:gap-2 rounded-lg border border-slate-200 bg-white px-2.5 sm:px-3 text-[12px] sm:text-[13px] font-medium text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
               title={accountRoleLabel ? `${user?.email ?? ''} · ${accountRoleLabel}` : undefined}
             >
               {isUnauthorized ? (
-                <Lock className="w-4 h-4 text-amber-700 shrink-0" />
+                <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-700 shrink-0" />
               ) : syncStatus.mode === 'cloud' ? (
-                <Cloud className="w-4 h-4 text-[#1E3A8A] shrink-0" />
+                <Cloud className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1E3A8A] shrink-0" />
               ) : (
-                <User className="w-4 h-4 text-slate-500 shrink-0" />
+                <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-500 shrink-0" />
               )}
-              <span className="max-w-[130px] sm:max-w-[200px] truncate">
+              <span className="max-w-[96px] sm:max-w-[200px] truncate">
                 {user
                   ? user.displayName?.split(' ').pop() || 'Tài khoản'
                   : 'Đăng nhập'}
@@ -202,11 +202,33 @@ function AppContent() {
               </span>
             </button>
           </div>
+
+          {/* Mobile Row 2: Role label (Admin / Leader / Unauthorized) when signed in */}
+          {accountRoleLabel && (
+            <div className="sm:hidden w-full flex items-center justify-between gap-2 pt-1 border-t border-slate-100 text-[11px]">
+              <span
+                className={`font-medium truncate ${
+                  isUnauthorized
+                    ? 'text-amber-700'
+                    : isLeader
+                    ? 'text-emerald-700'
+                    : 'text-[#1E3A5F]'
+                }`}
+              >
+                {accountRoleLabel}
+              </span>
+              {user?.email && (
+                <span className="text-slate-400 truncate max-w-[55%]">
+                  {user.email}
+                </span>
+              )}
+            </div>
+          )}
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 pt-4 pb-24 md:pb-10">
+      <main className="flex-1 min-w-0 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 sm:pt-4 pb-24 md:pb-10">
         {syncStatus.error && (
           <div
             role="alert"
@@ -281,12 +303,6 @@ function AppContent() {
           </div>
         ) : (
           <>
-            {isLeader && (
-              <div className="print-hidden sm:hidden mb-3 flex items-center gap-2 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-medium text-emerald-900">
-                <span className="truncate">{leaderRoleLabel}</span>
-              </div>
-            )}
-
             {activeTab === 'attendance' && (
               <AttendanceTab
                 members={store.members}

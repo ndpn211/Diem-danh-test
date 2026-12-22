@@ -68,19 +68,14 @@ export const DisplaySettingsModal: React.FC<DisplaySettingsModalProps> = ({
   );
 
   return (
-    <div className="fixed inset-0 z-[65] flex items-end sm:items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-0 sm:p-4">
+    <div className="fixed inset-0 z-[65] flex items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-2.5 sm:p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Tùy chỉnh hiển thị và cỡ chữ"
-        className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-white shadow-xl border border-slate-200"
+        className="w-[95vw] sm:w-full sm:max-w-md max-h-[85dvh] overflow-y-auto rounded-2xl bg-white shadow-xl border border-slate-200"
       >
-        {/* Drag affordance on mobile */}
-        <div className="sm:hidden flex justify-center pt-2.5">
-          <div className="w-10 h-1 rounded-full bg-slate-300" />
-        </div>
-
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 bg-white border-b border-slate-100 px-5 py-3.5">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 bg-white border-b border-slate-100 px-4 sm:px-5 py-3.5">
           <h2 className="text-base font-semibold text-slate-900">
             Hiển thị &amp; Cỡ chữ
           </h2>

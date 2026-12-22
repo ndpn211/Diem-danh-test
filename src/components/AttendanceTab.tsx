@@ -221,15 +221,15 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   return (
     <div className="space-y-4">
       {/* Toolbar: Mode Tuần/Tháng + Date picker + Group filter */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          {/* Segmented mode toggle */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg shrink-0">
+      <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
+          {/* Segmented mode toggle & date picker */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full lg:w-auto">
+            <div className="grid grid-cols-2 sm:inline-flex items-center p-1 bg-slate-100 rounded-lg shrink-0 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setViewMode('week')}
-                className={`min-h-[36px] px-3.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
+                className={`min-h-[38px] px-3.5 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
                   viewMode === 'week'
                     ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
@@ -240,7 +240,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               <button
                 type="button"
                 onClick={() => setViewMode('month')}
-                className={`min-h-[36px] px-3.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
+                className={`min-h-[38px] px-3.5 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
                   viewMode === 'month'
                     ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
@@ -251,7 +251,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
             </div>
 
             {viewMode === 'week' ? (
-              <div className="flex items-center gap-1.5 min-w-0 flex-1 sm:flex-none">
+              <div className="flex items-center gap-1.5 min-w-0 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => onSelectWeekKey(shiftWeekKey(selectedWeekKey, -1))}
@@ -260,7 +260,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
-                <div className="min-h-[40px] flex items-center justify-center px-3 rounded-lg border border-slate-200 bg-slate-50 text-sm font-medium text-slate-900 tabular-nums whitespace-nowrap">
+                <div className="min-h-[40px] flex-1 min-w-0 sm:flex-none flex items-center justify-center px-2.5 sm:px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium text-slate-900 tabular-nums truncate">
                   {weekInfo.label}
                 </div>
                 <button
@@ -273,22 +273,22 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 </button>
               </div>
             ) : (
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 min-w-0 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => onSelectMonth(selectedMonth === 1 ? 12 : selectedMonth - 1)}
-                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors"
+                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors shrink-0"
                   aria-label="Tháng trước"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
-                <div className="min-h-[40px] flex items-center px-4 rounded-lg border border-slate-200 bg-slate-50 text-sm font-medium text-slate-900 tabular-nums whitespace-nowrap">
+                <div className="min-h-[40px] flex-1 min-w-0 sm:flex-none flex items-center justify-center px-3 sm:px-4 rounded-lg border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium text-slate-900 tabular-nums whitespace-nowrap">
                   {formatMonthYearLabel(selectedYear, selectedMonth)}
                 </div>
                 <button
                   type="button"
                   onClick={() => onSelectMonth(selectedMonth === 12 ? 1 : selectedMonth + 1)}
-                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors"
+                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors shrink-0"
                   aria-label="Tháng sau"
                 >
                   <ChevronRight className="w-4 h-4" />
@@ -298,8 +298,8 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           </div>
 
           {/* Search & Group filter */}
-          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-            <div className="relative flex-1 min-w-[160px] sm:w-56">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full lg:w-auto">
+            <div className="relative flex-1 min-w-0 sm:w-56">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
@@ -312,7 +312,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
             <select
               value={groupFilter}
               onChange={(e) => setGroupFilter(e.target.value)}
-              className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 focus:border-[#1E3A5F] focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/15"
+              className="w-full sm:w-auto min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 focus:border-[#1E3A5F] focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/15"
             >
               <option value="ALL">Tất cả các tổ</option>
               {groups.map((g) => (
@@ -637,7 +637,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                           aria-pressed={checked}
                           className={`${
                             displayPrefs.compactMobile
-                              ? 'min-h-[40px] px-2.5 py-1.5'
+                              ? 'min-h-[44px] px-2.5 py-1.5'
                               : 'min-h-[44px] px-3 py-2'
                           } flex items-center justify-between gap-1.5 rounded-lg border text-left text-xs font-medium transition-colors ${
                             !rowEditable ? 'opacity-55 cursor-not-allowed' : ''
@@ -663,23 +663,25 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
       ) : (
         /* Month Overview Matrix (select any week to jump directly into editing) */
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap">
+          <div className="px-3.5 sm:px-4 py-3 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2">
             <h3 className="text-sm font-semibold text-slate-900">
               Tổng hợp điểm danh {formatMonthYearLabel(selectedYear, selectedMonth)}
             </h3>
-            <span className="text-xs text-slate-500">
+            <span className="text-[11.5px] sm:text-xs text-slate-500">
               Nhấn vào tên tuần để điểm danh chi tiết
             </span>
           </div>
-          <div className="scroll-smooth-x">
-            <table className="w-full border-collapse text-sm">
+          <div className="w-full overflow-x-auto scroll-smooth-x">
+            <table className="w-full border-collapse text-xs sm:text-sm">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200">
                   <th
                     className={`${
-                      displayPrefs.stickyFirstCol ? 'sticky left-0 z-10' : ''
+                      displayPrefs.stickyFirstCol
+                        ? 'sticky left-0 z-10 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.12)]'
+                        : ''
                     } bg-slate-50 text-left font-semibold ${
-                      displayPrefs.compactMobile ? 'px-3 py-2 min-w-[155px]' : 'px-4 py-3 min-w-[200px]'
+                      displayPrefs.compactMobile ? 'px-2.5 py-2 min-w-[140px]' : 'px-3 sm:px-4 py-2.5 sm:py-3 min-w-[155px] sm:min-w-[200px]'
                     } border-r border-slate-200 text-slate-700`}
                   >
                     Họ và tên
@@ -687,7 +689,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                   {monthWeeks.map((w, idx) => (
                     <th
                       key={w.weekKey}
-                      className="text-center px-2 py-2.5 min-w-[96px] border-r border-slate-200"
+                      className="text-center px-1.5 sm:px-2 py-2 min-w-[84px] sm:min-w-[96px] border-r border-slate-200"
                     >
                       <button
                         type="button"
@@ -695,18 +697,18 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                           onSelectWeekKey(w.weekKey);
                           setViewMode('week');
                         }}
-                        className="inline-flex flex-col items-center rounded-md px-2 py-1 hover:bg-slate-200/70 transition-colors"
+                        className="min-h-[44px] inline-flex flex-col items-center justify-center rounded-md px-2 py-1 hover:bg-slate-200/70 transition-colors"
                       >
                         <span className="text-xs font-semibold text-[#1E3A5F]">
                           Tuần {idx + 1}
                         </span>
-                        <span className="text-[11px] font-mono tabular-nums text-slate-500">
+                        <span className="text-[10.5px] sm:text-[11px] font-mono tabular-nums text-slate-500">
                           {w.shortLabel}
                         </span>
                       </button>
                     </th>
                   ))}
-                  <th className="text-center font-semibold px-3 py-3 text-xs text-slate-700 min-w-[80px]">
+                  <th className="text-center font-semibold px-2.5 sm:px-3 py-2.5 text-xs text-slate-700 min-w-[74px] sm:min-w-[80px]">
                     Tổng buổi
                   </th>
                 </tr>
@@ -718,15 +720,17 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                     <tr key={member.id} className="hover:bg-slate-50/70">
                       <td
                         className={`${
-                          displayPrefs.stickyFirstCol ? 'sticky left-0 z-10' : ''
+                          displayPrefs.stickyFirstCol
+                            ? 'sticky left-0 z-10 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)]'
+                            : ''
                         } bg-white ${
-                          displayPrefs.compactMobile ? 'px-3 py-1.5' : 'px-4 py-2.5'
+                          displayPrefs.compactMobile ? 'px-2.5 py-1.5' : 'px-3 sm:px-4 py-2 sm:py-2.5'
                         } border-r border-slate-200`}
                       >
                         <div className="font-medium text-slate-900 whitespace-nowrap">
                           {member.fullName}
                         </div>
-                        <div className="text-xs text-slate-500">
+                        <div className="text-[11px] sm:text-xs text-slate-500">
                           {member.group} · {member.category}
                         </div>
                       </td>

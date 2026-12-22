@@ -145,10 +145,10 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 flex-wrap flex-1">
-            <div className="relative flex-1 min-w-[180px] sm:max-w-xs">
+      <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 flex-1 min-w-0">
+            <div className="relative flex-1 min-w-0 sm:max-w-xs">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
@@ -159,51 +159,53 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               />
             </div>
 
-            <select
-              value={groupFilter}
-              onChange={(e) => setGroupFilter(e.target.value)}
-              className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 focus:border-[#1E3A5F] focus:outline-none"
-            >
-              <option value="ALL">Tất cả tổ</option>
-              {groups.map((g) => (
-                <option key={g} value={g}>
-                  {g}
-                </option>
-              ))}
-            </select>
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
+              <select
+                value={groupFilter}
+                onChange={(e) => setGroupFilter(e.target.value)}
+                className="w-full sm:w-auto min-h-[40px] rounded-lg border border-slate-200 bg-white px-2.5 sm:px-3 text-xs sm:text-sm font-medium text-slate-700 focus:border-[#1E3A5F] focus:outline-none"
+              >
+                <option value="ALL">Tất cả tổ</option>
+                {groups.map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
+              </select>
 
-            <select
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value as 'ALL' | MemberCategory)}
-              className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 focus:border-[#1E3A5F] focus:outline-none"
-            >
-              <option value="ALL">Tất cả phân loại</option>
-              {MEMBER_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
+              <select
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value as 'ALL' | MemberCategory)}
+                className="w-full sm:w-auto min-h-[40px] rounded-lg border border-slate-200 bg-white px-2.5 sm:px-3 text-xs sm:text-sm font-medium text-slate-700 focus:border-[#1E3A5F] focus:outline-none"
+              >
+                <option value="ALL">Tất cả phân loại</option>
+                {MEMBER_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           {canEdit && (
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 shrink-0 flex-wrap w-full sm:w-auto">
               {selectedIds.size > 0 && (
                 <button
                   type="button"
                   onClick={() => setConfirmDeleteOpen(true)}
-                  className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg bg-red-700 px-3.5 text-sm font-medium text-white hover:bg-red-800 transition-colors whitespace-nowrap"
+                  className="flex-1 sm:flex-none min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg bg-red-700 px-3.5 text-xs sm:text-sm font-medium text-white hover:bg-red-800 transition-colors whitespace-nowrap"
                 >
-                  <Trash2 className="w-4 h-4" />
-                  <span>Xóa đã chọn ({selectedIds.size})</span>
+                  <Trash2 className="w-4 h-4 shrink-0" />
+                  <span>Xóa ({selectedIds.size})</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={openAddModal}
-                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-4 text-sm font-medium text-white hover:bg-[#162C49] transition-colors whitespace-nowrap"
+                className="flex-1 sm:flex-none min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#1E3A5F] px-4 text-xs sm:text-sm font-medium text-white hover:bg-[#162C49] transition-colors whitespace-nowrap"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4 shrink-0" />
                 <span>Thêm thành viên</span>
               </button>
             </div>
@@ -408,9 +410,9 @@ export const MembersTab: React.FC<MembersTabProps> = ({
 
       {/* Add/Edit Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-0 sm:p-4">
-          <div className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-white shadow-xl border border-slate-200">
-            <div className="sticky top-0 flex items-center justify-between gap-4 bg-white border-b border-slate-100 px-6 py-4">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-2.5 sm:p-4">
+          <div className="w-[95vw] sm:w-full sm:max-w-md max-h-[85dvh] overflow-y-auto rounded-2xl bg-white shadow-xl border border-slate-200">
+            <div className="sticky top-0 z-10 flex items-center justify-between gap-4 bg-white border-b border-slate-100 px-4 sm:px-6 py-3.5 sm:py-4">
               <h2 className="text-base font-semibold text-slate-900">
                 {editingMember ? 'Cập nhật thành viên' : 'Thêm thành viên mới'}
               </h2>
@@ -424,7 +426,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                   Họ và tên <span className="text-red-600">*</span>

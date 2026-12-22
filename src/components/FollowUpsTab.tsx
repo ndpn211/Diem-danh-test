@@ -230,25 +230,25 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
           {/* Week selector */}
-          <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="flex items-center gap-1.5 min-w-0 w-full lg:w-auto">
             <button
               type="button"
               onClick={() => onSelectWeekKey(shiftWeekKey(selectedWeekKey, -1))}
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shrink-0"
               aria-label="Tuần trước"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <div className="min-h-[40px] flex items-center px-3 rounded-lg border border-slate-200 bg-slate-50 text-sm font-medium text-slate-900 tabular-nums whitespace-nowrap">
+            <div className="min-h-[40px] flex-1 min-w-0 lg:flex-none flex items-center justify-center px-2.5 sm:px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium text-slate-900 tabular-nums truncate">
               {weekInfo.label}
             </div>
             <button
               type="button"
               onClick={() => onSelectWeekKey(shiftWeekKey(selectedWeekKey, 1))}
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shrink-0"
               aria-label="Tuần sau"
             >
               <ChevronRight className="w-4 h-4" />
@@ -256,22 +256,22 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
           </div>
 
           {/* Primary Actions */}
-          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <div className="flex items-center gap-2 shrink-0 flex-wrap w-full lg:w-auto">
             <button
               type="button"
               onClick={() => void handleCopyZalo()}
-              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+              className="flex-1 sm:flex-none min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
             >
-              <Copy className="w-3.5 h-3.5" />
+              <Copy className="w-3.5 h-3.5 shrink-0" />
               <span>Chép gửi Zalo</span>
             </button>
             {canEdit && (
               <button
                 type="button"
                 onClick={openManualAdd}
-                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-4 text-sm font-medium text-white hover:bg-[#162C49] whitespace-nowrap"
+                className="flex-1 sm:flex-none min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#1E3A5F] px-3.5 sm:px-4 text-xs sm:text-sm font-medium text-white hover:bg-[#162C49] whitespace-nowrap"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4 shrink-0" />
                 <span>Thêm thủ công</span>
               </button>
             )}
@@ -288,9 +288,9 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
         )}
 
         {/* Filters */}
-        <div className="flex items-center justify-between gap-3 flex-wrap pt-2 border-t border-slate-100">
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 pt-2 border-t border-slate-100">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
+            <div className="grid grid-cols-3 sm:inline-flex items-center p-1 bg-slate-100 rounded-lg w-full sm:w-auto">
               {(
                 [
                   { id: 'ALL', label: 'Tất cả' },
@@ -302,7 +302,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                   key={tab.id}
                   type="button"
                   onClick={() => setStatusFilter(tab.id)}
-                  className={`min-h-[32px] px-3 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                  className={`min-h-[34px] px-2 sm:px-3 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                     statusFilter === tab.id
                       ? 'bg-white text-slate-900 shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
@@ -313,27 +313,29 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
               ))}
             </div>
 
-            <select
-              value={groupFilter}
-              onChange={(e) => setGroupFilter(e.target.value)}
-              className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[#1E3A5F] focus:outline-none"
-            >
-              <option value="ALL">Tất cả các tổ</option>
-              {groups.map((g) => (
-                <option key={g} value={g}>
-                  {g}
-                </option>
-              ))}
-            </select>
-            <select
-              value={absenceFilter}
-              onChange={(e) => setAbsenceFilter(e.target.value as 'zero' | 'any')}
-              className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[#1E3A5F] focus:outline-none"
-              aria-label="Mức độ vắng"
-            >
-              <option value="zero">Chỉ 0/7 buổi (vắng hết)</option>
-              <option value="any">Vắng ≥ 1 buổi</option>
-            </select>
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
+              <select
+                value={groupFilter}
+                onChange={(e) => setGroupFilter(e.target.value)}
+                className="w-full sm:w-auto min-h-[40px] rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-[#1E3A5F] focus:outline-none"
+              >
+                <option value="ALL">Tất cả các tổ</option>
+                {groups.map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={absenceFilter}
+                onChange={(e) => setAbsenceFilter(e.target.value as 'zero' | 'any')}
+                className="w-full sm:w-auto min-h-[40px] rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-[#1E3A5F] focus:outline-none"
+                aria-label="Mức độ vắng"
+              >
+                <option value="zero">0/7 buổi (vắng hết)</option>
+                <option value="any">Vắng ≥ 1 buổi</option>
+              </select>
+            </div>
           </div>
 
           <div className="text-xs text-slate-500 tabular-nums">
@@ -349,22 +351,24 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
           displayPrefs.mobileFollowUpCards ? 'hidden md:block' : ''
         } bg-white border border-slate-200 rounded-xl overflow-hidden`}
       >
-        <div className="scroll-smooth-x">
-          <table className="w-full border-collapse text-sm">
+        <div className="w-full overflow-x-auto scroll-smooth-x">
+          <table className="w-full border-collapse text-xs sm:text-sm">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-700">
                 <th
                   className={`${
                     displayPrefs.stickyFirstCol ? 'sticky left-0 z-10' : ''
-                  } bg-slate-50 w-12 px-2 py-3 text-center font-semibold border-r border-slate-200`}
+                  } bg-slate-50 w-10 sm:w-12 px-2 py-2.5 sm:py-3 text-center font-semibold border-r border-slate-200`}
                 >
                   STT
                 </th>
                 <th
                   className={`${
-                    displayPrefs.stickyFirstCol ? 'sticky left-12 z-10' : ''
-                  } bg-slate-50 px-3 py-3 text-left font-semibold ${
-                    displayPrefs.compactMobile ? 'min-w-[148px]' : 'min-w-[180px]'
+                    displayPrefs.stickyFirstCol
+                      ? 'sticky left-10 sm:left-12 z-10 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.12)]'
+                      : ''
+                  } bg-slate-50 px-3 py-2.5 sm:py-3 text-left font-semibold ${
+                    displayPrefs.compactMobile ? 'min-w-[140px]' : 'min-w-[160px] sm:min-w-[180px]'
                   } border-r border-slate-200`}
                 >
                   Họ và tên
@@ -414,7 +418,9 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                       </td>
                       <td
                         className={`${
-                          displayPrefs.stickyFirstCol ? `sticky left-12 z-10 ${stickyCellBg}` : ''
+                          displayPrefs.stickyFirstCol
+                            ? `sticky left-10 sm:left-12 z-10 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)] ${stickyCellBg}`
+                            : ''
                         } px-3 ${cellPy} border-r border-slate-200`}
                       >
                         <div
@@ -650,9 +656,9 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
 
       {/* Add/Edit FollowUp Modal */}
       {editModalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-0 sm:p-4">
-          <div className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-white shadow-xl border border-slate-200">
-            <div className="sticky top-0 flex items-center justify-between gap-4 bg-white border-b border-slate-100 px-6 py-4">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-2.5 sm:p-4">
+          <div className="w-[95vw] sm:w-full sm:max-w-md max-h-[85dvh] overflow-y-auto rounded-2xl bg-white shadow-xl border border-slate-200">
+            <div className="sticky top-0 z-10 flex items-center justify-between gap-4 bg-white border-b border-slate-100 px-4 sm:px-6 py-3.5 sm:py-4">
               <h2 className="text-base font-semibold text-slate-900">
                 {editingItem ? 'Cập nhật chăm sóc' : 'Thêm mục chăm sóc thủ công'}
               </h2>
@@ -666,7 +672,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleSaveModal} className="p-6 space-y-4">
+            <form onSubmit={handleSaveModal} className="p-4 sm:p-6 space-y-4">
               {!editingItem && (
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">

@@ -25,11 +25,11 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-0 sm:p-4">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-2.5 sm:p-4">
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl bg-white p-6 shadow-xl border border-slate-200"
+        className="w-[95vw] sm:w-full sm:max-w-sm max-h-[85dvh] overflow-y-auto rounded-2xl bg-white p-5 sm:p-6 shadow-xl border border-slate-200"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">

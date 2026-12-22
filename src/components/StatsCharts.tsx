@@ -78,41 +78,42 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
       {/* Row 1: Chart 1 (BarChart) & Chart 3 (DonutChart) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
         {/* Biểu đồ 1: So sánh Kỳ này vs Kỳ trước */}
-        <div className="xl:col-span-7 bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col">
-          <div className="mb-3">
-            <h3 className="text-[15px] font-bold text-slate-900">
+        <div className="xl:col-span-7 bg-white border border-slate-200 rounded-xl p-3 sm:p-5 flex flex-col min-w-0">
+          <div className="mb-2.5 sm:mb-3">
+            <h3 className="text-[14px] sm:text-[15px] font-bold text-slate-900">
               1. So sánh {snapshot.periodLabel} {showCompare ? `vs ${snapshot.prevPeriodLabel}` : ''}
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-[11.5px] sm:text-xs text-slate-500 mt-0.5">
               {showCompare
                 ? 'Cột xanh đậm là kỳ hiện tại, cột xám nhạt là kỳ trước. Chạm vào cột để xem chênh lệch.'
                 : 'Hiển thị số liệu thực tế của từng hạng mục trong kỳ đang chọn.'}
             </p>
           </div>
 
-          <div className="w-full h-[290px] sm:h-[310px] min-w-0">
-            <ResponsiveContainer width="100%" height="100%">
+          <div className="w-full min-w-0 overflow-hidden">
+            <ResponsiveContainer width="100%" height={260}>
               <BarChart
                 data={snapshot.barData}
-                margin={{ top: 8, right: 8, left: -16, bottom: 24 }}
-                barGap={4}
+                margin={{ top: 8, right: 6, left: -22, bottom: 26 }}
+                barGap={3}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
                 <XAxis
                   dataKey="name"
-                  tick={{ fill: '#475569', fontSize: 11 }}
+                  tick={{ fill: '#475569', fontSize: 10 }}
                   tickLine={false}
                   axisLine={{ stroke: '#CBD5E1' }}
                   interval={0}
-                  angle={-22}
+                  angle={-30}
                   textAnchor="end"
-                  height={48}
+                  height={56}
                 />
                 <YAxis
-                  tick={{ fill: '#64748B', fontSize: 11 }}
+                  tick={{ fill: '#64748B', fontSize: 10 }}
                   tickLine={false}
                   axisLine={false}
                   allowDecimals={false}
+                  width={42}
                 />
                 <Tooltip
                   cursor={{ fill: '#F1F5F9' }}
@@ -184,12 +185,12 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
         </div>
 
         {/* Biểu đồ 3: Tỷ lệ đóng góp & Cơ cấu độ tuổi (DonutChart) */}
-        <div className="xl:col-span-5 bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col">
-          <div className="mb-3">
-            <h3 className="text-[15px] font-bold text-slate-900">
+        <div className="xl:col-span-5 bg-white border border-slate-200 rounded-xl p-3 sm:p-5 flex flex-col min-w-0">
+          <div className="mb-2.5 sm:mb-3">
+            <h3 className="text-[14px] sm:text-[15px] font-bold text-slate-900">
               3. Cơ cấu &amp; tỷ lệ đóng góp theo nhóm
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-[11.5px] sm:text-xs text-slate-500 mt-0.5">
               {snapshot.pieBasis === 'attendance'
                 ? 'Tính theo tổng lượt tham dự thực tế trong kỳ đang chọn (Sinh viên, TNDL, GDT, TLAO, TEEN).'
                 : 'Kỳ này chưa có điểm danh — tạm hiển thị cơ cấu danh sách thành viên hiện tại.'}
@@ -197,13 +198,13 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
           </div>
 
           {snapshot.pieData.length === 0 ? (
-            <div className="flex-1 min-h-[260px] flex items-center justify-center text-sm text-slate-400">
+            <div className="flex-1 min-h-[220px] flex items-center justify-center text-sm text-slate-400">
               Chưa có dữ liệu nhóm trong bộ lọc này.
             </div>
           ) : (
             <div className="flex-1 flex flex-col sm:flex-row xl:flex-col items-center gap-3 min-w-0">
-              <div className="w-full h-[210px] min-w-0">
-                <ResponsiveContainer width="100%" height="100%">
+              <div className="w-full min-w-0">
+                <ResponsiveContainer width="100%" height={220}>
                   <PieChart>
                     <Pie
                       data={snapshot.pieData}
@@ -211,8 +212,8 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                       nameKey="label"
                       cx="50%"
                       cy="50%"
-                      innerRadius={52}
-                      outerRadius={84}
+                      innerRadius={48}
+                      outerRadius={78}
                       paddingAngle={2}
                       stroke="#FFFFFF"
                       strokeWidth={1.5}
@@ -243,16 +244,16 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                 </ResponsiveContainer>
               </div>
 
-              <div className="w-full grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs pt-1 border-t border-slate-100">
+              <div className="w-full grid grid-cols-2 gap-x-2.5 sm:gap-x-4 gap-y-1.5 text-[11px] sm:text-xs pt-2 border-t border-slate-100">
                 {snapshot.pieData.map((s) => (
-                  <div key={s.code} className="flex items-center justify-between gap-2 min-w-0">
-                    <span className="inline-flex items-center gap-1.5 text-slate-700 truncate">
+                  <div key={s.code} className="flex items-center justify-between gap-1.5 min-w-0">
+                    <span className="inline-flex items-center gap-1.5 text-slate-700 truncate min-w-0">
                       <span
                         className="w-2.5 h-2.5 rounded-xs shrink-0"
                         style={{ backgroundColor: s.color }}
                         aria-hidden="true"
                       />
-                      <span className="font-medium">{s.label}</span>
+                      <span className="font-medium truncate">{s.label}</span>
                     </span>
                     <span className="tabular-nums text-slate-600 shrink-0">
                       <strong className="text-slate-900">{s.percent}%</strong>{' '}
@@ -267,14 +268,14 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
       </div>
 
       {/* Row 2: Chart 2 (Xu hướng tham dự theo thời gian — AreaChart) */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-3">
+      <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-5 min-w-0">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-3 mb-2.5 sm:mb-3">
           <div>
-            <h3 className="text-[15px] font-bold text-slate-900">
+            <h3 className="text-[14px] sm:text-[15px] font-bold text-slate-900">
               2. Xu hướng tham dự theo thời gian
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {snapshot.trendSubtitle} · Chọn các hạng mục bên phải để bật/tắt đường biểu diễn.
+            <p className="text-[11.5px] sm:text-xs text-slate-500 mt-0.5">
+              {snapshot.trendSubtitle} · Chọn hạng mục bên dưới để bật/tắt đường biểu diễn.
             </p>
           </div>
           <button
@@ -317,11 +318,11 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
             Chưa có số liệu điểm danh cho các hạng mục đã chọn trong giai đoạn này.
           </div>
         ) : (
-          <div className="w-full h-[270px] sm:h-[300px] min-w-0">
-            <ResponsiveContainer width="100%" height="100%">
+          <div className="w-full min-w-0 overflow-hidden">
+            <ResponsiveContainer width="100%" height={260}>
               <AreaChart
                 data={snapshot.trendData}
-                margin={{ top: 10, right: 12, left: -16, bottom: 8 }}
+                margin={{ top: 10, right: 8, left: -22, bottom: snapshot.trendData.length > 5 ? 18 : 6 }}
               >
                 <defs>
                   {ANALYTICS_METRICS.map((m) => (
@@ -334,15 +335,20 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                 <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
                 <XAxis
                   dataKey="label"
-                  tick={{ fill: '#475569', fontSize: 12 }}
+                  tick={{ fill: '#475569', fontSize: 10.5 }}
                   tickLine={false}
                   axisLine={{ stroke: '#CBD5E1' }}
+                  interval={snapshot.trendData.length > 8 ? 'preserveStartEnd' : 0}
+                  angle={snapshot.trendData.length > 5 ? -25 : 0}
+                  textAnchor={snapshot.trendData.length > 5 ? 'end' : 'middle'}
+                  height={snapshot.trendData.length > 5 ? 42 : 28}
                 />
                 <YAxis
-                  tick={{ fill: '#64748B', fontSize: 11 }}
+                  tick={{ fill: '#64748B', fontSize: 10 }}
                   tickLine={false}
                   axisLine={false}
                   allowDecimals={false}
+                  width={42}
                 />
                 <Tooltip
                   content={({ active, payload }) => {

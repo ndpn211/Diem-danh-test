@@ -69,6 +69,7 @@ service cloud.firestore {
         'SV3',
         'SV4',
         'SV5',
+        'SV6',
         'TN đi làm',
         'Gia đình trẻ',
         'Trung lão',

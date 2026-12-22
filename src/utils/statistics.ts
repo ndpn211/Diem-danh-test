@@ -209,7 +209,9 @@ export function buildStatsReport(params: {
       values = columns.map(() => count);
       average = count;
     } else if (metric.key === 'newBelievers') {
-      const count = filteredMembers.filter((m) => m.category === 'Mới').length;
+      const count = filteredMembers.filter(
+        (m) => m.category === 'Mới' || m.group === 'Người mới' || m.note.includes('Người mới')
+      ).length;
       values = columns.map(() => count);
       average = count;
     } else if (metric.key === 'baptism') {

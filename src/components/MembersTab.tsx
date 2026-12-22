@@ -9,6 +9,7 @@ import {
 import { formatFullDateVN } from '../utils/dates';
 import { ConfirmModal } from './ConfirmModal';
 import { DisplayPreferences } from '../hooks/useDisplayPrefs';
+import { compareMembersByNameAZ, getDefaultGroupFilter } from '../utils/sort';
 
 interface MembersTabProps {
   members: Member[];
@@ -36,7 +37,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   displayPrefs,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [groupFilter, setGroupFilter] = useState('ALL');
+  const [groupFilter, setGroupFilter] = useState<string>(() => getDefaultGroupFilter(groups));
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | MemberCategory>('ALL');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
@@ -49,19 +50,21 @@ export const MembersTab: React.FC<MembersTabProps> = ({
 
   const filteredMembers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return members.filter((m) => {
-      if (groupFilter !== 'ALL' && m.group !== groupFilter) return false;
-      if (categoryFilter !== 'ALL' && m.category !== categoryFilter) return false;
-      if (
-        q &&
-        !m.fullName.toLowerCase().includes(q) &&
-        !m.phone.toLowerCase().includes(q) &&
-        !m.note.toLowerCase().includes(q)
-      ) {
-        return false;
-      }
-      return true;
-    });
+    return members
+      .filter((m) => {
+        if (groupFilter !== 'ALL' && m.group !== groupFilter) return false;
+        if (categoryFilter !== 'ALL' && m.category !== categoryFilter) return false;
+        if (
+          q &&
+          !m.fullName.toLowerCase().includes(q) &&
+          !m.phone.toLowerCase().includes(q) &&
+          !m.note.toLowerCase().includes(q)
+        ) {
+          return false;
+        }
+        return true;
+      })
+      .sort(compareMembersByNameAZ);
   }, [members, searchQuery, groupFilter, categoryFilter]);
 
   const allVisibleSelected =

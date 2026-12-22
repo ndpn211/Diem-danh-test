@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   Cloud,
   CloudOff,
+  Database,
   FileSpreadsheet,
   LogIn,
   LogOut,
@@ -35,6 +36,7 @@ interface AccountModalProps {
   onOpenDisplaySettings?: () => void;
   isBootstrapAdmin?: boolean;
   onOpenExcelImport?: () => void;
+  onLoadDefault112?: () => Promise<void>;
 }
 
 export const AccountModal: React.FC<AccountModalProps> = ({
@@ -51,6 +53,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   onOpenDisplaySettings,
   isBootstrapAdmin = false,
   onOpenExcelImport,
+  onLoadDefault112,
 }) => {
   const [newEmail, setNewEmail] = useState('');
   const [emailErr, setEmailErr] = useState('');
@@ -189,29 +192,47 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             </div>
           ) : (
             <div className="space-y-3">
+              {isBootstrapAdmin && onLoadDefault112 && (
+                <button
+                  type="button"
+                  disabled={syncStatus.syncing}
+                  onClick={() => void onLoadDefault112()}
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-lg bg-[#1E3A5F] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#162C49] disabled:opacity-60 transition-colors"
+                >
+                  <Database className="w-4 h-4 shrink-0" />
+                  <span>
+                    {syncStatus.syncing
+                      ? 'Đang đồng bộ 112 thành viên...'
+                      : 'Nạp dữ liệu mặc định (112 người)'}
+                  </span>
+                </button>
+              )}
               {isBootstrapAdmin && onOpenExcelImport && (
                 <button
                   type="button"
+                  disabled={syncStatus.syncing}
                   onClick={onOpenExcelImport}
-                  className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-lg bg-[#1E3A5F] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#162C49] transition-colors"
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-lg border border-[#1E3A5F]/30 bg-[#E8F0FE]/50 px-4 py-2.5 text-sm font-medium text-[#1E3A5F] hover:bg-[#E8F0FE] disabled:opacity-60 transition-colors"
                 >
                   <FileSpreadsheet className="w-4 h-4 shrink-0" />
                   <span>Nhập dữ liệu từ Excel (.xlsx / .csv)</span>
                 </button>
               )}
-              <button
-                type="button"
-                disabled={syncStatus.syncing}
-                onClick={() => void onPushLocalToCloud()}
-                className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-60 transition-colors"
-              >
-                <UploadCloud className="w-4 h-4" />
-                <span>
-                  {syncStatus.syncing
-                    ? 'Đang đồng bộ...'
-                    : 'Đẩy dữ liệu mẫu từ máy lên Cloud'}
-                </span>
-              </button>
+              {!isBootstrapAdmin && (
+                <button
+                  type="button"
+                  disabled={syncStatus.syncing}
+                  onClick={() => void onPushLocalToCloud()}
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-60 transition-colors"
+                >
+                  <UploadCloud className="w-4 h-4" />
+                  <span>
+                    {syncStatus.syncing
+                      ? 'Đang đồng bộ...'
+                      : 'Đẩy dữ liệu cục bộ lên Cloud'}
+                  </span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => void onSignOut()}

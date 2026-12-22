@@ -12,7 +12,8 @@ import {
   X,
 } from 'lucide-react';
 import { TabId } from './types';
-import { getTodayWeekKey, getWeekInfoFromKey } from './utils/dates';
+import { getWeekInfoFromKey } from './utils/dates';
+import { DEFAULT_DEC_2026_WEEK_KEY } from './data/seedData';
 import { useAppData } from './hooks/useAppData';
 import { useDisplayPrefs } from './hooks/useDisplayPrefs';
 import { AttendanceTab } from './components/AttendanceTab';
@@ -60,6 +61,7 @@ function AppContent() {
     pushLocalSeedToCloud,
     resetLocalDemoData,
     importExcelData,
+    loadDefault112ToCloud,
   } = useAppData();
 
   const {
@@ -71,13 +73,12 @@ function AppContent() {
     resetPrefs,
   } = useDisplayPrefs();
 
-  const todayWeek = getTodayWeekKey();
-  const todayInfo = getWeekInfoFromKey(todayWeek);
+  const initialInfo = getWeekInfoFromKey(DEFAULT_DEC_2026_WEEK_KEY);
 
   const [activeTab, setActiveTab] = useState<TabId>('attendance');
-  const [selectedWeekKey, setSelectedWeekKey] = useState<string>(todayWeek);
-  const [selectedYear, setSelectedYear] = useState<number>(todayInfo.year);
-  const [selectedMonth, setSelectedMonth] = useState<number>(todayInfo.month);
+  const [selectedWeekKey, setSelectedWeekKey] = useState<string>(DEFAULT_DEC_2026_WEEK_KEY);
+  const [selectedYear, setSelectedYear] = useState<number>(initialInfo.year);
+  const [selectedMonth, setSelectedMonth] = useState<number>(initialInfo.month);
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [displayModalOpen, setDisplayModalOpen] = useState(false);
   const [excelModalOpen, setExcelModalOpen] = useState(false);
@@ -236,6 +237,8 @@ function AppContent() {
                 attendance={store.attendance}
                 targets={store.targets}
                 followups={Object.values(store.followups)}
+                selectedWeekKey={selectedWeekKey}
+                onSelectWeekKey={setSelectedWeekKey}
                 selectedYear={selectedYear}
                 onSelectYear={setSelectedYear}
                 selectedMonth={selectedMonth}
@@ -321,6 +324,7 @@ function AppContent() {
           setAccountModalOpen(false);
           setExcelModalOpen(true);
         }}
+        onLoadDefault112={loadDefault112ToCloud}
       />
 
       {/* Admin-only Excel (.xlsx / .csv) Batch Import Modal */}

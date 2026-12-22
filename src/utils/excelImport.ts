@@ -244,14 +244,15 @@ function resolveMemberCategory(raw: unknown): { category: MemberCategory; matche
   if (s === 'sv 3' || s === 'sinh vien 3' || s === 'nam 3') return { category: 'SV3', matched: true };
   if (s === 'sv 4' || s === 'sinh vien 4' || s === 'nam 4') return { category: 'SV4', matched: true };
   if (s === 'sv 5' || s === 'sinh vien 5' || s === 'nam 5') return { category: 'SV5', matched: true };
-  if (s.includes('thieu nien') || s === 'tn' || s === 'thieu nhi') {
+  if (s === 'sv 6' || s === 'sinh vien 6' || s === 'nam 6') return { category: 'SV6', matched: true };
+  if (s.includes('thieu nien') || s === 'tn' || s === 'teen' || s === 'thieu nhi') {
     return { category: 'Thiếu niên', matched: true };
   }
   if (s.includes('di lam') || s.includes('thanh nien') || s === 'tndl') {
     return { category: 'TN đi làm', matched: true };
   }
   if (s.includes('gia dinh') || s === 'gdt') return { category: 'Gia đình trẻ', matched: true };
-  if (s.includes('trung lao') || s.includes('trung nien') || s.includes('cao tuoi') || s === 'tl') {
+  if (s.includes('trung lao') || s.includes('trung nien') || s.includes('cao tuoi') || s === 'tl' || s === 'tlao') {
     return { category: 'Trung lão', matched: true };
   }
   if (s.includes('moi') || s.includes('tan tin')) return { category: 'Mới', matched: true };

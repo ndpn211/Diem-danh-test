@@ -7,10 +7,13 @@ import {
 } from '../types';
 import { StatsReport } from './statistics';
 
-export async function exportReportToPDF(
-  element: HTMLElement,
+export async function exportSectionsToPDF(
+  elements: HTMLElement[],
   fileName: string
 ): Promise<void> {
+  const validElements = elements.filter(Boolean);
+  if (validElements.length === 0) return;
+
   const [{ toPng }, { jsPDF }] = await Promise.all([
     import('html-to-image'),
     import('jspdf'),
@@ -19,19 +22,6 @@ export async function exportReportToPDF(
   if (document.fonts && document.fonts.ready) {
     await document.fonts.ready;
   }
-
-  const dataUrl = await toPng(element, {
-    quality: 1,
-    pixelRatio: 2.5,
-    backgroundColor: '#FFFFFF',
-    cacheBust: true,
-    filter: (node) => {
-      if (node instanceof HTMLElement && node.dataset.exportIgnore === 'true') {
-        return false;
-      }
-      return true;
-    },
-  });
 
   const pdf = new jsPDF({
     orientation: 'landscape',
@@ -46,25 +36,53 @@ export async function exportReportToPDF(
   const maxW = pageWidth - margin * 2;
   const maxH = pageHeight - margin * 2;
 
-  const img = new Image();
-  await new Promise<void>((resolve, reject) => {
-    img.onload = () => resolve();
-    img.onerror = () => reject(new Error('Không thể tạo hình ảnh báo cáo PDF'));
-    img.src = dataUrl;
-  });
+  for (let i = 0; i < validElements.length; i++) {
+    const el = validElements[i];
+    const dataUrl = await toPng(el, {
+      quality: 1,
+      pixelRatio: 2.2,
+      backgroundColor: '#FFFFFF',
+      cacheBust: true,
+      filter: (node) => {
+        if (node instanceof HTMLElement && node.dataset.exportIgnore === 'true') {
+          return false;
+        }
+        return true;
+      },
+    });
 
-  const imgRatio = img.width / img.height;
-  let drawW = maxW;
-  let drawH = drawW / imgRatio;
-  if (drawH > maxH) {
-    drawH = maxH;
-    drawW = drawH * imgRatio;
+    const img = new Image();
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error('Không thể tạo hình ảnh báo cáo PDF'));
+      img.src = dataUrl;
+    });
+
+    if (i > 0) {
+      pdf.addPage('a4', 'landscape');
+    }
+
+    const imgRatio = img.width / img.height;
+    let drawW = maxW;
+    let drawH = drawW / imgRatio;
+    if (drawH > maxH) {
+      drawH = maxH;
+      drawW = drawH * imgRatio;
+    }
+    const offsetX = (pageWidth - drawW) / 2;
+    const offsetY = Math.max(margin, (pageHeight - drawH) / 2);
+
+    pdf.addImage(dataUrl, 'PNG', offsetX, offsetY, drawW, drawH, undefined, 'FAST');
   }
-  const offsetX = (pageWidth - drawW) / 2;
-  const offsetY = Math.max(margin, (pageHeight - drawH) / 2);
 
-  pdf.addImage(dataUrl, 'PNG', offsetX, offsetY, drawW, drawH, undefined, 'FAST');
   pdf.save(fileName.endsWith('.pdf') ? fileName : `${fileName}.pdf`);
+}
+
+export async function exportReportToPDF(
+  element: HTMLElement,
+  fileName: string
+): Promise<void> {
+  return exportSectionsToPDF([element], fileName);
 }
 
 export async function exportStatsToExcel(params: {

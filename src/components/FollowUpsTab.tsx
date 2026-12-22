@@ -50,6 +50,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
 }) => {
   const [groupFilter, setGroupFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | FollowUpStatus>('ALL');
+  const [absenceFilter, setAbsenceFilter] = useState<'zero' | 'any'>('zero');
 
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<FollowUpItem | null>(null);
@@ -71,13 +72,17 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
     const items: FollowUpItem[] = [];
     const seenAutoIds = new Set<string>();
 
-    // 1. Auto items from active members with >= 1 missed meeting
+    // 1. Auto items from active members matching absenceFilter (default: attended 0/7 meetings)
     members
       .filter((m) => m.isActive)
       .forEach((m) => {
         const mask = weekDoc?.records[m.id] ?? 0;
         const missed = MEETINGS.filter((mt) => !isAttending(mask, mt.bit)).map((mt) => mt.shortLabel);
-        if (missed.length >= 1) {
+        const matchesAbsence =
+          absenceFilter === 'zero'
+            ? missed.length === MEETINGS.length
+            : missed.length >= 1;
+        if (matchesAbsence) {
           const autoId = makeAutoFollowUpId(selectedWeekKey, m.id);
           seenAutoIds.add(autoId);
           const existing = followups[autoId];
@@ -110,7 +115,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
       if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
       return true;
     });
-  }, [members, weekDoc, followups, selectedWeekKey, groupFilter, statusFilter]);
+  }, [members, weekDoc, followups, selectedWeekKey, groupFilter, statusFilter, absenceFilter]);
 
   const doneCount = combinedList.filter((i) => i.status === 'done').length;
 
@@ -306,10 +311,19 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                 </option>
               ))}
             </select>
+            <select
+              value={absenceFilter}
+              onChange={(e) => setAbsenceFilter(e.target.value as 'zero' | 'any')}
+              className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[#1E3A5F] focus:outline-none"
+              aria-label="Mức độ vắng"
+            >
+              <option value="zero">Chỉ 0/7 buổi (vắng hết)</option>
+              <option value="any">Vắng ≥ 1 buổi</option>
+            </select>
           </div>
 
           <div className="text-xs text-slate-500 tabular-nums">
-            Tự lọc vắng ≥ 1 buổi ·{' '}
+            {absenceFilter === 'zero' ? 'Mặc định: 0/7 buổi' : 'Tự lọc vắng ≥ 1 buổi'} ·{' '}
             <strong className="text-emerald-700">{doneCount}</strong>/{combinedList.length} đã hoàn thành
           </div>
         </div>
@@ -403,7 +417,9 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                         {item.absentCount > 0 ? (
                           <div>
                             <div className="font-semibold text-red-700 tabular-nums">
-                              Vắng {item.absentCount}/7 buổi
+                              {item.absentCount === MEETINGS.length
+                                ? '0/7 buổi (vắng hết)'
+                                : `Vắng ${item.absentCount}/7 buổi`}
                             </div>
                             <div className="text-[11px] text-slate-500 leading-tight mt-0.5 max-w-[190px]">
                               {item.absentMeetings.join(', ')}
@@ -525,7 +541,7 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
                     </div>
                     {item.absentCount > 0 && (
                       <span className="text-xs font-semibold text-red-700 tabular-nums shrink-0">
-                        Vắng {item.absentCount}/7
+                        {item.absentCount === MEETINGS.length ? '0/7 buổi' : `Vắng ${item.absentCount}/7`}
                       </span>
                     )}
                   </div>

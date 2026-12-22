@@ -7,6 +7,7 @@ export type MemberCategory =
   | 'SV3'
   | 'SV4'
   | 'SV5'
+  | 'SV6'
   | 'TN đi làm'
   | 'Gia đình trẻ'
   | 'Trung lão'
@@ -19,6 +20,7 @@ export const MEMBER_CATEGORIES: MemberCategory[] = [
   'SV3',
   'SV4',
   'SV5',
+  'SV6',
   'TN đi làm',
   'Gia đình trẻ',
   'Trung lão',

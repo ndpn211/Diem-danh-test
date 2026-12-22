@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { buildSeedStore } from '../data/seedData';
+import {
+  buildSeedAttendance,
+  buildSeedStore,
+  SEED_MEMBERS,
+  SEED_TARGETS_2026,
+  SEED_TARGETS_2027,
+} from '../data/seedData';
 import {
   auth,
   BOOTSTRAP_ADMIN_EMAIL,
@@ -22,6 +28,7 @@ import {
   saveFollowUpCloud,
   saveMemberCloud,
   saveTargetsCloud,
+  seedDefaultTanPhuToCloud,
   subscribeWorkspace,
   updateWorkspaceLeaders,
   uploadLocalBundleToCloud,
@@ -40,7 +47,7 @@ import {
 } from '../types';
 import { getWeekInfoFromKey, shiftWeekKey } from '../utils/dates';
 
-const LOCAL_STORAGE_KEY = 'diem_danh_tan_phu_v1';
+const LOCAL_STORAGE_KEY = 'diem_danh_tan_phu_v2';
 
 function readLocalStore(): LocalStoreState {
   try {
@@ -235,9 +242,19 @@ export function useAppData() {
     new Set([
       ...DEFAULT_GROUPS.slice(0, 4),
       ...store.members.map((m) => m.group).filter(Boolean),
+      'Người mới',
       'Chưa phân tổ',
     ])
-  );
+  ).sort((a, b) => {
+    const ma = a.match(/^Tổ\s+(\d+)$/i);
+    const mb = b.match(/^Tổ\s+(\d+)$/i);
+    if (ma && mb) return Number(ma[1]) - Number(mb[1]);
+    if (ma) return -1;
+    if (mb) return 1;
+    if (a === 'Người mới') return -1;
+    if (b === 'Người mới') return 1;
+    return a.localeCompare(b, 'vi');
+  });
 
   // ---------- Actions ----------
   const handleSignIn = useCallback(async () => {
@@ -669,6 +686,34 @@ export function useAppData() {
     ]
   );
 
+  const loadDefault112ToCloud = useCallback(async () => {
+    if (!isBootstrapAdmin || !user || !workspace) {
+      showToast('Chỉ tài khoản Quản trị viên mới có quyền nạp dữ liệu mặc định.', 'error');
+      return;
+    }
+    setSyncStatus((prev) => ({ ...prev, syncing: true }));
+    try {
+      const res = await seedDefaultTanPhuToCloud({
+        workspaceId: workspace.id,
+        uid: user.uid,
+        members: SEED_MEMBERS,
+        attendance: buildSeedAttendance(),
+        targets: {
+          2026: SEED_TARGETS_2026,
+          2027: SEED_TARGETS_2027,
+        },
+      });
+      clearSyncError();
+      showToast(
+        `Đã đồng bộ ${res.membersCount} thành viên và ${res.weeksCount} tuần điểm danh Tháng 12/2026 lên Firestore.`
+      );
+    } catch (err) {
+      reportWriteError(err, 'Nạp dữ liệu mặc định (112 người)');
+    } finally {
+      setSyncStatus((prev) => ({ ...prev, syncing: false }));
+    }
+  }, [isBootstrapAdmin, user, workspace, clearSyncError, showToast, reportWriteError]);
+
   return {
     user,
     authReady,
@@ -695,5 +740,6 @@ export function useAppData() {
     pushLocalSeedToCloud,
     resetLocalDemoData,
     importExcelData,
+    loadDefault112ToCloud,
   };
 }

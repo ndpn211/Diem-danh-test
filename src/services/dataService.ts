@@ -250,7 +250,14 @@ export function subscribeWorkspace(
             isActive: v.isActive !== false,
           };
         });
-        list.sort((a, b) => a.fullName.localeCompare(b.fullName, 'vi'));
+        list.sort((a, b) => {
+          const ma = a.id.match(/^tp_(\d+)$/);
+          const mb = b.id.match(/^tp_(\d+)$/);
+          if (ma && mb) return Number(ma[1]) - Number(mb[1]);
+          if (ma) return -1;
+          if (mb) return 1;
+          return a.fullName.localeCompare(b.fullName, 'vi');
+        });
         onMembers(list);
       },
       handleErr(OperationType.LIST, membersPath)
@@ -948,4 +955,145 @@ export async function batchImportToCloud(params: {
     deletedDocs,
   };
 }
+
+export async function seedDefaultTanPhuToCloud(params: {
+  workspaceId: string;
+  uid: string;
+  members: Member[];
+  attendance: Record<string, AttendanceWeekDoc>;
+  targets: Record<number, TargetYearDoc>;
+}): Promise<{ membersCount: number; weeksCount: number; removedOldMembers: number }> {
+  const { workspaceId, uid, members, attendance, targets } = params;
+  const CHUNK_SIZE = 400;
+  const pathBase = `workspaces/${workspaceId}`;
+
+  const canonicalIds = new Set(members.map((m) => sanitizeId(m.id)));
+  let serverMemberIds = new Set<string>();
+  let serverTargetIds = new Set<string>();
+
+  try {
+    const [mSnap, tSnap] = await Promise.all([
+      getDocs(query(collection(db, 'workspaces', workspaceId, 'members'), limit(1000))),
+      getDocs(query(collection(db, 'workspaces', workspaceId, 'targets'), limit(50))),
+    ]);
+    serverMemberIds = new Set(mSnap.docs.map((d) => d.id));
+    serverTargetIds = new Set(tSnap.docs.map((d) => d.id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, pathBase);
+  }
+
+  // 1. Remove non-canonical old demo members so roster contains exact 112 people
+  const toDelete = Array.from(serverMemberIds).filter((id) => !canonicalIds.has(id));
+  if (toDelete.length > 0) {
+    try {
+      for (let i = 0; i < toDelete.length; i += CHUNK_SIZE) {
+        const batch = writeBatch(db);
+        toDelete.slice(i, i + CHUNK_SIZE).forEach((id) => {
+          batch.delete(doc(db, 'workspaces', workspaceId, 'members', id));
+        });
+        await batch.commit();
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `${pathBase}/members`);
+    }
+  }
+
+  // 2. Write 112 canonical members + 3 Dec 2026 attendance weeks + missing targets in chunks <= 400
+  const ops: Array<{
+    type: 'set' | 'update';
+    ref: ReturnType<typeof doc>;
+    data: Record<string, unknown>;
+  }> = [];
+
+  for (const m of members) {
+    const safeId = sanitizeId(m.id);
+    const ref = doc(db, 'workspaces', workspaceId, 'members', safeId);
+    const baseData = {
+      fullName: clip(m.fullName, 100) || 'Chưa đặt tên',
+      group: clip(m.group, 40) || 'Chưa phân tổ',
+      category: sanitizeCategory(m.category),
+      baptismDate: sanitizeBaptismDate(m.baptismDate),
+      phone: clip(m.phone, 24),
+      note: clip(m.note, 300),
+      isActive: m.isActive !== false,
+      updatedAt: serverTimestamp(),
+      updatedBy: uid,
+    };
+    if (serverMemberIds.has(safeId)) {
+      ops.push({ type: 'update', ref, data: baseData });
+    } else {
+      ops.push({ type: 'set', ref, data: { ...baseData, createdAt: serverTimestamp() } });
+    }
+  }
+
+  const weekDocs = Object.values(attendance);
+  for (const w of weekDocs) {
+    const safeWeek = sanitizeId(w.weekKey);
+    const cleanRecords: Record<string, number> = {};
+    Object.entries(w.records)
+      .slice(0, 500)
+      .forEach(([k, v]) => {
+        const mask = Math.floor(Number(v) || 0);
+        if (mask > 0 && mask <= 127) cleanRecords[sanitizeId(k)] = mask;
+      });
+    ops.push({
+      type: 'set',
+      ref: doc(db, 'workspaces', workspaceId, 'attendance', safeWeek),
+      data: {
+        weekKey: safeWeek,
+        year: Math.floor(w.year),
+        month: Math.min(12, Math.max(1, Math.floor(w.month))),
+        records: cleanRecords,
+        updatedAt: serverTimestamp(),
+        updatedBy: uid,
+      },
+    });
+  }
+
+  for (const t of Object.values(targets)) {
+    const yearKey = String(Math.floor(t.year));
+    if (serverTargetIds.has(yearKey)) continue;
+    const cleanItems: Record<string, { annual: number; monthly: number }> = {};
+    for (const metric of METRICS) {
+      const pair = t.items[metric.key] ?? { annual: 0, monthly: 0 };
+      cleanItems[metric.key] = {
+        annual: Math.max(0, Math.round((Number(pair.annual) || 0) * 10) / 10),
+        monthly: Math.max(0, Math.round((Number(pair.monthly) || 0) * 10) / 10),
+      };
+    }
+    ops.push({
+      type: 'set',
+      ref: doc(db, 'workspaces', workspaceId, 'targets', yearKey),
+      data: {
+        year: Math.floor(t.year),
+        items: cleanItems,
+        updatedAt: serverTimestamp(),
+        updatedBy: uid,
+      },
+    });
+  }
+
+  try {
+    for (let i = 0; i < ops.length; i += CHUNK_SIZE) {
+      const batch = writeBatch(db);
+      ops.slice(i, i + CHUNK_SIZE).forEach((op) => {
+        if (op.type === 'update') {
+          batch.update(op.ref, op.data);
+        } else {
+          batch.set(op.ref, op.data);
+        }
+      });
+      await batch.commit();
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, pathBase);
+  }
+
+  return {
+    membersCount: members.length,
+    weeksCount: weekDocs.length,
+    removedOldMembers: toDelete.length,
+  };
+}
+
 

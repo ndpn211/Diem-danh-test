@@ -24,6 +24,7 @@ import {
   shiftWeekKey,
 } from '../utils/dates';
 import { DisplayPreferences } from '../hooks/useDisplayPrefs';
+import { compareMembersByNameAZ, getDefaultGroupFilter } from '../utils/sort';
 
 interface AttendanceTabProps {
   members: Member[];
@@ -55,7 +56,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   displayPrefs,
 }) => {
   const [viewMode, setViewMode] = useState<'week' | 'month'>('week');
-  const [groupFilter, setGroupFilter] = useState<string>('ALL');
+  const [groupFilter, setGroupFilter] = useState<string>(() => getDefaultGroupFilter(groups));
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [bulkMeetingKey, setBulkMeetingKey] = useState<MeetingKey>('lordsTable');
 
@@ -68,14 +69,16 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
 
   const filteredMembers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return members.filter((m) => {
-      if (!m.isActive) return false;
-      if (groupFilter !== 'ALL' && m.group !== groupFilter) return false;
-      if (q && !m.fullName.toLowerCase().includes(q) && !m.category.toLowerCase().includes(q)) {
-        return false;
-      }
-      return true;
-    });
+    return members
+      .filter((m) => {
+        if (!m.isActive) return false;
+        if (groupFilter !== 'ALL' && m.group !== groupFilter) return false;
+        if (q && !m.fullName.toLowerCase().includes(q) && !m.category.toLowerCase().includes(q)) {
+          return false;
+        }
+        return true;
+      })
+      .sort(compareMembersByNameAZ);
   }, [members, groupFilter, searchQuery]);
 
   const filteredIds = useMemo(() => filteredMembers.map((m) => m.id), [filteredMembers]);

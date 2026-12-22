@@ -463,7 +463,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-full bg-m3-secondary-container px-5 py-2.5 text-sm font-medium text-m3-on-secondary-container hover:opacity-90 disabled:opacity-60 transition-opacity"
                 >
                   <HardDrive className="w-4 h-4 shrink-0" />
-                  <span>Sao lưu Google Drive &amp; Xem thay đổi</span>
+                  <span>Sao lưu (JSON / Drive) &amp; Xem thay đổi</span>
                 </button>
               )}
               {isAdmin && !isViewer && !isPasscodeViewer && onOpenWestRegionReport && (

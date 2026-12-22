@@ -555,3 +555,78 @@ export function downloadSnapshotAsLocalFile(snapshot: BackupSnapshot, filename: 
   document.body.removeChild(a);
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/**
+ * Parses a local `.json` backup file selected by the user into a normalized BackupSnapshot.
+ * Supports both wrapped BackupSnapshot and raw LocalStoreState JSON formats.
+ */
+export async function parseBackupJsonFile(
+  file: File,
+  fallbackWorkspaceId: string = 'tan-phu',
+  fallbackWorkspaceName: string = 'PN Tân Phú'
+): Promise<BackupSnapshot> {
+  const text = await file.text();
+  let raw: Partial<BackupSnapshot> & {
+    members?: LocalStoreState['members'];
+    attendance?: LocalStoreState['attendance'];
+    targets?: LocalStoreState['targets'];
+    followups?: LocalStoreState['followups'];
+  };
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new Error('File không đúng định dạng JSON hợp lệ.');
+  }
+
+  if (!raw || typeof raw !== 'object') {
+    throw new Error('Nội dung file sao lưu không hợp lệ.');
+  }
+
+  const data: LocalStoreState = raw.data
+    ? {
+        members: Array.isArray(raw.data.members) ? raw.data.members : [],
+        attendance:
+          raw.data.attendance && typeof raw.data.attendance === 'object' ? raw.data.attendance : {},
+        targets: raw.data.targets && typeof raw.data.targets === 'object' ? raw.data.targets : {},
+        followups:
+          raw.data.followups && typeof raw.data.followups === 'object' ? raw.data.followups : {},
+      }
+    : {
+        members: Array.isArray(raw.members) ? raw.members : [],
+        attendance: raw.attendance && typeof raw.attendance === 'object' ? raw.attendance : {},
+        targets: raw.targets && typeof raw.targets === 'object' ? raw.targets : {},
+        followups: raw.followups && typeof raw.followups === 'object' ? raw.followups : {},
+      };
+
+  const hasValidPayload =
+    Array.isArray(raw.data?.members) ||
+    Array.isArray(raw.members) ||
+    Object.keys(data.attendance).length > 0 ||
+    Object.keys(data.targets).length > 0;
+
+  if (!hasValidPayload) {
+    throw new Error('File JSON không chứa dữ liệu thành viên, điểm danh hoặc mục tiêu hợp lệ.');
+  }
+
+  return {
+    version: 1,
+    workspaceId: String(raw.workspaceId || fallbackWorkspaceId),
+    workspaceName: String(raw.workspaceName || fallbackWorkspaceName),
+    backupType:
+      raw.backupType === 'weekly' || raw.backupType === 'monthly' ? raw.backupType : 'manual',
+    label: String(raw.label || file.name),
+    createdAt: String(
+      raw.createdAt || new Date(file.lastModified || Date.now()).toISOString()
+    ),
+    createdBy: String(raw.createdBy || ''),
+    summary: {
+      membersCount: data.members.length,
+      activeMembersCount: data.members.filter((m) => m.isActive !== false).length,
+      attendanceWeeksCount: Object.keys(data.attendance).length,
+      targetsYearsCount: Object.keys(data.targets).length,
+      followupsCount: Object.keys(data.followups).length,
+    },
+    data,
+  };
+}
+

@@ -723,13 +723,13 @@ export const StatsChartsPdfSheet: React.FC<StatsChartsPdfSheetProps> = ({
     <div
       style={{
         display: 'grid',
-        gridTemplateColumns: '574px 574px',
-        gap: '10px 12px',
-        width: '1160px',
+        gridTemplateColumns: '568px 568px',
+        gap: '14px 16px',
+        width: '1152px',
         alignItems: 'stretch',
         fontFamily: chartFontFamily,
         letterSpacing: '0px',
-        lineHeight: 1.3,
+        lineHeight: 1.35,
         boxSizing: 'border-box',
         breakInside: 'avoid',
         pageBreakInside: 'avoid',
@@ -740,62 +740,62 @@ export const StatsChartsPdfSheet: React.FC<StatsChartsPdfSheetProps> = ({
         style={{
           boxSizing: 'border-box',
           border: '1px solid #CBD5E1',
-          borderRadius: '8px',
-          padding: '8px 12px',
+          borderRadius: '10px',
+          padding: '12px 14px',
           backgroundColor: '#FFFFFF',
           breakInside: 'avoid',
           pageBreakInside: 'avoid',
         }}
       >
-        <div style={{ fontSize: '11px', fontWeight: 700, color: '#0F172A', lineHeight: 1.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A', lineHeight: 1.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           1. So sánh {snapshot.periodLabel} {showCompare ? `vs ${snapshot.prevPeriodLabel}` : ''}
         </div>
-        <div style={{ fontSize: '9px', color: '#64748B', marginTop: '1px', marginBottom: '3px', lineHeight: 1.25, whiteSpace: 'nowrap' }}>
+        <div style={{ fontSize: '10px', color: '#64748B', marginTop: '2px', marginBottom: '6px', lineHeight: 1.25, whiteSpace: 'nowrap' }}>
           {showCompare ? 'Xanh đậm: kỳ hiện tại · Xám nhạt: kỳ trước' : 'Số liệu thực tế theo hạng mục'}
         </div>
 
         <BarChart
-          width={548}
-          height={146}
+          width={538}
+          height={210}
           data={snapshot.barData}
-          margin={{ top: 14, right: 6, left: -24, bottom: 26 }}
-          barGap={2}
+          margin={{ top: 18, right: 16, left: 4, bottom: 28 }}
+          barGap={3}
         >
           <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
           <XAxis
             dataKey="name"
-            tick={{ fill: '#334155', fontSize: 8.5, fontFamily: chartFontFamily }}
+            tick={{ fill: '#334155', fontSize: 9.5, fontFamily: chartFontFamily }}
             tickLine={false}
             axisLine={{ stroke: '#CBD5E1' }}
             interval={0}
             angle={-24}
             textAnchor="end"
-            height={38}
+            height={44}
           />
           <YAxis
-            width={36}
-            tick={{ fill: '#64748B', fontSize: 8.5, fontFamily: chartFontFamily }}
+            width={34}
+            tick={{ fill: '#475569', fontSize: 9.5, fontFamily: chartFontFamily }}
             tickLine={false}
             axisLine={false}
             allowDecimals={false}
           />
           <Legend
             verticalAlign="top"
-            height={18}
-            wrapperStyle={{ fontSize: '9px', fontFamily: chartFontFamily, lineHeight: '12px' }}
+            height={22}
+            wrapperStyle={{ fontSize: '10px', fontFamily: chartFontFamily, lineHeight: '14px', whiteSpace: 'nowrap' }}
           />
           <Bar
             dataKey="current"
             name={snapshot.periodLabel}
             fill="#1E3A5F"
-            radius={[2, 2, 0, 0]}
-            maxBarSize={20}
+            radius={[3, 3, 0, 0]}
+            maxBarSize={22}
             isAnimationActive={false}
           >
             <LabelList
               dataKey="current"
               position="top"
-              style={{ fill: '#1E3A5F', fontSize: '7.5px', fontWeight: 700, fontFamily: chartFontFamily }}
+              style={{ fill: '#1E3A5F', fontSize: '8.5px', fontWeight: 700, fontFamily: chartFontFamily }}
             />
           </Bar>
           {showCompare && (
@@ -803,27 +803,27 @@ export const StatsChartsPdfSheet: React.FC<StatsChartsPdfSheetProps> = ({
               dataKey="previous"
               name={snapshot.prevPeriodLabel}
               fill="#CBD5E1"
-              radius={[2, 2, 0, 0]}
-              maxBarSize={20}
+              radius={[3, 3, 0, 0]}
+              maxBarSize={22}
               isAnimationActive={false}
             >
               <LabelList
                 dataKey="previous"
                 position="top"
-                style={{ fill: '#64748B', fontSize: '7px', fontFamily: chartFontFamily }}
+                style={{ fill: '#64748B', fontSize: '8px', fontFamily: chartFontFamily }}
               />
             </Bar>
           )}
         </BarChart>
       </div>
 
-      {/* Biểu đồ 3: DonutChart (side-by-side layout for crisp 1-page height) */}
+      {/* Biểu đồ 3: DonutChart */}
       <div
         style={{
           boxSizing: 'border-box',
           border: '1px solid #CBD5E1',
-          borderRadius: '8px',
-          padding: '8px 12px',
+          borderRadius: '10px',
+          padding: '12px 14px',
           backgroundColor: '#FFFFFF',
           display: 'flex',
           flexDirection: 'column',
@@ -831,28 +831,28 @@ export const StatsChartsPdfSheet: React.FC<StatsChartsPdfSheetProps> = ({
           pageBreakInside: 'avoid',
         }}
       >
-        <div style={{ fontSize: '11px', fontWeight: 700, color: '#0F172A', lineHeight: 1.3, whiteSpace: 'nowrap' }}>
+        <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A', lineHeight: 1.3, whiteSpace: 'nowrap' }}>
           3. Cơ cấu đóng góp theo nhóm
         </div>
-        <div style={{ fontSize: '9px', color: '#64748B', marginTop: '1px', marginBottom: '3px', lineHeight: 1.25, whiteSpace: 'nowrap' }}>
+        <div style={{ fontSize: '10px', color: '#64748B', marginTop: '2px', marginBottom: '6px', lineHeight: 1.25, whiteSpace: 'nowrap' }}>
           {snapshot.pieBasis === 'attendance' ? 'Theo tổng lượt tham dự (Sinh viên, TNDL, GDT, TLAO, TEEN)' : 'Theo danh sách thành viên hiện tại'}
         </div>
 
         {snapshot.pieData.length === 0 ? (
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94A3B8', fontSize: '10px', height: '146px' }}>
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94A3B8', fontSize: '11px', height: '210px' }}>
             Chưa có dữ liệu nhóm.
           </div>
         ) : (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, height: '146px' }}>
-            <PieChart width={150} height={144}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flex: 1, minHeight: '210px' }}>
+            <PieChart width={196} height={196}>
               <Pie
                 data={snapshot.pieData}
                 dataKey="value"
                 nameKey="label"
                 cx="50%"
                 cy="50%"
-                innerRadius={38}
-                outerRadius={64}
+                innerRadius={50}
+                outerRadius={84}
                 paddingAngle={2}
                 stroke="#FFFFFF"
                 strokeWidth={1.5}
@@ -871,9 +871,9 @@ export const StatsChartsPdfSheet: React.FC<StatsChartsPdfSheetProps> = ({
                 display: 'grid',
                 gridTemplateColumns: '1fr 1fr',
                 columnGap: '16px',
-                rowGap: '7px',
-                fontSize: '10px',
-                lineHeight: 1.3,
+                rowGap: '10px',
+                fontSize: '11px',
+                lineHeight: 1.35,
               }}
             >
               {snapshot.pieData.map((s) => (
@@ -881,11 +881,11 @@ export const StatsChartsPdfSheet: React.FC<StatsChartsPdfSheetProps> = ({
                   key={s.code}
                   style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', whiteSpace: 'nowrap' }}
                 >
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#334155', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#334155', whiteSpace: 'nowrap', flexShrink: 0 }}>
                     <span
                       style={{
-                        width: '8px',
-                        height: '8px',
+                        width: '9px',
+                        height: '9px',
                         borderRadius: '2px',
                         backgroundColor: s.color,
                         display: 'inline-block',
@@ -909,77 +909,121 @@ export const StatsChartsPdfSheet: React.FC<StatsChartsPdfSheetProps> = ({
         style={{
           boxSizing: 'border-box',
           border: '1px solid #CBD5E1',
-          borderRadius: '8px',
-          padding: '8px 12px',
+          borderRadius: '10px',
+          padding: '12px 14px',
           backgroundColor: '#FFFFFF',
           breakInside: 'avoid',
           pageBreakInside: 'avoid',
         }}
       >
-        <div style={{ fontSize: '11px', fontWeight: 700, color: '#0F172A', lineHeight: 1.3, whiteSpace: 'nowrap' }}>
+        <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A', lineHeight: 1.3, whiteSpace: 'nowrap' }}>
           2. Xu hướng tham dự theo thời gian
         </div>
-        <div style={{ fontSize: '9px', color: '#64748B', marginTop: '1px', marginBottom: '3px', lineHeight: 1.25, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        <div style={{ fontSize: '10px', color: '#64748B', marginTop: '2px', marginBottom: '6px', lineHeight: 1.25, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {snapshot.trendSubtitle}
         </div>
 
         {!hasTrendData ? (
-          <div style={{ height: '146px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94A3B8', fontSize: '10px' }}>
+          <div style={{ height: '210px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94A3B8', fontSize: '11px' }}>
             Chưa có số liệu điểm danh giai đoạn này.
           </div>
         ) : (
-          <AreaChart
-            width={548}
-            height={146}
-            data={snapshot.trendData}
-            margin={{ top: 10, right: 12, left: -24, bottom: angleTrendX ? 12 : 4 }}
-          >
-            <defs>
-              {ANALYTICS_METRICS.map((m) => (
-                <linearGradient key={m.key} id={`pdf-grad-${m.key}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={m.color} stopOpacity={0.18} />
-                  <stop offset="95%" stopColor={m.color} stopOpacity={0.01} />
-                </linearGradient>
-              ))}
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-            <XAxis
-              dataKey="label"
-              tick={{ fill: '#334155', fontSize: 8.5, fontFamily: chartFontFamily }}
-              tickLine={false}
-              axisLine={{ stroke: '#CBD5E1' }}
-              interval={0}
-              angle={angleTrendX ? -24 : 0}
-              textAnchor={angleTrendX ? 'end' : 'middle'}
-              height={angleTrendX ? 30 : 20}
-            />
-            <YAxis
-              width={36}
-              tick={{ fill: '#64748B', fontSize: 8.5, fontFamily: chartFontFamily }}
-              tickLine={false}
-              axisLine={false}
-              allowDecimals={false}
-            />
-            <Legend wrapperStyle={{ fontSize: '9px', fontFamily: chartFontFamily, paddingTop: '2px', lineHeight: '12px' }} />
-            {selectedTrendKeys.map((k) => {
-              const def = ANALYTICS_METRICS.find((x) => x.key === k);
-              if (!def) return null;
-              return (
-                <Area
-                  key={k}
-                  type="monotone"
-                  dataKey={k}
-                  name={def.shortLabel}
-                  stroke={def.color}
-                  strokeWidth={2}
-                  fill={`url(#pdf-grad-${k})`}
-                  dot={{ r: 2.5, strokeWidth: 1.2, fill: '#FFFFFF' }}
-                  connectNulls={false}
-                  isAnimationActive={false}
-                />
-              );
-            })}
-          </AreaChart>
+          <>
+            <AreaChart
+              width={538}
+              height={186}
+              data={snapshot.trendData}
+              margin={{ top: 12, right: 28, left: 6, bottom: angleTrendX ? 18 : 6 }}
+            >
+              <defs>
+                {ANALYTICS_METRICS.map((m) => (
+                  <linearGradient key={m.key} id={`pdf-grad-${m.key}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor={m.color} stopOpacity={0.18} />
+                    <stop offset="95%" stopColor={m.color} stopOpacity={0.01} />
+                  </linearGradient>
+                ))}
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+              <XAxis
+                dataKey="label"
+                tick={{ fill: '#334155', fontSize: 9.5, fontFamily: chartFontFamily }}
+                tickLine={false}
+                axisLine={{ stroke: '#CBD5E1' }}
+                interval={0}
+                angle={angleTrendX ? -24 : 0}
+                textAnchor={angleTrendX ? 'end' : 'middle'}
+                height={angleTrendX ? 34 : 24}
+              />
+              <YAxis
+                width={34}
+                tick={{ fill: '#475569', fontSize: 9.5, fontFamily: chartFontFamily }}
+                tickLine={false}
+                axisLine={false}
+                allowDecimals={false}
+              />
+              {selectedTrendKeys.map((k) => {
+                const def = ANALYTICS_METRICS.find((x) => x.key === k);
+                if (!def) return null;
+                return (
+                  <Area
+                    key={k}
+                    type="monotone"
+                    dataKey={k}
+                    name={def.shortLabel}
+                    stroke={def.color}
+                    strokeWidth={2.2}
+                    fill={`url(#pdf-grad-${k})`}
+                    dot={{ r: 3, strokeWidth: 1.5, fill: '#FFFFFF' }}
+                    connectNulls={false}
+                    isAnimationActive={false}
+                  />
+                );
+              })}
+            </AreaChart>
+
+            {/* Single-line custom legend so labels never wrap awkwardly */}
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'center',
+                alignItems: 'center',
+                gap: '8px 16px',
+                marginTop: '4px',
+                fontSize: '10px',
+                color: '#334155',
+              }}
+            >
+              {selectedTrendKeys.map((k) => {
+                const def = ANALYTICS_METRICS.find((x) => x.key === k);
+                if (!def) return null;
+                return (
+                  <span
+                    key={k}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      whiteSpace: 'nowrap',
+                      fontWeight: 600,
+                      color: def.color,
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: '10px',
+                        height: '3px',
+                        borderRadius: '2px',
+                        backgroundColor: def.color,
+                        display: 'inline-block',
+                      }}
+                    />
+                    {def.shortLabel}
+                  </span>
+                );
+              })}
+            </div>
+          </>
         )}
       </div>
 
@@ -988,21 +1032,21 @@ export const StatsChartsPdfSheet: React.FC<StatsChartsPdfSheetProps> = ({
         style={{
           boxSizing: 'border-box',
           border: '1px solid #CBD5E1',
-          borderRadius: '8px',
-          padding: '8px 10px',
+          borderRadius: '10px',
+          padding: '12px 12px',
           backgroundColor: '#FFFFFF',
           breakInside: 'avoid',
           pageBreakInside: 'avoid',
         }}
       >
-        <div style={{ fontSize: '11px', fontWeight: 700, color: '#0F172A', lineHeight: 1.3, whiteSpace: 'nowrap' }}>
+        <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A', lineHeight: 1.3, whiteSpace: 'nowrap' }}>
           4. Tư gia, Nhóm tổ &amp; Bàn-Chúa (các tuần vs TB tháng trước)
         </div>
-        <div style={{ fontSize: '9px', color: '#64748B', marginTop: '1px', marginBottom: '4px', lineHeight: 1.25, whiteSpace: 'nowrap' }}>
+        <div style={{ fontSize: '10px', color: '#64748B', marginTop: '2px', marginBottom: '8px', lineHeight: 1.25, whiteSpace: 'nowrap' }}>
           {snapshot.coreMeetingsCompare.monthLabel} · Đường cam nét đứt = TB {snapshot.coreMeetingsCompare.prevMonthLabel}
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '6px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '8px' }}>
           {coreMeetings.map((m) => {
             const prevAvg = snapshot.coreMeetingsCompare.prevMonthAvg[m.key];
             const curAvg = snapshot.coreMeetingsCompare.curMonthAvg[m.key];
@@ -1021,46 +1065,46 @@ export const StatsChartsPdfSheet: React.FC<StatsChartsPdfSheetProps> = ({
                 key={m.key}
                 style={{
                   border: '1px solid #E2E8F0',
-                  borderRadius: '6px',
-                  padding: '4px 5px 5px',
+                  borderRadius: '8px',
+                  padding: '6px 7px 6px',
                   backgroundColor: '#FAFBFD',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '9px', marginBottom: '2px', whiteSpace: 'nowrap' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '9.5px', marginBottom: '3px', whiteSpace: 'nowrap', gap: '4px' }}>
                   <span style={{ fontWeight: 700, color: m.color }}>{m.label}</span>
                   <span style={{ color: '#B45309', fontWeight: 600 }}>TB tr.: {prevAvg}</span>
                 </div>
-                <BarChart width={166} height={106} data={weekData} margin={{ top: 10, right: 2, left: -30, bottom: 4 }}>
+                <BarChart width={158} height={148} data={weekData} margin={{ top: 14, right: 6, left: 0, bottom: 8 }}>
                   <CartesianGrid strokeDasharray="2 2" stroke="#E2E8F0" vertical={false} />
                   <XAxis
                     dataKey="label"
-                    tick={{ fill: '#334155', fontSize: 6.5, fontFamily: chartFontFamily }}
+                    tick={{ fill: '#334155', fontSize: 7.5, fontFamily: chartFontFamily }}
                     tickLine={false}
                     axisLine={{ stroke: '#CBD5E1' }}
                     interval={0}
-                    angle={-22}
+                    angle={-25}
                     textAnchor="end"
-                    height={22}
+                    height={28}
                   />
                   <YAxis
                     domain={[0, yMax]}
-                    width={36}
-                    tick={{ fill: '#64748B', fontSize: 7, fontFamily: chartFontFamily }}
+                    width={26}
+                    tick={{ fill: '#475569', fontSize: 8, fontFamily: chartFontFamily }}
                     tickLine={false}
                     axisLine={false}
                     allowDecimals={false}
                   />
-                  <ReferenceLine y={prevAvg} stroke="#D97706" strokeDasharray="3 2" strokeWidth={1.2} />
+                  <ReferenceLine y={prevAvg} stroke="#D97706" strokeDasharray="3 2" strokeWidth={1.3} />
                   <Bar dataKey="value" fill={m.color} radius={[2, 2, 0, 0]} maxBarSize={18} isAnimationActive={false}>
                     <LabelList
                       dataKey="value"
                       position="top"
                       formatter={(val: unknown) => (Number(val) > 0 ? String(val) : '')}
-                      style={{ fill: m.color, fontSize: '7px', fontWeight: 700, fontFamily: chartFontFamily }}
+                      style={{ fill: m.color, fontSize: '7.5px', fontWeight: 700, fontFamily: chartFontFamily }}
                     />
                   </Bar>
                 </BarChart>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '8px', borderTop: '1px solid #E2E8F0', paddingTop: '2px', marginTop: '2px', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '9px', borderTop: '1px solid #E2E8F0', paddingTop: '3px', marginTop: '2px', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
                   <span style={{ color: '#334155', fontWeight: 600 }}>TB: {curAvg}</span>
                   <span style={{ color: dCol, fontWeight: 700 }}>
                     {`${arrow} ${formatSigned(delta.diff)}`}

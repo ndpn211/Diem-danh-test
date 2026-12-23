@@ -98,6 +98,8 @@ export interface Member {
   baptismDate: string; // YYYY-MM-DD or ''
   phone: string;
   note: string;
+  /** Monthly roster snapshot keys (e.g. ["2026-06", "2026-07"]) used for turnover tracking. */
+  activeMonths?: string[];
   isActive: boolean;
   createdAt?: string;
   updatedAt?: string;

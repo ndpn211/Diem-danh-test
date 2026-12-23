@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeftRight,
   Calendar,
   ChevronDown,
   FileDown,
@@ -25,6 +26,7 @@ import {
 import { formatDateVN, formatFullDateVN } from '../utils/dates';
 import { ConfirmModal } from './ConfirmModal';
 import { FloatingQuickSearch } from './FloatingQuickSearch';
+import { MonthlyTurnoverModal } from './MonthlyTurnoverModal';
 import { DisplayPreferences } from '../hooks/useDisplayPrefs';
 import {
   compareGroupsNatural,
@@ -130,6 +132,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
 
   // PDF Export Modal state
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
+  const [turnoverModalOpen, setTurnoverModalOpen] = useState(false);
   const [pdfCategories, setPdfCategories] = useState<Set<string>>(new Set());
   const [pdfGroupBy, setPdfGroupBy] = useState<MemberPdfGroupBy>('group');
   const [pdfIncludeStats, setPdfIncludeStats] = useState(false);
@@ -586,6 +589,15 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-wrap w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={() => setTurnoverModalOpen(true)}
+              className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-surface-high px-3 sm:px-3.5 text-[0.6875rem] font-medium text-m3-on-surface hover:bg-m3-surface-highest m3-transition whitespace-nowrap"
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5 shrink-0 text-m3-primary" />
+              <span>Biến động</span>
+            </button>
+
             <button
               type="button"
               onClick={openPdfModal}
@@ -1386,6 +1398,13 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         danger
         onConfirm={() => void handleConfirmSingleDelete()}
         onCancel={() => setSingleDeleteTarget(null)}
+      />
+      <MonthlyTurnoverModal
+        open={turnoverModalOpen}
+        onClose={() => setTurnoverModalOpen(false)}
+        members={members}
+        groups={groups}
+        attendance={attendance}
       />
       <FloatingQuickSearch
         query={searchQuery}

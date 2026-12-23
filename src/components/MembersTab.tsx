@@ -1095,7 +1095,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             )}
           </div>
         ) : (
-          <div className="members-card-grid grid grid-cols-2 landscape:grid-cols-3 lg:grid-cols-4 gap-2 lg:gap-2.5 min-w-0">
+          <div className="members-card-grid grid grid-cols-2 landscape:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 min-w-0 items-stretch">
             {filteredMembers.map((m, idx) => {
               const checked = selectedIds.has(m.id);
               const inDorm = isInStudentDorm(m);
@@ -1110,13 +1110,13 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   : 'Đang sinh hoạt';
               const statusFrameClass =
                 status === 'left'
-                  ? 'border border-m3-error/45 border-l-[3.5px] border-l-m3-error bg-m3-error-container/15 hover:bg-m3-error-container/25'
+                  ? 'ring-1 ring-m3-error/45 hover:ring-m3-error border-l-[3.5px] border-l-m3-error'
                   : status === 'new_transfer'
-                  ? 'border border-m3-primary/45 border-l-[3.5px] border-l-m3-primary bg-m3-primary-container/15 hover:bg-m3-primary-container/25'
+                  ? 'ring-1 ring-m3-primary/45 hover:ring-m3-primary border-l-[3.5px] border-l-m3-primary'
                   : status === 'paused'
-                  ? 'border border-m3-outline-variant/65 border-l-[3.5px] border-l-slate-400 bg-m3-surface-lowest/80 dark:bg-m3-surface/80 opacity-85 hover:opacity-100'
-                  : 'border border-m3-outline-variant/60 border-l-[3.5px] border-l-amber-400 dark:border-l-amber-500 bg-m3-surface-lowest dark:bg-m3-surface hover:bg-m3-surface/65 dark:hover:bg-m3-surface-high/70';
-              const hasMeta = Boolean(m.baptismDate || m.phone || m.note || inDorm);
+                  ? 'ring-1 ring-m3-outline-variant/50 hover:ring-m3-outline border-l-[3.5px] border-l-slate-400 opacity-85 hover:opacity-100'
+                  : 'ring-1 ring-m3-outline-variant/50 hover:ring-m3-primary/50 border-l-[3.5px] border-l-amber-400 dark:border-l-amber-500';
+              const hasMeta = Boolean(m.baptismDate || m.phone || m.note);
 
               return (
                 <div
@@ -1128,16 +1128,16 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   onPointerCancel={cancelLongPress}
                   onPointerLeave={cancelLongPress}
                   onClick={(e) => handleCardClick(e, m.id)}
-                  className={`rounded-2xl p-2.5 lg:p-3 flex flex-col gap-1.5 m3-transition min-w-0 overflow-hidden select-none ${
+                  className={`group rounded-2xl p-3 sm:p-4 flex flex-col h-full gap-2 sm:gap-2.5 m3-transition active:scale-[0.98] min-w-0 overflow-hidden select-none bg-transparent shadow-sm ${
                     canEdit ? 'cursor-pointer' : ''
                   } ${
                     checked && canEdit
-                      ? 'bg-m3-primary-container/65 ring-2 ring-m3-primary/50 border border-m3-primary/40 border-l-[3.5px] border-l-m3-primary'
+                      ? 'ring-2 ring-m3-primary/60 border-l-[3.5px] border-l-m3-primary'
                       : statusFrameClass
                   }`}
                 >
-                  {/* Single compact top row: name + inline edit/delete */}
-                  <div className="flex items-start justify-between gap-1 min-w-0">
+                  {/* Name header with consistent min-height so horizontal dividers always align */}
+                  <div className="flex items-start justify-between gap-1.5 min-w-0 min-h-[2.4rem] sm:min-h-[2.6rem] flex-1">
                     <div className="flex items-start gap-1.5 min-w-0 flex-1">
                       {isSelectionMode && canEdit && (
                         <button
@@ -1155,10 +1155,10 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                         </button>
                       )}
                       <div
-                        className="text-[0.8125rem] sm:text-sm font-semibold text-m3-on-surface leading-tight line-clamp-2 break-words min-w-0"
+                        className="text-[0.8125rem] sm:text-base font-bold text-m3-on-surface leading-tight sm:leading-snug line-clamp-2 break-words min-w-0 group-hover:text-m3-primary m3-transition"
                         title={m.fullName}
                       >
-                        <span className="font-mono text-[0.6875rem] font-normal text-m3-on-variant/75 mr-1 tabular-nums">
+                        <span className="text-[0.6875rem] sm:text-xs font-medium text-m3-on-variant/75 mr-1 tabular-nums">
                           {idx + 1}.
                         </span>
                         {m.fullName}
@@ -1189,8 +1189,8 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     )}
                   </div>
 
-                  {/* Divider line separating name from metadata */}
-                  <div className="pt-1.5 border-t border-m3-outline-variant/45 space-y-0.5 text-[0.6875rem] sm:text-xs text-m3-on-variant leading-snug min-w-0">
+                  {/* Aligned horizontal divider & metadata section */}
+                  <div className="pt-2 border-t border-m3-outline-variant/45 space-y-1 text-[0.6875rem] sm:text-xs text-m3-on-variant font-medium leading-snug min-w-0">
                     <div
                       className="flex items-center gap-1.5 flex-wrap min-w-0"
                       title={`${m.group} · ${m.category}`}
@@ -1199,11 +1199,11 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                       {inDorm && <NsvBadge />}
                     </div>
 
-                    {hasMeta && (m.baptismDate || m.phone || m.note) && (
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-m3-on-surface/80 min-w-0">
+                    {hasMeta && (
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-m3-on-surface/80 font-normal min-w-0 tabular-nums">
                         {m.baptismDate && (
                           <span
-                            className="font-mono tabular-nums truncate max-w-full"
+                            className="truncate max-w-full"
                             title={`Báp-têm: ${formatBaptismMonthYear(m.baptismDate) || formatFullDateVN(m.baptismDate)}`}
                           >
                             <span className="hidden sm:inline">Báp-têm: </span>
@@ -1211,7 +1211,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                           </span>
                         )}
                         {m.phone && (
-                          <span className="font-mono tabular-nums truncate max-w-full" title={m.phone}>
+                          <span className="truncate max-w-full" title={m.phone}>
                             {m.phone}
                           </span>
                         )}

@@ -35,6 +35,7 @@ import {
   WestRegionScope,
 } from '../utils/westRegionReport';
 import { useBackButton } from '../hooks/useBackButton';
+import { TrendSparklineCell } from './TrendSparkline';
 
 interface WestRegionReportModalProps {
   open: boolean;
@@ -277,6 +278,12 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             >
               Tổng KV Phía Tây
             </th>
+            <th
+              className={isPdf ? undefined : 'px-3 py-2.5 text-center font-semibold whitespace-nowrap min-w-[96px]'}
+              style={isPdf ? { padding: '8px 10px', textAlign: 'center', border: cellBorder, width: '92px' } : undefined}
+            >
+              Xu hướng
+            </th>
           </tr>
         </thead>
         <tbody
@@ -298,6 +305,9 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             <td style={isPdf ? { padding: pad, textAlign: 'right', border: cellBorder } : undefined} className={isPdf ? undefined : 'px-4 py-2 text-right font-bold text-m3-primary'}>
               {report.combined.activeMembers}
             </td>
+            <td style={isPdf ? { padding: pad, textAlign: 'center', border: cellBorder, color: '#6B7280' } : undefined} className={isPdf ? undefined : 'px-3 py-2 text-center text-m3-on-surface-variant'}>
+              —
+            </td>
           </tr>
           <tr>
             <td style={isPdf ? { padding: pad, border: cellBorder } : undefined} className={isPdf ? undefined : 'px-4 py-1.5 text-m3-on-surface-variant'}>
@@ -310,6 +320,9 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             ))}
             <td style={isPdf ? { padding: pad, textAlign: 'right', border: cellBorder, fontWeight: 600 } : undefined} className={isPdf ? undefined : 'px-4 py-1.5 text-right font-semibold'}>
               {report.combined.totalMembers}
+            </td>
+            <td style={isPdf ? { padding: pad, textAlign: 'center', border: cellBorder, color: '#6B7280' } : undefined} className={isPdf ? undefined : 'px-3 py-1.5 text-center text-m3-on-surface-variant'}>
+              —
             </td>
           </tr>
           <tr>
@@ -324,6 +337,9 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             <td style={isPdf ? { padding: pad, textAlign: 'right', border: cellBorder, fontWeight: 600 } : undefined} className={isPdf ? undefined : 'px-4 py-1.5 text-right font-semibold'}>
               {report.combined.baptismsInPeriod}
             </td>
+            <td style={isPdf ? { padding: pad, textAlign: 'center', border: cellBorder, color: '#6B7280' } : undefined} className={isPdf ? undefined : 'px-3 py-1.5 text-center text-m3-on-surface-variant'}>
+              —
+            </td>
           </tr>
           <tr>
             <td style={isPdf ? { padding: pad, border: cellBorder } : undefined} className={isPdf ? undefined : 'px-4 py-1.5 text-m3-on-surface-variant'}>
@@ -337,6 +353,9 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             <td style={isPdf ? { padding: pad, textAlign: 'right', border: cellBorder } : undefined} className={isPdf ? undefined : 'px-4 py-1.5 text-right text-m3-on-surface-variant'}>
               —
             </td>
+            <td style={isPdf ? { padding: pad, textAlign: 'center', border: cellBorder, color: '#6B7280' } : undefined} className={isPdf ? undefined : 'px-3 py-1.5 text-center text-m3-on-surface-variant'}>
+              —
+            </td>
           </tr>
 
           <tr
@@ -344,7 +363,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             style={isPdf ? { background: '#E7E2D9', fontWeight: 700 } : undefined}
           >
             <td
-              colSpan={2 + report.rooms.length}
+              colSpan={3 + report.rooms.length}
               style={isPdf ? { padding: '5px 10px', border: cellBorder } : undefined}
               className={isPdf ? undefined : 'px-4 py-1.5 text-[0.65rem] font-semibold text-m3-on-surface-variant'}
             >
@@ -375,6 +394,12 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
                 <span style={isPdf ? { color: '#374151', fontSize: '9.5px', fontWeight: 500 } : undefined} className={isPdf ? undefined : 'text-[0.65rem] font-normal text-m3-on-surface-variant'}>
                   {` (${report.combined.meetingTotals[mt.key]})`}
                 </span>
+              </td>
+              <td
+                style={isPdf ? { padding: pad, textAlign: 'center', border: cellBorder } : undefined}
+                className={isPdf ? undefined : 'px-2.5 py-1.5 text-center min-w-[96px]'}
+              >
+                <TrendSparklineCell trend={report.combined.meetingTrends[mt.key]} isPdf={isPdf} />
               </td>
             </tr>
           ))}
@@ -419,6 +444,12 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             >
               Tổng SV KV Phía Tây
             </th>
+            <th
+              className={isPdf ? undefined : 'px-3 py-2.5 text-center font-semibold whitespace-nowrap min-w-[96px]'}
+              style={isPdf ? { padding: '7px 10px', textAlign: 'center', border: cellBorder, width: '92px' } : undefined}
+            >
+              Xu hướng
+            </th>
           </tr>
         </thead>
         <tbody
@@ -440,6 +471,9 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             <td style={isPdf ? { padding: pad, textAlign: 'right', border: cellBorder } : undefined} className={isPdf ? undefined : 'px-4 py-2 text-right font-bold text-m3-primary'}>
               {report.combinedStudents.activeStudents}
             </td>
+            <td style={isPdf ? { padding: pad, textAlign: 'center', border: cellBorder, color: '#6B7280' } : undefined} className={isPdf ? undefined : 'px-3 py-2 text-center text-m3-on-surface-variant'}>
+              —
+            </td>
           </tr>
           <tr>
             <td style={isPdf ? { padding: pad, border: cellBorder } : undefined} className={isPdf ? undefined : 'px-4 py-1.5 text-m3-on-surface-variant'}>
@@ -453,6 +487,9 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             <td style={isPdf ? { padding: pad, textAlign: 'right', border: cellBorder, fontWeight: 600 } : undefined} className={isPdf ? undefined : 'px-4 py-1.5 text-right font-semibold'}>
               {report.combinedStudents.baptismsInPeriod}
             </td>
+            <td style={isPdf ? { padding: pad, textAlign: 'center', border: cellBorder, color: '#6B7280' } : undefined} className={isPdf ? undefined : 'px-3 py-1.5 text-center text-m3-on-surface-variant'}>
+              —
+            </td>
           </tr>
 
           <tr
@@ -460,7 +497,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             style={isPdf ? { background: '#E2E8F0', fontWeight: 700 } : undefined}
           >
             <td
-              colSpan={2 + report.rooms.length}
+              colSpan={3 + report.rooms.length}
               style={isPdf ? { padding: '4px 10px', border: cellBorder } : undefined}
               className={isPdf ? undefined : 'px-4 py-1 text-[0.65rem] font-semibold text-m3-on-surface-variant'}
             >
@@ -481,6 +518,9 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
               <td style={isPdf ? { padding: '4px 10px', textAlign: 'right', border: cellBorder, fontWeight: 600 } : undefined} className={isPdf ? undefined : 'px-4 py-1.5 text-right font-semibold'}>
                 {report.combinedStudents.byCategory[cat]}
               </td>
+              <td style={isPdf ? { padding: '4px 10px', textAlign: 'center', border: cellBorder, color: '#6B7280' } : undefined} className={isPdf ? undefined : 'px-3 py-1.5 text-center text-m3-on-surface-variant'}>
+                —
+              </td>
             </tr>
           ))}
 
@@ -489,7 +529,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             style={isPdf ? { background: '#E2E8F0', fontWeight: 700 } : undefined}
           >
             <td
-              colSpan={2 + report.rooms.length}
+              colSpan={3 + report.rooms.length}
               style={isPdf ? { padding: '4px 10px', border: cellBorder } : undefined}
               className={isPdf ? undefined : 'px-4 py-1 text-[0.65rem] font-semibold text-m3-on-surface-variant'}
             >
@@ -520,6 +560,12 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
                 <span style={isPdf ? { color: '#374151', fontSize: '9px', fontWeight: 500 } : undefined} className={isPdf ? undefined : 'text-[0.65rem] font-normal text-m3-on-surface-variant'}>
                   {` (${report.combinedStudents.meetingTotals[mt.key]})`}
                 </span>
+              </td>
+              <td
+                style={isPdf ? { padding: pad, textAlign: 'center', border: cellBorder } : undefined}
+                className={isPdf ? undefined : 'px-2.5 py-1.5 text-center min-w-[96px]'}
+              >
+                <TrendSparklineCell trend={report.combinedStudents.meetingTrends[mt.key]} isPdf={isPdf} />
               </td>
             </tr>
           ))}

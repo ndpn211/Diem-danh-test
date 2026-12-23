@@ -10,6 +10,7 @@ import {
   getWeeksInYear,
   WeekInfo,
 } from './dates';
+import { buildTrendMetrics, TrendMetrics } from '../components/TrendSparkline';
 
 export type WestRegionPeriodMode = 'month' | 'quarter' | 'year';
 export type WestRegionScope = 'all' | 'students';
@@ -71,6 +72,7 @@ export interface WestRegionReportSummary {
     baptismsInPeriod: number;
     meetingAverages: Record<MeetingKey, number>;
     meetingTotals: Record<MeetingKey, number>;
+    meetingTrends: Record<MeetingKey, TrendMetrics>;
   };
   combinedStudents: {
     totalStudents: number;
@@ -80,6 +82,7 @@ export interface WestRegionReportSummary {
     byCategory: Record<StudentCategoryKey, number>;
     meetingAverages: Record<MeetingKey, number>;
     meetingTotals: Record<MeetingKey, number>;
+    meetingTrends: Record<MeetingKey, TrendMetrics>;
   };
   allWeekKeys: Array<{ weekKey: string; shortLabel: string; label: string }>;
 }
@@ -259,6 +262,111 @@ export function computeWestRegionReport(params: {
     };
   });
 
+  const computeCombinedMeetingTrends = (
+    activeBase: number,
+    isStudents: boolean
+  ): Record<MeetingKey, TrendMetrics> => {
+    const getBucketAvgRate = (weeks: WeekInfo[], meetingKey: MeetingKey): number | null => {
+      if (activeBase <= 0 || weeks.length === 0) return null;
+      let totalAvg = 0;
+      let anyData = false;
+      for (const snap of snapshots) {
+        const ids = isStudents
+          ? new Set(snap.members.filter(isStudentMember).map((m) => m.id))
+          : undefined;
+        const stats = computeMeetingStatsForMembers(snap.attendance, weeks, ids);
+        if (stats.weeksWithData > 0) {
+          anyData = true;
+          totalAvg += stats.meetingAverages[meetingKey];
+        }
+      }
+      if (!anyData) return null;
+      return round1((totalAvg / activeBase) * 100);
+    };
+
+    const buckets: Array<{ label: string; weeks: WeekInfo[] }> = [];
+    if (mode === 'month') {
+      for (let offset = 3; offset >= 0; offset--) {
+        let m = month - offset;
+        let y = year;
+        while (m <= 0) {
+          m += 12;
+          y -= 1;
+        }
+        buckets.push({
+          label: `T${m}`,
+          weeks: getWeeksInMonth(y, m),
+        });
+      }
+    } else if (mode === 'quarter') {
+      for (let offset = 3; offset >= 0; offset--) {
+        let q = quarter - offset;
+        let y = year;
+        while (q <= 0) {
+          q += 4;
+          y -= 1;
+        }
+        buckets.push({
+          label: `Q${q}`,
+          weeks: getWeeksForPeriod('quarter', y, month, q as 1 | 2 | 3 | 4),
+        });
+      }
+    } else {
+      // Year mode: show 4 latest months with data in `year` (fallback to T9..T12)
+      let latestMonthWithData = 0;
+      for (let m = 12; m >= 1; m--) {
+        const mw = getWeeksInMonth(year, m);
+        const hasAny = snapshots.some((snap) =>
+          mw.some((w) => {
+            const rec = snap.attendance[w.weekKey]?.records;
+            return rec && Object.values(rec).some((mask) => (Number(mask) || 0) > 0);
+          })
+        );
+        if (hasAny) {
+          latestMonthWithData = m;
+          break;
+        }
+      }
+      const endMonth = latestMonthWithData > 0 ? latestMonthWithData : 12;
+      for (let offset = 3; offset >= 0; offset--) {
+        let m = endMonth - offset;
+        let y = year;
+        while (m <= 0) {
+          m += 12;
+          y -= 1;
+        }
+        buckets.push({
+          label: `T${m}`,
+          weeks: getWeeksInMonth(y, m),
+        });
+      }
+    }
+
+    const result = {} as Record<MeetingKey, TrendMetrics>;
+    const prevYearWeeks = mode === 'year' ? getWeeksInYear(year - 1) : [];
+
+    for (const mt of MEETINGS) {
+      const points = buckets.map((b) => ({
+        label: b.label,
+        rate: getBucketAvgRate(b.weeks, mt.key),
+      }));
+
+      let overrideDelta: number | null | undefined = undefined;
+      if (mode === 'year') {
+        const curYrRate = getBucketAvgRate(weeksInPeriod, mt.key);
+        const prevYrRate = getBucketAvgRate(prevYearWeeks, mt.key);
+        overrideDelta =
+          curYrRate !== null && prevYrRate !== null
+            ? round1(curYrRate - prevYrRate)
+            : null;
+      }
+
+      result[mt.key] = buildTrendMetrics(points, overrideDelta);
+    }
+
+    return result;
+  };
+
   const combined = {
     totalMembers: rooms.reduce((s, r) => s + r.totalMembers, 0),
     activeMembers: rooms.reduce((s, r) => s + r.activeMembers, 0),
@@ -266,6 +374,7 @@ export function computeWestRegionReport(params: {
     baptismsInPeriod: rooms.reduce((s, r) => s + r.baptismsInPeriod, 0),
     meetingAverages: emptyMeetingRecord(),
     meetingTotals: emptyMeetingRecord(),
+    meetingTrends: {} as Record<MeetingKey, TrendMetrics>,
   };
 
   const combinedStudents = {
@@ -276,6 +385,7 @@ export function computeWestRegionReport(params: {
     byCategory: emptyStudentCategories(),
     meetingAverages: emptyMeetingRecord(),
     meetingTotals: emptyMeetingRecord(),
+    meetingTrends: {} as Record<MeetingKey, TrendMetrics>,
   };
 
   for (const cat of STUDENT_CATEGORIES) {
@@ -301,6 +411,12 @@ export function computeWestRegionReport(params: {
       0
     );
   }
+
+  combined.meetingTrends = computeCombinedMeetingTrends(combined.activeMembers, false);
+  combinedStudents.meetingTrends = computeCombinedMeetingTrends(
+    combinedStudents.activeStudents,
+    true
+  );
 
   const periodLabel =
     mode === 'month'
@@ -371,7 +487,7 @@ export async function exportWestRegionExcel(
     right: { style: 'thin', color: { argb: 'FFD7D1C6' } },
   };
 
-  const colCount = 2 + report.rooms.length;
+  const colCount = 3 + report.rooms.length;
 
   const buildSummarySheet = (
     sheetName: string,
@@ -380,7 +496,12 @@ export async function exportWestRegionExcel(
     hdrFill: ExcelJS.FillPattern,
     addContent: (
       ws: ExcelJS.Worksheet,
-      addDataRow: (label: string, values: Array<number | string>, isHighlight?: boolean) => void,
+      addDataRow: (
+        label: string,
+        values: Array<number | string>,
+        isHighlight?: boolean,
+        trendDelta?: number | null
+      ) => void,
       addSection: (label: string) => void
     ) => void
   ) => {
@@ -408,6 +529,7 @@ export async function exportWestRegionExcel(
       'Hạng mục',
       ...report.rooms.map((r) => r.workspaceName),
       'Tổng KV Phía Tây',
+      'Xu hướng',
     ]);
     hdrRow.height = 24;
     hdrRow.eachCell((cell) => {
@@ -418,24 +540,43 @@ export async function exportWestRegionExcel(
     });
     hdrRow.getCell(1).alignment = { horizontal: 'left', vertical: 'middle' };
 
-    const addDataRow = (label: string, values: Array<number | string>, isHighlight = false) => {
+    const addDataRow = (
+      label: string,
+      values: Array<number | string>,
+      isHighlight = false,
+      trendDelta?: number | null
+    ) => {
+      const totalCol = colCount - 1;
       const row = ws.addRow([label, ...values]);
       row.height = 21;
       row.eachCell((cell, colNumber) => {
         cell.border = thinBorder;
+        let textColor = 'FF1C1F1C';
+        if (colNumber === colCount) {
+          if (trendDelta !== undefined && trendDelta !== null) {
+            if (trendDelta > 0) textColor = 'FF15803D';
+            else if (trendDelta < 0) textColor = 'FFDC2626';
+            else textColor = 'FF6B7280';
+          } else {
+            textColor = 'FF6B7280';
+          }
+        }
         cell.font = {
           name: 'Arial',
           size: 10,
-          bold: isHighlight || colNumber === colCount,
-          color: { argb: 'FF1C1F1C' },
+          bold:
+            isHighlight ||
+            colNumber === totalCol ||
+            (colNumber === colCount && trendDelta !== undefined && trendDelta !== null && trendDelta !== 0),
+          color: { argb: textColor },
         };
         if (isHighlight) {
           cell.fill = totalFill;
-        } else if (colNumber === colCount) {
+        } else if (colNumber === totalCol) {
           cell.fill = subHeaderFill;
         }
         cell.alignment = {
-          horizontal: colNumber === 1 ? 'left' : 'right',
+          horizontal: colNumber === 1 ? 'left' : colNumber === colCount ? 'center' : 'right',
           vertical: 'middle',
         };
       });
@@ -443,7 +584,7 @@ export async function exportWestRegionExcel(
 
     const addSection = (label: string) => {
       ws.addRow([]);
-      const sRow = ws.addRow([label, ...report.rooms.map(() => ''), '']);
+      const sRow = ws.addRow([label, ...report.rooms.map(() => ''), '', '']);
       ws.mergeCells(sRow.number, 1, sRow.number, colCount);
       sRow.getCell(1).font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF143220' } };
       sRow.getCell(1).fill = subHeaderFill;
@@ -454,9 +595,10 @@ export async function exportWestRegionExcel(
     addContent(ws, addDataRow, addSection);
 
     ws.getColumn(1).width = 38;
-    for (let i = 2; i <= colCount; i++) {
+    for (let i = 2; i < colCount; i++) {
       ws.getColumn(i).width = 20;
     }
+    ws.getColumn(colCount).width = 14;
   };
 
   // ---------- SHEET 1: TỔNG HỢP KHU VỰC PHÍA TÂY (TOÀN BỘ THÀNH VIÊN) ----------
@@ -468,41 +610,55 @@ export async function exportWestRegionExcel(
     (_ws, addDataRow, addSection) => {
       addDataRow(
         'Tổng số thành viên (đang sinh hoạt)',
-        [...report.rooms.map((r) => r.activeMembers), report.combined.activeMembers],
+        [...report.rooms.map((r) => r.activeMembers), report.combined.activeMembers, '—'],
         true
       );
       addDataRow(
         'Tổng hồ sơ (gồm tạm ngưng)',
-        [...report.rooms.map((r) => r.totalMembers), report.combined.totalMembers]
+        [...report.rooms.map((r) => r.totalMembers), report.combined.totalMembers, '—']
       );
       addDataRow(
         'Thành viên tạm ngưng',
-        [...report.rooms.map((r) => r.inactiveMembers), report.combined.inactiveMembers]
+        [...report.rooms.map((r) => r.inactiveMembers), report.combined.inactiveMembers, '—']
       );
       addDataRow(
         `Báp-têm mới (${report.periodLabel})`,
-        [...report.rooms.map((r) => r.baptismsInPeriod), report.combined.baptismsInPeriod],
+        [...report.rooms.map((r) => r.baptismsInPeriod), report.combined.baptismsInPeriod, '—'],
         true
       );
       addDataRow(
         'Số tuần đã có dữ liệu điểm danh',
-        [...report.rooms.map((r) => `${r.weeksWithData}/${r.totalWeeksInPeriod}`), '—']
+        [...report.rooms.map((r) => `${r.weeksWithData}/${r.totalWeeksInPeriod}`), '—', '—']
       );
 
       addSection('1. Trung bình sinh hoạt / tuần theo 7 buổi nhóm');
       for (const mt of MEETINGS) {
-        addDataRow(`TB ${mt.label}`, [
-          ...report.rooms.map((r) => r.meetingAverages[mt.key]),
-          report.combined.meetingAverages[mt.key],
-        ]);
+        const trend = report.combined.meetingTrends[mt.key];
+        addDataRow(
+          `TB ${mt.label}`,
+          [
+            ...report.rooms.map((r) => r.meetingAverages[mt.key]),
+            report.combined.meetingAverages[mt.key],
+            trend.trendText,
+          ],
+          false,
+          trend.delta
+        );
       }
 
       addSection(`2. Tổng số lượt tham dự cộng dồn (${report.periodLabel})`);
       for (const mt of MEETINGS) {
-        addDataRow(`Tổng lượt ${mt.label}`, [
-          ...report.rooms.map((r) => r.meetingTotals[mt.key]),
-          report.combined.meetingTotals[mt.key],
-        ]);
+        const trend = report.combined.meetingTrends[mt.key];
+        addDataRow(
+          `Tổng lượt ${mt.label}`,
+          [
+            ...report.rooms.map((r) => r.meetingTotals[mt.key]),
+            report.combined.meetingTotals[mt.key],
+            trend.trendText,
+          ],
+          false,
+          trend.delta
+        );
       }
     }
   );
@@ -519,6 +675,7 @@ export async function exportWestRegionExcel(
         [
           ...report.rooms.map((r) => r.students.activeStudents),
           report.combinedStudents.activeStudents,
+          '—',
         ],
         true
       );
@@ -527,6 +684,7 @@ export async function exportWestRegionExcel(
         [
           ...report.rooms.map((r) => r.students.totalStudents),
           report.combinedStudents.totalStudents,
+          '—',
         ]
       );
       addDataRow(
@@ -534,6 +692,7 @@ export async function exportWestRegionExcel(
         [
           ...report.rooms.map((r) => r.students.baptismsInPeriod),
           report.combinedStudents.baptismsInPeriod,
+          '—',
         ],
         true
       );
@@ -544,6 +703,7 @@ export async function exportWestRegionExcel(
             (r) => `${r.students.weeksWithData}/${r.students.totalWeeksInPeriod}`
           ),
           '—',
+          '—',
         ]
       );
 
@@ -552,23 +712,38 @@ export async function exportWestRegionExcel(
         addDataRow(cat, [
           ...report.rooms.map((r) => r.students.byCategory[cat]),
           report.combinedStudents.byCategory[cat],
+          '—',
         ]);
       }
 
       addSection('2. Trung bình Sinh viên tham dự / tuần (7 buổi nhóm)');
       for (const mt of MEETINGS) {
-        addDataRow(`TB SV ${mt.label}`, [
-          ...report.rooms.map((r) => r.students.meetingAverages[mt.key]),
-          report.combinedStudents.meetingAverages[mt.key],
-        ]);
+        const trend = report.combinedStudents.meetingTrends[mt.key];
+        addDataRow(
+          `TB SV ${mt.label}`,
+          [
+            ...report.rooms.map((r) => r.students.meetingAverages[mt.key]),
+            report.combinedStudents.meetingAverages[mt.key],
+            trend.trendText,
+          ],
+          false,
+          trend.delta
+        );
       }
 
       addSection(`3. Tổng lượt Sinh viên tham dự cộng dồn (${report.periodLabel})`);
       for (const mt of MEETINGS) {
-        addDataRow(`Tổng lượt SV ${mt.label}`, [
-          ...report.rooms.map((r) => r.students.meetingTotals[mt.key]),
-          report.combinedStudents.meetingTotals[mt.key],
-        ]);
+        const trend = report.combinedStudents.meetingTrends[mt.key];
+        addDataRow(
+          `Tổng lượt SV ${mt.label}`,
+          [
+            ...report.rooms.map((r) => r.students.meetingTotals[mt.key]),
+            report.combinedStudents.meetingTotals[mt.key],
+            trend.trendText,
+          ],
+          false,
+          trend.delta
+        );
       }
     }
   );

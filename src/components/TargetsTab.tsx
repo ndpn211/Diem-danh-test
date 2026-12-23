@@ -70,7 +70,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
 
   const handleFieldChange = (
     metricKey: MetricKey,
-    field: 'annual' | 'monthly',
+    field: 'annual' | 'monthly' | 'weekly',
     raw: string
   ) => {
     const val = raw === '' ? 0 : Math.max(0, Number(raw) || 0);
@@ -91,18 +91,13 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
       const nextItems = { ...prev.items };
       for (const m of TARGET_METRICS) {
         const annual = nextItems[m.key]?.annual ?? 0;
-        if (m.kind === 'growth') {
-          nextItems[m.key] = {
-            annual,
-            monthly: Math.round((annual / 12) * 10) / 10,
-          };
-        } else {
-          // For headcount/weekly attendance targets, keep monthly close to annual if not set
-          nextItems[m.key] = {
-            annual,
-            monthly: annual,
-          };
-        }
+        const monthly =
+          m.kind === 'growth' ? Math.round((annual / 12) * 10) / 10 : annual;
+        const weekly =
+          m.kind === 'growth'
+            ? Math.round((annual / 52) * 10) / 10
+            : Math.round((monthly / 4) * 10) / 10;
+        nextItems[m.key] = { annual, monthly, weekly };
       }
       return { ...prev, items: nextItems };
     });
@@ -319,11 +314,20 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                 <th className="px-2 sm:px-3 py-3 text-center font-semibold bg-m3-primary-container text-m3-on-primary-container min-w-[110px] sm:min-w-[140px]">
                   Mục tiêu Tháng
                 </th>
+                <th className="px-2 sm:px-3 py-3 text-center font-semibold bg-m3-secondary-container text-m3-on-secondary-container min-w-[110px] sm:min-w-[140px]">
+                  Mục tiêu Tuần
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-m3-outline-variant/40">
               {TARGET_METRICS.map((metric, idx) => {
                 const pair = draft.items[metric.key] ?? { annual: 0, monthly: 0 };
+                const weeklySuggestion =
+                  pair.monthly > 0
+                    ? Math.round((pair.monthly / 4) * 10) / 10
+                    : pair.annual > 0
+                    ? Math.round((pair.annual / 52) * 10) / 10
+                    : 0;
                 return (
                   <tr key={metric.key} className="hover:bg-m3-surface/65 m3-transition">
                     <td className="hidden sm:table-cell px-3 py-2.5 text-center font-mono text-xs tabular-nums text-m3-on-variant">
@@ -368,6 +372,19 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                         placeholder="0"
                         onChange={(e) => handleFieldChange(metric.key, 'monthly', e.target.value)}
                         className="w-22 sm:w-28 min-h-[42px] text-center font-mono tabular-nums rounded-full bg-m3-surface-lowest dark:bg-m3-surface-high px-3 text-sm font-semibold text-m3-primary disabled:opacity-65 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-m3-primary/50"
+                      />
+                    </td>
+                    <td className="px-2 sm:px-3 py-2.5 text-center bg-m3-secondary-container/25">
+                      <input
+                        type="number"
+                        min={0}
+                        step="any"
+                        inputMode="decimal"
+                        disabled={!canEdit}
+                        value={!pair.weekly ? '' : pair.weekly}
+                        placeholder={weeklySuggestion > 0 ? String(weeklySuggestion) : '0'}
+                        onChange={(e) => handleFieldChange(metric.key, 'weekly', e.target.value)}
+                        className="w-22 sm:w-28 min-h-[42px] text-center font-mono tabular-nums rounded-full bg-m3-surface-lowest dark:bg-m3-surface-high px-3 text-sm font-semibold text-m3-on-secondary-container disabled:opacity-65 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-m3-primary/50"
                       />
                     </td>
                   </tr>

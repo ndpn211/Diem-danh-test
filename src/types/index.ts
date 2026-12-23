@@ -116,6 +116,7 @@ export interface AttendanceWeekDoc {
 export interface TargetPair {
   annual: number;
   monthly: number;
+  weekly?: number;
 }
 
 export type TargetItemsMap = Record<MetricKey, TargetPair>;

@@ -117,9 +117,10 @@ function resolvePeriodTarget(params: {
   mode: AnalyticsMode;
   annualTarget: number;
   monthlyTarget: number;
+  weeklyTarget?: number;
   weeksInMonth: number;
 }): { label: string; value: number } {
-  const { mode, annualTarget, monthlyTarget, weeksInMonth } = params;
+  const { mode, annualTarget, monthlyTarget, weeklyTarget, weeksInMonth } = params;
   if (mode === 'year') {
     return { label: 'MT năm', value: annualTarget > 0 ? round1(annualTarget) : 0 };
   }
@@ -131,6 +132,9 @@ function resolvePeriodTarget(params: {
         ? annualTarget / 12
         : 0;
     return { label: 'MT tháng', value: val > 0 ? round1(val) : 0 };
+  }
+  if (weeklyTarget && weeklyTarget > 0) {
+    return { label: 'MT tuần', value: round1(weeklyTarget) };
   }
   const divisor = weeksInMonth > 0 ? weeksInMonth : 4;
   const val =
@@ -147,13 +151,15 @@ const TargetComparisonCell: React.FC<{
   actual: number;
   annualTarget: number;
   monthlyTarget: number;
+  weeklyTarget?: number;
   weeksInMonth: number;
   palette: { up: string; down: string; subtle: string; muted: string };
-}> = ({ mode, actual, annualTarget, monthlyTarget, weeksInMonth, palette }) => {
+}> = ({ mode, actual, annualTarget, monthlyTarget, weeklyTarget, weeksInMonth, palette }) => {
   const { label, value: targetVal } = resolvePeriodTarget({
     mode,
     annualTarget,
     monthlyTarget,
+    weeklyTarget,
     weeksInMonth,
   });
 
@@ -701,7 +707,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                     >
                       {(() => {
                         const targetItems = targets[selectedYear]?.items as
-                          | Record<string, { annual: number; monthly: number } | undefined>
+                          | Record<string, { annual: number; monthly: number; weekly?: number } | undefined>
                           | undefined;
                         const pair = targetItems?.[row.key];
                         return (
@@ -710,6 +716,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                             actual={row.currentValue}
                             annualTarget={pair?.annual ?? 0}
                             monthlyTarget={pair?.monthly ?? 0}
+                            weeklyTarget={pair?.weekly}
                             weeksInMonth={4}
                             palette={p}
                           />

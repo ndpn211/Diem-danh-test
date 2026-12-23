@@ -1251,9 +1251,9 @@ export const MembersTab: React.FC<MembersTabProps> = ({
 
       {/* Add/Edit Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4">
-          <div className="w-full h-[100dvh] rounded-none sm:h-auto sm:w-full sm:max-w-md sm:max-h-[90dvh] sm:rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-xl flex flex-col overflow-hidden">
-            <div className="shrink-0 flex items-center justify-between gap-4 bg-m3-surface-low border-b border-m3-outline-variant/50 px-4 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2.5 sm:py-4">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4 landscape:p-0 lg:landscape:p-4">
+          <div className="w-full h-[100dvh] rounded-none sm:h-auto sm:w-full sm:max-w-md sm:max-h-[90dvh] sm:rounded-3xl landscape:h-[100dvh] landscape:w-full landscape:max-w-none landscape:max-h-[100dvh] landscape:rounded-none lg:landscape:h-auto lg:landscape:max-w-3xl lg:landscape:max-h-[90dvh] lg:landscape:rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-xl flex flex-col overflow-hidden">
+            <div className="shrink-0 flex items-center justify-between gap-4 bg-m3-surface-low border-b border-m3-outline-variant/50 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-6 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 landscape:py-2 lg:landscape:py-3.5">
               <h2 className="text-base font-semibold text-m3-on-surface">
                 {editingMember ? 'Cập nhật thành viên' : 'Thêm thành viên mới'}
               </h2>
@@ -1270,9 +1270,9 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             <form
               id="member-edit-form"
               onSubmit={handleSubmit}
-              className="flex-1 overflow-y-auto px-4 sm:px-6 py-3 sm:py-4 space-y-2.5 sm:space-y-3.5"
+              className="flex-1 overflow-y-auto pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-6 py-3 landscape:py-2.5 lg:landscape:py-4 space-y-2.5 sm:space-y-3.5 landscape:space-y-0 landscape:grid landscape:grid-cols-3 landscape:gap-x-3 landscape:gap-y-2.5 landscape:content-start"
             >
-              <div>
+              <div className="landscape:col-span-2">
                 <label className="block text-xs font-semibold text-m3-on-variant mb-1">
                   Họ và tên <span className="text-m3-error">*</span>
                 </label>
@@ -1282,17 +1282,39 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   onChange={(e) => setForm({ ...form, fullName: e.target.value })}
                   maxLength={100}
                   placeholder="vd: Nguyễn Văn An"
-                  className="w-full min-h-[40px] sm:min-h-[44px] rounded-full bg-m3-surface-high px-3.5 sm:px-4 text-sm text-m3-on-surface placeholder:text-m3-on-variant/70 focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                  className="w-full min-h-[40px] sm:min-h-[44px] landscape:min-h-[38px] rounded-full bg-m3-surface-high px-3.5 sm:px-4 text-sm text-m3-on-surface placeholder:text-m3-on-variant/70 focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+              <div className="hidden landscape:block">
+                <label className="block text-xs font-semibold text-m3-on-variant mb-1">
+                  Trạng thái (T{filterMonth}/{filterYear})
+                </label>
+                <select
+                  value={form.membershipStatus}
+                  onChange={(e) => {
+                    const nextStatus = e.target.value as MembershipStatus;
+                    setForm({
+                      ...form,
+                      membershipStatus: nextStatus,
+                      isActive: nextStatus === 'active' || nextStatus === 'new_transfer',
+                    });
+                  }}
+                  className="w-full min-h-[40px] sm:min-h-[44px] landscape:min-h-[38px] rounded-full bg-m3-surface-high px-3.5 sm:px-4 text-sm font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                >
+                  <option value="active">Đang sinh hoạt</option>
+                  <option value="new_transfer">Mới chuyển vào (+)</option>
+                  <option value="left">Rời đi / Chuyển phòng nhóm (-)</option>
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3 landscape:contents">
                 <div>
                   <label className="block text-xs font-semibold text-m3-on-variant mb-1">Tổ</label>
                   <select
                     value={form.group}
                     onChange={(e) => setForm({ ...form, group: e.target.value })}
-                    className="w-full min-h-[40px] sm:min-h-[44px] rounded-full bg-m3-surface-high px-3.5 sm:px-4 text-sm text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                    className="w-full min-h-[40px] sm:min-h-[44px] landscape:min-h-[38px] rounded-full bg-m3-surface-high px-3.5 sm:px-4 text-sm text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                   >
                     {groups.map((g) => (
                       <option key={g} value={g}>
@@ -1312,7 +1334,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     onChange={(e) =>
                       setForm({ ...form, category: e.target.value as MemberCategory })
                     }
-                    className="w-full min-h-[40px] sm:min-h-[44px] rounded-full bg-m3-surface-high px-3.5 sm:px-4 text-sm text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                    className="w-full min-h-[40px] sm:min-h-[44px] landscape:min-h-[38px] rounded-full bg-m3-surface-high px-3.5 sm:px-4 text-sm text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                   >
                     {MEMBER_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -1323,23 +1345,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 </div>
               </div>
 
-              {form.group === '__CUSTOM__' && (
-                <div>
-                  <label className="block text-xs font-semibold text-m3-on-variant mb-1">
-                    Tên tổ mới
-                  </label>
-                  <input
-                    type="text"
-                    value={customGroup}
-                    onChange={(e) => setCustomGroup(e.target.value)}
-                    maxLength={40}
-                    placeholder="vd: Tổ 5"
-                    className="w-full min-h-[40px] sm:min-h-[44px] rounded-full bg-m3-surface-high px-3.5 sm:px-4 text-sm text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
-                  />
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3 landscape:contents">
                 <div>
                   <label className="block text-xs font-semibold text-m3-on-variant mb-1">
                     Tháng/Năm báp-têm
@@ -1357,7 +1363,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                       maxLength={10}
                       placeholder="mm/yyyy"
                       aria-label="Nhập tháng/năm báp-têm (MM/YYYY)"
-                      className="w-full min-h-[40px] sm:min-h-[44px] rounded-full bg-m3-surface-high pl-3.5 sm:pl-4 pr-8 text-sm text-m3-on-surface tabular-nums placeholder:text-m3-on-variant/70 focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                      className="w-full min-h-[40px] sm:min-h-[44px] landscape:min-h-[38px] rounded-full bg-m3-surface-high pl-3.5 sm:pl-4 pr-8 text-sm text-m3-on-surface tabular-nums placeholder:text-m3-on-variant/70 focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                     />
                     {baptismInput && (
                       <button
@@ -1385,12 +1391,28 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
                     maxLength={24}
                     placeholder="090x xxx xxx"
-                    className="w-full min-h-[40px] sm:min-h-[44px] rounded-full bg-m3-surface-high px-3.5 sm:px-4 text-sm text-m3-on-surface placeholder:text-m3-on-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                    className="w-full min-h-[40px] sm:min-h-[44px] landscape:min-h-[38px] rounded-full bg-m3-surface-high px-3.5 sm:px-4 text-sm text-m3-on-surface placeholder:text-m3-on-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                   />
                 </div>
               </div>
 
-              <div>
+              {form.group === '__CUSTOM__' && (
+                <div className="landscape:col-span-3">
+                  <label className="block text-xs font-semibold text-m3-on-variant mb-1">
+                    Tên tổ mới
+                  </label>
+                  <input
+                    type="text"
+                    value={customGroup}
+                    onChange={(e) => setCustomGroup(e.target.value)}
+                    maxLength={40}
+                    placeholder="vd: Tổ 5"
+                    className="w-full min-h-[40px] sm:min-h-[44px] landscape:min-h-[38px] rounded-full bg-m3-surface-high px-3.5 sm:px-4 text-sm text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                  />
+                </div>
+              )}
+
+              <div className="landscape:hidden">
                 <label className="block text-xs font-semibold text-m3-on-variant mb-1">
                   Trạng thái (Tháng {filterMonth}/{filterYear})
                 </label>
@@ -1413,7 +1435,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               </div>
 
               <label
-                className={`flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 cursor-pointer m3-transition border ${
+                className={`landscape:col-span-2 flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 landscape:py-2 landscape:self-end cursor-pointer m3-transition border ${
                   form.inStudentDorm
                     ? 'bg-amber-500/12 border-amber-600/35 dark:bg-amber-400/15 dark:border-amber-300/35'
                     : 'bg-m3-surface-high border-transparent hover:bg-m3-surface-highest'
@@ -1424,7 +1446,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     <span>Đang ở Nhà Sinh Viên</span>
                     <NsvBadge />
                   </div>
-                  <div className="text-[0.6875rem] text-m3-on-variant leading-tight mt-0.5">
+                  <div className="text-[0.6875rem] text-m3-on-variant leading-tight mt-0.5 landscape:truncate">
                     Độc lập với Phân loại (dùng cho cả sinh viên và người đi làm).
                   </div>
                 </div>
@@ -1436,7 +1458,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 />
               </label>
 
-              <div>
+              <div className="landscape:col-span-3">
                 <label className="block text-xs font-semibold text-m3-on-variant mb-1">
                   Ghi chú
                 </label>
@@ -1446,14 +1468,18 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   onChange={(e) => setForm({ ...form, note: e.target.value })}
                   maxLength={300}
                   placeholder="Trường học, công việc, lịch nhóm..."
-                  className="w-full rounded-2xl bg-m3-surface-high px-3.5 sm:px-4 py-2 text-sm text-m3-on-surface placeholder:text-m3-on-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                  className="w-full rounded-2xl bg-m3-surface-high px-3.5 sm:px-4 py-2 text-sm text-m3-on-surface placeholder:text-m3-on-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/40 landscape:min-h-[42px] landscape:py-1.5"
                 />
               </div>
 
-              {formError && <p className="text-xs font-medium text-m3-error">{formError}</p>}
+              {formError && (
+                <p className="text-xs font-medium text-m3-error landscape:col-span-3">
+                  {formError}
+                </p>
+              )}
             </form>
 
-            <div className={`shrink-0 flex items-center gap-2 border-t border-m3-outline-variant/50 bg-m3-surface-low px-4 sm:px-6 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:py-4 ${editingMember ? 'justify-between' : 'justify-end'}`}>
+            <div className={`shrink-0 flex items-center gap-2 border-t border-m3-outline-variant/50 bg-m3-surface-low pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-6 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] landscape:py-2 lg:landscape:py-3.5 ${editingMember ? 'justify-between' : 'justify-end'}`}>
               {editingMember && (
                 <button
                   type="button"

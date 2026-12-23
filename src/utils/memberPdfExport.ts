@@ -466,15 +466,9 @@ function createHeaderElement(params: {
     const leftMeta = document.createElement('div');
     applyStyle(leftMeta, { flex: '1', minWidth: '0' });
 
-    const catStrong = document.createElement('span');
-    catStrong.textContent = 'Phân loại đã chọn: ';
-    applyStyle(catStrong, { fontWeight: '700', color: '#0F172A' });
-    leftMeta.appendChild(catStrong);
-    leftMeta.appendChild(document.createTextNode(categoriesLabel));
-
     if (displayModeText) {
       const modeLine = document.createElement('div');
-      applyStyle(modeLine, { marginTop: '2px', color: '#475569' });
+      applyStyle(modeLine, { color: '#475569' });
       const modeLabel = document.createElement('span');
       modeLabel.textContent = 'Đơn vị số liệu: ';
       applyStyle(modeLabel, { fontWeight: '600', color: '#0F172A' });

@@ -13,6 +13,7 @@ import {
   writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
+import { markAccessEditedOncePerSession } from './accessLogService';
 import {
   AttendanceGroupDoc,
   AttendanceWeekDoc,
@@ -690,6 +691,7 @@ export async function saveMemberCloud(
     } else {
       await updateDoc(ref, cleanPayload);
     }
+    void markAccessEditedOncePerSession();
   } catch (error) {
     handleFirestoreError(error, isNew ? OperationType.CREATE : OperationType.UPDATE, path);
   }
@@ -707,6 +709,7 @@ export async function deleteMembersCloud(workspaceId: string, ids: string[]): Pr
       });
       await batch.commit();
     }
+    void markAccessEditedOncePerSession();
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
@@ -738,6 +741,7 @@ export async function saveAttendanceWeekCloud(
       updatedAt: serverTimestamp(),
       updatedBy: uid,
     });
+    void markAccessEditedOncePerSession();
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
@@ -772,6 +776,7 @@ export async function saveAttendanceGroupCloud(
       updatedAt: serverTimestamp(),
       updatedBy: uid,
     });
+    void markAccessEditedOncePerSession();
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
@@ -805,6 +810,7 @@ export async function saveTargetsCloud(
       updatedAt: serverTimestamp(),
       updatedBy: uid,
     });
+    void markAccessEditedOncePerSession();
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
@@ -852,6 +858,7 @@ export async function saveFollowUpCloud(
       const { source: _ignoredSource, ...updateFields } = payload;
       await updateDoc(ref, updateFields);
     }
+    void markAccessEditedOncePerSession();
   } catch (error) {
     handleFirestoreError(error, isNew ? OperationType.CREATE : OperationType.UPDATE, path);
   }
@@ -862,6 +869,7 @@ export async function deleteFollowUpCloud(workspaceId: string, id: string): Prom
   const path = `workspaces/${workspaceId}/followups/${safeId}`;
   try {
     await deleteDoc(doc(db, 'workspaces', workspaceId, 'followups', safeId));
+    void markAccessEditedOncePerSession();
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }

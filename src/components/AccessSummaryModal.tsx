@@ -3,6 +3,7 @@ import {
   Activity,
   Loader2,
   Monitor,
+  Pencil,
   RefreshCw,
   Smartphone,
   X,
@@ -158,6 +159,12 @@ export const AccessSummaryModal: React.FC<AccessSummaryModalProps> = ({
                         <span className="inline-flex items-center rounded-full bg-m3-surface-high px-2 py-0.5 text-[0.625rem] font-medium text-m3-on-variant whitespace-nowrap">
                           {entry.vaiTro}
                         </span>
+                        {entry.daChinhSua && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 px-2 py-0.5 text-[0.625rem] font-semibold whitespace-nowrap">
+                            <Pencil className="w-2.5 h-2.5 shrink-0" />
+                            <span>Đã chỉnh sửa</span>
+                          </span>
+                        )}
                       </div>
                       <div
                         className="text-[0.65rem] text-m3-on-variant mt-0.5"

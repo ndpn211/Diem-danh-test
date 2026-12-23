@@ -14,11 +14,15 @@ export interface AccessLogEntry {
   vaiTro: string;
   thoiGianVao: number; // Unix timestamp in ms
   thietBi: AccessDeviceType;
+  sessionId?: string;
+  daChinhSua?: boolean;
 }
 
 const SYSTEM_COLLECTION = 'system';
 const ACCESS_SUMMARY_DOC = 'accessSummary';
 export const ACCESS_SESSION_KEY = 'access_logged_session';
+const ACCESS_EDITED_KEY = 'access_edited_session';
+const ACCESS_SESSION_INFO_KEY = 'access_session_info';
 export const MAX_RECENT_ACCESS = 100;
 export const ACTIVE_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 
@@ -34,6 +38,10 @@ function detectDeviceType(): AccessDeviceType {
   return 'Desktop';
 }
 
+function generateSessionId(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
 function normalizeEntry(raw: unknown): AccessLogEntry | null {
   if (!raw || typeof raw !== 'object') return null;
   const obj = raw as Record<string, unknown>;
@@ -44,7 +52,16 @@ function normalizeEntry(raw: unknown): AccessLogEntry | null {
     : 0;
   if (thoiGianVao <= 0) return null;
   const thietBi: AccessDeviceType = obj.thietBi === 'Mobile' ? 'Mobile' : 'Desktop';
-  return { ten, vaiTro, thoiGianVao, thietBi };
+  const sessionId = typeof obj.sessionId === 'string' && obj.sessionId.trim() ? obj.sessionId.trim() : undefined;
+  const daChinhSua = obj.daChinhSua === true ? true : undefined;
+  return {
+    ten,
+    vaiTro,
+    thoiGianVao,
+    thietBi,
+    ...(sessionId ? { sessionId } : {}),
+    ...(daChinhSua ? { daChinhSua: true } : {}),
+  };
 }
 
 /**
@@ -60,19 +77,31 @@ export async function logAccessOncePerSession(params: {
   if (!db) return;
   if (typeof sessionStorage === 'undefined') return;
 
+  const ten = (params.ten || 'Khách').trim().slice(0, 60);
+  const vaiTro = (params.vaiTro || 'Chỉ xem').trim().slice(0, 40);
+  const thietBi = detectDeviceType();
+
+  let sessionId = '';
   try {
-    if (sessionStorage.getItem(ACCESS_SESSION_KEY)) return;
+    const existingFlag = sessionStorage.getItem(ACCESS_SESSION_KEY);
+    if (existingFlag) return;
+    sessionId = generateSessionId();
     // Set flag immediately before async write to avoid duplicate logs under React StrictMode
     sessionStorage.setItem(ACCESS_SESSION_KEY, '1');
+    sessionStorage.setItem(
+      ACCESS_SESSION_INFO_KEY,
+      JSON.stringify({ sessionId, ten, vaiTro, thietBi })
+    );
   } catch {
     return;
   }
 
   const entry: AccessLogEntry = {
-    ten: (params.ten || 'Khách').trim().slice(0, 60),
-    vaiTro: (params.vaiTro || 'Chỉ xem').trim().slice(0, 40),
+    ten,
+    vaiTro,
     thoiGianVao: Date.now(),
-    thietBi: detectDeviceType(),
+    thietBi,
+    sessionId,
   };
 
   try {
@@ -86,13 +115,70 @@ export async function logAccessOncePerSession(params: {
       { merge: true }
     );
   } catch {
-    // Allow retry only if write failed? Keep flag set to avoid repeated failing writes on quota/rules errors.
+    // Keep flag set to avoid repeated failing writes on quota/rules errors.
+  }
+}
+
+/**
+ * Marks the current browser session as having made an edit (at most 1 write per session, 0 reads).
+ * When fetched by Admin, entries sharing the same `sessionId` are merged so the user appears
+ * once with the `Đã chỉnh sửa` badge.
+ */
+export async function markAccessEditedOncePerSession(): Promise<void> {
+  if (!db) return;
+  if (typeof sessionStorage === 'undefined') return;
+
+  let info: { sessionId: string; ten: string; vaiTro: string; thietBi: AccessDeviceType } | null = null;
+  try {
+    if (sessionStorage.getItem(ACCESS_EDITED_KEY)) return;
+    const rawInfo = sessionStorage.getItem(ACCESS_SESSION_INFO_KEY);
+    if (!rawInfo) return;
+    const parsed = JSON.parse(rawInfo) as Partial<{
+      sessionId: string;
+      ten: string;
+      vaiTro: string;
+      thietBi: AccessDeviceType;
+    }>;
+    if (!parsed.sessionId || !parsed.ten) return;
+    info = {
+      sessionId: parsed.sessionId,
+      ten: parsed.ten,
+      vaiTro: parsed.vaiTro || 'Thành viên',
+      thietBi: parsed.thietBi === 'Mobile' ? 'Mobile' : 'Desktop',
+    };
+    sessionStorage.setItem(ACCESS_EDITED_KEY, '1');
+  } catch {
+    return;
+  }
+
+  const entry: AccessLogEntry = {
+    ten: info.ten,
+    vaiTro: info.vaiTro,
+    thoiGianVao: Date.now(),
+    thietBi: info.thietBi,
+    sessionId: info.sessionId,
+    daChinhSua: true,
+  };
+
+  try {
+    const ref = doc(db, SYSTEM_COLLECTION, ACCESS_SUMMARY_DOC);
+    await setDoc(
+      ref,
+      {
+        recent: arrayUnion(entry),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  } catch {
+    // Silent failure to never disrupt editing flow
   }
 }
 
 /**
  * Fetches the single `system/accessSummary` document once (Admin-only).
- * Automatically trims stored array back to MAX_RECENT_ACCESS (15) if older entries accumulated.
+ * Merges duplicate entries from the same session (preferring `daChinhSua: true`)
+ * and trims stored array back to MAX_RECENT_ACCESS (100) if older entries accumulated.
  */
 export async function fetchAccessSummary(): Promise<AccessLogEntry[]> {
   if (!db) {
@@ -106,13 +192,39 @@ export async function fetchAccessSummary(): Promise<AccessLogEntry[]> {
   const rawList = Array.isArray(data.recent) ? data.recent : [];
   const normalized = rawList
     .map(normalizeEntry)
-    .filter((item): item is AccessLogEntry => item !== null)
+    .filter((item): item is AccessLogEntry => item !== null);
+
+  // Deduplicate by sessionId: prefer `daChinhSua: true` and latest timestamp
+  const bySession = new Map<string, AccessLogEntry>();
+  const legacyEntries: AccessLogEntry[] = [];
+
+  for (const item of normalized) {
+    if (!item.sessionId) {
+      legacyEntries.push(item);
+      continue;
+    }
+    const prev = bySession.get(item.sessionId);
+    if (!prev) {
+      bySession.set(item.sessionId, item);
+      continue;
+    }
+    const mergedEdited = Boolean(prev.daChinhSua || item.daChinhSua);
+    const latestTs = Math.max(prev.thoiGianVao, item.thoiGianVao);
+    const winner = item.thoiGianVao >= prev.thoiGianVao ? item : prev;
+    bySession.set(item.sessionId, {
+      ...winner,
+      thoiGianVao: latestTs,
+      ...(mergedEdited ? { daChinhSua: true } : {}),
+    });
+  }
+
+  const merged = [...bySession.values(), ...legacyEntries]
     .sort((a, b) => b.thoiGianVao - a.thoiGianVao);
 
-  const trimmed = normalized.slice(0, MAX_RECENT_ACCESS);
+  const trimmed = merged.slice(0, MAX_RECENT_ACCESS);
 
-  // Best-effort trim so the single document stays tiny forever
-  if (rawList.length > MAX_RECENT_ACCESS) {
+  // Best-effort trim/dedupe so the single document stays tiny forever
+  if (rawList.length > MAX_RECENT_ACCESS || merged.length < rawList.length) {
     void setDoc(
       ref,
       {

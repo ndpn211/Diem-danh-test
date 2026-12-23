@@ -23,6 +23,7 @@ import {
 import { getWeekInfoFromKey, shiftWeekKey } from '../utils/dates';
 import { ConfirmModal } from './ConfirmModal';
 import { DisplayPreferences } from '../hooks/useDisplayPrefs';
+import { useBackButton } from '../hooks/useBackButton';
 import { compareGroupsNatural, isExcludedFollowUpGroup } from '../utils/sort';
 
 interface FollowUpsTabProps {
@@ -69,6 +70,8 @@ export const FollowUpsTab: React.FC<FollowUpsTabProps> = ({
   const [formNote, setFormNote] = useState('');
   const [formErr, setFormErr] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<FollowUpItem | null>(null);
+
+  useBackButton(editModalOpen, () => setEditModalOpen(false));
 
   const weekInfo = getWeekInfoFromKey(selectedWeekKey);
   const weekDoc = attendance[selectedWeekKey];

@@ -34,6 +34,7 @@ import {
   WestRegionPeriodMode,
   WestRegionScope,
 } from '../utils/westRegionReport';
+import { useBackButton } from '../hooks/useBackButton';
 
 interface WestRegionReportModalProps {
   open: boolean;
@@ -63,6 +64,8 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
   const [mode, setMode] = useState<WestRegionPeriodMode>('month');
   const [scope, setScope] = useState<WestRegionScope>('all');
   const [year, setYear] = useState(defaultYear);
+
+  useBackButton(open, onClose);
   const [month, setMonth] = useState(defaultMonth);
   const [quarter, setQuarter] = useState<1 | 2 | 3 | 4>(() => getQuarterOfMonth(defaultMonth));
   const [snapshots, setSnapshots] = useState<WorkspaceReportSnapshot[] | null>(null);

@@ -28,6 +28,7 @@ import { DEFAULT_DEC_2026_WEEK_KEY } from './data/seedData';
 import { useAppData } from './hooks/useAppData';
 import { useDisplayPrefs } from './hooks/useDisplayPrefs';
 import { useTheme } from './hooks/useTheme';
+import { useTabBackNavigation } from './hooks/useBackButton';
 import { AttendanceTab } from './components/AttendanceTab';
 import { MembersTab } from './components/MembersTab';
 import { StatsTab } from './components/StatsTab';
@@ -123,6 +124,7 @@ function AppContent() {
   const initialInfo = getWeekInfoFromKey(DEFAULT_DEC_2026_WEEK_KEY);
 
   const [activeTab, setActiveTab] = useState<TabId>('attendance');
+  useTabBackNavigation(activeTab, 'attendance', setActiveTab);
   const [selectedWeekKey, setSelectedWeekKey] = useState<string>(DEFAULT_DEC_2026_WEEK_KEY);
   const [selectedYear, setSelectedYear] = useState<number>(initialInfo.year);
   const [selectedMonth, setSelectedMonth] = useState<number>(initialInfo.month);

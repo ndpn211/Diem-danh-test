@@ -43,6 +43,7 @@ import {
 import { computeBackupDiff } from '../utils/backupDiff';
 import { RestoreBackupSummary } from '../services/dataService';
 import { ConfirmModal } from './ConfirmModal';
+import { useBackButton } from '../hooks/useBackButton';
 
 type ModalTab = 'backup' | 'diff';
 type DiffMode = 'weekly' | 'monthly' | 'custom';
@@ -153,6 +154,16 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
   // Delete confirmation state
   const [deleteTarget, setDeleteTarget] = useState<BackupFileMeta | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  useBackButton(open, () => {
+    if (!restoring) onClose();
+  });
+  useBackButton(Boolean(restoreTargetMeta && restoreTargetSnapshot), () => {
+    if (!restoring) {
+      setRestoreTargetMeta(null);
+      setRestoreTargetSnapshot(null);
+    }
+  });
 
   const handleLocalDownload = (backupType: BackupKind) => {
     setLocalError(null);

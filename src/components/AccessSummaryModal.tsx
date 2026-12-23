@@ -15,6 +15,7 @@ import {
   formatExactTimeVN,
   formatRelativeTimeVN,
 } from '../services/accessLogService';
+import { useBackButton } from '../hooks/useBackButton';
 
 interface AccessSummaryModalProps {
   isOpen: boolean;
@@ -29,6 +30,8 @@ export const AccessSummaryModal: React.FC<AccessSummaryModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useBackButton(isOpen, onClose);
 
   const loadData = useCallback(async () => {
     setLoading(true);

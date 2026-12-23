@@ -17,6 +17,7 @@ import {
 } from '../types';
 import { exportSectionsToPDF } from '../utils/export';
 import { DisplayPreferences } from '../hooks/useDisplayPrefs';
+import { useBackButton } from '../hooks/useBackButton';
 import { MonthlyReportExportModal } from './MonthlyReportExportModal';
 import { StatsCharts, StatsChartsPdfSheet } from './StatsCharts';
 import {
@@ -222,6 +223,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
   const [groupFilter, setGroupFilter] = useState<string>('ALL');
   const [exportingPdf, setExportingPdf] = useState(false);
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
+  useBackButton(pdfModalOpen, () => setPdfModalOpen(false));
   const [pdfIncludeKpi, setPdfIncludeKpi] = useState(true);
   const [pdfIncludeTable, setPdfIncludeTable] = useState(true);
   const [pdfIncludeCharts, setPdfIncludeCharts] = useState(true);

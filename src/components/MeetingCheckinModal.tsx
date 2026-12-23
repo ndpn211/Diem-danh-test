@@ -15,6 +15,7 @@ import {
   compareGroupsNatural,
   compareMembersByGroupThenNameAZ,
 } from '../utils/sort';
+import { useBackButton } from '../hooks/useBackButton';
 
 type MeetingItem = (typeof MEETINGS)[number];
 
@@ -60,6 +61,10 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
   const [checkedIds, setCheckedIds] = useState<Set<string>>(() => new Set());
   const [saving, setSaving] = useState(false);
+
+  useBackButton(open, () => {
+    if (!saving) onClose();
+  });
 
   // Initialize checked set whenever modal opens for a meeting
   useEffect(() => {

@@ -21,6 +21,7 @@ import {
   shiftMonthKey,
 } from '../utils/memberTurnover';
 import { compareGroupsNatural } from '../utils/sort';
+import { useBackButton } from '../hooks/useBackButton';
 
 interface MonthlyTurnoverModalProps {
   open: boolean;
@@ -56,6 +57,10 @@ export const MonthlyTurnoverModal: React.FC<MonthlyTurnoverModalProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [copyingPrev, setCopyingPrev] = useState(false);
+
+  useBackButton(open, () => {
+    if (!copyingPrev) onClose();
+  });
 
   const sortedGroups = useMemo(
     () => [...groups].sort(compareGroupsNatural),

@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, X } from 'lucide-react';
+import { useBackButton } from '../hooks/useBackButton';
 
 interface ConfirmModalProps {
   open: boolean;
@@ -22,6 +23,8 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   onConfirm,
   onCancel,
 }) => {
+  useBackButton(open, onCancel);
+
   if (!open) return null;
 
   return (

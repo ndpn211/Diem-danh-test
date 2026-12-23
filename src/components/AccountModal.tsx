@@ -36,6 +36,7 @@ import {
 import { SyncStatus } from '../hooks/useAppData';
 import { PWAInstallButton } from './PWAInstallButton';
 import { ConfirmModal } from './ConfirmModal';
+import { useBackButton } from '../hooks/useBackButton';
 
 interface AccountModalProps {
   open: boolean;
@@ -112,6 +113,8 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   const [editingEmail, setEditingEmail] = useState<string | null>(null);
   const [formErr, setFormErr] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useBackButton(open, onClose);
   const [revokeTarget, setRevokeTarget] = useState<string | null>(null);
 
   // Admin viewer password config state (active workspace legacy fallback)

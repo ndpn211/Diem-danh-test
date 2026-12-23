@@ -5,6 +5,7 @@ import {
   computeMonthlyReportSummary,
   exportMonthlyReportExcel,
 } from '../utils/monthlyReportExcel';
+import { useBackButton } from '../hooks/useBackButton';
 
 interface MonthlyReportExportModalProps {
   open: boolean;
@@ -37,6 +38,10 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
   const [regularOverride, setRegularOverride] = useState(0);
   const [baptismOverride, setBaptismOverride] = useState(0);
   const [exporting, setExporting] = useState(false);
+
+  useBackButton(open, () => {
+    if (!exporting) onClose();
+  });
 
   // Sync month/year when modal opens
   useEffect(() => {

@@ -7,6 +7,7 @@ import {
   getBaptizedMembersForYear,
   getMonthlyBaptismCounts,
 } from '../utils/baptismHistoryExport';
+import { useBackButton } from '../hooks/useBackButton';
 
 interface BaptismHistoryModalProps {
   open: boolean;
@@ -35,6 +36,10 @@ export const BaptismHistoryModal: React.FC<BaptismHistoryModalProps> = ({
   const [groupFilter, setGroupFilter] = useState<string>('ALL');
   const [format, setFormat] = useState<'excel' | 'pdf'>('excel');
   const [busy, setBusy] = useState(false);
+
+  useBackButton(open, () => {
+    if (!busy) onClose();
+  });
 
   const availableYears = useMemo(() => {
     const yrs = new Set<number>([defaultYear, new Date().getFullYear(), 2026, 2027]);

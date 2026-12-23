@@ -24,6 +24,7 @@ import {
 } from '../services/dataService';
 import { SyncErrorInfo } from '../services/firebase';
 import { ConfirmModal } from './ConfirmModal';
+import { useBackButton } from '../hooks/useBackButton';
 
 interface ExcelImportModalProps {
   open: boolean;
@@ -63,6 +64,10 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
   const [progress, setProgress] = useState<BatchImportProgress | null>(null);
   const [resultSummary, setResultSummary] = useState<BatchImportSummary | null>(null);
   const [importError, setImportError] = useState<SyncErrorInfo | null>(null);
+
+  useBackButton(open, () => {
+    if (!importing) onClose();
+  });
 
   const errorIssues = useMemo(
     () => (parsed ? parsed.issues.filter((i) => i.severity === 'error') : []),

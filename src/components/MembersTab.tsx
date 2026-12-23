@@ -45,6 +45,7 @@ import {
   shiftMonthKey,
 } from '../utils/memberTurnover';
 import { DisplayPreferences } from '../hooks/useDisplayPrefs';
+import { useBackButton } from '../hooks/useBackButton';
 import {
   compareGroupsNatural,
   compareMembersByGroupThenNameAZ,
@@ -238,6 +239,10 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const [baptismFilter, setBaptismFilter] = useState<'ALL' | 'HAS' | 'NONE'>('ALL');
   const [meetingFilters, setMeetingFilters] = useState<Partial<Record<MeetingKey, 'YES' | 'NO'>>>({});
   const [advancedFilterOpen, setAdvancedFilterOpen] = useState(false);
+
+  useBackButton(modalOpen, () => setModalOpen(false));
+  useBackButton(pdfModalOpen, () => setPdfModalOpen(false));
+  useBackButton(advancedFilterOpen, () => setAdvancedFilterOpen(false));
   const [copyingPrevMonth, setCopyingPrevMonth] = useState(false);
   const [pdfCategories, setPdfCategories] = useState<Set<string>>(new Set());
   const [pdfColumns, setPdfColumns] = useState<Set<MemberPdfColumnKey>>(

@@ -13,6 +13,7 @@ import {
   MembershipStatus,
 } from '../types';
 import { makeMonthKey } from '../utils/memberTurnover';
+import { useBackButton } from '../hooks/useBackButton';
 
 function formatBaptismLabel(iso: string): string {
   const m = (iso || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -125,6 +126,10 @@ export const BaptismCheckinModal: React.FC<BaptismCheckinModalProps> = ({
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+
+  useBackButton(open, () => {
+    if (!saving) onClose();
+  });
 
   useEffect(() => {
     if (!open) return;

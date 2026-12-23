@@ -5,6 +5,7 @@ import {
   MAX_FONT_SCALE,
   MIN_FONT_SCALE,
 } from '../hooks/useDisplayPrefs';
+import { useBackButton } from '../hooks/useBackButton';
 
 interface DisplaySettingsModalProps {
   open: boolean;
@@ -34,6 +35,8 @@ export const DisplaySettingsModal: React.FC<DisplaySettingsModalProps> = ({
   onUpdatePrefs,
   onResetPrefs,
 }) => {
+  useBackButton(open, onClose);
+
   if (!open) return null;
 
   const ToggleRow: React.FC<{

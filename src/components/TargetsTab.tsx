@@ -59,8 +59,11 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
   );
   const [saving, setSaving] = useState(false);
   const [groupPeriod, setGroupPeriod] = useState<'weekly' | 'monthly' | 'annual'>('monthly');
-  const [pdfAction, setPdfAction] = useState<'share' | 'download' | null>(null);
+  const [pdfAction, setPdfAction] = useState<
+    'year_share' | 'year_download' | 'group_share' | 'group_download' | null
+  >(null);
   const pdfSheetRef = useRef<HTMLDivElement>(null);
+  const pdfGroupSheetRef = useRef<HTMLDivElement>(null);
 
   const canShareFiles =
     typeof navigator !== 'undefined' && typeof navigator.share === 'function';
@@ -343,16 +346,22 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
     };
   };
 
-  const handleExportPdf = async (mode: 'share' | 'download') => {
-    const el = pdfSheetRef.current;
+  const handleExportPdf = async (scope: 'year' | 'group', mode: 'share' | 'download') => {
+    const el = scope === 'year' ? pdfSheetRef.current : pdfGroupSheetRef.current;
     if (!el) return;
-    setPdfAction(mode);
+    setPdfAction(`${scope}_${mode}`);
     try {
       await new Promise<void>((resolve) =>
         requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 100)))
       );
-      const fileName = `MucTieu_${selectedYear}_${workspaceSlug}.pdf`;
-      const title = `Bảng mục tiêu năm ${selectedYear} – ${workspaceLabel}`;
+      const isGroup = scope === 'group';
+      const fileName = isGroup
+        ? `MucTieu_To_${selectedYear}_${workspaceSlug}.pdf`
+        : `MucTieu_${selectedYear}_${workspaceSlug}.pdf`;
+      const title = isGroup
+        ? `Bảng mục tiêu theo Tổ năm ${selectedYear} – ${workspaceLabel}`
+        : `Bảng mục tiêu năm ${selectedYear} – ${workspaceLabel}`;
+      const label = isGroup ? 'Bảng mục tiêu tổ' : 'Bảng mục tiêu năm';
       const result = await exportOrShareElementToPDF({
         element: el,
         fileName,
@@ -361,12 +370,12 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
         mode,
       });
       if (result === 'shared') {
-        onToast?.(`Đã chia sẻ PDF Bảng mục tiêu năm ${selectedYear}.`, 'success');
+        onToast?.(`Đã chia sẻ PDF ${label} ${selectedYear}.`, 'success');
       } else if (result === 'downloaded') {
         onToast?.(
           mode === 'share'
-            ? 'Trình duyệt không hỗ trợ gửi trực tiếp — đã tải PDF Bảng mục tiêu để bạn gửi ngay.'
-            : `Đã tải PDF Bảng mục tiêu năm ${selectedYear}.`,
+            ? `Trình duyệt không hỗ trợ gửi trực tiếp — đã tải PDF ${label} để bạn gửi ngay.`
+            : `Đã tải PDF ${label} ${selectedYear}.`,
           'success'
         );
       }
@@ -433,50 +442,98 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
         </div>
       )}
 
-      {/* Quick Share PDF */}
-      <div className="bg-m3-surface-low rounded-2xl p-2.5 sm:px-3.5 sm:py-3 m3-transition">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      {/* Quick Export & Share PDF: 2 balanced columns */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+        {/* Card 1: PDF Mục tiêu năm */}
+        <div className="bg-m3-surface-low rounded-2xl p-2.5 sm:px-3.5 sm:py-3 flex flex-col justify-between gap-2 m3-transition">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-m3-primary-container text-m3-on-primary-container flex items-center justify-center shrink-0">
               <FileText className="w-3.5 h-3.5" />
             </div>
             <div className="min-w-0">
               <div className="text-[0.6875rem] sm:text-[0.725rem] font-semibold text-m3-on-surface leading-tight">
-                Xuất PDF Bảng mục tiêu năm {selectedYear}
+                PDF Mục tiêu năm {selectedYear}
               </div>
               <div className="text-[0.65rem] text-m3-on-variant leading-snug truncate">
-                Mục tiêu &amp; thực hiện TB năm {selectedYear} · {workspaceLabel} (A4 dọc)
+                Tổng hợp mục tiêu &amp; thực hiện TB · {workspaceLabel} (A4 dọc)
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:flex sm:flex-nowrap items-center gap-1.5 sm:gap-2 shrink-0 w-full sm:w-auto">
+          <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
             <button
               type="button"
               disabled={pdfAction !== null}
-              onClick={() => void handleExportPdf('download')}
-              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-3 sm:px-3.5 text-[0.6875rem] font-medium text-white hover:brightness-95 disabled:opacity-60 m3-transition whitespace-nowrap"
+              onClick={() => void handleExportPdf('year', 'download')}
+              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-3 text-[0.6875rem] font-medium text-white hover:brightness-95 disabled:opacity-60 m3-transition whitespace-nowrap"
             >
-              {pdfAction === 'download' ? (
+              {pdfAction === 'year_download' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
               ) : (
                 <FileDown className="w-3.5 h-3.5 shrink-0" />
               )}
-              <span>{pdfAction === 'download' ? 'Đang xuất...' : 'Xuất PDF Mục tiêu'}</span>
+              <span>{pdfAction === 'year_download' ? 'Đang xuất...' : 'Xuất PDF'}</span>
             </button>
 
             <button
               type="button"
               disabled={pdfAction !== null}
-              onClick={() => void handleExportPdf(canShareFiles ? 'share' : 'download')}
-              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-3 sm:px-3.5 text-[0.6875rem] sm:text-[0.6875rem] font-semibold text-m3-on-primary hover:bg-m3-primary-hover disabled:opacity-60 m3-transition whitespace-nowrap"
+              onClick={() => void handleExportPdf('year', canShareFiles ? 'share' : 'download')}
+              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-3 text-[0.6875rem] font-semibold text-m3-on-primary hover:bg-m3-primary-hover disabled:opacity-60 m3-transition whitespace-nowrap"
             >
-              {pdfAction === 'share' ? (
+              {pdfAction === 'year_share' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
               ) : (
                 <Share2 className="w-3.5 h-3.5 shrink-0" />
               )}
-              <span>{pdfAction === 'share' ? 'Đang tạo...' : 'Chia sẻ PDF'}</span>
+              <span>{pdfAction === 'year_share' ? 'Đang tạo...' : 'Chia sẻ PDF'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Card 2: PDF Mục tiêu tổ */}
+        <div className="bg-m3-surface-low rounded-2xl p-2.5 sm:px-3.5 sm:py-3 flex flex-col justify-between gap-2 m3-transition">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-m3-secondary-container text-m3-on-secondary-container flex items-center justify-center shrink-0">
+              <FileText className="w-3.5 h-3.5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[0.6875rem] sm:text-[0.725rem] font-semibold text-m3-on-surface leading-tight">
+                PDF Mục tiêu tổ {selectedYear}
+              </div>
+              <div className="text-[0.65rem] text-m3-on-variant leading-snug truncate">
+                Chi tiết theo từng tổ ({groupPeriodLabel}) · {workspaceLabel} (A4 dọc)
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              disabled={pdfAction !== null || activeGroups.length === 0}
+              onClick={() => void handleExportPdf('group', 'download')}
+              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-3 text-[0.6875rem] font-medium text-white hover:brightness-95 disabled:opacity-60 m3-transition whitespace-nowrap"
+            >
+              {pdfAction === 'group_download' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+              ) : (
+                <FileDown className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span>{pdfAction === 'group_download' ? 'Đang xuất...' : 'Xuất PDF'}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={pdfAction !== null || activeGroups.length === 0}
+              onClick={() => void handleExportPdf('group', canShareFiles ? 'share' : 'download')}
+              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-3 text-[0.6875rem] font-semibold text-m3-on-primary hover:bg-m3-primary-hover disabled:opacity-60 m3-transition whitespace-nowrap"
+            >
+              {pdfAction === 'group_share' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+              ) : (
+                <Share2 className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span>{pdfAction === 'group_share' ? 'Đang tạo...' : 'Chia sẻ PDF'}</span>
             </button>
           </div>
         </div>
@@ -1095,6 +1152,122 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
             }}
           >
             <span style={{ whiteSpace: 'nowrap' }}>{workspaceLabel}</span>
+            <span style={{ whiteSpace: 'nowrap' }}>Trang 1/1</span>
+          </div>
+        </div>
+
+        {/* Dedicated A4 portrait PDF sheet for Mục tiêu tổ */}
+        <div
+          ref={pdfGroupSheetRef}
+          style={{
+            width: '794px',
+            padding: '22px 26px',
+            backgroundColor: '#FFFFFF',
+            color: '#0F172A',
+            fontFamily: '"Be Vietnam Pro", system-ui, -apple-system, sans-serif',
+            boxSizing: 'border-box',
+            marginTop: '24px',
+          }}
+        >
+          {/* Header */}
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '5px',
+              borderBottom: '2px solid #4F6D5A',
+              paddingBottom: '12px',
+              marginBottom: '14px',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
+              <div>
+                <div style={{ fontSize: '18px', fontWeight: 700, color: '#143220', lineHeight: 1.3 }}>
+                  BẢNG MỤC TIÊU THEO TỪNG TỔ — NĂM {selectedYear}
+                </div>
+                <div style={{ fontSize: '11.5px', color: '#475569', marginTop: '3px', lineHeight: 1.4 }}>
+                  {workspaceLabel} · Kỳ hiển thị: <strong>{groupPeriodLabel} {selectedYear}</strong> · Gồm {activeGroups.length} tổ
+                </div>
+              </div>
+              <div style={{ fontSize: '10.5px', color: '#64748B', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                <div>Ngày xuất: {new Date().toLocaleDateString('vi-VN')}</div>
+                <div style={{ fontWeight: 600, color: '#4F6D5A', marginTop: '2px' }}>A4 Dọc</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Group Targets Matrix Table */}
+          <table
+            style={{
+              width: '100%',
+              borderCollapse: 'collapse',
+              fontSize: '10.5px',
+              lineHeight: 1.4,
+            }}
+          >
+            <thead>
+              <tr style={{ backgroundColor: '#1E3A5F', color: '#FFFFFF' }}>
+                <th style={{ padding: '7px 9px', textAlign: 'left', fontWeight: 700, border: '1px solid #1E3A5F' }}>
+                  Hạng mục ({TARGET_METRICS.length} chỉ số)
+                </th>
+                <th style={{ width: '74px', padding: '7px 5px', textAlign: 'center', fontWeight: 700, backgroundColor: '#152A46', border: '1px solid #1E3A5F' }}>
+                  Tổng Tổ
+                </th>
+                {activeGroups.map((g) => (
+                  <th key={g} style={{ padding: '7px 5px', textAlign: 'center', fontWeight: 700, border: '1px solid #1E3A5F', whiteSpace: 'nowrap' }}>
+                    {g}
+                  </th>
+                ))}
+                <th style={{ width: '74px', padding: '7px 5px', textAlign: 'center', fontWeight: 700, backgroundColor: '#395142', border: '1px solid #1E3A5F' }}>
+                  MT Tổng
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {TARGET_METRICS.map((metric, idx) => {
+                const groupSum = getGroupSum(draft, metric.key, groupPeriod);
+                const topTotal = Math.round(draft.items[metric.key]?.[groupPeriod] ?? 0);
+                const diff = groupSum - topTotal;
+                return (
+                  <tr
+                    key={metric.key}
+                    style={{ backgroundColor: idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF' }}
+                  >
+                    <td style={{ padding: '6px 9px', fontWeight: 600, color: '#0F172A', border: '1px solid #CBD5E1' }}>
+                      {idx + 1}. {metric.label}
+                    </td>
+                    <td style={{ padding: '6px 5px', textAlign: 'center', fontWeight: 700, color: '#047857', backgroundColor: '#E2ECE555', border: '1px solid #CBD5E1' }}>
+                      {groupSum}
+                    </td>
+                    {activeGroups.map((g) => (
+                      <td key={g} style={{ padding: '6px 5px', textAlign: 'center', color: '#1E293B', border: '1px solid #CBD5E1' }}>
+                        {getGroupVal(draft, g, metric.key, groupPeriod)}
+                      </td>
+                    ))}
+                    <td style={{ padding: '6px 5px', textAlign: 'center', fontWeight: 600, color: diff === 0 ? '#15803D' : '#B45309', border: '1px solid #CBD5E1', whiteSpace: 'nowrap' }}>
+                      {topTotal}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+
+          {/* Footer Note */}
+          <div
+            style={{
+              marginTop: '14px',
+              paddingTop: '8px',
+              borderTop: '1px solid #CBD5E1',
+              fontSize: '9.5px',
+              color: '#64748B',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              lineHeight: 1.5,
+            }}
+          >
+            <span style={{ whiteSpace: 'nowrap' }}>{workspaceLabel} · Mục tiêu theo Tổ ({groupPeriodLabel} {selectedYear})</span>
             <span style={{ whiteSpace: 'nowrap' }}>Trang 1/1</span>
           </div>
         </div>

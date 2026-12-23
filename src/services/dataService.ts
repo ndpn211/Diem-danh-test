@@ -60,8 +60,11 @@ function sanitizeBaptismDate(dateStr: string | undefined | null): string {
 }
 
 function sanitizeMembershipStatus(val: unknown): Member['membershipStatus'] | undefined {
-  if (val === 'active' || val === 'new_transfer' || val === 'paused' || val === 'left') {
+  if (val === 'active' || val === 'new_transfer' || val === 'left') {
     return val;
+  }
+  if (val === 'paused') {
+    return 'left';
   }
   return undefined;
 }

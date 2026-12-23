@@ -90,7 +90,7 @@ export const METRICS: MetricDefinition[] = [
   { key: 'newBelievers', label: 'Thánh đồ mới', unit: 'người', kind: 'count' },
 ];
 
-export type MembershipStatus = 'active' | 'new_transfer' | 'paused' | 'left';
+export type MembershipStatus = 'active' | 'new_transfer' | 'left';
 
 export interface Member {
   id: string;

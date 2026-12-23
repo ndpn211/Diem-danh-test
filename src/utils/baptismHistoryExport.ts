@@ -17,7 +17,6 @@ export interface BaptismHistoryExportOptions {
 const STATUS_LABELS: Record<MembershipStatus, string> = {
   active: 'Đang sinh hoạt',
   new_transfer: 'Mới chuyển vào',
-  paused: 'Tạm ngưng',
   left: 'Rời đi / chuyển PN',
 };
 

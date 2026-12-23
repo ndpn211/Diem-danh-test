@@ -240,7 +240,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const [baptismModalOpen, setBaptismModalOpen] = useState(false);
   const [filterYear, setFilterYear] = useState<number>(() => new Date().getFullYear());
   const [filterMonth, setFilterMonth] = useState<number>(() => new Date().getMonth() + 1);
-  const [monthStatusFilter, setMonthStatusFilter] = useState<'ALL' | 'ACTIVE' | 'JOINED' | 'PAUSED' | 'LEFT'>('ALL');
+  const [monthStatusFilter, setMonthStatusFilter] = useState<'ALL' | 'ACTIVE' | 'JOINED' | 'LEFT'>('ALL');
   const [baptismFilter, setBaptismFilter] = useState<'ALL' | 'HAS' | 'NONE'>('ALL');
   const [nsvFilter, setNsvFilter] = useState<'ALL' | 'YES' | 'NO'>('ALL');
   const [meetingFilters, setMeetingFilters] = useState<Partial<Record<MeetingKey, 'YES' | 'NO'>>>({});
@@ -346,22 +346,19 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const statusCounts = useMemo(() => {
     let active = 0;
     let joined = 0;
-    let paused = 0;
     let left = 0;
     for (const m of baseFilteredMembers) {
       const st = getMemberStatusForMonth(m, filterMonthKey);
       if (st === 'new_transfer') {
         joined += 1;
         active += 1;
-      } else if (st === 'paused') {
-        paused += 1;
       } else if (st === 'left') {
         left += 1;
       } else {
         active += 1;
       }
     }
-    return { active, joined, paused, left };
+    return { active, joined, left };
   }, [baseFilteredMembers, filterMonthKey]);
 
   const memberMeetingMaskInMonth = useMemo(() => {
@@ -422,7 +419,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         const st = getMemberStatusForMonth(m, filterMonthKey);
         if (monthStatusFilter === 'ACTIVE' && !(st === 'active' || st === 'new_transfer')) return false;
         if (monthStatusFilter === 'JOINED' && st !== 'new_transfer') return false;
-        if (monthStatusFilter === 'PAUSED' && st !== 'paused') return false;
         if (monthStatusFilter === 'LEFT' && st !== 'left') return false;
 
         if (baptismFilter === 'HAS' && !(m.baptismDate || '').trim()) return false;
@@ -1064,16 +1060,9 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               <strong className="text-m3-primary font-bold tabular-nums">{statusCounts.active}</strong>{' '}
               thành viên
             </span>
-            {(statusCounts.left > 0 || statusCounts.paused > 0) && (
+            {statusCounts.left > 0 && (
               <span className="text-[0.65rem] text-m3-on-variant/90">
-                (
-                {[
-                  statusCounts.left > 0 ? `-${statusCounts.left} rời đi` : '',
-                  statusCounts.paused > 0 ? `${statusCounts.paused} tạm ngưng` : '',
-                ]
-                  .filter(Boolean)
-                  .join(', ')}
-                {' · '}hồ sơ gốc: <strong className="tabular-nums text-m3-on-surface">{baseFilteredMembers.length}</strong> để xem/chỉnh lại)
+                (-{statusCounts.left} rời đi · hồ sơ gốc: <strong className="tabular-nums text-m3-on-surface">{baseFilteredMembers.length}</strong> để xem/chỉnh lại)
               </span>
             )}
             {(monthStatusFilter !== 'ALL' || filteredMembers.length !== baseFilteredMembers.length) && (
@@ -1154,16 +1143,12 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               const statusLabel =
                 status === 'new_transfer'
                   ? 'Mới chuyển vào'
-                  : status === 'paused'
-                  ? 'Tạm ngưng'
                   : status === 'left'
                   ? 'Rời đi'
                   : 'Đang sinh hoạt';
               const statusFrameClass =
                 status === 'new_transfer'
                   ? 'ring-1 ring-m3-primary/45 hover:ring-m3-primary'
-                  : status === 'paused'
-                  ? 'ring-1 ring-m3-outline-variant/50 hover:ring-m3-outline opacity-80 hover:opacity-100'
                   : 'ring-1 ring-m3-outline-variant/50 hover:ring-m3-primary/50';
               const hasMeta = Boolean(m.baptismDate || m.phone || m.note);
 
@@ -1443,7 +1428,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 >
                   <option value="active">Đang sinh hoạt</option>
                   <option value="new_transfer">Mới chuyển vào (+)</option>
-                  <option value="paused">Tạm ngưng</option>
                   <option value="left">Rời đi / Chuyển phòng nhóm (-)</option>
                 </select>
               </div>
@@ -1971,7 +1955,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                       { id: 'ALL', label: `Tất cả (${baseFilteredMembers.length})` },
                       { id: 'ACTIVE', label: `Đang sinh hoạt (${statusCounts.active})` },
                       { id: 'JOINED', label: `Mới vào (+${statusCounts.joined})` },
-                      { id: 'PAUSED', label: `Tạm ngưng (${statusCounts.paused})` },
                       { id: 'LEFT', label: `Rời đi (-${statusCounts.left})` },
                     ] as const
                   ).map((pill) => (
@@ -1983,8 +1966,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                         monthStatusFilter === pill.id
                           ? pill.id === 'LEFT'
                             ? 'bg-m3-error text-white'
-                            : pill.id === 'PAUSED'
-                            ? 'bg-m3-tertiary text-white'
                             : 'bg-m3-primary text-m3-on-primary'
                           : 'bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface'
                       }`}

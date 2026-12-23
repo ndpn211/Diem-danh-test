@@ -52,7 +52,6 @@ export interface ExportMembersPdfOptions {
 const PDF_STATUS_LABELS: Record<MembershipStatus, string> = {
   active: 'Đang SH',
   new_transfer: 'Mới vào',
-  paused: 'Tạm ngưng',
   left: 'Rời đi',
 };
 
@@ -706,7 +705,6 @@ function createRowElement(params: {
       text = PDF_STATUS_LABELS[st] ?? 'Đang SH';
       whiteSpace = 'nowrap';
       if (st === 'new_transfer') color = '#047857';
-      else if (st === 'paused') color = '#B45309';
       else if (st === 'left') color = '#DC2626';
     } else if (col.kind === 'phone') {
       text = m.phone || '—';

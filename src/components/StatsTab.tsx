@@ -316,8 +316,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
     const statusOf = (m: Member) => getMemberStatusForMonth(m, selectedMonthKey);
     const newTransferCount = scopedMembers.filter((m) => statusOf(m) === 'new_transfer').length;
     const leftStatusCount = scopedMembers.filter((m) => statusOf(m) === 'left').length;
-    const pausedStatusCount = scopedMembers.filter((m) => statusOf(m) === 'paused').length;
-    const hasExplicitStatus = newTransferCount > 0 || leftStatusCount > 0 || pausedStatusCount > 0;
+    const hasExplicitStatus = newTransferCount > 0 || leftStatusCount > 0;
     const netListCount = hasExplicitStatus
       ? scopedMembers.filter((m) => {
           const st = statusOf(m);
@@ -332,7 +331,6 @@ export const StatsTab: React.FC<StatsTabProps> = ({
       netListCount,
       plusCount,
       minusCount,
-      pausedStatusCount,
       showDelta,
     };
   }, [
@@ -1202,7 +1200,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
             className="text-[0.65rem] sm:text-[0.65rem] text-m3-on-variant flex items-center gap-1 flex-wrap"
             title={
               kpiListSummary.showDelta
-                ? `+${kpiListSummary.plusCount} mới chuyển vào, -${kpiListSummary.minusCount} rời đi / chuyển phòng nhóm${kpiListSummary.pausedStatusCount > 0 ? `, ${kpiListSummary.pausedStatusCount} tạm ngưng` : ''}`
+                ? `+${kpiListSummary.plusCount} mới chuyển vào, -${kpiListSummary.minusCount} rời đi / chuyển phòng nhóm`
                 : undefined
             }
           >

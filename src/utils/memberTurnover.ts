@@ -1,9 +1,16 @@
 import { AttendanceWeekDoc, countMeetings, Member, MembershipStatus } from '../types';
 
 export function getMemberStatusForMonth(member: Member, monthKey: string): MembershipStatus {
-  const perMonth = member.monthlyStatuses?.[monthKey];
-  if (perMonth === 'active' || perMonth === 'new_transfer' || perMonth === 'paused' || perMonth === 'left') {
+  const perMonth = member.monthlyStatuses?.[monthKey] as string | undefined;
+  if (perMonth === 'active' || perMonth === 'new_transfer' || perMonth === 'left') {
     return perMonth;
+  }
+  if (perMonth === 'paused') {
+    return 'left';
+  }
+  const base = member.membershipStatus as string | undefined;
+  if (base === 'paused') {
+    return 'left';
   }
   return member.membershipStatus ?? (member.isActive === false ? 'left' : 'active');
 }

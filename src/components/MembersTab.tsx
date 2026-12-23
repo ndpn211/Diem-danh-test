@@ -506,6 +506,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       phone: form.phone.trim(),
       note: form.note.trim(),
       isActive: form.isActive,
+      ...(editingMember?.activeMonths ? { activeMonths: editingMember.activeMonths } : {}),
     };
     await onSaveMember(member, !editingMember);
     setModalOpen(false);
@@ -1182,6 +1183,20 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     className="w-full min-h-[44px] rounded-full bg-m3-surface-high px-4 text-sm text-m3-on-surface placeholder:text-m3-on-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-m3-on-variant mb-1.5">
+                  Trạng thái
+                </label>
+                <select
+                  value={form.isActive ? 'active' : 'inactive'}
+                  onChange={(e) => setForm({ ...form, isActive: e.target.value === 'active' })}
+                  className="w-full min-h-[44px] rounded-full bg-m3-surface-high px-4 text-sm font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                >
+                  <option value="active">Đang sinh hoạt</option>
+                  <option value="inactive">Rời đi / Tạm ngưng</option>
+                </select>
               </div>
 
               <div>

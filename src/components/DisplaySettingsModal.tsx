@@ -173,39 +173,26 @@ export const DisplaySettingsModal: React.FC<DisplaySettingsModalProps> = ({
             </div>
           </div>
 
-          {/* Mobile View Optimizations */}
-          <div className="pt-4 border-t border-m3-outline-variant/50 space-y-1">
-            <div className="flex items-center gap-2 text-sm font-semibold text-m3-on-surface mb-1">
-              <Smartphone className="w-4 h-4 text-m3-primary" />
-              <span>Tối ưu xem trên điện thoại</span>
-            </div>
-
-            <div className="divide-y divide-m3-outline-variant/40">
-              <ToggleRow
-                title="Chế độ gọn gàng"
-                description="Giảm khoảng đệm ở Điểm danh, Thống kê và Thực hiện để xem được nhiều dòng hơn."
-                checked={prefs.compactMobile}
-                onChange={(v) => onUpdatePrefs({ compactMobile: v })}
-              />
-              <ToggleRow
-                title="Rút gọn tên buổi nhóm"
-                description="Dùng tên ngắn (Bàn-Chúa, Tư gia, Tổ nhỏ, NCSS...) trên thẻ Điểm danh."
-                checked={prefs.shortMeetingLabels}
-                onChange={(v) => onUpdatePrefs({ shortMeetingLabels: v })}
-              />
-              <ToggleRow
-                title="Ghim cột đầu khi cuộn ngang"
-                description="Cố định cột Họ tên / Hạng mục khi vuốt ngang bảng."
-                checked={prefs.stickyFirstCol}
-                onChange={(v) => onUpdatePrefs({ stickyFirstCol: v })}
-              />
-              <ToggleRow
-                title="Thẻ chăm sóc trên di động"
-                description="Hiển thị tab Thực hiện dạng thẻ thay cho bảng trên điện thoại."
-                checked={prefs.mobileFollowUpCards}
-                onChange={(v) => onUpdatePrefs({ mobileFollowUpCards: v })}
-              />
-            </div>
+          {/* Mobile View Optimization (single unified toggle) */}
+          <div className="pt-4 border-t border-m3-outline-variant/50">
+            <ToggleRow
+              title="Tối ưu hiển thị trên điện thoại"
+              description="Tự động gọn khoảng đệm, rút gọn tên buổi nhóm và ghim cột đầu khi xem bảng."
+              checked={
+                prefs.compactMobile &&
+                prefs.shortMeetingLabels &&
+                prefs.stickyFirstCol &&
+                prefs.mobileFollowUpCards
+              }
+              onChange={(next) =>
+                onUpdatePrefs({
+                  compactMobile: next,
+                  shortMeetingLabels: next,
+                  stickyFirstCol: next,
+                  mobileFollowUpCards: next,
+                })
+              }
+            />
           </div>
 
           {/* Footer */}

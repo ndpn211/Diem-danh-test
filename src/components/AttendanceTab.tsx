@@ -6,7 +6,9 @@ import {
   ChevronRight,
   Copy,
   Eraser,
+  Loader2,
   Lock,
+  RotateCcw,
   Search,
   Undo2,
   Users,
@@ -48,6 +50,7 @@ interface AttendanceTabProps {
   onSelectMonth: (month: number) => void;
   onToggleAttendance: (weekKey: string, memberId: string, bit: number) => void;
   onBulkSetAttendance: (weekKey: string, memberIds: string[], bit: number, present: boolean) => void;
+  onCommitAttendance?: (weekKey: string, pendingRecords: Record<string, number>) => Promise<void>;
   onCopyPreviousWeek: (weekKey: string) => void;
   onUndoAttendance?: () => Promise<AttendanceHistoryEntry | null>;
   undoCount?: number;
@@ -72,6 +75,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   onSelectMonth,
   onToggleAttendance,
   onBulkSetAttendance,
+  onCommitAttendance,
   onCopyPreviousWeek,
   onUndoAttendance,
   undoCount = 0,
@@ -88,8 +92,57 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   const [groupFilter, setGroupFilter] = useState<string>(() =>
     roleReady && isLeader && assignedGroups.length > 0 ? assignedGroups[0] : 'ALL'
   );
+  const [pendingChanges, setPendingChanges] = useState<Record<string, number>>({});
+  const [committing, setCommitting] = useState(false);
   const hasInitializedFilterRef = useRef<boolean>(roleReady);
   const lastUserKeyRef = useRef<string>(userKey);
+
+  useEffect(() => {
+    setPendingChanges({});
+  }, [selectedWeekKey]);
+
+  const pendingCount = Object.keys(pendingChanges).length;
+
+  const handleToggleCell = useCallback(
+    (memberId: string, bit: number) => {
+      if (!onCommitAttendance) {
+        onToggleAttendance(selectedWeekKey, memberId, bit);
+        return;
+      }
+      const savedMask = attendance[selectedWeekKey]?.records[memberId] ?? 0;
+      setPendingChanges((prev) => {
+        const currentMask = prev[memberId] !== undefined ? prev[memberId] : savedMask;
+        const nextMask = currentMask ^ bit;
+        if (nextMask === savedMask) {
+          if (prev[memberId] === undefined) return prev;
+          const next = { ...prev };
+          delete next[memberId];
+          return next;
+        }
+        return { ...prev, [memberId]: nextMask };
+      });
+    },
+    [onCommitAttendance, onToggleAttendance, selectedWeekKey, attendance]
+  );
+
+  const handleRevertPending = useCallback(() => {
+    setPendingChanges({});
+  }, []);
+
+  const handleConfirmPending = useCallback(async () => {
+    if (!onCommitAttendance || committing) return;
+    const snapshot = pendingChanges;
+    if (Object.keys(snapshot).length === 0) return;
+    setCommitting(true);
+    try {
+      await onCommitAttendance(selectedWeekKey, snapshot);
+      setPendingChanges({});
+    } catch {
+      // Keep pending changes so the user can retry without losing edits
+    } finally {
+      setCommitting(false);
+    }
+  }, [onCommitAttendance, committing, pendingChanges, selectedWeekKey]);
 
   useEffect(() => {
     if (lastUserKeyRef.current !== userKey) {
@@ -495,7 +548,9 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
       ) : viewMode === 'week' ? (
         <div className="attendance-card-grid grid grid-cols-1 landscape:grid-cols-2 lg:grid-cols-3 gap-2 lg:gap-3 min-w-0">
           {filteredMembers.map((member, idx) => {
-            const mask = weekDoc?.records[member.id] ?? 0;
+            const savedMask = weekDoc?.records[member.id] ?? 0;
+            const hasPendingRow = pendingChanges[member.id] !== undefined;
+            const mask = hasPendingRow ? pendingChanges[member.id] : savedMask;
             const attendedCount = countMeetings(mask);
             const rowEditable = canEditGroup(member.group);
             const isHighlighted = highlightedIds.has(member.id);
@@ -503,7 +558,9 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               <div
                 key={member.id}
                 className={`rounded-2xl m3-transition min-w-0 overflow-hidden ${
-                  isHighlighted
+                  hasPendingRow
+                    ? 'bg-amber-500/10 ring-2 ring-amber-500/50'
+                    : isHighlighted
                     ? 'bg-m3-primary-container/70 ring-2 ring-m3-primary/40'
                     : rowEditable
                     ? 'bg-m3-surface-lowest dark:bg-m3-surface hover:bg-m3-surface/60 dark:hover:bg-m3-surface-high/70'
@@ -535,7 +592,9 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                   </div>
                   <span
                     className={`shrink-0 font-mono text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${
-                      attendedCount > 0
+                      hasPendingRow
+                        ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300'
+                        : attendedCount > 0
                         ? 'bg-m3-primary-container text-m3-on-primary-container'
                         : 'bg-m3-surface-high text-m3-on-variant'
                     }`}
@@ -547,13 +606,14 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 <div className="grid grid-cols-4 sm:grid-cols-3 gap-1">
                   {MEETINGS.map((mt) => {
                     const checked = isAttending(mask, mt.bit);
+                    const cellChanged = checked !== isAttending(savedMask, mt.bit);
                     return (
                       <button
                         key={mt.key}
                         type="button"
-                        disabled={!rowEditable}
-                        onClick={() => onToggleAttendance(selectedWeekKey, member.id, mt.bit)}
-                        title={mt.label}
+                        disabled={!rowEditable || committing}
+                        onClick={() => handleToggleCell(member.id, mt.bit)}
+                        title={cellChanged ? `${mt.label} (chưa lưu — bấm Xác nhận)` : mt.label}
                         aria-label={`${member.fullName} - ${mt.label}: ${checked ? 'Có mặt' : 'Vắng'}${!rowEditable ? ' (Chỉ xem)' : ''}`}
                         aria-pressed={checked}
                         className={`min-h-[34px] px-1 sm:px-2 py-0.5 sm:py-1 flex items-center justify-center sm:justify-between gap-0.5 sm:gap-1 rounded-full text-center sm:text-left text-[0.725rem] sm:text-[0.6875rem] font-medium m3-transition min-w-0 ${
@@ -564,7 +624,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                             : rowEditable
                             ? 'bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest'
                             : 'bg-m3-surface-high/60 text-m3-on-variant'
-                        }`}
+                        } ${cellChanged ? 'ring-2 ring-amber-500/80 ring-offset-1 ring-offset-m3-surface-lowest' : ''}`}
                       >
                         <span className="leading-tight truncate">
                           <span className="sm:hidden">{mt.shortLabel}</span>
@@ -707,8 +767,47 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
         onCancel={() => setConfirmClearOpen(false)}
       />
 
+      {/* Pending Attendance Confirmation Bar (Xác nhận & Lưu / Hoàn lại) */}
+      {pendingCount > 0 && (
+        <div
+          role="region"
+          aria-label="Xác nhận lưu điểm danh"
+          className="print-hidden fixed bottom-[82px] md:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-1.5rem)] max-w-md"
+        >
+          <div className="flex items-center justify-between gap-2 rounded-full bg-m3-on-surface text-m3-surface-lowest pl-4 pr-2 py-2 shadow-xl">
+            <span className="text-xs sm:text-sm font-medium truncate min-w-0">
+              {pendingCount} người chưa lưu
+            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                disabled={committing}
+                onClick={handleRevertPending}
+                className="min-h-[36px] inline-flex items-center gap-1 rounded-full bg-white/15 hover:bg-white/25 px-3 text-xs font-semibold text-white disabled:opacity-50 m3-transition whitespace-nowrap"
+              >
+                <RotateCcw className="w-3.5 h-3.5 stroke-[2.2]" />
+                <span>Hoàn lại</span>
+              </button>
+              <button
+                type="button"
+                disabled={committing}
+                onClick={() => void handleConfirmPending()}
+                className="min-h-[36px] inline-flex items-center gap-1 rounded-full bg-m3-primary hover:bg-m3-primary-hover px-3.5 text-xs font-semibold text-m3-on-primary disabled:opacity-60 m3-transition whitespace-nowrap"
+              >
+                {committing ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                ) : (
+                  <Check className="w-3.5 h-3.5 stroke-[2.75] shrink-0" />
+                )}
+                <span>{committing ? 'Đang lưu...' : 'Xác nhận'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Transient Floating Undo Bar in Mobile Thumb Zone */}
-      {onUndoAttendance && showUndoBar && lastAction && undoCount > 0 && (
+      {pendingCount === 0 && onUndoAttendance && showUndoBar && lastAction && undoCount > 0 && (
         <div
           role="status"
           aria-live="polite"

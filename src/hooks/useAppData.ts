@@ -1001,6 +1001,104 @@ export function useAppData() {
     ]
   );
 
+  const commitPendingAttendance = useCallback(
+    async (weekKey: string, pendingRecords: Record<string, number>) => {
+      const pendingEntries = Object.entries(pendingRecords);
+      if (pendingEntries.length === 0) return;
+
+      const memberById = new Map(store.members.map((m) => [m.id, m]));
+      const info = getWeekInfoFromKey(weekKey);
+      const previousDoc = store.attendance[weekKey];
+      const currentDoc = previousDoc ?? {
+        weekKey,
+        year: info.year,
+        month: info.month,
+        records: {},
+      };
+      const nextRecords = { ...currentDoc.records };
+      const previousRecords: Record<string, number> = {};
+      const changedIds: string[] = [];
+      const changedGroups = new Set<string>();
+
+      for (const [mid, nextMaskRaw] of pendingEntries) {
+        const m = memberById.get(mid);
+        if (!m || !canEditGroup(m.group)) continue;
+        const prevMask = currentDoc.records[mid] ?? 0;
+        const nextMask = Math.max(0, Math.min(127, Math.floor(Number(nextMaskRaw) || 0)));
+        if (nextMask !== prevMask) {
+          previousRecords[mid] = prevMask;
+          changedIds.push(mid);
+          changedGroups.add(m.group);
+          if (nextMask === 0) delete nextRecords[mid];
+          else nextRecords[mid] = nextMask;
+        }
+      }
+
+      if (changedIds.length === 0) return;
+
+      const nextDoc: AttendanceWeekDoc = {
+        weekKey,
+        year: info.year,
+        month: info.month,
+        records: nextRecords,
+      };
+
+      const entry: AttendanceHistoryEntry = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        weekKey,
+        label: `Đã xác nhận điểm danh (${changedIds.length} người)`,
+        previousRecords,
+        affectedGroups: Array.from(changedGroups),
+        affectedMemberIds: changedIds,
+        timestamp: Date.now(),
+      };
+      pushAttendanceHistory(entry);
+
+      setStore((prev) => ({
+        ...prev,
+        attendance: { ...prev.attendance, [weekKey]: nextDoc },
+      }));
+
+      if (user && workspace && syncStatus.mode === 'cloud') {
+        try {
+          await Promise.all(
+            Array.from(changedGroups).map((group) => {
+              const gDoc = buildGroupAttendanceDoc(weekKey, group, nextRecords);
+              return saveAttendanceGroupCloud(workspace.id, user.uid, gDoc);
+            })
+          );
+          clearSyncError();
+        } catch (err) {
+          removeAttendanceHistoryById(entry.id);
+          setStore((prev) => {
+            const nextAtt = { ...prev.attendance };
+            if (previousDoc) nextAtt[weekKey] = previousDoc;
+            else delete nextAtt[weekKey];
+            return { ...prev, attendance: nextAtt };
+          });
+          reportWriteError(err, 'Xác nhận & lưu điểm danh');
+          throw err;
+        }
+      }
+
+      showToast(`Đã xác nhận & lưu điểm danh (${changedIds.length} thành viên).`, 'success');
+    },
+    [
+      store.members,
+      store.attendance,
+      canEditGroup,
+      buildGroupAttendanceDoc,
+      pushAttendanceHistory,
+      removeAttendanceHistoryById,
+      user,
+      workspace,
+      syncStatus.mode,
+      showToast,
+      clearSyncError,
+      reportWriteError,
+    ]
+  );
+
   const copyPreviousWeek = useCallback(
     async (weekKey: string) => {
       if (passcodeViewerActive) {
@@ -1503,6 +1601,7 @@ export function useAppData() {
     deleteMembers,
     toggleAttendance,
     bulkSetAttendance,
+    commitPendingAttendance,
     copyPreviousWeek,
     undoLastAttendance,
     attendanceUndoCount: attendanceHistory.length,

@@ -93,6 +93,7 @@ function AppContent() {
     deleteMembers,
     toggleAttendance,
     bulkSetAttendance,
+    commitPendingAttendance,
     copyPreviousWeek,
     undoLastAttendance,
     attendanceUndoCount,
@@ -672,6 +673,7 @@ function AppContent() {
                   onBulkSetAttendance={(wk, mids, bit, p) =>
                     void bulkSetAttendance(wk, mids, bit, p)
                   }
+                  onCommitAttendance={commitPendingAttendance}
                   onCopyPreviousWeek={(wk) => void copyPreviousWeek(wk)}
                   onUndoAttendance={undoLastAttendance}
                   undoCount={attendanceUndoCount}

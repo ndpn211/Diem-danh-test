@@ -1,11 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
-  CheckCheck,
   ChevronLeft,
   ChevronRight,
   Copy,
-  Eraser,
   Loader2,
   Lock,
   RotateCcw,
@@ -35,7 +33,6 @@ import {
   compareGroupsNatural,
   compareMembersByGroupThenNameAZ,
 } from '../utils/sort';
-import { ConfirmModal } from './ConfirmModal';
 import { FloatingQuickSearch } from './FloatingQuickSearch';
 import { getMemberStatusForMonth, makeMonthKey } from '../utils/memberTurnover';
 
@@ -157,8 +154,6 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   }, [roleReady, userKey, isLeader, assignedGroups]);
 
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [bulkMeetingKey, setBulkMeetingKey] = useState<MeetingKey>('lordsTable');
-  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [showUndoBar, setShowUndoBar] = useState(false);
   const [highlightedIds, setHighlightedIds] = useState<Set<string>>(() => new Set());
   const prevActionIdRef = useRef<string | null>(lastAction?.id ?? null);
@@ -271,8 +266,6 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   const hasAnyReadOnly = editableFilteredIds.length < filteredMembers.length;
   const isViewFullyReadOnly = filteredMembers.length > 0 && !hasAnyEditable;
 
-  const bulkMeeting = MEETINGS.find((mt) => mt.key === bulkMeetingKey) ?? MEETINGS[4];
-
   const meetingTotals = useMemo(() => {
     const totals: Record<MeetingKey, number> = {
       prayer: 0,
@@ -292,14 +285,6 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     });
     return totals;
   }, [filteredMembers, weekDoc]);
-
-  const checkedInBulkCount = useMemo(() => {
-    const recs = weekDoc?.records ?? {};
-    return editableFilteredIds.reduce(
-      (sum, mid) => sum + (isAttending(recs[mid], bulkMeeting.bit) ? 1 : 0),
-      0
-    );
-  }, [editableFilteredIds, weekDoc, bulkMeeting.bit]);
 
   return (
     <div className="space-y-4">
@@ -407,47 +392,10 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           </div>
         </div>
 
-        {/* Bulk quick attendance row (only in week mode and not viewer) */}
+        {/* Quick attendance actions row (only in week mode and not viewer) */}
         {viewMode === 'week' && !isViewer && (
-          <div className="pt-2 border-t border-m3-outline-variant/60 flex flex-col lg:flex-row lg:items-center justify-between gap-1.5 sm:gap-2">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-[0.65rem] font-medium text-m3-on-variant whitespace-nowrap">
-                Nhanh:
-              </span>
-              <select
-                value={bulkMeetingKey}
-                disabled={!hasAnyEditable}
-                onChange={(e) => setBulkMeetingKey(e.target.value as MeetingKey)}
-                aria-label="Chọn hạng mục điểm danh nhanh"
-                className="min-h-[30px] rounded-full bg-m3-surface-high px-3 text-[0.65rem] font-medium text-m3-on-surface disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
-              >
-                {MEETINGS.map((mt) => (
-                  <option key={mt.key} value={mt.key}>
-                    {mt.label} ({meetingTotals[mt.key]}/{filteredMembers.length})
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                disabled={!hasAnyEditable}
-                onClick={() => onBulkSetAttendance(selectedWeekKey, editableFilteredIds, bulkMeeting.bit, true)}
-                className="min-h-[30px] inline-flex items-center gap-1 rounded-full bg-m3-primary px-3 text-[0.65rem] font-medium text-m3-on-primary hover:bg-m3-primary-hover disabled:opacity-45 disabled:cursor-not-allowed m3-transition whitespace-nowrap"
-              >
-                <CheckCheck className="w-3 h-3 shrink-0" />
-                <span>Có mặt tất cả</span>
-              </button>
-              <button
-                type="button"
-                disabled={!hasAnyEditable || checkedInBulkCount === 0}
-                onClick={() => setConfirmClearOpen(true)}
-                className="min-h-[30px] inline-flex items-center gap-1 rounded-full bg-m3-surface-high px-3 text-[0.65rem] font-medium text-m3-on-surface hover:bg-m3-error-container hover:text-m3-on-error-container disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-m3-surface-high disabled:hover:text-m3-on-surface m3-transition whitespace-nowrap"
-              >
-                <Eraser className="w-3 h-3 shrink-0" />
-                <span>Bỏ chọn hết</span>
-              </button>
-            </div>
-            <div className="flex items-center gap-1.5 flex-wrap self-start lg:self-auto">
-              {onUndoAttendance && (
+          <div className="pt-2 border-t border-m3-outline-variant/60 flex items-center justify-end gap-1.5 flex-wrap">
+            {onUndoAttendance && (
                 <button
                   type="button"
                   disabled={undoCount === 0}
@@ -477,7 +425,6 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 <Copy className="w-3 h-3 shrink-0" />
                 <span>Chép tuần trước</span>
               </button>
-            </div>
           </div>
         )}
 
@@ -751,21 +698,6 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           </div>
         </div>
       )}
-
-      {/* Confirm modal before clearing an entire meeting column */}
-      <ConfirmModal
-        open={confirmClearOpen}
-        title="Bỏ chọn hết hạng mục?"
-        description={`Bạn sắp bỏ chọn "${bulkMeeting.label}" của ${checkedInBulkCount} thành viên trong danh sách đang lọc (${weekInfo.shortLabel}). Bạn vẫn có thể bấm Hoàn tác nếu thao tác nhầm.`}
-        confirmLabel="Bỏ chọn hết"
-        cancelLabel="Giữ lại"
-        danger
-        onConfirm={() => {
-          setConfirmClearOpen(false);
-          onBulkSetAttendance(selectedWeekKey, editableFilteredIds, bulkMeeting.bit, false);
-        }}
-        onCancel={() => setConfirmClearOpen(false)}
-      />
 
       {/* Pending Attendance Confirmation Bar (Xác nhận & Lưu / Hoàn lại) */}
       {pendingCount > 0 && (

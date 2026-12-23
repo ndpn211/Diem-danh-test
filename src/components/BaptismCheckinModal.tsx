@@ -200,11 +200,11 @@ export const BaptismCheckinModal: React.FC<BaptismCheckinModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4"
+      className="fixed inset-0 z-[60] flex bg-m3-surface-lowest dark:bg-m3-surface"
       onClick={() => !saving && onClose()}
     >
       <div
-        className="w-full sm:max-w-xl h-[88dvh] sm:h-auto sm:max-h-[86dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-m3-surface-lowest dark:bg-m3-surface text-m3-on-surface shadow-2xl overflow-hidden"
+        className="w-full h-[100dvh] flex flex-col bg-m3-surface-lowest dark:bg-m3-surface text-m3-on-surface overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

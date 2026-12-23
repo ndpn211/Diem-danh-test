@@ -194,207 +194,222 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4"
+      className="fixed inset-0 z-[60] flex bg-m3-surface-lowest dark:bg-m3-surface"
       onClick={() => !saving && onClose()}
     >
       <div
-        className="w-full sm:max-w-2xl h-[95dvh] sm:h-[92dvh] sm:max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-m3-surface-lowest dark:bg-m3-surface text-m3-on-surface shadow-2xl overflow-hidden"
+        className="w-full h-[100dvh] flex flex-col bg-m3-surface-lowest dark:bg-m3-surface text-m3-on-surface overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="px-4 sm:px-5 pt-4 pb-3 border-b border-m3-outline-variant/50 bg-m3-surface-low/80 shrink-0 space-y-2.5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base sm:text-lg font-bold text-m3-on-surface leading-tight">
-                  {meeting.label}
-                </h2>
-                <span className="inline-flex items-center rounded-full bg-m3-primary-container text-m3-on-primary-container px-2.5 py-0.5 text-xs font-bold tabular-nums">
-                  {checkedTotal}/{members.length}
-                </span>
-              </div>
-              <p className="text-xs text-m3-on-variant mt-0.5 truncate">
-                {weekLabel} · Chạm vào từng dòng để tích Có mặt
-              </p>
-            </div>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={onClose}
-              aria-label="Đóng"
-              className="w-9 h-9 -mr-1 -mt-1 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-high shrink-0"
-            >
-              <X className="w-5 h-5" />
-            </button>
+        {/* Slim Header */}
+        <div className="px-3.5 sm:px-5 py-2.5 landscape:py-2 border-b border-m3-outline-variant/50 bg-m3-surface-low/90 shrink-0 flex items-center justify-between gap-3">
+          <div className="min-w-0 flex items-center gap-2 flex-wrap">
+            <h2 className="text-base sm:text-lg font-bold text-m3-on-surface leading-tight truncate">
+              {meeting.label}
+            </h2>
+            <span className="inline-flex items-center rounded-full bg-m3-primary-container text-m3-on-primary-container px-2.5 py-0.5 text-xs font-bold tabular-nums shrink-0">
+              {checkedTotal}/{members.length}
+            </span>
+            <span className="text-xs text-m3-on-variant truncate hidden sm:inline">
+              · {weekLabel}
+            </span>
           </div>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={onClose}
+            aria-label="Đóng"
+            className="w-9 h-9 -mr-1 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-high shrink-0"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
 
-          {/* Search box */}
-          <div className="relative">
-            <Search className="w-4 h-4 text-m3-on-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm tên nhanh (gõ không dấu được)..."
-              className="w-full min-h-[40px] rounded-full bg-m3-surface-high pl-9 pr-9 text-sm text-m3-on-surface placeholder:text-m3-on-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                aria-label="Xóa tìm kiếm"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-highest"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          {/* Quick filters: Tổ & Phân loại */}
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-              <button
-                type="button"
-                onClick={() => setGroupFilter('ALL')}
-                className={`min-h-[30px] px-3 rounded-full text-xs font-medium whitespace-nowrap shrink-0 m3-transition ${
-                  groupFilter === 'ALL'
-                    ? 'bg-m3-primary text-m3-on-primary'
-                    : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest'
-                }`}
-              >
-                Tất cả tổ
-              </button>
-              {sortedGroups.map((g) => (
+        {/* Body: Portrait = filters top + list bottom; Landscape/Desktop = list left + filters right */}
+        <div className="flex-1 min-h-0 flex flex-col landscape:flex-row lg:flex-row overflow-hidden">
+          {/* Filter panel (Top in portrait, Right sidebar in landscape/desktop) */}
+          <aside className="order-first landscape:order-last lg:order-last shrink-0 landscape:w-64 xl:w-72 border-b landscape:border-b-0 lg:border-b-0 landscape:border-l lg:border-l border-m3-outline-variant/50 bg-m3-surface-low/60 px-3 sm:px-4 py-2.5 landscape:py-3 lg:py-3 space-y-2.5 landscape:space-y-3 overflow-y-auto">
+            {/* Search box */}
+            <div className="relative">
+              <Search className="w-4 h-4 text-m3-on-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Tìm tên nhanh..."
+                className="w-full min-h-[38px] rounded-full bg-m3-surface-high pl-9 pr-8 text-xs sm:text-sm text-m3-on-surface placeholder:text-m3-on-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+              />
+              {search && (
                 <button
-                  key={g}
                   type="button"
-                  onClick={() => setGroupFilter(g)}
-                  className={`min-h-[30px] px-3 rounded-full text-xs font-medium whitespace-nowrap shrink-0 m3-transition ${
-                    groupFilter === g
+                  onClick={() => setSearch('')}
+                  aria-label="Xóa tìm kiếm"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-highest"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Bulk actions & count */}
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="text-m3-on-variant tabular-nums">
+                Hiện <strong className="text-m3-on-surface">{filteredMembers.length}</strong> người
+              </span>
+              {!isViewer && hasAnyEditable && (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleSelectAllFiltered}
+                    className="font-semibold text-m3-primary hover:underline"
+                  >
+                    Chọn hết
+                  </button>
+                  <span className="opacity-30">|</span>
+                  <button
+                    type="button"
+                    onClick={handleClearFiltered}
+                    className="font-semibold text-m3-on-variant hover:text-m3-error hover:underline"
+                  >
+                    Bỏ chọn
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Group filters */}
+            <div className="space-y-1">
+              <div className="hidden landscape:block lg:block text-[0.65rem] font-semibold uppercase tracking-wide text-m3-on-variant px-0.5">
+                Tổ
+              </div>
+              <div className="flex items-center gap-1.5 overflow-x-auto landscape:overflow-x-visible lg:overflow-x-visible landscape:flex-wrap lg:flex-wrap pb-0.5 no-scrollbar">
+                <button
+                  type="button"
+                  onClick={() => setGroupFilter('ALL')}
+                  className={`min-h-[30px] px-2.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 m3-transition ${
+                    groupFilter === 'ALL'
                       ? 'bg-m3-primary text-m3-on-primary'
                       : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest'
                   }`}
                 >
-                  {g}
+                  Tất cả tổ
                 </button>
-              ))}
+                {sortedGroups.map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => setGroupFilter(g)}
+                    className={`min-h-[30px] px-2.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 m3-transition ${
+                      groupFilter === g
+                        ? 'bg-m3-primary text-m3-on-primary'
+                        : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest'
+                    }`}
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
             </div>
 
+            {/* Category filters */}
             {availableCategories.length > 1 && (
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-                <button
-                  type="button"
-                  onClick={() => setCategoryFilter('ALL')}
-                  className={`min-h-[28px] px-2.5 rounded-full text-[0.6875rem] font-medium whitespace-nowrap shrink-0 m3-transition ${
-                    categoryFilter === 'ALL'
-                      ? 'bg-m3-secondary-container text-m3-on-secondary-container font-semibold'
-                      : 'bg-m3-surface-high/70 text-m3-on-variant hover:bg-m3-surface-highest'
-                  }`}
-                >
-                  Tất cả
-                </button>
-                {availableCategories.map((cat) => (
+              <div className="space-y-1">
+                <div className="hidden landscape:block lg:block text-[0.65rem] font-semibold uppercase tracking-wide text-m3-on-variant px-0.5">
+                  Phân loại
+                </div>
+                <div className="flex items-center gap-1.5 overflow-x-auto landscape:overflow-x-visible lg:overflow-x-visible landscape:flex-wrap lg:flex-wrap pb-0.5 no-scrollbar">
                   <button
-                    key={cat}
                     type="button"
-                    onClick={() => setCategoryFilter(cat)}
+                    onClick={() => setCategoryFilter('ALL')}
                     className={`min-h-[28px] px-2.5 rounded-full text-[0.6875rem] font-medium whitespace-nowrap shrink-0 m3-transition ${
-                      categoryFilter === cat
+                      categoryFilter === 'ALL'
                         ? 'bg-m3-secondary-container text-m3-on-secondary-container font-semibold'
                         : 'bg-m3-surface-high/70 text-m3-on-variant hover:bg-m3-surface-highest'
                     }`}
                   >
-                    {cat === 'SV' ? 'Sinh viên' : cat}
+                    Tất cả
                   </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Bulk actions for filtered rows */}
-          <div className="flex items-center justify-between gap-2 text-xs pt-0.5">
-            <span className="text-m3-on-variant tabular-nums">
-              Hiển thị <strong className="text-m3-on-surface">{filteredMembers.length}</strong> người
-            </span>
-            {!isViewer && hasAnyEditable && (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleSelectAllFiltered}
-                  className="font-semibold text-m3-primary hover:underline"
-                >
-                  Chọn tất cả
-                </button>
-                <span className="opacity-30">|</span>
-                <button
-                  type="button"
-                  onClick={handleClearFiltered}
-                  className="font-semibold text-m3-on-variant hover:text-m3-error hover:underline"
-                >
-                  Bỏ chọn
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Scrollable 2-column member list */}
-        <div className="flex-1 overflow-y-auto px-2.5 sm:px-4 py-2.5">
-          {filteredMembers.length === 0 ? (
-            <div className="py-12 text-center text-sm text-m3-on-variant">
-              Không tìm thấy thành viên nào phù hợp.
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
-              {filteredMembers.map((m, idx) => {
-                const checked = checkedIds.has(m.id);
-                const editable = !isViewer && canEditGroup(m.group);
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    disabled={!editable || saving}
-                    onClick={() => toggleMember(m.id, editable)}
-                    className={`w-full text-left flex items-center justify-between gap-2 rounded-2xl px-2.5 sm:px-3 py-2 m3-transition min-w-0 ${
-                      checked
-                        ? 'bg-m3-primary-container/75 ring-1 ring-m3-primary/40'
-                        : 'bg-m3-surface-low hover:bg-m3-surface-high/70'
-                    } ${!editable ? 'opacity-60 cursor-not-allowed' : 'active:scale-[0.98]'}`}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xs sm:text-sm font-semibold text-m3-on-surface leading-tight line-clamp-2 break-words">
-                        <span className="font-mono text-[0.65rem] font-normal text-m3-on-variant/75 mr-1 tabular-nums">
-                          {idx + 1}.
-                        </span>
-                        {m.fullName}
-                      </div>
-                      <div className="text-[0.65rem] sm:text-xs text-m3-on-variant flex items-center gap-1 mt-0.5 truncate">
-                        <span>{m.group}</span>
-                        <span>·</span>
-                        <span>{m.category}</span>
-                        {!editable && !isViewer && (
-                          <Lock className="w-2.5 h-2.5 text-m3-tertiary shrink-0" />
-                        )}
-                      </div>
-                    </div>
-                    <div
-                      className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 m3-transition ${
-                        checked
-                          ? 'bg-m3-primary text-m3-on-primary'
-                          : 'border-2 border-m3-outline-variant bg-m3-surface-lowest dark:bg-m3-surface'
+                  {availableCategories.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setCategoryFilter(cat)}
+                      className={`min-h-[28px] px-2.5 rounded-full text-[0.6875rem] font-medium whitespace-nowrap shrink-0 m3-transition ${
+                        categoryFilter === cat
+                          ? 'bg-m3-secondary-container text-m3-on-secondary-container font-semibold'
+                          : 'bg-m3-surface-high/70 text-m3-on-variant hover:bg-m3-surface-highest'
                       }`}
                     >
-                      {checked && <Check className="w-3 h-3 stroke-[3]" />}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+                      {cat === 'SV' ? 'Sinh viên' : cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <p className="hidden landscape:block lg:block text-[0.65rem] text-m3-on-variant/80 pt-1 leading-snug">
+              {weekLabel} · Chạm vào từng ô bên trái để tích Có mặt nhanh.
+            </p>
+          </aside>
+
+          {/* Scrollable member grid (always immediately visible on the left in landscape) */}
+          <div className="flex-1 min-w-0 min-h-0 overflow-y-auto px-2.5 sm:px-4 py-2.5">
+            {filteredMembers.length === 0 ? (
+              <div className="py-12 text-center text-sm text-m3-on-variant">
+                Không tìm thấy thành viên nào phù hợp.
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 landscape:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-1.5 sm:gap-2">
+                {filteredMembers.map((m, idx) => {
+                  const checked = checkedIds.has(m.id);
+                  const editable = !isViewer && canEditGroup(m.group);
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      disabled={!editable || saving}
+                      onClick={() => toggleMember(m.id, editable)}
+                      className={`w-full text-left flex items-center justify-between gap-2 rounded-2xl px-2.5 sm:px-3 py-2 m3-transition min-w-0 ${
+                        checked
+                          ? 'bg-m3-primary-container/75 ring-1 ring-m3-primary/40'
+                          : 'bg-m3-surface-low hover:bg-m3-surface-high/70'
+                      } ${!editable ? 'opacity-60 cursor-not-allowed' : 'active:scale-[0.98]'}`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs sm:text-sm font-semibold text-m3-on-surface leading-tight line-clamp-2 break-words">
+                          <span className="font-mono text-[0.65rem] font-normal text-m3-on-variant/75 mr-1 tabular-nums">
+                            {idx + 1}.
+                          </span>
+                          {m.fullName}
+                        </div>
+                        <div className="text-[0.65rem] sm:text-xs text-m3-on-variant flex items-center gap-1 mt-0.5 truncate">
+                          <span>{m.group}</span>
+                          <span>·</span>
+                          <span>{m.category}</span>
+                          {!editable && !isViewer && (
+                            <Lock className="w-2.5 h-2.5 text-m3-tertiary shrink-0" />
+                          )}
+                        </div>
+                      </div>
+                      <div
+                        className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 m3-transition ${
+                          checked
+                            ? 'bg-m3-primary text-m3-on-primary'
+                            : 'border-2 border-m3-outline-variant bg-m3-surface-lowest dark:bg-m3-surface'
+                        }`}
+                      >
+                        {checked && <Check className="w-3 h-3 stroke-[3]" />}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Sticky bottom bar */}
-        <div className="px-4 sm:px-5 py-3 border-t border-m3-outline-variant/50 bg-m3-surface-low flex items-center justify-between gap-2 shrink-0">
+        <div className="px-3.5 sm:px-5 py-2.5 landscape:py-2 border-t border-m3-outline-variant/50 bg-m3-surface-low flex items-center justify-between gap-2 shrink-0">
           <div className="text-xs sm:text-sm min-w-0 truncate">
             <span className="text-m3-on-variant">Đang chọn: </span>
             <strong className="text-m3-primary font-bold tabular-nums">
@@ -411,7 +426,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
               type="button"
               disabled={saving}
               onClick={onClose}
-              className="min-h-[40px] px-4 rounded-full bg-m3-surface-high text-xs sm:text-sm font-medium text-m3-on-surface hover:bg-m3-surface-highest"
+              className="min-h-[38px] sm:min-h-[40px] px-4 rounded-full bg-m3-surface-high text-xs sm:text-sm font-medium text-m3-on-surface hover:bg-m3-surface-highest"
             >
               {isViewer ? 'Đóng' : 'Hủy'}
             </button>
@@ -420,7 +435,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                 type="button"
                 disabled={saving}
                 onClick={() => void handleSave()}
-                className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-5 rounded-full bg-m3-primary hover:bg-m3-primary-hover text-xs sm:text-sm font-semibold text-m3-on-primary disabled:opacity-60 m3-transition whitespace-nowrap"
+                className="min-h-[38px] sm:min-h-[40px] inline-flex items-center justify-center gap-1.5 px-5 rounded-full bg-m3-primary hover:bg-m3-primary-hover text-xs sm:text-sm font-semibold text-m3-on-primary disabled:opacity-60 m3-transition whitespace-nowrap"
               >
                 {saving ? (
                   <Loader2 className="w-4 h-4 animate-spin shrink-0" />

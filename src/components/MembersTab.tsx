@@ -1135,7 +1135,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             )}
           </div>
         ) : (
-          <div className="members-card-grid grid grid-cols-2 landscape:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 min-w-0 items-stretch">
+          <div className="members-card-grid grid grid-cols-2 landscape:grid-cols-3 lg:grid-cols-4 gap-1.5 sm:gap-2 min-w-0 items-stretch">
             {filteredMembers.map((m, idx) => {
               const checked = selectedIds.has(m.id);
               const inDorm = isInStudentDorm(m);
@@ -1162,7 +1162,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   onPointerCancel={cancelLongPress}
                   onPointerLeave={cancelLongPress}
                   onClick={(e) => handleCardClick(e, m)}
-                  className={`group rounded-2xl p-3 sm:p-4 flex flex-col h-full gap-2 sm:gap-2.5 m3-transition active:scale-[0.98] min-w-0 overflow-hidden select-none bg-transparent shadow-sm ${
+                  className={`group rounded-xl p-2 sm:p-2.5 flex flex-col h-full gap-1 sm:gap-1.5 m3-transition active:scale-[0.98] min-w-0 overflow-hidden select-none bg-transparent shadow-sm ${
                     canEdit ? 'cursor-pointer' : ''
                   } ${
                     checked && canEdit
@@ -1170,9 +1170,9 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                       : statusFrameClass
                   }`}
                 >
-                  {/* Name header with consistent min-height so horizontal dividers always align */}
-                  <div className="flex items-start justify-between gap-1.5 min-w-0 min-h-[2.4rem] sm:min-h-[2.6rem] flex-1">
-                    <div className="flex items-start gap-1.5 min-w-0 flex-1">
+                  {/* Name header uses flex-1 so horizontal dividers align per row without forcing empty space */}
+                  <div className="flex items-start justify-between gap-1 min-w-0 flex-1">
+                    <div className="flex items-start gap-1 min-w-0 flex-1">
                       {isSelectionMode && canEdit && (
                         <button
                           type="button"
@@ -1189,7 +1189,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                         </button>
                       )}
                       <div
-                        className={`text-[0.8125rem] sm:text-base font-bold leading-tight sm:leading-snug line-clamp-2 break-words min-w-0 m3-transition ${
+                        className={`text-[0.8125rem] sm:text-[0.9375rem] font-bold leading-tight line-clamp-2 break-words min-w-0 m3-transition ${
                           status === 'left'
                             ? 'text-m3-error group-hover:opacity-85'
                             : 'text-m3-on-surface group-hover:text-m3-primary'
@@ -1209,7 +1209,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   </div>
 
                   {/* Aligned horizontal divider & metadata section */}
-                  <div className="pt-2 border-t border-m3-outline-variant/45 space-y-1 text-[0.6875rem] sm:text-xs text-m3-on-variant font-medium leading-snug min-w-0">
+                  <div className="pt-1.5 border-t border-m3-outline-variant/45 space-y-0.5 text-[0.6875rem] sm:text-xs text-m3-on-variant font-medium leading-tight min-w-0">
                     <div
                       className="flex items-center gap-1.5 flex-wrap min-w-0"
                       title={`${m.group} · ${m.category}`}

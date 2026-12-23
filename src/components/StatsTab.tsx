@@ -940,15 +940,14 @@ export const StatsTab: React.FC<StatsTabProps> = ({
               type="button"
               disabled={exportingPdf}
               onClick={() => void handleExportPDF()}
-              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-tertiary px-3 sm:px-3.5 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-white dark:text-[#2A1604] hover:brightness-95 disabled:opacity-60 m3-transition whitespace-nowrap"
+              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-3 sm:px-3.5 text-[0.6875rem] font-medium text-white hover:brightness-95 disabled:opacity-60 m3-transition whitespace-nowrap"
             >
               {exportingPdf ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
               ) : (
                 <FileDown className="w-3.5 h-3.5 shrink-0" />
               )}
-              <span className="sm:hidden">{exportingPdf ? 'Đang tạo...' : 'Xuất PDF'}</span>
-              <span className="hidden sm:inline">{exportingPdf ? 'Đang tạo...' : 'Xuất PDF Báo cáo thống kê'}</span>
+              <span>{exportingPdf ? 'Đang tạo...' : 'Xuất PDF'}</span>
             </button>
             <button
               type="button"

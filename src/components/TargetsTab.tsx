@@ -322,14 +322,14 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
               type="button"
               disabled={pdfAction !== null}
               onClick={() => void handleExportPdf('download')}
-              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-surface-high px-3 sm:px-3.5 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-surface hover:bg-m3-surface-highest disabled:opacity-60 m3-transition whitespace-nowrap"
+              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-3 sm:px-3.5 text-[0.6875rem] font-medium text-white hover:brightness-95 disabled:opacity-60 m3-transition whitespace-nowrap"
             >
               {pdfAction === 'download' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
               ) : (
                 <FileDown className="w-3.5 h-3.5 shrink-0" />
               )}
-              <span>{pdfAction === 'download' ? 'Đang xuất...' : 'Tải PDF Mục tiêu'}</span>
+              <span>{pdfAction === 'download' ? 'Đang xuất...' : 'Xuất PDF'}</span>
             </button>
 
             <button

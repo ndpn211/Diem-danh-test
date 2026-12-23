@@ -830,11 +830,10 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             <button
               type="button"
               onClick={openPdfModal}
-              className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-secondary-container px-3 sm:px-3.5 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-secondary-container hover:brightness-95 dark:hover:brightness-110 m3-transition whitespace-nowrap"
+              className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-3 sm:px-3.5 text-[0.6875rem] font-medium text-white hover:brightness-95 m3-transition whitespace-nowrap"
             >
               <FileDown className="w-3.5 h-3.5 shrink-0" />
-              <span className="sm:hidden">Xuất PDF</span>
-              <span className="hidden sm:inline">Xuất PDF Danh sách thành viên</span>
+              <span>Xuất PDF</span>
             </button>
 
             {canEdit && selectedIds.size > 0 && (
@@ -1700,14 +1699,14 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   type="button"
                   onClick={() => void handleExportPdf('download')}
                   disabled={isPdfExportDisabled}
-                  className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-5 rounded-full bg-m3-primary text-xs sm:text-sm font-medium text-m3-on-primary hover:bg-m3-primary-hover disabled:opacity-50 m3-transition whitespace-nowrap"
+                  className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-5 rounded-full bg-m3-error text-xs sm:text-sm font-medium text-white hover:brightness-95 disabled:opacity-50 m3-transition whitespace-nowrap"
                 >
                   {pdfBusyMode === 'download' ? (
                     <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                   ) : (
                     <FileDown className="w-4 h-4 shrink-0" />
                   )}
-                  <span>{pdfBusyMode === 'download' ? 'Đang tạo...' : 'Tải PDF'}</span>
+                  <span>{pdfBusyMode === 'download' ? 'Đang tạo...' : 'Xuất PDF'}</span>
                 </button>
               </div>
             </div>

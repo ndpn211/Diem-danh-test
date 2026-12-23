@@ -782,14 +782,14 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
               type="button"
               disabled={!report || loading || exportingSvList}
               onClick={() => void handleExportStudentsListPdf()}
-              className="min-h-[42px] inline-flex items-center gap-1.5 rounded-full bg-m3-secondary-container hover:brightness-95 px-4 text-xs sm:text-sm font-semibold text-m3-on-secondary-container disabled:opacity-50 transition-all"
+              className="min-h-[42px] inline-flex items-center gap-1.5 rounded-full bg-m3-error hover:brightness-95 px-4 text-xs sm:text-sm font-semibold text-white disabled:opacity-50 transition-all"
             >
               {exportingSvList ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
                 <GraduationCap className="w-4 h-4" />
               )}
-              <span>{exportingSvList ? 'Đang xuất...' : 'PDF DS SV1–SV6'}</span>
+              <span>{exportingSvList ? 'Đang xuất...' : 'Xuất PDF SV1–SV6'}</span>
             </button>
             <button
               type="button"
@@ -808,14 +808,14 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
               type="button"
               disabled={!report || loading || exportingPdf}
               onClick={() => void handleExportPdf()}
-              className="min-h-[42px] inline-flex items-center gap-1.5 rounded-full bg-m3-primary hover:bg-m3-primary-hover px-4 text-xs sm:text-sm font-semibold text-m3-on-primary disabled:opacity-50 transition-colors"
+              className="min-h-[42px] inline-flex items-center gap-1.5 rounded-full bg-m3-error hover:brightness-95 px-4 text-xs sm:text-sm font-semibold text-white disabled:opacity-50 transition-all"
             >
               {exportingPdf ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
                 <FileDown className="w-4 h-4" />
               )}
-              <span>{exportingPdf ? 'Đang xuất PDF...' : 'PDF Báo cáo (2 trang)'}</span>
+              <span>{exportingPdf ? 'Đang xuất...' : 'Xuất PDF'}</span>
             </button>
           </div>
         </div>

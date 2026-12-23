@@ -1049,7 +1049,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                   BÁO CÁO TỔNG HỢP — NSV + SINH VIÊN CÁC ĐỘ TUỔI
                 </div>
                 <div style={{ fontSize: '11.5px', color: '#4E5650', marginTop: '4px' }}>
-                  Gộp người đang ở NSV + sinh viên các độ tuổi bên ngoài tại {report.rooms.map((r) => r.workspaceName).join(' • ')} (không đếm trùng, loại trừ người đã rời đi)
+                  Gộp người đang ở NSV + sinh viên các độ tuổi bên ngoài tại {report.rooms.map((r) => r.workspaceName).join(' • ')}
                 </div>
               </div>
               <div style={{ textAlign: 'right', fontSize: '11px', color: '#4E5650', whiteSpace: 'nowrap' }}>

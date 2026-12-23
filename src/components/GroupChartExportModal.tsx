@@ -743,25 +743,12 @@ export const GroupChartExportModal: React.FC<GroupChartExportModalProps> = ({
                 </p>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                disabled={Boolean(busyKey)}
-                onClick={() => void handleExport('nsv', 'png')}
-                className="min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container hover:brightness-95 px-3 text-xs font-semibold text-m3-on-primary-container disabled:opacity-50 m3-transition"
-              >
-                {busyKey === 'nsv_png' ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                ) : (
-                  <ImageDown className="w-3.5 h-3.5 shrink-0" />
-                )}
-                <span>{busyKey === 'nsv_png' ? 'Đang tạo...' : 'Tải ảnh PNG'}</span>
-              </button>
+            <div className="flex">
               <button
                 type="button"
                 disabled={Boolean(busyKey)}
                 onClick={() => void handleExport('nsv', 'pdf')}
-                className="min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container hover:brightness-95 px-3 text-xs font-semibold text-m3-on-primary-container disabled:opacity-50 m3-transition"
+                className="w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container hover:brightness-95 px-4 text-xs font-semibold text-m3-on-primary-container disabled:opacity-50 m3-transition"
               >
                 {busyKey === 'nsv_pdf' ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
@@ -788,25 +775,12 @@ export const GroupChartExportModal: React.FC<GroupChartExportModalProps> = ({
                 </p>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                disabled={Boolean(busyKey)}
-                onClick={() => void handleExport('combined', 'png')}
-                className="min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container hover:brightness-95 px-3 text-xs font-semibold text-m3-on-primary-container disabled:opacity-50 m3-transition"
-              >
-                {busyKey === 'combined_png' ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                ) : (
-                  <ImageDown className="w-3.5 h-3.5 shrink-0" />
-                )}
-                <span>{busyKey === 'combined_png' ? 'Đang tạo...' : 'Tải ảnh PNG'}</span>
-              </button>
+            <div className="flex">
               <button
                 type="button"
                 disabled={Boolean(busyKey)}
                 onClick={() => void handleExport('combined', 'pdf')}
-                className="min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container hover:brightness-95 px-3 text-xs font-semibold text-m3-on-primary-container disabled:opacity-50 m3-transition"
+                className="w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container hover:brightness-95 px-4 text-xs font-semibold text-m3-on-primary-container disabled:opacity-50 m3-transition"
               >
                 {busyKey === 'combined_pdf' ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
@@ -819,7 +793,7 @@ export const GroupChartExportModal: React.FC<GroupChartExportModalProps> = ({
           </div>
 
           <p className="text-[0.65rem] text-m3-on-surface-variant text-center leading-relaxed px-1">
-            Ảnh PNG nền trắng độ nét cao (2x) tối ưu gửi Zalo. Trên iPhone/iPad sẽ mở bảng Chia sẻ để lưu hoặc gửi ngay.
+            Xuất file PDF nền trắng rõ nét. Trên iPhone/iPad sẽ mở bảng Chia sẻ để lưu hoặc gửi ngay.
           </p>
         </div>
       </div>

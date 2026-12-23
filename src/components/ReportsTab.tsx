@@ -558,7 +558,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
       stt: 3,
       title: 'Lịch sử Báp-têm theo năm',
       description: 'Lọc theo năm & tổ, tự động thống kê phân bổ từ Tháng 1 → Tháng 12.',
-      formatBadge: 'Excel / PDF',
+      formatBadge: 'Excel',
       icon: Calendar,
       iconWrapClass: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
       actions: (
@@ -567,8 +567,8 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
           onClick={() => setBaptismModalOpen(true)}
           className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
         >
-          <FileDown className="w-3.5 h-3.5 shrink-0" />
-          <span>Xuất file</span>
+          <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+          <span>Xuất Excel</span>
         </button>
       ),
     },
@@ -593,8 +593,8 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
     {
       stt: 5,
       title: 'Biểu đồ chuyên cần NSV / SV',
-      description: 'Xuất ảnh PNG & PDF cho nhóm chỉ NSV và nhóm SV ở ngoài + NSV.',
-      formatBadge: 'PNG / PDF',
+      description: 'Xuất file PDF cho nhóm chỉ NSV và nhóm SV ở ngoài + NSV.',
+      formatBadge: 'PDF',
       icon: BarChart3,
       iconWrapClass: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
       actions: (
@@ -614,8 +614,8 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
             onClick={() => setChartModalOpen(true)}
             className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-3.5 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
           >
-            <BarChart3 className="w-3.5 h-3.5 shrink-0" />
-            <span>Xuất Chart</span>
+            <FileDown className="w-3.5 h-3.5 shrink-0" />
+            <span>Xuất PDF</span>
           </button>
         </div>
       ),
@@ -628,26 +628,14 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
       icon: Target,
       iconWrapClass: 'bg-m3-primary-container text-m3-on-primary-container',
       actions: (
-        <div className="flex items-center gap-1.5 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={() => onTriggerExport('targets_year_pdf')}
-            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-3.5 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
-          >
-            <FileDown className="w-3.5 h-3.5 shrink-0" />
-            <span>Xuất PDF</span>
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              onTriggerExport(canShareFiles ? 'targets_year_share' : 'targets_year_pdf')
-            }
-            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-3.5 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
-          >
-            <Share2 className="w-3.5 h-3.5 shrink-0" />
-            <span>Chia sẻ</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => onTriggerExport('targets_year_pdf')}
+          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
+        >
+          <FileDown className="w-3.5 h-3.5 shrink-0" />
+          <span>Xuất PDF</span>
+        </button>
       ),
     },
     {
@@ -658,26 +646,14 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
       icon: Target,
       iconWrapClass: 'bg-m3-secondary-container text-m3-on-secondary-container',
       actions: (
-        <div className="flex items-center gap-1.5 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={() => onTriggerExport('targets_group_pdf')}
-            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-3.5 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
-          >
-            <FileDown className="w-3.5 h-3.5 shrink-0" />
-            <span>Xuất PDF</span>
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              onTriggerExport(canShareFiles ? 'targets_group_share' : 'targets_group_pdf')
-            }
-            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-3.5 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
-          >
-            <Share2 className="w-3.5 h-3.5 shrink-0" />
-            <span>Chia sẻ</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => onTriggerExport('targets_group_pdf')}
+          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
+        >
+          <FileDown className="w-3.5 h-3.5 shrink-0" />
+          <span>Xuất PDF</span>
+        </button>
       ),
     },
   ];
@@ -694,7 +670,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
               Danh mục xuất file ({workspaceShortName})
             </h2>
             <p className="text-xs text-m3-on-variant mt-0.5">
-              Tập trung toàn bộ PDF, Excel và Hình ảnh biểu đồ theo số thứ tự (1 → 7).
+              Tập trung toàn bộ báo cáo PDF &amp; Excel theo số thứ tự (1 → 7).
             </p>
           </div>
           <span className="shrink-0 rounded-full bg-m3-primary-container px-2.5 py-1 text-[0.6875rem] font-bold text-m3-on-primary-container tabular-nums">

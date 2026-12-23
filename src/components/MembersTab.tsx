@@ -1474,20 +1474,56 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             </div>
 
             <div className="p-5 sm:p-6 space-y-4">
-              <div className="rounded-2xl bg-m3-surface px-3.5 py-2.5 text-xs text-m3-on-variant flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span>
-                  Tổ đang lọc: <strong className="text-m3-on-surface">{groupFilterLabel}</strong>
-                </span>
-                {searchQuery.trim() && (
+              <div className="rounded-2xl bg-m3-surface px-3.5 py-3 text-xs text-m3-on-variant space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="font-semibold text-m3-on-surface shrink-0">
+                    Phân loại xuất PDF
+                  </label>
+                  <select
+                    value={nsvFilter === 'YES' && groupFilter === 'ALL' ? '__NSV__' : groupFilter}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === '__NSV__') {
+                        setGroupFilter('ALL');
+                        setNsvFilter('YES');
+                      } else {
+                        setGroupFilter(val);
+                        setNsvFilter('ALL');
+                      }
+                    }}
+                    aria-label="Phân loại xuất PDF"
+                    className="flex-1 min-w-[160px] max-w-full sm:max-w-[240px] min-h-[36px] rounded-full bg-m3-surface-high px-3 text-xs font-medium text-m3-on-surface focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition truncate"
+                  >
+                    <option value="ALL">Tất cả phân loại</option>
+                    <option value="__NSV__">Nhà sinh viên</option>
+                    {sortedGroups.map((g) => (
+                      <option key={g} value={g}>
+                        {g}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span>
-                    Tìm kiếm: <strong className="text-m3-on-surface">&ldquo;{searchQuery.trim()}&rdquo;</strong>
+                    Đang chọn:{' '}
+                    <strong className="text-m3-on-surface">
+                      {nsvFilter === 'YES' && groupFilter === 'ALL'
+                        ? 'Nhà sinh viên'
+                        : groupFilterLabel}
+                    </strong>
                   </span>
-                )}
-                {pdfExcludedInactiveCount > 0 && (
-                  <span className="text-m3-tertiary font-medium">
-                    Đã tự loại trừ {pdfExcludedInactiveCount} người ở Tổ 99 / 100 hoặc đã rời đi (Tháng {filterMonth}/{filterYear}).
-                  </span>
-                )}
+                  {searchQuery.trim() && (
+                    <span>
+                      Tìm kiếm: <strong className="text-m3-on-surface">&ldquo;{searchQuery.trim()}&rdquo;</strong>
+                    </span>
+                  )}
+                  {pdfExcludedInactiveCount > 0 && (
+                    <span className="text-m3-tertiary font-medium">
+                      Đã tự loại trừ {pdfExcludedInactiveCount} người ở Tổ 99 / 100 hoặc đã rời đi (Tháng {filterMonth}/{filterYear}).
+                    </span>
+                  )}
+                </div>
               </div>
 
               <div className="space-y-2">

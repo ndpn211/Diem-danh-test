@@ -1,9 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { FileDown, FileSpreadsheet, Loader2, X } from 'lucide-react';
+import { FileSpreadsheet, Loader2, X } from 'lucide-react';
 import { Member } from '../types';
 import {
   exportBaptismHistoryExcel,
-  exportBaptismHistoryPDF,
   getBaptizedMembersForYear,
   getMonthlyBaptismCounts,
 } from '../utils/baptismHistoryExport';
@@ -34,7 +33,6 @@ export const BaptismHistoryModal: React.FC<BaptismHistoryModalProps> = ({
 }) => {
   const [year, setYear] = useState<number>(defaultYear);
   const [groupFilter, setGroupFilter] = useState<string>('ALL');
-  const [format, setFormat] = useState<'excel' | 'pdf'>('excel');
   const [busy, setBusy] = useState(false);
 
   useBackButton(open, () => {
@@ -66,27 +64,23 @@ export const BaptismHistoryModal: React.FC<BaptismHistoryModalProps> = ({
   const handleExport = async () => {
     setBusy(true);
     try {
-      const opts = {
+      const res = await exportBaptismHistoryExcel({
         members,
         year,
         groupFilter,
-        format,
+        format: 'excel',
         workspaceLabel,
         workspaceSlug,
         referenceMonthKey,
-      };
-      const res =
-        format === 'excel'
-          ? await exportBaptismHistoryExcel(opts)
-          : await exportBaptismHistoryPDF(opts);
+      });
       onToast?.(
-        `Đã xuất ${format === 'excel' ? 'Excel' : 'PDF'} lịch sử báp-têm năm ${year} (${res.count} người).`,
+        `Đã xuất Excel lịch sử báp-têm năm ${year} (${res.count} người).`,
         'success'
       );
       onClose();
     } catch (err) {
       console.error(err);
-      onToast?.('Không thể xuất file lịch sử báp-têm. Vui lòng thử lại.', 'error');
+      onToast?.('Không thể xuất file Excel lịch sử báp-têm. Vui lòng thử lại.', 'error');
     } finally {
       setBusy(false);
     }
@@ -104,10 +98,10 @@ export const BaptismHistoryModal: React.FC<BaptismHistoryModalProps> = ({
         <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-m3-outline-variant/50">
           <div className="min-w-0">
             <h2 className="text-sm sm:text-base font-semibold text-m3-on-surface">
-              Xuất Báp-têm theo năm
+              Xuất Excel Báp-têm theo năm
             </h2>
             <p className="text-xs text-m3-on-variant mt-0.5">
-              Bao gồm cả người đã chuyển PN / rời đi để giữ lịch sử
+              Bao gồm cả người đã chuyển PN / rời đi để giữ lịch sử (.xlsx)
             </p>
           </div>
           <button
@@ -158,38 +152,6 @@ export const BaptismHistoryModal: React.FC<BaptismHistoryModalProps> = ({
             </div>
           </div>
 
-          <div>
-            <span className="block text-xs font-semibold text-m3-on-variant mb-1.5">
-              Định dạng xuất
-            </span>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setFormat('excel')}
-                className={`min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-full text-xs sm:text-sm font-semibold m3-transition ${
-                  format === 'excel'
-                    ? 'bg-m3-primary-container text-m3-on-primary-container ring-2 ring-m3-primary/40'
-                    : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest'
-                }`}
-              >
-                <FileSpreadsheet className="w-4 h-4 shrink-0" />
-                <span>Excel (.xlsx)</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setFormat('pdf')}
-                className={`min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-full text-xs sm:text-sm font-semibold m3-transition ${
-                  format === 'pdf'
-                    ? 'bg-m3-primary-container text-m3-on-primary-container ring-2 ring-m3-primary/40'
-                    : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest'
-                }`}
-              >
-                <FileDown className="w-4 h-4 shrink-0" />
-                <span>PDF</span>
-              </button>
-            </div>
-          </div>
-
           <div className="rounded-2xl bg-m3-surface p-3.5 space-y-2">
             <div className="flex items-center justify-between text-xs">
               <span className="text-m3-on-variant">Tìm thấy trong năm {year}</span>
@@ -227,20 +189,14 @@ export const BaptismHistoryModal: React.FC<BaptismHistoryModalProps> = ({
               type="button"
               disabled={busy}
               onClick={() => void handleExport()}
-              className={`min-h-[40px] inline-flex items-center justify-center gap-1.5 px-5 rounded-full text-xs sm:text-sm font-semibold disabled:opacity-60 m3-transition ${
-                format === 'pdf'
-                  ? 'bg-m3-primary-container text-m3-on-primary-container hover:brightness-95'
-                  : 'bg-m3-primary-container text-m3-on-primary-container hover:brightness-95'
-              }`}
+              className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-5 rounded-full bg-m3-primary-container text-m3-on-primary-container hover:brightness-95 text-xs sm:text-sm font-semibold disabled:opacity-60 m3-transition"
             >
               {busy ? (
                 <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-              ) : format === 'pdf' ? (
-                <FileDown className="w-4 h-4 shrink-0" />
               ) : (
                 <FileSpreadsheet className="w-4 h-4 shrink-0" />
               )}
-              <span>{busy ? 'Đang xuất...' : format === 'pdf' ? 'Xuất PDF' : 'Xuất Excel'}</span>
+              <span>{busy ? 'Đang xuất...' : 'Xuất Excel'}</span>
             </button>
           </div>
         </div>

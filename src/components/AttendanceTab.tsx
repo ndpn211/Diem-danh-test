@@ -506,7 +506,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           </p>
         </div>
       ) : viewMode === 'week' ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 min-w-0">
+        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3 min-w-0">
           {MEETINGS.map((mt) => {
             const totalMembersCount = filteredMembers.length;
             const checkedCount = meetingTotals[mt.key] ?? 0;
@@ -518,35 +518,37 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 key={mt.key}
                 type="button"
                 onClick={() => setActiveMeeting(mt)}
-                className={`group text-left rounded-2xl p-4 flex flex-col justify-between gap-3 m3-transition active:scale-[0.98] min-w-0 shadow-sm ${
+                className={`group text-left rounded-2xl p-3 sm:p-4 flex flex-col justify-between gap-2 sm:gap-3 m3-transition active:scale-[0.98] min-w-0 shadow-sm ${
                   isDone
                     ? 'bg-m3-surface-lowest dark:bg-m3-surface ring-1 ring-m3-primary/35 hover:ring-m3-primary'
                     : 'bg-m3-surface-lowest dark:bg-m3-surface ring-1 ring-m3-outline-variant/50 hover:ring-m3-primary/50'
                 }`}
               >
                 <div className="min-w-0">
-                  <h3 className="text-sm sm:text-base font-bold text-m3-on-surface leading-snug group-hover:text-m3-primary m3-transition">
+                  <h3 className="text-[0.8125rem] sm:text-base font-bold text-m3-on-surface leading-tight sm:leading-snug group-hover:text-m3-primary m3-transition line-clamp-2">
                     {mt.label}
                   </h3>
                 </div>
 
-                <div className="space-y-2">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <div className="flex items-baseline gap-1">
+                <div className="space-y-1.5 sm:space-y-2 min-w-0">
+                  <div className="flex items-baseline justify-between gap-1 flex-wrap">
+                    <div className="flex items-baseline gap-0.5 sm:gap-1 min-w-0">
                       <span
-                        className={`text-2xl sm:text-3xl font-bold tabular-nums leading-none ${
+                        className={`text-xl sm:text-3xl font-bold tabular-nums leading-none ${
                           isDone ? 'text-m3-primary' : 'text-m3-on-variant/75'
                         }`}
                       >
                         {checkedCount}
                       </span>
-                      <span className="text-xs text-m3-on-variant font-medium tabular-nums">
-                        / {totalMembersCount} người
+                      <span className="text-[0.65rem] sm:text-xs text-m3-on-variant font-medium tabular-nums whitespace-nowrap">
+                        / {totalMembersCount}
+                        <span className="hidden sm:inline"> người</span>
                       </span>
                     </div>
-                    <span className="text-xs font-semibold text-m3-primary inline-flex items-center gap-0.5 opacity-85 group-hover:translate-x-0.5 m3-transition whitespace-nowrap">
-                      {isViewer ? 'Xem' : 'Điểm danh'}
-                      <ChevronRight className="w-3.5 h-3.5" />
+                    <span className="text-[0.65rem] sm:text-xs font-semibold text-m3-primary inline-flex items-center gap-0.5 opacity-85 group-hover:translate-x-0.5 m3-transition whitespace-nowrap">
+                      <span className="sm:hidden">{isViewer ? 'Xem' : 'Chọn'}</span>
+                      <span className="hidden sm:inline">{isViewer ? 'Xem' : 'Điểm danh'}</span>
+                      <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                     </span>
                   </div>
 
@@ -575,40 +577,43 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               <button
                 type="button"
                 onClick={() => setBaptismModalOpen(true)}
-                className={`group text-left rounded-2xl p-4 flex flex-col justify-between gap-3 m3-transition active:scale-[0.98] min-w-0 shadow-sm ${
+                className={`group text-left rounded-2xl p-3 sm:p-4 flex flex-col justify-between gap-2 sm:gap-3 m3-transition active:scale-[0.98] min-w-0 shadow-sm ${
                   hasBap
                     ? 'bg-sky-50/70 dark:bg-sky-950/25 ring-1 ring-sky-500/40 hover:ring-sky-500'
                     : 'bg-m3-surface-lowest dark:bg-m3-surface ring-1 ring-m3-outline-variant/50 hover:ring-sky-500/50'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 min-w-0">
-                  <h3 className="text-sm sm:text-base font-bold text-m3-on-surface leading-snug group-hover:text-sky-700 dark:group-hover:text-sky-300 m3-transition">
+                <div className="flex items-center justify-between gap-1.5 min-w-0">
+                  <h3 className="text-[0.8125rem] sm:text-base font-bold text-m3-on-surface leading-tight sm:leading-snug group-hover:text-sky-700 dark:group-hover:text-sky-300 m3-transition truncate">
                     Báp-têm
                   </h3>
-                  <Droplets className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
+                  <Droplets className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-600 dark:text-sky-400 shrink-0" />
                 </div>
 
-                <div className="space-y-2">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <div className="flex items-baseline gap-1">
+                <div className="space-y-1 sm:space-y-2 min-w-0">
+                  <div className="flex items-baseline justify-between gap-1 flex-wrap">
+                    <div className="flex items-baseline gap-0.5 sm:gap-1 min-w-0">
                       <span
-                        className={`text-2xl sm:text-3xl font-bold tabular-nums leading-none ${
+                        className={`text-xl sm:text-3xl font-bold tabular-nums leading-none ${
                           hasBap ? 'text-sky-700 dark:text-sky-300' : 'text-m3-on-variant/75'
                         }`}
                       >
                         {bapCount}
                       </span>
-                      <span className="text-xs text-m3-on-variant font-medium">
-                        người (T{weekInfo.month})
+                      <span className="text-[0.65rem] sm:text-xs text-m3-on-variant font-medium whitespace-nowrap">
+                        <span className="sm:hidden">(T{weekInfo.month})</span>
+                        <span className="hidden sm:inline">người (T{weekInfo.month})</span>
                       </span>
                     </div>
-                    <span className="text-xs font-semibold text-sky-700 dark:text-sky-300 inline-flex items-center gap-0.5 opacity-85 group-hover:translate-x-0.5 m3-transition whitespace-nowrap">
-                      {isViewer || !onSaveMember ? 'Xem' : 'Thêm / Xem'}
-                      <ChevronRight className="w-3.5 h-3.5" />
+                    <span className="text-[0.65rem] sm:text-xs font-semibold text-sky-700 dark:text-sky-300 inline-flex items-center gap-0.5 opacity-85 group-hover:translate-x-0.5 m3-transition whitespace-nowrap">
+                      <span className="sm:hidden">{isViewer || !onSaveMember ? 'Xem' : 'Thêm'}</span>
+                      <span className="hidden sm:inline">{isViewer || !onSaveMember ? 'Xem' : 'Thêm / Xem'}</span>
+                      <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                     </span>
                   </div>
-                  <div className="text-[0.65rem] text-m3-on-variant">
-                    Tự đồng bộ sang Thành viên &amp; Thống kê
+                  <div className="text-[0.6rem] sm:text-[0.65rem] text-m3-on-variant line-clamp-1">
+                    <span className="sm:hidden">Đồng bộ tự động</span>
+                    <span className="hidden sm:inline">Tự đồng bộ sang Thành viên &amp; Thống kê</span>
                   </div>
                 </div>
               </button>

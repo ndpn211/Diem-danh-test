@@ -333,20 +333,23 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                     <td className="hidden sm:table-cell px-3 py-2.5 text-center font-mono text-xs tabular-nums text-m3-on-variant">
                       {idx + 1}
                     </td>
-                    <td className="sticky left-0 z-10 bg-m3-surface-low border-r border-m3-outline-variant/40 px-3 sm:px-4 py-2.5">
+                    <td className="sticky left-0 z-10 bg-m3-surface-low border-r border-m3-outline-variant/40 px-3 sm:px-4 py-2.5 align-middle">
                       <div className="font-medium text-m3-on-surface">
                         <span className="sm:hidden font-mono text-[0.65rem] text-m3-on-variant/75 mr-1 tabular-nums">
                           {idx + 1}.
                         </span>
                         {metric.label}
                       </div>
-                      <div className="text-[0.6rem] sm:text-[0.65rem] text-m3-on-variant">
-                        {metric.kind === 'growth'
-                          ? 'Số lượng tăng thêm trong kỳ'
-                          : metric.kind === 'count'
-                          ? 'Tổng số người hiện có'
-                          : 'Trung bình người dự / tuần'}
-                      </div>
+                      {metric.kind === 'growth' && (
+                        <div className="text-[0.6rem] sm:text-[0.65rem] text-m3-on-variant">
+                          Số lượng tăng thêm trong kỳ
+                        </div>
+                      )}
+                      {metric.kind === 'count' && (
+                        <div className="text-[0.6rem] sm:text-[0.65rem] text-m3-on-variant">
+                          Số người nhóm thường xuyên trong kỳ
+                        </div>
+                      )}
                     </td>
                     <td className="px-2 sm:px-3 py-2.5 text-center bg-m3-tertiary-container/30">
                       <input

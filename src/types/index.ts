@@ -78,16 +78,16 @@ export interface MetricDefinition {
 }
 
 export const METRICS: MetricDefinition[] = [
-  { key: 'totalMembers', label: 'Tổng số thành viên', unit: 'người', kind: 'count' },
-  { key: 'baptism', label: 'Báp-têm mới', unit: 'người', kind: 'growth' },
-  { key: 'newBelievers', label: 'Thánh đồ mới', unit: 'người', kind: 'count' },
+  { key: 'lordsTable', label: 'Nhóm Bàn-Chúa', unit: 'người', kind: 'attendance' },
   { key: 'prayer', label: 'Cầu nguyện', unit: 'người', kind: 'attendance' },
-  { key: 'gospel', label: 'Đi ra Phúc Âm', unit: 'người', kind: 'attendance' },
   { key: 'homeMeeting', label: 'Nhóm tư gia', unit: 'người', kind: 'attendance' },
   { key: 'smallGroup', label: 'Nhóm tổ nhỏ', unit: 'người', kind: 'attendance' },
-  { key: 'lordsTable', label: 'Nhóm Bàn-Chúa', unit: 'người', kind: 'attendance' },
   { key: 'prophesying', label: 'Nói tiên tri', unit: 'người', kind: 'attendance' },
+  { key: 'gospel', label: 'Đi ra Phúc Âm', unit: 'người', kind: 'attendance' },
+  { key: 'baptism', label: 'Báp-têm mới', unit: 'người', kind: 'growth' },
   { key: 'lifeStudy', label: 'Đọc NCSS', unit: 'người', kind: 'attendance' },
+  { key: 'totalMembers', label: 'Nhóm thường xuyên', unit: 'người', kind: 'count' },
+  { key: 'newBelievers', label: 'Thánh đồ mới', unit: 'người', kind: 'count' },
 ];
 
 export interface Member {

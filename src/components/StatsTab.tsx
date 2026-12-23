@@ -99,6 +99,95 @@ const DeltaText: React.FC<{ delta: DeltaInfo; compact?: boolean }> = ({ delta, c
   );
 };
 
+function round1(val: number): number {
+  return Math.round(val * 10) / 10;
+}
+
+function getPrevComparisonBadge(currentVal: number, prevVal: number | null | undefined, palette: { up: string; down: string; subtle: string }) {
+  const hasPrev = typeof prevVal === 'number' && prevVal > 0;
+  if (!hasPrev) return { text: '—', color: palette.subtle };
+  const deltaPrev = round1(currentVal - prevVal);
+  const pctPrev = round1((deltaPrev / prevVal) * 100);
+  if (deltaPrev > 0) return { text: `▲ +${deltaPrev} (+${pctPrev}%)`, color: palette.up };
+  if (deltaPrev < 0) return { text: `▼ ${deltaPrev} (${pctPrev}%)`, color: palette.down };
+  return { text: '= 0 (0%)', color: palette.subtle };
+}
+
+function resolvePeriodTarget(params: {
+  mode: AnalyticsMode;
+  annualTarget: number;
+  monthlyTarget: number;
+  weeksInMonth: number;
+}): { label: string; value: number } {
+  const { mode, annualTarget, monthlyTarget, weeksInMonth } = params;
+  if (mode === 'year') {
+    return { label: 'MT năm', value: annualTarget > 0 ? round1(annualTarget) : 0 };
+  }
+  if (mode === 'month') {
+    const val =
+      monthlyTarget > 0
+        ? monthlyTarget
+        : annualTarget > 0
+        ? annualTarget / 12
+        : 0;
+    return { label: 'MT tháng', value: val > 0 ? round1(val) : 0 };
+  }
+  const divisor = weeksInMonth > 0 ? weeksInMonth : 4;
+  const val =
+    monthlyTarget > 0
+      ? monthlyTarget / divisor
+      : annualTarget > 0
+      ? annualTarget / 52
+      : 0;
+  return { label: 'MT tuần', value: val > 0 ? round1(val) : 0 };
+}
+
+const TargetComparisonCell: React.FC<{
+  mode: AnalyticsMode;
+  actual: number;
+  annualTarget: number;
+  monthlyTarget: number;
+  weeksInMonth: number;
+  palette: { up: string; down: string; subtle: string; muted: string };
+}> = ({ mode, actual, annualTarget, monthlyTarget, weeksInMonth, palette }) => {
+  const { label, value: targetVal } = resolvePeriodTarget({
+    mode,
+    annualTarget,
+    monthlyTarget,
+    weeksInMonth,
+  });
+
+  if (targetVal <= 0) {
+    return (
+      <span style={{ color: palette.subtle, fontWeight: 500, whiteSpace: 'nowrap' }}>
+        Chưa đặt MT
+      </span>
+    );
+  }
+
+  const diff = round1(actual - targetVal);
+  const pct = round1((actual / targetVal) * 100);
+  const isUnder = diff < 0;
+  const isOver = diff > 0;
+  const statusColor = isUnder ? palette.down : palette.up;
+  const statusText = isUnder
+    ? `▼ Thiếu ${diff} (${pct}%)`
+    : isOver
+    ? `▲ Vượt +${diff} (${pct}%)`
+    : `= Đạt 0 (100%)`;
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1.25 }}>
+      <span style={{ fontSize: '0.6rem', fontWeight: 600, color: palette.muted, whiteSpace: 'nowrap' }}>
+        {label}: {targetVal}
+      </span>
+      <span style={{ fontWeight: 700, color: statusColor, whiteSpace: 'nowrap' }}>
+        {statusText}
+      </span>
+    </div>
+  );
+};
+
 export const StatsTab: React.FC<StatsTabProps> = ({
   members,
   groups,
@@ -384,25 +473,11 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                         fontWeight: 700,
                         textAlign: 'center',
                         padding: headPad,
-                        minWidth: '106px',
+                        minWidth: '118px',
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      Tăng/Giảm (+/-)
-                    </th>
-                    <th
-                      style={{
-                        border: `1px solid ${p.border}`,
-                        backgroundColor: p.subHeadBg,
-                        color: p.text,
-                        fontWeight: 700,
-                        textAlign: 'center',
-                        padding: headPad,
-                        minWidth: '82px',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      Tỷ lệ (%)
+                      So với tuần trước
                     </th>
                   </>
                 )}
@@ -414,11 +489,11 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                     fontWeight: 700,
                     textAlign: 'center',
                     padding: headPad,
-                    minWidth: '98px',
+                    minWidth: '124px',
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  Trung bình tháng
+                  So với MT
                 </th>
               </>
             ) : (
@@ -604,30 +679,14 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                           style={{
                             border: `1px solid ${p.border}`,
                             backgroundColor: rowBg,
-                            color: dColor,
+                            color: getPrevComparisonBadge(row.currentValue, row.cells[1], p).color,
                             fontWeight: 700,
                             textAlign: 'center',
                             padding: cellPad,
                             whiteSpace: 'nowrap',
                           }}
                         >
-                          {arrow} {formatSignedNumber(row.delta.diff)}
-                        </td>
-                        <td
-                          className="tabular-nums"
-                          style={{
-                            border: `1px solid ${p.border}`,
-                            backgroundColor: rowBg,
-                            color: dColor,
-                            fontWeight: 700,
-                            textAlign: 'center',
-                            padding: cellPad,
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {row.delta.direction === 'flat'
-                            ? '0%'
-                            : `${formatSignedNumber(row.delta.percent)}%`}
+                          {getPrevComparisonBadge(row.currentValue, row.cells[1], p).text}
                         </td>
                       </>
                     )}
@@ -636,13 +695,26 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                       style={{
                         border: `1px solid ${p.border}`,
                         backgroundColor: p.warmBg,
-                        color: p.warmText,
-                        fontWeight: 700,
                         textAlign: 'center',
                         padding: cellPad,
                       }}
                     >
-                      {row.monthAvg ?? 0}
+                      {(() => {
+                        const targetItems = targets[selectedYear]?.items as
+                          | Record<string, { annual: number; monthly: number } | undefined>
+                          | undefined;
+                        const pair = targetItems?.[row.key];
+                        return (
+                          <TargetComparisonCell
+                            mode="week"
+                            actual={row.currentValue}
+                            annualTarget={pair?.annual ?? 0}
+                            monthlyTarget={pair?.monthly ?? 0}
+                            weeksInMonth={4}
+                            palette={p}
+                          />
+                        );
+                      })()}
                     </td>
                   </>
                 ) : (
@@ -723,43 +795,32 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                         </>
                       );
                     })()}
-                    {(() => {
-                      const targetItems = targets[selectedYear]?.items as
-                        | Record<string, { annual: number; monthly: number } | undefined>
-                        | undefined;
-                      const targetPair = targetItems?.[row.key];
-                      const targetVal =
-                        mode === 'year'
-                          ? (row.annualTarget ?? targetPair?.annual ?? 0)
-                          : (targetPair?.monthly ?? 0);
-                      const hasTarget = targetVal > 0;
-                      const deltaTarget = hasTarget ? Math.round((row.currentValue - targetVal) * 10) / 10 : 0;
-                      const pctTarget = hasTarget ? Math.round((row.currentValue / targetVal) * 1000) / 10 : 0;
-                      const mtColor = !hasTarget ? p.subtle : deltaTarget >= 0 ? p.up : p.down;
-                      const mtBadgeText = !hasTarget
-                        ? 'Chưa đặt MT'
-                        : deltaTarget >= 0
-                        ? `▲ +${deltaTarget} (${pctTarget}%)`
-                        : `▼ ${deltaTarget} (${pctTarget}%)`;
-
-                      return (
-                        <td
-                          className="tabular-nums"
-                          style={{
-                            border: `1px solid ${p.border}`,
-                            backgroundColor: p.warmBg,
-                            color: mtColor,
-                            fontWeight: 700,
-                            textAlign: 'center',
-                            padding: cellPad,
-                            whiteSpace: 'nowrap',
-                          }}
-                          title={hasTarget ? `Mục tiêu: ${targetVal}` : 'Chưa đặt mục tiêu'}
-                        >
-                          {mtBadgeText}
-                        </td>
-                      );
-                    })()}
+                    <td
+                      className="tabular-nums"
+                      style={{
+                        border: `1px solid ${p.border}`,
+                        backgroundColor: p.warmBg,
+                        textAlign: 'center',
+                        padding: cellPad,
+                      }}
+                    >
+                      {(() => {
+                        const targetItems = targets[selectedYear]?.items as
+                          | Record<string, { annual: number; monthly: number } | undefined>
+                          | undefined;
+                        const pair = targetItems?.[row.key];
+                        return (
+                          <TargetComparisonCell
+                            mode={mode}
+                            actual={row.currentValue}
+                            annualTarget={row.annualTarget ?? pair?.annual ?? 0}
+                            monthlyTarget={pair?.monthly ?? 0}
+                            weeksInMonth={4}
+                            palette={p}
+                          />
+                        );
+                      })()}
+                    </td>
                   </>
                 )}
               </tr>

@@ -106,8 +106,19 @@ export interface Member {
   /** Per-month status map keyed by "YYYY-MM" so changing one month does not affect others. */
   monthlyStatuses?: Record<string, MembershipStatus>;
   isActive: boolean;
+  /** Independent flag indicating whether the member currently lives in Nhà Sinh Viên (NSV). */
+  inStudentDorm?: boolean;
   createdAt?: string;
   updatedAt?: string;
+}
+
+/**
+ * Returns true if the member lives in Nhà Sinh Viên (NSV).
+ * Preserves legacy data: if `inStudentDorm` is undefined, existing SV1–SV6 members stay checked.
+ */
+export function isInStudentDorm(m: Pick<Member, 'inStudentDorm' | 'category'>): boolean {
+  if (typeof m.inStudentDorm === 'boolean') return m.inStudentDorm;
+  return /^SV[1-6]$/i.test((m.category || '').trim());
 }
 
 export interface AttendanceWeekDoc {

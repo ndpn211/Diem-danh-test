@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import {
   isAttending,
+  isInStudentDorm,
   MEETINGS,
   Member,
 } from '../types';
@@ -16,6 +17,7 @@ import {
   compareMembersByGroupThenNameAZ,
 } from '../utils/sort';
 import { useBackButton } from '../hooks/useBackButton';
+import { NsvBadge } from './NsvBadge';
 
 type MeetingItem = (typeof MEETINGS)[number];
 
@@ -90,8 +92,8 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
     const cats = new Set<string>();
     let hasSv = false;
     for (const m of members) {
-      if (/^SV[1-6]$/.test(m.category)) hasSv = true;
-      else if (m.category) cats.add(m.category);
+      if (isInStudentDorm(m)) hasSv = true;
+      if (!/^SV[1-6]$/.test(m.category) && m.category) cats.add(m.category);
     }
     const list: string[] = [];
     if (hasSv) list.push('SV');
@@ -104,7 +106,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
       .filter((m) => {
         if (groupFilter !== 'ALL' && m.group !== groupFilter) return false;
         if (categoryFilter === 'SV') {
-          if (!/^SV[1-6]$/.test(m.category)) return false;
+          if (!isInStudentDorm(m)) return false;
         } else if (categoryFilter !== 'ALL' && m.category !== categoryFilter) {
           return false;
         }
@@ -345,7 +347,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                           : 'bg-m3-surface-high/70 text-m3-on-variant hover:bg-m3-surface-highest'
                       }`}
                     >
-                      {cat === 'SV' ? 'Sinh viên' : cat}
+                      {cat === 'SV' ? 'Nhà SV' : cat}
                     </button>
                   ))}
                 </div>
@@ -386,6 +388,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                             {idx + 1}.
                           </span>
                           {m.fullName}
+                          {isInStudentDorm(m) && <NsvBadge className="ml-1" />}
                         </div>
                         <div className="text-[0.65rem] sm:text-xs text-m3-on-variant flex items-center gap-1 mt-0.5 truncate">
                           <span>{m.group}</span>

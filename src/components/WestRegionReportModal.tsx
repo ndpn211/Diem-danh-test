@@ -427,7 +427,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
               className={isPdf ? undefined : 'px-4 py-2.5 text-left font-semibold'}
               style={isPdf ? { padding: '7px 10px', textAlign: 'left', border: cellBorder } : undefined}
             >
-              Hạng mục (Riêng Sinh viên SV1–SV6)
+              Hạng mục (Nhà Sinh Viên — NSV)
             </th>
             {report.rooms.map((r) => (
               <th
@@ -442,7 +442,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
               className={isPdf ? undefined : 'px-4 py-2.5 text-right font-bold whitespace-nowrap bg-[#152A46]'}
               style={isPdf ? { padding: '7px 10px', textAlign: 'right', border: cellBorder, background: '#152A46' } : undefined}
             >
-              Tổng SV KV Phía Tây
+              Tổng Nhà SV KV Phía Tây
             </th>
             <th
               className={isPdf ? undefined : 'px-3 py-2.5 text-center font-semibold whitespace-nowrap min-w-[96px]'}
@@ -461,7 +461,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             style={isPdf ? { background: '#DBEAFE', fontWeight: 700 } : undefined}
           >
             <td style={isPdf ? { padding: pad, border: cellBorder } : undefined} className={isPdf ? undefined : 'px-4 py-2 text-m3-on-surface'}>
-              Tổng Sinh viên đang sinh hoạt
+              Tổng thành viên ở Nhà Sinh Viên
             </td>
             {report.rooms.map((r) => (
               <td key={r.workspaceId} style={isPdf ? { padding: pad, textAlign: 'right', border: cellBorder } : undefined} className={isPdf ? undefined : 'px-3 py-2 text-right'}>
@@ -477,7 +477,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
           </tr>
           <tr>
             <td style={isPdf ? { padding: pad, border: cellBorder } : undefined} className={isPdf ? undefined : 'px-4 py-1.5 text-m3-on-surface-variant'}>
-              Sinh viên báp-têm mới ({report.periodLabel})
+              Nhà SV báp-têm mới ({report.periodLabel})
             </td>
             {report.rooms.map((r) => (
               <td key={r.workspaceId} style={isPdf ? { padding: pad, textAlign: 'right', border: cellBorder } : undefined} className={isPdf ? undefined : 'px-3 py-1.5 text-right'}>
@@ -501,7 +501,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
               style={isPdf ? { padding: '4px 10px', border: cellBorder } : undefined}
               className={isPdf ? undefined : 'px-4 py-1 text-[0.65rem] font-semibold text-m3-on-surface-variant'}
             >
-              Cơ cấu Sinh viên theo khối (SV1–SV6)
+              Cơ cấu khối Sinh viên (SV1–SV6) trong Nhà SV
             </td>
           </tr>
 
@@ -533,7 +533,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
               style={isPdf ? { padding: '4px 10px', border: cellBorder } : undefined}
               className={isPdf ? undefined : 'px-4 py-1 text-[0.65rem] font-semibold text-m3-on-surface-variant'}
             >
-              Chi tiết 7 buổi nhóm của Sinh viên — TB/tuần (Tổng lượt cộng dồn)
+              Chi tiết 7 buổi nhóm của Nhà Sinh Viên — TB/tuần (Tổng lượt cộng dồn)
             </td>
           </tr>
 
@@ -709,7 +709,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
               }`}
             >
               <GraduationCap className="w-3.5 h-3.5" />
-              <span>Chi tiết Sinh viên (SV1–SV6)</span>
+              <span>Nhà Sinh Viên (NSV)</span>
             </button>
           </div>
         </div>

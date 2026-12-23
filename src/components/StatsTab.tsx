@@ -65,7 +65,7 @@ const MODE_BUTTONS: { id: AnalyticsMode; label: string }[] = [
 const STATS_CATEGORY_OPTIONS: { id: AnalyticsCategoryFilter; label: string }[] = [
   { id: 'ALL', label: 'Tất cả' },
   { id: 'Thiếu niên', label: 'Thiếu niên' },
-  { id: 'SV', label: 'Sinh viên' },
+  { id: 'SV', label: 'Nhà SV' },
   { id: 'TN đi làm', label: 'TN đi làm' },
   { id: 'Gia đình trẻ', label: 'Gia đình trẻ' },
   { id: 'Trung lão', label: 'Trung lão' },

@@ -500,6 +500,7 @@ export function subscribeWorkspace(
             phone: String(v.phone || ''),
             note: String(v.note || ''),
             isActive: v.isActive !== false,
+            ...(typeof v.inStudentDorm === 'boolean' ? { inStudentDorm: v.inStudentDorm } : {}),
             ...(membershipStatus ? { membershipStatus } : {}),
             ...(monthlyStatuses !== undefined ? { monthlyStatuses } : {}),
             ...(activeMonths !== undefined ? { activeMonths } : {}),
@@ -670,6 +671,7 @@ export async function saveMemberCloud(
     phone: clip(member.phone, 24),
     note: clip(member.note, 300),
     isActive: member.isActive !== false,
+    ...(typeof member.inStudentDorm === 'boolean' ? { inStudentDorm: member.inStudentDorm } : {}),
     ...(member.membershipStatus ? { membershipStatus: member.membershipStatus } : {}),
     ...(member.monthlyStatuses && typeof member.monthlyStatuses === 'object'
       ? { monthlyStatuses: sanitizeMonthlyStatuses(member.monthlyStatuses) }
@@ -1939,6 +1941,7 @@ export async function fetchWorkspaceReportSnapshot(
         phone: String(v.phone || ''),
         note: String(v.note || ''),
         isActive: v.isActive !== false,
+        ...(typeof v.inStudentDorm === 'boolean' ? { inStudentDorm: v.inStudentDorm } : {}),
         ...(membershipStatus ? { membershipStatus } : {}),
         ...(monthlyStatuses !== undefined ? { monthlyStatuses } : {}),
         ...(activeMonths !== undefined ? { activeMonths } : {}),

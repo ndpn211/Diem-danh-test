@@ -1,6 +1,6 @@
 import ExcelJS from 'exceljs';
 import { WorkspaceReportSnapshot } from '../services/dataService';
-import { isAttending, MeetingKey, MEETINGS, Member, WorkspaceId } from '../types';
+import { isAttending, isInStudentDorm, MeetingKey, MEETINGS, Member, WorkspaceId } from '../types';
 import {
   formatDateVN,
   getQuarterLabel,
@@ -19,8 +19,7 @@ export const STUDENT_CATEGORIES = ['SV1', 'SV2', 'SV3', 'SV4', 'SV5', 'SV6'] as 
 export type StudentCategoryKey = (typeof STUDENT_CATEGORIES)[number];
 
 export function isStudentMember(m: Member): boolean {
-  const cat = (m.category || '').trim().toUpperCase();
-  return /^SV[1-6]$/.test(cat);
+  return isInStudentDorm(m);
 }
 
 export interface MeetingStatsBlock {
@@ -665,13 +664,13 @@ export async function exportWestRegionExcel(
 
   // ---------- SHEET 2: TỔNG HỢP SINH VIÊN (SV1–SV6) 3 PHÒNG NHÓM ----------
   buildSummarySheet(
-    'Sinh viên KV Phía Tây',
-    'BÁO CÁO CHI TIẾT SINH VIÊN (SV1–SV6) — KHU VỰC PHÍA TÂY',
-    `Kỳ báo cáo: ${report.periodLabel}  •  Phạm vi: Sinh viên (SV1, SV2, SV3, SV4, SV5, SV6)  •  Xuất ngày: ${formatDateVN(new Date())}`,
+    'Nhà SV KV Phía Tây',
+    'BÁO CÁO CHI TIẾT NHÀ SINH VIÊN (NSV) — KHU VỰC PHÍA TÂY',
+    `Kỳ báo cáo: ${report.periodLabel}  •  Phạm vi: Thành viên đang ở Nhà Sinh Viên (cả sinh viên & người đi làm)  •  Xuất ngày: ${formatDateVN(new Date())}`,
     studentHeaderFill,
     (_ws, addDataRow, addSection) => {
       addDataRow(
-        'Tổng Sinh viên (đang sinh hoạt)',
+        'Tổng thành viên ở Nhà Sinh Viên',
         [
           ...report.rooms.map((r) => r.students.activeStudents),
           report.combinedStudents.activeStudents,
@@ -680,7 +679,7 @@ export async function exportWestRegionExcel(
         true
       );
       addDataRow(
-        'Tổng hồ sơ Sinh viên (gồm tạm ngưng)',
+        'Tổng hồ sơ Nhà SV (gồm tạm ngưng)',
         [
           ...report.rooms.map((r) => r.students.totalStudents),
           report.combinedStudents.totalStudents,
@@ -688,7 +687,7 @@ export async function exportWestRegionExcel(
         ]
       );
       addDataRow(
-        `Sinh viên báp-têm mới (${report.periodLabel})`,
+        `Nhà SV báp-têm mới (${report.periodLabel})`,
         [
           ...report.rooms.map((r) => r.students.baptismsInPeriod),
           report.combinedStudents.baptismsInPeriod,
@@ -697,7 +696,7 @@ export async function exportWestRegionExcel(
         true
       );
       addDataRow(
-        'Số tuần có dữ liệu Sinh viên',
+        'Số tuần có dữ liệu Nhà SV',
         [
           ...report.rooms.map(
             (r) => `${r.students.weeksWithData}/${r.students.totalWeeksInPeriod}`
@@ -707,7 +706,7 @@ export async function exportWestRegionExcel(
         ]
       );
 
-      addSection('1. Cơ cấu Sinh viên đang sinh hoạt theo khối (SV1–SV6)');
+      addSection('1. Cơ cấu khối Sinh viên (SV1–SV6) trong Nhà SV');
       for (const cat of STUDENT_CATEGORIES) {
         addDataRow(cat, [
           ...report.rooms.map((r) => r.students.byCategory[cat]),
@@ -716,11 +715,11 @@ export async function exportWestRegionExcel(
         ]);
       }
 
-      addSection('2. Trung bình Sinh viên tham dự / tuần (7 buổi nhóm)');
+      addSection('2. Trung bình Nhà SV tham dự / tuần (7 buổi nhóm)');
       for (const mt of MEETINGS) {
         const trend = report.combinedStudents.meetingTrends[mt.key];
         addDataRow(
-          `TB SV ${mt.label}`,
+          `TB Nhà SV ${mt.label}`,
           [
             ...report.rooms.map((r) => r.students.meetingAverages[mt.key]),
             report.combinedStudents.meetingAverages[mt.key],
@@ -731,11 +730,11 @@ export async function exportWestRegionExcel(
         );
       }
 
-      addSection(`3. Tổng lượt Sinh viên tham dự cộng dồn (${report.periodLabel})`);
+      addSection(`3. Tổng lượt Nhà SV tham dự cộng dồn (${report.periodLabel})`);
       for (const mt of MEETINGS) {
         const trend = report.combinedStudents.meetingTrends[mt.key];
         addDataRow(
-          `Tổng lượt SV ${mt.label}`,
+          `Tổng lượt Nhà SV ${mt.label}`,
           [
             ...report.rooms.map((r) => r.students.meetingTotals[mt.key]),
             report.combinedStudents.meetingTotals[mt.key],

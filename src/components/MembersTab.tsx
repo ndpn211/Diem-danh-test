@@ -25,6 +25,7 @@ import {
   createSafeId,
   isAttending,
   isExcludedInactiveGroup,
+  isInStudentDorm,
   MeetingKey,
   MEETINGS,
   Member,
@@ -37,6 +38,7 @@ import { BaptismHistoryModal } from './BaptismHistoryModal';
 import { ConfirmModal } from './ConfirmModal';
 import { FloatingQuickSearch } from './FloatingQuickSearch';
 import { MonthlyTurnoverModal } from './MonthlyTurnoverModal';
+import { NsvBadge } from './NsvBadge';
 import {
   buildAttendedMonthsByMember,
   getMemberActiveMonths,
@@ -161,6 +163,7 @@ const EMPTY_FORM = {
   note: '',
   membershipStatus: 'active' as MembershipStatus,
   isActive: true,
+  inStudentDorm: false,
 };
 
 export const MembersTab: React.FC<MembersTabProps> = ({
@@ -703,6 +706,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       note: m.note || '',
       membershipStatus: getMemberStatusForMonth(m, filterMonthKey),
       isActive: m.isActive,
+      inStudentDorm: isInStudentDorm(m),
     });
     setBaptismInput(formatBaptismMonthYear(m.baptismDate || ''));
     setCustomGroup('');
@@ -740,6 +744,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       isActive: editingMember
         ? editingMember.isActive
         : form.membershipStatus === 'active' || form.membershipStatus === 'new_transfer',
+      inStudentDorm: form.inStudentDorm,
       ...(editingMember?.activeMonths ? { activeMonths: editingMember.activeMonths } : {}),
     };
     await onSaveMember(member, !editingMember);
@@ -1152,6 +1157,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                             {idx + 1}.
                           </span>
                           {m.fullName}
+                          {isInStudentDorm(m) && <NsvBadge className="ml-1.5" />}
                         </div>
                         <div
                           className="mt-0.5 text-xs text-m3-on-variant leading-tight line-clamp-1"
@@ -1408,6 +1414,30 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   <option value="left">Rời đi / Chuyển phòng nhóm (-)</option>
                 </select>
               </div>
+
+              <label
+                className={`flex items-center justify-between gap-3 rounded-2xl px-4 py-3 cursor-pointer m3-transition border ${
+                  form.inStudentDorm
+                    ? 'bg-amber-500/12 border-amber-600/35 dark:bg-amber-400/15 dark:border-amber-300/35'
+                    : 'bg-m3-surface-high border-transparent hover:bg-m3-surface-highest'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-sm font-semibold text-m3-on-surface">
+                    <span>Đang ở Nhà Sinh Viên</span>
+                    <NsvBadge />
+                  </div>
+                  <div className="text-[0.6875rem] text-m3-on-variant leading-snug mt-0.5">
+                    Độc lập với Phân loại (dùng cho cả sinh viên và người đi làm).
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={form.inStudentDorm}
+                  onChange={(e) => setForm({ ...form, inStudentDorm: e.target.checked })}
+                  className="h-5 w-5 rounded accent-amber-600 shrink-0"
+                />
+              </label>
 
               <div>
                 <label className="block text-xs font-semibold text-m3-on-variant mb-1.5">

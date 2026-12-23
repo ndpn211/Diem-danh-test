@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
@@ -34,10 +34,12 @@ import { StatsTab } from './components/StatsTab';
 import { TargetsTab } from './components/TargetsTab';
 import { FollowUpsTab } from './components/FollowUpsTab';
 import { AccountModal } from './components/AccountModal';
+import { AccessSummaryModal } from './components/AccessSummaryModal';
 import { DisplaySettingsModal } from './components/DisplaySettingsModal';
 import { ExcelImportModal } from './components/ExcelImportModal';
 import { GoogleDriveBackupModal } from './components/GoogleDriveBackupModal';
 import { WestRegionReportModal } from './components/WestRegionReportModal';
+import { logAccessOncePerSession } from './services/accessLogService';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
@@ -126,6 +128,8 @@ function AppContent() {
   const [excelModalOpen, setExcelModalOpen] = useState(false);
   const [driveBackupModalOpen, setDriveBackupModalOpen] = useState(false);
   const [westRegionModalOpen, setWestRegionModalOpen] = useState(false);
+  const [accessModalOpen, setAccessModalOpen] = useState(false);
+  const canViewAccessSummary = isAdmin && !isViewer && !isPasscodeViewer;
   const canExportWestRegion =
     isAdmin && !isViewer && !isPasscodeViewer && (isSuperAdmin || allowedWorkspaces.length >= 3);
   const [lockPwdInput, setLockPwdInput] = useState('');
@@ -174,6 +178,17 @@ function AppContent() {
     : isUnauthorized
     ? 'Chưa cấp quyền'
     : '';
+
+  useEffect(() => {
+    if (!canAccessTabs) return;
+    const ten = hasGoogleSession
+      ? user?.displayName?.trim() || user?.email?.split('@')[0] || 'Thành viên'
+      : `Khách (${activeWorkspaceShortName})`;
+    const vaiTro = hasGoogleSession
+      ? accountRoleLabel || 'Chỉ xem'
+      : 'Chỉ xem';
+    void logAccessOncePerSession({ ten, vaiTro });
+  }, [canAccessTabs, hasGoogleSession, user?.displayName, user?.email, accountRoleLabel, activeWorkspaceShortName]);
 
   // Contextual M3 FAB — strictly hidden in Read-Only Viewer mode or when user cannot edit structure
   const showFab =
@@ -365,6 +380,19 @@ function AppContent() {
                   title={isDark ? 'Chế độ sáng' : 'Chế độ tối'}
                 >
                   {isDark ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
+                </button>
+              )}
+
+              {/* Admin-only Access Summary Button (reads system/accessSummary once on click) */}
+              {canViewAccessSummary && (
+                <button
+                  type="button"
+                  onClick={() => setAccessModalOpen(true)}
+                  className="h-9 sm:min-h-[40px] inline-flex items-center gap-1.5 rounded-full bg-m3-surface-low hover:bg-m3-surface-high px-2.5 sm:px-3 text-[0.6875rem] font-medium text-m3-on-surface m3-transition whitespace-nowrap shrink-0"
+                  title="Xem 15 lượt truy cập gần nhất (chỉ đọc 1 lần khi bấm)"
+                >
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                  <span className="hidden sm:inline">Truy cập</span>
                 </button>
               )}
 
@@ -868,6 +896,14 @@ function AppContent() {
           store={store}
           onRestore={restoreFromBackup}
           onToast={showToast}
+        />
+      )}
+
+      {/* Admin-only Access Summary Modal (1 getDoc on open, no real-time listener) */}
+      {canViewAccessSummary && (
+        <AccessSummaryModal
+          isOpen={accessModalOpen}
+          onClose={() => setAccessModalOpen(false)}
         />
       )}
 

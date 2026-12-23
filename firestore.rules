@@ -533,5 +533,15 @@ service cloud.firestore {
           && canAdminWriteWorkspace(workspaceId);
       }
     }
+
+    // ---------- Single-document Access Summary (0 reads for visitors, Admin-only read) ----------
+    match /system/accessSummary {
+      allow read: if isAdmin() || isAssignedAdmin();
+      allow create, update: if isSignedIn()
+        && incoming().keys().hasOnly(['recent', 'updatedAt'])
+        && incoming().recent is list
+        && incoming().recent.size() <= 200;
+      allow delete: if isAdmin();
+    }
   }
 }

@@ -2088,7 +2088,15 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         onChangeQuery={setSearchQuery}
         matchCount={filteredMembers.length}
         placeholder="Tìm tên, SĐT, ghi chú..."
-        offsetForFab={canEdit}
+        secondaryAction={
+          canEdit
+            ? {
+                onClick: openAddModal,
+                label: 'Thêm thành viên',
+                icon: <Plus className="w-[20px] h-[20px] stroke-[2.3] shrink-0" />,
+              }
+            : undefined
+        }
       />
     </div>
   );

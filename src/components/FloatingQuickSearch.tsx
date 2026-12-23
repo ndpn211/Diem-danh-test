@@ -6,8 +6,12 @@ interface FloatingQuickSearchProps {
   onChangeQuery: (value: string) => void;
   matchCount: number;
   placeholder?: string;
-  /** Shift FAB slightly higher when another floating action button sits at bottom-right. */
-  offsetForFab?: boolean;
+  /** Optional stacked action button (e.g. "+ Thêm thành viên") rendered inside the same fixed flex container so buttons never overlap. */
+  secondaryAction?: {
+    onClick: () => void;
+    label: string;
+    icon: React.ReactNode;
+  };
 }
 
 export const FloatingQuickSearch: React.FC<FloatingQuickSearchProps> = ({
@@ -15,7 +19,7 @@ export const FloatingQuickSearch: React.FC<FloatingQuickSearchProps> = ({
   onChangeQuery,
   matchCount,
   placeholder = 'Tìm nhanh họ tên...',
-  offsetForFab = false,
+  secondaryAction,
 }) => {
   const [open, setOpen] = useState(false);
   const [showFab, setShowFab] = useState(false);
@@ -40,9 +44,8 @@ export const FloatingQuickSearch: React.FC<FloatingQuickSearchProps> = ({
   }, [open]);
 
   const hasQuery = query.trim().length > 0;
-  const fabBottomClass = offsetForFab
-    ? 'bottom-[136px] md:bottom-[78px]'
-    : 'bottom-[82px] md:bottom-6';
+  const showSearchButton = (showFab || hasQuery) && !open;
+  const showAnyButton = showSearchButton || Boolean(secondaryAction);
 
   return (
     <>
@@ -99,21 +102,37 @@ export const FloatingQuickSearch: React.FC<FloatingQuickSearchProps> = ({
         </div>
       )}
 
-      {(showFab || hasQuery) && !open && (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Mở tìm kiếm nhanh"
-          title={hasQuery ? `Tìm (${matchCount})` : 'Tìm kiếm nhanh'}
-          className={`print-hidden fixed right-3.5 md:right-5 ${fabBottomClass} z-40 h-11 w-11 inline-flex items-center justify-center rounded-2xl bg-m3-primary-container/55 text-m3-on-primary-container backdrop-blur-md border border-m3-primary/30 shadow-sm hover:bg-m3-primary-container/80 active:scale-95 m3-transition`}
-        >
-          <Search className="w-[18px] h-[18px] shrink-0 stroke-[2.2]" />
-          {hasQuery && (
-            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-m3-primary text-[0.6rem] font-bold text-m3-on-primary inline-flex items-center justify-center tabular-nums shadow-sm">
-              {matchCount}
-            </span>
+      {showAnyButton && (
+        <div className="print-hidden fixed bottom-[82px] right-[20px] md:bottom-[20px] md:right-[20px] z-40 flex flex-col items-center gap-[12px]">
+          {showSearchButton && (
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              aria-label="Mở tìm kiếm nhanh"
+              title={hasQuery ? `Tìm (${matchCount})` : 'Tìm kiếm nhanh'}
+              className="relative h-[48px] w-[48px] inline-flex items-center justify-center rounded-2xl bg-m3-primary-container/60 text-m3-on-primary-container backdrop-blur-md border border-m3-primary/30 shadow-sm hover:bg-m3-primary-container/85 active:scale-95 m3-transition"
+            >
+              <Search className="w-[20px] h-[20px] shrink-0 stroke-[2.2]" />
+              {hasQuery && (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-m3-primary text-[0.6rem] font-bold text-m3-on-primary inline-flex items-center justify-center tabular-nums shadow-sm">
+                  {matchCount}
+                </span>
+              )}
+            </button>
           )}
-        </button>
+
+          {secondaryAction && (
+            <button
+              type="button"
+              onClick={secondaryAction.onClick}
+              aria-label={secondaryAction.label}
+              title={secondaryAction.label}
+              className="h-[48px] w-[48px] inline-flex items-center justify-center rounded-2xl bg-m3-primary-container/60 text-m3-on-primary-container backdrop-blur-md border border-m3-primary/30 shadow-sm hover:bg-m3-primary-container/85 active:scale-95 m3-transition"
+            >
+              {secondaryAction.icon}
+            </button>
+          )}
+        </div>
       )}
     </>
   );

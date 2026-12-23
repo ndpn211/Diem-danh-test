@@ -863,19 +863,7 @@ function AppContent() {
         </main>
       </div>
 
-      {/* M3 Contextual Floating Action Button (FAB) — soft rounded-2xl, hidden in Viewer mode & print */}
-      {showFab && (
-        <button
-          type="button"
-          onClick={handleFabClick}
-          className="print-hidden fixed bottom-[82px] right-3.5 md:bottom-6 md:right-5 z-30 h-11 w-11 lg:w-auto lg:h-12 lg:px-4 rounded-2xl bg-m3-primary-container/55 text-m3-on-primary-container backdrop-blur-md border border-m3-primary/30 shadow-sm hover:bg-m3-primary-container/80 active:scale-95 inline-flex items-center justify-center gap-2 font-semibold text-sm m3-transition"
-          aria-label={fabLabel}
-          title={fabLabel}
-        >
-          <Plus className="w-[18px] h-[18px] stroke-[2.3] shrink-0" />
-          <span className="hidden lg:inline whitespace-nowrap">{fabLabel}</span>
-        </button>
-      )}
+      {/* Floating action buttons (Search + Add Member) are grouped in FloatingQuickSearch inside MembersTab to prevent overlap */}
 
       {/* M3 Mobile Bottom Navigation Bar (pill active indicator, tonal surface) */}
       {canAccessTabs && (

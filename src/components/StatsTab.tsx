@@ -34,6 +34,7 @@ import {
   getWeeksInYear,
   shiftWeekKey,
 } from '../utils/dates';
+import { computeMonthlyTurnover } from '../utils/memberTurnover';
 
 interface StatsTabProps {
   members: Member[];
@@ -261,6 +262,31 @@ export const StatsTab: React.FC<StatsTabProps> = ({
       targets,
     ]
   );
+
+  const monthlyTurnover = useMemo(() => {
+    const scopedMembers =
+      categoryFilter === 'ALL'
+        ? members
+        : categoryFilter === 'SV'
+        ? members.filter((m) => /^SV[1-6]$/.test(m.category))
+        : members.filter((m) => m.category === categoryFilter);
+    return computeMonthlyTurnover({
+      members: scopedMembers,
+      attendance,
+      year: selectedYear,
+      month: selectedMonth,
+      groupFilter,
+    });
+  }, [members, attendance, selectedYear, selectedMonth, groupFilter, categoryFilter]);
+
+  const hasMonthlyTurnoverData = mode === 'month' && monthlyTurnover.currentMembers.length > 0;
+  const effectiveTotalMembers = hasMonthlyTurnoverData
+    ? monthlyTurnover.currentMembers.length
+    : snapshot.kpi.totalMembers;
+  const turnoverSummaryTag =
+    hasMonthlyTurnoverData && (monthlyTurnover.joined.length > 0 || monthlyTurnover.left.length > 0)
+      ? ` (+${monthlyTurnover.joined.length} mới, -${monthlyTurnover.left.length} rời đi)`
+      : '';
 
   const categoryLabel =
     categoryFilter === 'ALL'
@@ -1126,13 +1152,29 @@ export const StatsTab: React.FC<StatsTabProps> = ({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* KPI 1: Tổng danh sách */}
         <div className="bg-m3-surface-lowest dark:bg-m3-surface rounded-2xl p-4 flex flex-col justify-between gap-2 min-w-0 m3-transition">
-          <div className="text-[0.65rem] sm:text-xs font-medium text-m3-on-variant truncate">Tổng danh sách</div>
+          <div className="text-[0.65rem] sm:text-xs font-medium text-m3-on-variant truncate">
+            {hasMonthlyTurnoverData ? `Tổng T${selectedMonth}/${selectedYear}` : 'Tổng danh sách'}
+          </div>
           <div className="text-2xl sm:text-[1.75rem] font-bold text-m3-on-surface tabular-nums leading-none">
-            {snapshot.kpi.totalMembers}
+            {effectiveTotalMembers}
           </div>
           <div className="text-[0.65rem] sm:text-[0.65rem] text-m3-on-variant flex items-center gap-1 flex-wrap">
-            <span>Báp-têm:</span>
-            <DeltaText delta={snapshot.kpi.baptismsDelta} compact />
+            {hasMonthlyTurnoverData ? (
+              <>
+                <span className="font-semibold text-m3-primary tabular-nums">
+                  +{monthlyTurnover.joined.length} mới
+                </span>
+                <span>·</span>
+                <span className="font-semibold text-m3-error tabular-nums">
+                  -{monthlyTurnover.left.length} rời
+                </span>
+              </>
+            ) : (
+              <>
+                <span>Báp-têm:</span>
+                <DeltaText delta={snapshot.kpi.baptismsDelta} compact />
+              </>
+            )}
           </div>
         </div>
 
@@ -1210,7 +1252,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
               Bảng so sánh chi tiết — {snapshot.periodLabel}
             </h2>
             <p className="mt-0.5 text-[0.65rem] sm:text-xs text-m3-on-variant">
-              {categoryLabel} · {groupLabel} · {snapshot.filteredMemberCount} thành viên ·{' '}
+              {categoryLabel} · {groupLabel} · {effectiveTotalMembers} thành viên{turnoverSummaryTag} ·{' '}
               {snapshot.recordedWeeksCount} tuần có điểm danh
               {showCompare ? ` · So với ${snapshot.prevPeriodLabel}` : ''}
             </p>

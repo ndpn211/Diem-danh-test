@@ -1153,20 +1153,27 @@ export const StatsTab: React.FC<StatsTabProps> = ({
         {/* KPI 1: Tổng danh sách */}
         <div className="bg-m3-surface-lowest dark:bg-m3-surface rounded-2xl p-4 flex flex-col justify-between gap-2 min-w-0 m3-transition">
           <div className="text-[0.65rem] sm:text-xs font-medium text-m3-on-variant truncate">
-            {hasMonthlyTurnoverData ? `Tổng T${selectedMonth}/${selectedYear}` : 'Tổng danh sách'}
+            Tổng danh sách
           </div>
           <div className="text-2xl sm:text-[1.75rem] font-bold text-m3-on-surface tabular-nums leading-none">
-            {effectiveTotalMembers}
+            {snapshot.kpi.totalMembers}
           </div>
-          <div className="text-[0.65rem] sm:text-[0.65rem] text-m3-on-variant flex items-center gap-1 flex-wrap">
+          <div
+            className="text-[0.65rem] sm:text-[0.65rem] text-m3-on-variant flex items-center gap-1 flex-wrap"
+            title={
+              hasMonthlyTurnoverData
+                ? `+${monthlyTurnover.joined.length} người mới/quay lại, -${monthlyTurnover.left.length} người không đi nhóm so với tháng trước`
+                : undefined
+            }
+          >
             {hasMonthlyTurnoverData ? (
               <>
-                <span className="font-semibold text-m3-primary tabular-nums">
-                  +{monthlyTurnover.joined.length} mới
+                <span className="font-semibold text-m3-primary tabular-nums whitespace-nowrap">
+                  ▲ +{monthlyTurnover.joined.length}
                 </span>
                 <span>·</span>
-                <span className="font-semibold text-m3-error tabular-nums">
-                  -{monthlyTurnover.left.length} rời
+                <span className="font-semibold text-m3-error tabular-nums whitespace-nowrap">
+                  ▼ -{monthlyTurnover.left.length}
                 </span>
               </>
             ) : (

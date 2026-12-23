@@ -4,7 +4,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Copy,
   FileDown,
   Filter,
   Loader2,
@@ -14,7 +13,6 @@ import {
   Search,
   Share2,
   Trash2,
-  Undo2,
   UserCheck,
   UserMinus,
   X,
@@ -38,8 +36,6 @@ import { ConfirmModal } from './ConfirmModal';
 import { FloatingQuickSearch } from './FloatingQuickSearch';
 import { NsvBadge } from './NsvBadge';
 import {
-  buildAttendedMonthsByMember,
-  getMemberActiveMonths,
   getMemberStatusForMonth,
   makeMonthKey,
   shiftMonthKey,
@@ -250,14 +246,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   useBackButton(pdfModalOpen, () => setPdfModalOpen(false));
   useBackButton(advancedFilterOpen, () => setAdvancedFilterOpen(false));
   useBackButton(groupMenuOpen, () => setGroupMenuOpen(false));
-  const [copyingPrevMonth, setCopyingPrevMonth] = useState(false);
-  const [undoingCopy, setUndoingCopy] = useState(false);
-  const [lastCopyUndo, setLastCopyUndo] = useState<{
-    monthKey: string;
-    prevMonth: number;
-    currMonth: number;
-    previousStates: Array<{ memberId: string; prevActiveMonths: string[] | undefined }>;
-  } | null>(null);
   const [pdfCategories, setPdfCategories] = useState<Set<string>>(new Set());
   const [pdfColumns, setPdfColumns] = useState<Set<MemberPdfColumnKey>>(
     () => new Set<MemberPdfColumnKey>(['group', 'category', 'baptism', 'status', 'phone', 'note'])
@@ -331,13 +319,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     return map;
   }, [baseFilteredMembers]);
 
-  const attendedMap = useMemo(
-    () => buildAttendedMonthsByMember(attendance),
-    [attendance]
-  );
-
   const filterMonthKey = makeMonthKey(filterYear, filterMonth);
-  const prevFilterMonth = shiftMonthKey(filterYear, filterMonth, -1);
 
   const getEffectiveStatus = (m: Member): MembershipStatus =>
     getMemberStatusForMonth(m, filterMonthKey);
@@ -800,7 +782,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     <div className="space-y-4">
       {/* Toolbar */}
       <div className="bg-m3-surface-low rounded-2xl p-2.5 sm:p-3.5 space-y-2 sm:space-y-2.5 m3-transition">
-        {/* Row 1: Month Stepper + Bộ lọc (+ desktop Add) | Row 2 on mobile: Copy Prev Month (+ Undo) */}
+        {/* Row 1: Month Stepper + Bộ lọc (+ desktop Add) */}
         <div className="flex items-center flex-wrap gap-1.5 sm:gap-2 pb-2 border-b border-m3-outline-variant/50">
           <div className="order-1 inline-flex items-center rounded-full bg-m3-surface-high p-0.5 shrink-0">
             <button
@@ -866,99 +848,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               </button>
             )}
           </div>
-
-          {canEdit && (
-            <div className="order-3 sm:order-2 w-full sm:w-auto flex items-center gap-1.5 min-w-0">
-              <button
-                type="button"
-                disabled={copyingPrevMonth || undoingCopy}
-                onClick={async () => {
-                  if (copyingPrevMonth || undoingCopy) return;
-                  setCopyingPrevMonth(true);
-                  try {
-                    const toUpdate = members.filter((m) => {
-                      const set = getMemberActiveMonths(m, attendedMap);
-                      return set.has(prevFilterMonth.monthKey) && !set.has(filterMonthKey);
-                    });
-                    const previousStates = toUpdate.map((m) => ({
-                      memberId: m.id,
-                      prevActiveMonths: m.activeMonths ? [...m.activeMonths] : undefined,
-                    }));
-                    for (const m of toUpdate) {
-                      const nextSet = getMemberActiveMonths(m, attendedMap);
-                      nextSet.add(filterMonthKey);
-                      await onSaveMember({ ...m, activeMonths: Array.from(nextSet).sort() }, false);
-                    }
-                    if (previousStates.length > 0) {
-                      setLastCopyUndo({
-                        monthKey: filterMonthKey,
-                        prevMonth: prevFilterMonth.month,
-                        currMonth: filterMonth,
-                        previousStates,
-                      });
-                    }
-                    onToast?.(
-                      toUpdate.length > 0
-                        ? `Đã sao chép ${toUpdate.length} thành viên từ T${prevFilterMonth.month} sang T${filterMonth}.`
-                        : `Danh sách T${filterMonth} đã khớp với T${prevFilterMonth.month}.`,
-                      'success'
-                    );
-                  } finally {
-                    setCopyingPrevMonth(false);
-                  }
-                }}
-                className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-secondary-container px-3 sm:px-3.5 py-1.5 text-[0.6875rem] font-semibold text-m3-on-secondary-container hover:brightness-95 disabled:opacity-60 m3-transition leading-tight min-w-0 text-center"
-                title="Sao chép danh sách từ tháng trước"
-              >
-                {copyingPrevMonth ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                ) : (
-                  <Copy className="w-3.5 h-3.5 shrink-0" />
-                )}
-                <span className="truncate">Chép tháng trước</span>
-              </button>
-
-              {lastCopyUndo && (
-                <button
-                  type="button"
-                  disabled={undoingCopy || copyingPrevMonth}
-                  onClick={async () => {
-                    if (!lastCopyUndo || undoingCopy) return;
-                    setUndoingCopy(true);
-                    try {
-                      const byId = new Map(members.map((m) => [m.id, m]));
-                      for (const entry of lastCopyUndo.previousStates) {
-                        const target = byId.get(entry.memberId);
-                        if (!target) continue;
-                        await onSaveMember(
-                          { ...target, activeMonths: entry.prevActiveMonths },
-                          false
-                        );
-                      }
-                      const count = lastCopyUndo.previousStates.length;
-                      const curr = lastCopyUndo.currMonth;
-                      setLastCopyUndo(null);
-                      onToast?.(
-                        `Đã hoàn tác sao chép ${count} thành viên ở T${curr}.`,
-                        'info'
-                      );
-                    } finally {
-                      setUndoingCopy(false);
-                    }
-                  }}
-                  className="shrink-0 min-h-[34px] inline-flex items-center justify-center gap-1 rounded-full bg-m3-surface-high px-3 py-1.5 text-[0.6875rem] font-semibold text-m3-on-surface hover:bg-m3-surface-highest disabled:opacity-60 m3-transition whitespace-nowrap"
-                  title={`Hoàn tác sao chép ${lastCopyUndo.previousStates.length} thành viên ở T${lastCopyUndo.currMonth}`}
-                >
-                  {undoingCopy ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                  ) : (
-                    <Undo2 className="w-3.5 h-3.5 shrink-0" />
-                  )}
-                  <span>Hoàn tác ({lastCopyUndo.previousStates.length})</span>
-                </button>
-              )}
-            </div>
-          )}
         </div>
 
         {/* Row 2: Search + Group Select + Nhà sinh viên (+ bulk delete when selecting) */}

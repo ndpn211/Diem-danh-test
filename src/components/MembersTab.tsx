@@ -856,16 +856,15 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     setCopyingPrevMonth(false);
                   }
                 }}
-                className="min-h-[30px] inline-flex items-center gap-1 rounded-full bg-m3-secondary-container px-2 sm:px-2.5 text-[0.65rem] font-semibold text-m3-on-secondary-container hover:brightness-95 disabled:opacity-60 m3-transition whitespace-nowrap shrink-0"
-                title={`Sao chép từ tháng ${prevFilterMonth.month}`}
+                className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-secondary-container px-3 sm:px-3.5 py-1.5 text-[0.6875rem] font-semibold text-m3-on-secondary-container hover:brightness-95 disabled:opacity-60 m3-transition leading-tight max-w-full text-left"
+                title={`Sao chép danh sách từ tháng ${prevFilterMonth.month}`}
               >
                 {copyingPrevMonth ? (
-                  <Loader2 className="w-3 h-3 animate-spin shrink-0" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                 ) : (
-                  <Copy className="w-3 h-3 shrink-0" />
+                  <Copy className="w-3.5 h-3.5 shrink-0" />
                 )}
-                <span className="hidden sm:inline">Sao chép </span>
-                <span>T{prevFilterMonth.month}</span>
+                <span>Sao chép danh sách từ tháng {prevFilterMonth.month}</span>
               </button>
             )}
           </div>
@@ -919,12 +918,22 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           </div>
 
           <select
-            value={groupFilter}
-            onChange={(e) => setGroupFilter(e.target.value)}
-            aria-label="Lọc theo tổ"
+            value={nsvFilter === 'YES' && groupFilter === 'ALL' ? '__NSV__' : groupFilter}
+            onChange={(e) => {
+              const val = e.target.value;
+              if (val === '__NSV__') {
+                setGroupFilter('ALL');
+                setNsvFilter('YES');
+              } else {
+                setGroupFilter(val);
+                setNsvFilter('ALL');
+              }
+            }}
+            aria-label="Phân loại"
             className="max-w-full sm:w-auto min-h-[34px] shrink-0 rounded-full bg-m3-surface-high px-2.5 sm:px-3 text-[0.6875rem] font-medium text-m3-on-surface focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition truncate"
           >
-            <option value="ALL">Tất cả tổ</option>
+            <option value="ALL">Tất cả phân loại</option>
+            <option value="__NSV__">Nhà sinh viên</option>
             {sortedGroups.map((g) => (
               <option key={g} value={g}>
                 {g}
@@ -947,19 +956,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             )}
-
-          <button
-            type="button"
-            onClick={() => setNsvFilter((prev) => (prev === 'YES' ? 'ALL' : 'YES'))}
-            title="Lọc nhanh thành viên đang ở Nhà Sinh Viên (NSV)"
-            className={`min-h-[34px] shrink-0 inline-flex items-center justify-center rounded-full px-2.5 sm:px-3 text-[0.6875rem] font-semibold m3-transition whitespace-nowrap border ${
-              nsvFilter === 'YES'
-                ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 border-amber-600/40 dark:border-amber-300/40'
-                : 'bg-m3-surface-high text-m3-on-variant border-transparent hover:bg-m3-surface-highest hover:text-m3-on-surface'
-            }`}
-          >
-            Nhà sinh viên
-          </button>
 
           {canEdit && selectedIds.size > 0 && (
             <button

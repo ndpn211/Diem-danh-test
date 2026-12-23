@@ -1,4 +1,12 @@
-import { AttendanceWeekDoc, countMeetings, Member } from '../types';
+import { AttendanceWeekDoc, countMeetings, Member, MembershipStatus } from '../types';
+
+export function getMemberStatusForMonth(member: Member, monthKey: string): MembershipStatus {
+  const perMonth = member.monthlyStatuses?.[monthKey];
+  if (perMonth === 'active' || perMonth === 'new_transfer' || perMonth === 'paused' || perMonth === 'left') {
+    return perMonth;
+  }
+  return member.membershipStatus ?? (member.isActive === false ? 'left' : 'active');
+}
 
 export interface MonthlyTurnoverResult {
   monthKey: string;

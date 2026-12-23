@@ -36,6 +36,7 @@ import { MonthlyTurnoverModal } from './MonthlyTurnoverModal';
 import {
   buildAttendedMonthsByMember,
   getMemberActiveMonths,
+  getMemberStatusForMonth,
   makeMonthKey,
   shiftMonthKey,
 } from '../utils/memberTurnover';
@@ -230,7 +231,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const prevFilterMonth = shiftMonthKey(filterYear, filterMonth, -1);
 
   const getEffectiveStatus = (m: Member): MembershipStatus =>
-    m.membershipStatus ?? (m.isActive === false ? 'left' : 'active');
+    getMemberStatusForMonth(m, filterMonthKey);
 
   const statusCounts = useMemo(() => {
     let active = 0;
@@ -238,7 +239,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     let paused = 0;
     let left = 0;
     for (const m of baseFilteredMembers) {
-      const st = getEffectiveStatus(m);
+      const st = getMemberStatusForMonth(m, filterMonthKey);
       if (st === 'new_transfer') {
         joined += 1;
         active += 1;
@@ -251,7 +252,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       }
     }
     return { active, joined, paused, left };
-  }, [baseFilteredMembers]);
+  }, [baseFilteredMembers, filterMonthKey]);
 
   const filteredMembers = useMemo(() => {
     return baseFilteredMembers
@@ -259,7 +260,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         if (selectedCategories !== null && !selectedCategories.has(getMemberCategoryKey(m))) {
           return false;
         }
-        const st = getEffectiveStatus(m);
+        const st = getMemberStatusForMonth(m, filterMonthKey);
         if (monthStatusFilter === 'ACTIVE') return st === 'active' || st === 'new_transfer';
         if (monthStatusFilter === 'JOINED') return st === 'new_transfer';
         if (monthStatusFilter === 'PAUSED') return st === 'paused';
@@ -267,7 +268,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         return true;
       })
       .sort(compareMembersByGroupThenNameAZ);
-  }, [baseFilteredMembers, selectedCategories, monthStatusFilter]);
+  }, [baseFilteredMembers, selectedCategories, monthStatusFilter, filterMonthKey]);
 
   const activeCategoryList = useMemo(() => {
     if (selectedCategories === null) return availableCategories;
@@ -483,7 +484,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       baptismDate: m.baptismDate || '',
       phone: m.phone || '',
       note: m.note || '',
-      membershipStatus: m.membershipStatus ?? (m.isActive === false ? 'left' : 'active'),
+      membershipStatus: getMemberStatusForMonth(m, filterMonthKey),
       isActive: m.isActive,
     });
     setCustomGroup('');
@@ -499,6 +500,10 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       return;
     }
     const finalGroup = (form.group === '__CUSTOM__' ? customGroup : form.group).trim() || 'Chưa phân tổ';
+    const nextMonthlyStatuses: Record<string, MembershipStatus> = {
+      ...(editingMember?.monthlyStatuses ?? {}),
+      [filterMonthKey]: form.membershipStatus,
+    };
     const member: Member = {
       id: editingMember ? editingMember.id : createSafeId('m'),
       fullName: name,
@@ -507,8 +512,11 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       baptismDate: form.baptismDate.trim(),
       phone: form.phone.trim(),
       note: form.note.trim(),
-      membershipStatus: form.membershipStatus,
-      isActive: form.membershipStatus === 'active' || form.membershipStatus === 'new_transfer',
+      membershipStatus: editingMember?.membershipStatus ?? form.membershipStatus,
+      monthlyStatuses: nextMonthlyStatuses,
+      isActive: editingMember
+        ? editingMember.isActive
+        : form.membershipStatus === 'active' || form.membershipStatus === 'new_transfer',
       ...(editingMember?.activeMonths ? { activeMonths: editingMember.activeMonths } : {}),
     };
     await onSaveMember(member, !editingMember);
@@ -1009,8 +1017,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   )}
 
                   {(() => {
-                    const status =
-                      m.membershipStatus ?? (m.isActive === false ? 'left' : 'active');
+                    const status = getMemberStatusForMonth(m, filterMonthKey);
                     const badgeClass =
                       status === 'new_transfer'
                         ? 'bg-m3-primary-container text-m3-on-primary-container'
@@ -1185,7 +1192,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
 
               <div>
                 <label className="block text-xs font-semibold text-m3-on-variant mb-1.5">
-                  Trạng thái
+                  Trạng thái (Tháng {filterMonth}/{filterYear})
                 </label>
                 <select
                   value={form.membershipStatus}

@@ -103,6 +103,8 @@ export interface Member {
   /** Monthly roster snapshot keys (e.g. ["2026-06", "2026-07"]) used for turnover tracking. */
   activeMonths?: string[];
   membershipStatus?: MembershipStatus;
+  /** Per-month status map keyed by "YYYY-MM" so changing one month does not affect others. */
+  monthlyStatuses?: Record<string, MembershipStatus>;
   isActive: boolean;
   createdAt?: string;
   updatedAt?: string;

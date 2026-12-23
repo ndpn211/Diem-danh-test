@@ -183,7 +183,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'fullName', 'group', 'category', 'baptismDate',
-          'phone', 'note', 'isActive', 'membershipStatus', 'activeMonths',
+          'phone', 'note', 'isActive', 'membershipStatus', 'monthlyStatuses', 'activeMonths',
           'createdAt', 'updatedAt', 'updatedBy'
         ])
         && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100
@@ -195,6 +195,7 @@ service cloud.firestore {
         && data.note is string && data.note.size() <= 300
         && data.isActive is bool
         && (!('membershipStatus' in data) || data.membershipStatus in ['active', 'new_transfer', 'paused', 'left'])
+        && (!('monthlyStatuses' in data) || data.monthlyStatuses is map)
         && (!('activeMonths' in data) || data.activeMonths is list)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp

@@ -34,7 +34,7 @@ import {
   getWeeksInYear,
   shiftWeekKey,
 } from '../utils/dates';
-import { computeMonthlyTurnover } from '../utils/memberTurnover';
+import { computeMonthlyTurnover, getMemberStatusForMonth, makeMonthKey } from '../utils/memberTurnover';
 
 interface StatsTabProps {
   members: Member[];
@@ -1152,18 +1152,23 @@ export const StatsTab: React.FC<StatsTabProps> = ({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* KPI 1: Tổng danh sách */}
         {(() => {
+          const selectedMonthKey = makeMonthKey(selectedYear, selectedMonth);
           const scopedMembers = members.filter((m) => {
             if (groupFilter !== 'ALL' && m.group !== groupFilter) return false;
             if (categoryFilter === 'SV') return /^SV[1-6]$/.test(m.category);
             if (categoryFilter !== 'ALL') return m.category === categoryFilter;
             return true;
           });
-          const newTransferCount = scopedMembers.filter((m) => m.membershipStatus === 'new_transfer').length;
-          const leftStatusCount = scopedMembers.filter((m) => m.membershipStatus === 'left').length;
-          const pausedStatusCount = scopedMembers.filter((m) => m.membershipStatus === 'paused').length;
+          const statusOf = (m: Member) => getMemberStatusForMonth(m, selectedMonthKey);
+          const newTransferCount = scopedMembers.filter((m) => statusOf(m) === 'new_transfer').length;
+          const leftStatusCount = scopedMembers.filter((m) => statusOf(m) === 'left').length;
+          const pausedStatusCount = scopedMembers.filter((m) => statusOf(m) === 'paused').length;
           const hasExplicitStatus = newTransferCount > 0 || leftStatusCount > 0 || pausedStatusCount > 0;
           const netListCount = hasExplicitStatus
-            ? scopedMembers.filter((m) => m.membershipStatus !== 'left' && m.membershipStatus !== 'paused' && m.isActive !== false).length
+            ? scopedMembers.filter((m) => {
+                const st = statusOf(m);
+                return st === 'active' || st === 'new_transfer';
+              }).length
             : snapshot.kpi.totalMembers;
           const plusCount = hasExplicitStatus ? newTransferCount : monthlyTurnover.joined.length;
           const minusCount = hasExplicitStatus ? leftStatusCount : monthlyTurnover.left.length;

@@ -65,6 +65,17 @@ function sanitizeMembershipStatus(val: unknown): Member['membershipStatus'] | un
   return undefined;
 }
 
+function sanitizeMonthlyStatuses(val: unknown): Member['monthlyStatuses'] | undefined {
+  if (!val || typeof val !== 'object' || Array.isArray(val)) return undefined;
+  const out: Record<string, NonNullable<Member['membershipStatus']>> = {};
+  for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
+    if (!/^\d{4}-\d{2}$/.test(k)) continue;
+    const status = sanitizeMembershipStatus(v);
+    if (status) out[k] = status;
+  }
+  return out;
+}
+
 function sanitizeActiveMonths(val: unknown): string[] | undefined {
   if (!Array.isArray(val)) return undefined;
   const cleaned = Array.from(
@@ -477,6 +488,7 @@ export function subscribeWorkspace(
         const list: Member[] = snap.docs.map((d) => {
           const v = d.data();
           const membershipStatus = sanitizeMembershipStatus(v.membershipStatus);
+          const monthlyStatuses = sanitizeMonthlyStatuses(v.monthlyStatuses);
           const activeMonths = sanitizeActiveMonths(v.activeMonths);
           return {
             id: d.id,
@@ -488,6 +500,7 @@ export function subscribeWorkspace(
             note: String(v.note || ''),
             isActive: v.isActive !== false,
             ...(membershipStatus ? { membershipStatus } : {}),
+            ...(monthlyStatuses !== undefined ? { monthlyStatuses } : {}),
             ...(activeMonths !== undefined ? { activeMonths } : {}),
           };
         });
@@ -654,6 +667,9 @@ export async function saveMemberCloud(
     note: clip(member.note, 300),
     isActive: member.isActive !== false,
     ...(member.membershipStatus ? { membershipStatus: member.membershipStatus } : {}),
+    ...(member.monthlyStatuses && typeof member.monthlyStatuses === 'object'
+      ? { monthlyStatuses: sanitizeMonthlyStatuses(member.monthlyStatuses) }
+      : {}),
     ...(Array.isArray(member.activeMonths)
       ? {
           activeMonths: Array.from(
@@ -1839,6 +1855,7 @@ export async function fetchWorkspaceReportSnapshot(
     const members: Member[] = mSnap.docs.map((d) => {
       const v = d.data();
       const membershipStatus = sanitizeMembershipStatus(v.membershipStatus);
+      const monthlyStatuses = sanitizeMonthlyStatuses(v.monthlyStatuses);
       const activeMonths = sanitizeActiveMonths(v.activeMonths);
       return {
         id: d.id,
@@ -1850,6 +1867,7 @@ export async function fetchWorkspaceReportSnapshot(
         note: String(v.note || ''),
         isActive: v.isActive !== false,
         ...(membershipStatus ? { membershipStatus } : {}),
+        ...(monthlyStatuses !== undefined ? { monthlyStatuses } : {}),
         ...(activeMonths !== undefined ? { activeMonths } : {}),
       };
     });

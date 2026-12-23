@@ -519,22 +519,10 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                     : 'bg-m3-surface-lowest dark:bg-m3-surface ring-1 ring-m3-outline-variant/50 hover:ring-m3-primary/50'
                 }`}
               >
-                <div className="flex items-start justify-between gap-2 min-w-0">
-                  <div className="min-w-0">
-                    <h3 className="text-sm sm:text-base font-bold text-m3-on-surface leading-snug group-hover:text-m3-primary m3-transition">
-                      {mt.label}
-                    </h3>
-                  </div>
-                  <span
-                    className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold whitespace-nowrap ${
-                      isDone
-                        ? 'bg-m3-primary-container text-m3-on-primary-container'
-                        : 'bg-m3-surface-high text-m3-on-variant'
-                    }`}
-                  >
-                    {isDone && <Check className="w-3 h-3 stroke-[2.75]" />}
-                    {isDone ? 'Đã điểm danh' : 'Chưa điểm danh'}
-                  </span>
+                <div className="min-w-0">
+                  <h3 className="text-sm sm:text-base font-bold text-m3-on-surface leading-snug group-hover:text-m3-primary m3-transition">
+                    {mt.label}
+                  </h3>
                 </div>
 
                 <div className="space-y-2">

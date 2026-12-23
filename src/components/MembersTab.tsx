@@ -355,8 +355,11 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   };
 
   const pdfEligibleMembers = useMemo(() => {
-    return baseFilteredMembers.filter((m) => !isExcludedInactiveGroup(m.group));
-  }, [baseFilteredMembers]);
+    return baseFilteredMembers.filter((m) => {
+      if (isExcludedInactiveGroup(m.group)) return false;
+      return getMemberStatusForMonth(m, filterMonthKey) !== 'left';
+    });
+  }, [baseFilteredMembers, filterMonthKey]);
 
   const pdfExcludedInactiveCount = baseFilteredMembers.length - pdfEligibleMembers.length;
 
@@ -1289,7 +1292,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 )}
                 {pdfExcludedInactiveCount > 0 && (
                   <span className="text-m3-tertiary font-medium">
-                    Đã tự loại trừ {pdfExcludedInactiveCount} người ở Tổ 99 / 100 (không hoạt động).
+                    Đã tự loại trừ {pdfExcludedInactiveCount} người ở Tổ 99 / 100 hoặc đã rời đi (Tháng {filterMonth}/{filterYear}).
                   </span>
                 )}
               </div>

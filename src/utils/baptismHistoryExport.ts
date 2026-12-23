@@ -21,7 +21,107 @@ const STATUS_LABELS: Record<MembershipStatus, string> = {
   left: 'Rời đi / chuyển PN',
 };
 
-function formatMonthYearBT(dateIso: string): string {
+export function parseBaptismDateParts(
+  rawInput: string | undefined | null
+): { year: number; month: number; dateIso: string } | null {
+  const raw = (rawInput || '').trim();
+  if (!raw) return null;
+
+  // 1. ISO full date: YYYY-MM-DD
+  let m = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (m) {
+    const y = Number(m[1]);
+    const mo = Number(m[2]);
+    const d = Number(m[3]);
+    if (y >= 1900 && y <= 2100 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+      return {
+        year: y,
+        month: mo,
+        dateIso: `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
+      };
+    }
+    return null;
+  }
+
+  // 2. ISO month only: YYYY-MM or YYYY/MM
+  m = raw.match(/^(\d{4})[-/](\d{1,2})$/);
+  if (m) {
+    const y = Number(m[1]);
+    const mo = Number(m[2]);
+    if (y >= 1900 && y <= 2100 && mo >= 1 && mo <= 12) {
+      return {
+        year: y,
+        month: mo,
+        dateIso: `${y}-${String(mo).padStart(2, '0')}-01`,
+      };
+    }
+    return null;
+  }
+
+  // 3. Slash/dash ISO full date: YYYY/MM/DD
+  m = raw.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
+  if (m) {
+    const y = Number(m[1]);
+    const mo = Number(m[2]);
+    const d = Number(m[3]);
+    if (y >= 1900 && y <= 2100 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+      return {
+        year: y,
+        month: mo,
+        dateIso: `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
+      };
+    }
+    return null;
+  }
+
+  // 4. VN full date: DD/MM/YYYY or D-M-YYYY
+  m = raw.match(/^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})$/);
+  if (m) {
+    const d = Number(m[1]);
+    const mo = Number(m[2]);
+    const y = Number(m[3]);
+    if (y >= 1900 && y <= 2100 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+      return {
+        year: y,
+        month: mo,
+        dateIso: `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
+      };
+    }
+    return null;
+  }
+
+  // 5. VN month/year: MM/YYYY or M-YYYY
+  m = raw.match(/^(\d{1,2})[/\-.](\d{4})$/);
+  if (m) {
+    const mo = Number(m[1]);
+    const y = Number(m[2]);
+    if (y >= 1900 && y <= 2100 && mo >= 1 && mo <= 12) {
+      return {
+        year: y,
+        month: mo,
+        dateIso: `${y}-${String(mo).padStart(2, '0')}-01`,
+      };
+    }
+    return null;
+  }
+
+  // 6. Year only: YYYY (unknown month -> month = 0)
+  m = raw.match(/^(\d{4})$/);
+  if (m) {
+    const y = Number(m[1]);
+    if (y >= 1900 && y <= 2100) {
+      return { year: y, month: 0, dateIso: `${y}-00-00` };
+    }
+  }
+
+  return null;
+}
+
+function formatMonthYearBT(dateIso: string, month: number): string {
+  if (month === 0) {
+    const y = (dateIso || '').slice(0, 4);
+    return y ? `${y} (Chưa rõ tháng)` : 'Chưa rõ tháng';
+  }
   const m = (dateIso || '').trim().match(/^(\d{4})-(\d{2})/);
   if (!m) return formatFullDateVN(dateIso);
   return `${m[2]}/${m[1]}`;
@@ -43,17 +143,16 @@ export function getBaptizedMembersForYear(
 
   for (const m of members) {
     if (groupFilter !== 'ALL' && m.group !== groupFilter) continue;
-    const raw = (m.baptismDate || '').trim();
-    if (!raw) continue;
-    const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (!match) continue;
-    const y = Number(match[1]);
-    const mo = Number(match[2]);
-    if (y !== year || mo < 1 || mo > 12) continue;
-    result.push({ member: m, month: mo, dateIso: raw });
+    const parsed = parseBaptismDateParts(m.baptismDate);
+    if (!parsed || parsed.year !== year) continue;
+    result.push({ member: m, month: parsed.month, dateIso: parsed.dateIso });
   }
 
   result.sort((a, b) => {
+    // Put known months T1..T12 in order, and unknown month (0) at the end
+    const ma = a.month === 0 ? 13 : a.month;
+    const mb = b.month === 0 ? 13 : b.month;
+    if (ma !== mb) return ma - mb;
     const cmp = a.dateIso.localeCompare(b.dateIso);
     if (cmp !== 0) return cmp;
     return a.member.fullName.localeCompare(b.member.fullName, 'vi');
@@ -74,6 +173,10 @@ export function getMonthlyBaptismCounts(
   return counts;
 }
 
+export function getUnknownMonthBaptismCount(list: { month: number }[]): number {
+  return list.filter((item) => item.month === 0).length;
+}
+
 export async function exportBaptismHistoryExcel(
   options: BaptismHistoryExportOptions
 ): Promise<{ count: number; fileName: string }> {
@@ -88,6 +191,7 @@ export async function exportBaptismHistoryExcel(
 
   const list = getBaptizedMembersForYear(members, year, groupFilter);
   const monthlyCounts = getMonthlyBaptismCounts(list);
+  const unknownMonthCount = getUnknownMonthBaptismCount(list);
   const groupLabel = groupFilter === 'ALL' ? 'Tất cả các tổ' : groupFilter;
 
   const wb = new ExcelJS.Workbook();
@@ -111,8 +215,8 @@ export async function exportBaptismHistoryExcel(
   ws.columns = [
     { width: 6 },  // STT
     { width: 28 }, // Họ và tên
-    { width: 15 }, // Ngày báp-têm
-    { width: 10 }, // Tháng
+    { width: 18 }, // Tháng/Năm BT
+    { width: 14 }, // Tháng
     { width: 14 }, // Tổ
     { width: 15 }, // Phân loại
     { width: 20 }, // Trạng thái hiện tại
@@ -161,8 +265,8 @@ export async function exportBaptismHistoryExcel(
     const row = ws.addRow([
       idx + 1,
       m.fullName,
-      formatMonthYearBT(item.dateIso),
-      `T${item.month}`,
+      formatMonthYearBT(item.dateIso, item.month),
+      item.month === 0 ? 'Chưa rõ tháng' : `T${item.month}`,
       m.group || 'Chưa phân tổ',
       m.category || '—',
       getDisplayStatusLabel(m, referenceMonthKey),
@@ -202,7 +306,11 @@ export async function exportBaptismHistoryExcel(
   totalRow.getCell(2).alignment = { horizontal: 'left', vertical: 'middle' };
   totalRow.height = 24;
 
-  const breakdownLine = monthlyCounts.map((c, i) => `T${i + 1}: ${c}`).join('  |  ');
+  const breakdownParts = monthlyCounts.map((c, i) => `T${i + 1}: ${c}`);
+  if (unknownMonthCount > 0) {
+    breakdownParts.push(`Chưa rõ tháng: ${unknownMonthCount}`);
+  }
+  const breakdownLine = breakdownParts.join('  |  ');
   const breakdownRow = ws.addRow(['', `Phân bổ theo tháng: ${breakdownLine}`]);
   ws.mergeCells(`B${breakdownRow.number}:I${breakdownRow.number}`);
   breakdownRow.getCell(2).font = { name: fontName, size: 10, color: { argb: 'FF334155' } };
@@ -211,7 +319,7 @@ export async function exportBaptismHistoryExcel(
 
   // Sheet 2: Tổng hợp theo tháng
   const wsSum = wb.addWorksheet(`TongHop_T1_T12_${year}`);
-  wsSum.columns = [{ width: 14 }, { width: 18 }, { width: 14 }];
+  wsSum.columns = [{ width: 16 }, { width: 18 }, { width: 14 }];
 
   wsSum.mergeCells('A1:C1');
   const sumTitle = wsSum.getCell('A1');
@@ -239,6 +347,17 @@ export async function exportBaptismHistoryExcel(
       cell.border = cellBorder;
     });
   });
+
+  if (unknownMonthCount > 0) {
+    const pct = list.length > 0 ? Math.round((unknownMonthCount / list.length) * 1000) / 10 : 0;
+    const r = wsSum.addRow(['Chưa rõ tháng', unknownMonthCount, `${pct}%`]);
+    r.height = 20;
+    r.eachCell((cell) => {
+      cell.font = { name: fontName, size: 10, italic: true, color: { argb: 'FF92400E' } };
+      cell.alignment = { horizontal: 'center', vertical: 'middle' };
+      cell.border = cellBorder;
+    });
+  }
 
   const sumTotal = wsSum.addRow([`Tổng năm ${year}`, list.length, list.length > 0 ? '100%' : '0%']);
   sumTotal.height = 24;
@@ -313,8 +432,8 @@ export async function exportBaptismHistoryPDF(
       return `<tr style="background:${bg};">
         <td style="${cellBase}text-align:center;color:#475569;white-space:nowrap;">${idx + 1}</td>
         <td style="${cellBase}font-weight:600;color:#0F172A;word-break:break-word;">${esc(m.fullName)}</td>
-        <td style="${cellBase}text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;">${esc(formatMonthYearBT(item.dateIso))}</td>
-        <td style="${cellBase}text-align:center;font-weight:600;white-space:nowrap;">T${item.month}</td>
+        <td style="${cellBase}text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;">${esc(formatMonthYearBT(item.dateIso, item.month))}</td>
+        <td style="${cellBase}text-align:center;font-weight:600;white-space:nowrap;">${item.month === 0 ? 'Chưa rõ' : `T${item.month}`}</td>
         <td style="${cellBase}text-align:center;white-space:nowrap;">${esc(m.group || 'Chưa phân tổ')}</td>
         <td style="${cellBase}text-align:center;white-space:nowrap;">${esc(m.category || '—')}</td>
         <td style="${cellBase}text-align:center;white-space:nowrap;">${esc(getDisplayStatusLabel(m, referenceMonthKey))}</td>

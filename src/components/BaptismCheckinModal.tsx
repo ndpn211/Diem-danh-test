@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Check,
   Droplets,
   Loader2,
   Plus,
+  Search,
   X,
 } from 'lucide-react';
 import {
@@ -14,6 +16,16 @@ import {
 } from '../types';
 import { makeMonthKey } from '../utils/memberTurnover';
 import { useBackButton } from '../hooks/useBackButton';
+
+function normalizeVN(str: string): string {
+  return str
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .trim();
+}
 
 function formatBaptismLabel(iso: string): string {
   const m = (iso || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -82,6 +94,14 @@ function parseBaptismInput(raw: string): string | null {
     return null;
   }
 
+  const yearOnly = t.match(/^(\d{4})$/);
+  if (yearOnly) {
+    const yr = Number(yearOnly[1]);
+    if (yr >= 1900 && yr <= 2100) {
+      return `${yr}`;
+    }
+  }
+
   return null;
 }
 
@@ -116,6 +136,14 @@ export const BaptismCheckinModal: React.FC<BaptismCheckinModalProps> = ({
       ? initialGroupFilter
       : groups[0] || 'Tổ 1';
 
+  const [activeView, setActiveView] = useState<'month' | 'missing'>('month');
+  const [missingSearch, setMissingSearch] = useState('');
+  const [missingGroup, setMissingGroup] = useState<string>('ALL');
+  const [inlineDrafts, setInlineDrafts] = useState<Record<string, string>>({});
+  const [inlineErrors, setInlineErrors] = useState<Record<string, string>>({});
+  const [inlineSavingId, setInlineSavingId] = useState<string | null>(null);
+  const [savedNoticeId, setSavedNoticeId] = useState<string | null>(null);
+
   const [showForm, setShowForm] = useState(false);
   const [fullName, setFullName] = useState('');
   const [baptismText, setBaptismText] = useState(defaultMonthYear);
@@ -128,11 +156,16 @@ export const BaptismCheckinModal: React.FC<BaptismCheckinModalProps> = ({
   const [saving, setSaving] = useState(false);
 
   useBackButton(open, () => {
-    if (!saving) onClose();
+    if (!saving && !inlineSavingId) onClose();
   });
 
   useEffect(() => {
     if (!open) return;
+    setActiveView('month');
+    setMissingSearch('');
+    setMissingGroup(initialGroupFilter || 'ALL');
+    setInlineDrafts({});
+    setInlineErrors({});
     setShowForm(false);
     setFullName('');
     setBaptismText(`${String(month).padStart(2, '0')}/${year}`);
@@ -155,9 +188,65 @@ export const BaptismCheckinModal: React.FC<BaptismCheckinModalProps> = ({
       .sort((a, b) => (a.baptismDate || '').localeCompare(b.baptismDate || ''));
   }, [members, year, month]);
 
+  const missingBaptismAll = useMemo(() => {
+    return members
+      .filter((m) => !(m.baptismDate || '').trim())
+      .sort((a, b) => a.fullName.localeCompare(b.fullName, 'vi'));
+  }, [members]);
+
+  const missingBaptismFiltered = useMemo(() => {
+    const q = normalizeVN(missingSearch);
+    return missingBaptismAll.filter((m) => {
+      if (missingGroup !== 'ALL' && m.group !== missingGroup) return false;
+      if (q && !normalizeVN(m.fullName).includes(q) && !normalizeVN(m.group || '').includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  }, [missingBaptismAll, missingGroup, missingSearch]);
+
   if (!open) return null;
 
   const canAdd = !isViewer && Boolean(onSaveMember);
+
+  const handleInlineSave = async (m: Member) => {
+    if (!onSaveMember || inlineSavingId) return;
+    const raw = (inlineDrafts[m.id] || '').trim();
+    const parsedDate = parseBaptismInput(raw);
+    if (!parsedDate) {
+      setInlineErrors((prev) => ({
+        ...prev,
+        [m.id]: 'Nhập dạng mm/yyyy, dd/mm/yyyy hoặc yyyy (vd: 06/2026).',
+      }));
+      return;
+    }
+
+    setInlineSavingId(m.id);
+    setInlineErrors((prev) => {
+      const next = { ...prev };
+      delete next[m.id];
+      return next;
+    });
+    try {
+      await onSaveMember({ ...m, baptismDate: parsedDate }, false);
+      setInlineDrafts((prev) => {
+        const next = { ...prev };
+        delete next[m.id];
+        return next;
+      });
+      setSavedNoticeId(m.id);
+      window.setTimeout(() => {
+        setSavedNoticeId((cur) => (cur === m.id ? null : cur));
+      }, 2000);
+    } catch {
+      setInlineErrors((prev) => ({
+        ...prev,
+        [m.id]: 'Không thể lưu. Vui lòng thử lại.',
+      }));
+    } finally {
+      setInlineSavingId(null);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -245,7 +334,33 @@ export const BaptismCheckinModal: React.FC<BaptismCheckinModalProps> = ({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
-          {canAdd && !showForm && (
+          {/* Tab Switcher: Month list vs Chưa cập nhật Báp-têm */}
+          <div className="grid grid-cols-2 gap-1.5 rounded-full bg-m3-surface-high p-1">
+            <button
+              type="button"
+              onClick={() => setActiveView('month')}
+              className={`min-h-[36px] rounded-full px-3 text-xs font-semibold m3-transition truncate ${
+                activeView === 'month'
+                  ? 'bg-m3-primary text-m3-on-primary shadow-sm'
+                  : 'text-m3-on-variant hover:text-m3-on-surface'
+              }`}
+            >
+              T{month}/{year} ({monthBaptized.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveView('missing')}
+              className={`min-h-[36px] rounded-full px-3 text-xs font-semibold m3-transition truncate ${
+                activeView === 'missing'
+                  ? 'bg-amber-600 text-white shadow-sm'
+                  : 'text-m3-on-variant hover:text-m3-on-surface'
+              }`}
+            >
+              Chưa cập nhật ({missingBaptismAll.length})
+            </button>
+          </div>
+
+          {activeView === 'month' && canAdd && !showForm && (
             <button
               type="button"
               onClick={() => setShowForm(true)}
@@ -256,7 +371,7 @@ export const BaptismCheckinModal: React.FC<BaptismCheckinModalProps> = ({
             </button>
           )}
 
-          {canAdd && showForm && (
+          {activeView === 'month' && canAdd && showForm && (
             <form
               onSubmit={(e) => void handleSubmit(e)}
               className="rounded-2xl bg-m3-surface-low p-4 space-y-3 border border-m3-outline-variant/50"
@@ -416,41 +531,178 @@ export const BaptismCheckinModal: React.FC<BaptismCheckinModalProps> = ({
           )}
 
           {/* List of members baptized in this month */}
-          <div className="space-y-2">
-            <div className="text-xs font-semibold text-m3-on-variant uppercase tracking-wide">
-              Danh sách Báp-têm Tháng {month}/{year} ({monthBaptized.length} người)
-            </div>
-            {monthBaptized.length === 0 ? (
-              <div className="rounded-2xl bg-m3-surface-low py-8 px-4 text-center text-xs sm:text-sm text-m3-on-variant">
-                Chưa có người nào báp-têm trong Tháng {month}/{year}.
+          {activeView === 'month' && (
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-m3-on-variant uppercase tracking-wide">
+                Danh sách Báp-têm Tháng {month}/{year} ({monthBaptized.length} người)
               </div>
-            ) : (
-              <div className="space-y-1.5">
-                {monthBaptized.map((m, idx) => (
-                  <div
-                    key={m.id}
-                    className="flex items-center justify-between gap-3 rounded-2xl bg-m3-surface-low px-3.5 py-2.5 border border-m3-outline-variant/40"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold text-m3-on-surface truncate">
-                        <span className="font-mono text-xs text-m3-on-variant/75 mr-1.5 tabular-nums">
-                          {idx + 1}.
-                        </span>
-                        {m.fullName}
+              {monthBaptized.length === 0 ? (
+                <div className="rounded-2xl bg-m3-surface-low py-8 px-4 text-center text-xs sm:text-sm text-m3-on-variant">
+                  Chưa có người nào báp-têm trong Tháng {month}/{year}.
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  {monthBaptized.map((m, idx) => (
+                    <div
+                      key={m.id}
+                      className="flex items-center justify-between gap-3 rounded-2xl bg-m3-surface-low px-3.5 py-2.5 border border-m3-outline-variant/40"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-m3-on-surface truncate">
+                          <span className="text-xs font-normal text-m3-on-variant/75 mr-1.5 tabular-nums">
+                            {idx + 1}.
+                          </span>
+                          {m.fullName}
+                        </div>
+                        <div className="text-xs text-m3-on-variant mt-0.5 truncate">
+                          {m.group} · {m.category}
+                          {m.phone ? ` · ${m.phone}` : ''}
+                        </div>
                       </div>
-                      <div className="text-xs text-m3-on-variant mt-0.5 truncate">
-                        {m.group} · {m.category}
-                        {m.phone ? ` · ${m.phone}` : ''}
-                      </div>
+                      <span className="shrink-0 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 px-2.5 py-0.5 text-xs font-semibold tabular-nums whitespace-nowrap">
+                        {formatBaptismLabel(m.baptismDate || '')}
+                      </span>
                     </div>
-                    <span className="shrink-0 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 px-2.5 py-0.5 text-xs font-semibold tabular-nums whitespace-nowrap">
-                      {formatBaptismLabel(m.baptismDate || '')}
-                    </span>
-                  </div>
-                ))}
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Missing baptism quick-review & inline update list */}
+          {activeView === 'missing' && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative flex-1 min-w-[160px]">
+                  <Search className="w-4 h-4 text-m3-on-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={missingSearch}
+                    onChange={(e) => setMissingSearch(e.target.value)}
+                    placeholder="Tìm tên thành viên chưa có Báp-têm..."
+                    className="w-full min-h-[38px] rounded-full bg-m3-surface-high pl-9 pr-8 text-xs sm:text-sm text-m3-on-surface placeholder:text-m3-on-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                  />
+                  {missingSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setMissingSearch('')}
+                      aria-label="Xóa tìm kiếm"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-highest"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+                <select
+                  value={missingGroup}
+                  onChange={(e) => setMissingGroup(e.target.value)}
+                  aria-label="Lọc tổ chưa cập nhật Báp-têm"
+                  className="min-h-[38px] rounded-full bg-m3-surface-high px-3 text-xs font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                >
+                  <option value="ALL">Tất cả tổ</option>
+                  {groups.map((g) => (
+                    <option key={g} value={g}>
+                      {g}
+                    </option>
+                  ))}
+                </select>
               </div>
-            )}
-          </div>
+
+              <div className="text-[0.6875rem] text-m3-on-variant">
+                Hiện <strong className="text-m3-on-surface tabular-nums">{missingBaptismFiltered.length}</strong> người chưa cập nhật Báp-têm. Nhập <strong className="text-m3-on-surface">mm/yyyy</strong>, <strong className="text-m3-on-surface">dd/mm/yyyy</strong> hoặc chỉ <strong className="text-m3-on-surface">yyyy</strong> rồi bấm <strong>Lưu</strong> để đồng bộ ngay.
+              </div>
+
+              {missingBaptismFiltered.length === 0 ? (
+                <div className="rounded-2xl bg-m3-surface-low py-8 px-4 text-center text-xs sm:text-sm text-m3-on-variant">
+                  Không có thành viên nào cần cập nhật Báp-têm.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {missingBaptismFiltered.map((m, idx) => {
+                    const draftVal = inlineDrafts[m.id] ?? '';
+                    const rowErr = inlineErrors[m.id];
+                    const rowSaving = inlineSavingId === m.id;
+                    const justSaved = savedNoticeId === m.id;
+                    return (
+                      <div
+                        key={m.id}
+                        className="rounded-2xl bg-m3-surface-low p-3 border border-m3-outline-variant/45 space-y-2"
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold text-m3-on-surface truncate">
+                              <span className="text-xs font-normal text-m3-on-variant/75 mr-1.5 tabular-nums">
+                                {idx + 1}.
+                              </span>
+                              {m.fullName}
+                            </div>
+                            <div className="text-xs text-m3-on-variant mt-0.5 truncate">
+                              {m.group} · {m.category}
+                              {m.phone ? ` · ${m.phone}` : ''}
+                            </div>
+                          </div>
+
+                          {canAdd ? (
+                            <div className="flex items-center gap-1.5 shrink-0 w-full sm:w-auto">
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                disabled={rowSaving}
+                                value={draftVal}
+                                onChange={(e) => {
+                                  const nextVal = autoFormatBaptismTyping(e.target.value);
+                                  setInlineDrafts((prev) => ({ ...prev, [m.id]: nextVal }));
+                                  if (inlineErrors[m.id]) {
+                                    setInlineErrors((prev) => {
+                                      const copy = { ...prev };
+                                      delete copy[m.id];
+                                      return copy;
+                                    });
+                                  }
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    void handleInlineSave(m);
+                                  }
+                                }}
+                                placeholder="mm/yyyy"
+                                maxLength={10}
+                                aria-label={`Ngày Báp-têm của ${m.fullName}`}
+                                className="flex-1 sm:flex-none sm:w-32 min-h-[36px] rounded-full bg-m3-surface-high px-3 text-xs sm:text-sm tabular-nums text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                              />
+                              <button
+                                type="button"
+                                disabled={rowSaving || !draftVal.trim()}
+                                onClick={() => void handleInlineSave(m)}
+                                className="min-h-[36px] inline-flex items-center justify-center gap-1 rounded-full bg-m3-primary-container hover:brightness-95 px-3.5 text-xs font-semibold text-m3-on-primary-container disabled:opacity-45 m3-transition whitespace-nowrap shrink-0"
+                              >
+                                {rowSaving ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                                ) : justSaved ? (
+                                  <Check className="w-3.5 h-3.5 shrink-0" />
+                                ) : null}
+                                <span>{rowSaving ? 'Đang lưu...' : justSaved ? 'Đã lưu' : 'Lưu'}</span>
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-[0.6875rem] text-m3-on-variant italic shrink-0">
+                              Chỉ xem
+                            </span>
+                          )}
+                        </div>
+                        {rowErr && (
+                          <div className="text-[0.6875rem] text-m3-error font-medium px-1">
+                            {rowErr}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

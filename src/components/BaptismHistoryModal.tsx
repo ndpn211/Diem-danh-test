@@ -5,6 +5,8 @@ import {
   exportBaptismHistoryExcel,
   getBaptizedMembersForYear,
   getMonthlyBaptismCounts,
+  getUnknownMonthBaptismCount,
+  parseBaptismDateParts,
 } from '../utils/baptismHistoryExport';
 import { useBackButton } from '../hooks/useBackButton';
 
@@ -42,10 +44,8 @@ export const BaptismHistoryModal: React.FC<BaptismHistoryModalProps> = ({
   const availableYears = useMemo(() => {
     const yrs = new Set<number>([defaultYear, new Date().getFullYear(), 2026, 2027]);
     for (const m of members) {
-      if (m.baptismDate) {
-        const y = Number(m.baptismDate.split('-')[0]);
-        if (y >= 2000 && y <= 2100) yrs.add(y);
-      }
+      const parsed = parseBaptismDateParts(m.baptismDate);
+      if (parsed) yrs.add(parsed.year);
     }
     return Array.from(yrs).sort((a, b) => b - a);
   }, [members, defaultYear]);
@@ -56,6 +56,10 @@ export const BaptismHistoryModal: React.FC<BaptismHistoryModalProps> = ({
   );
   const monthlyCounts = useMemo(
     () => getMonthlyBaptismCounts(previewList),
+    [previewList]
+  );
+  const unknownMonthCount = useMemo(
+    () => getUnknownMonthBaptismCount(previewList),
     [previewList]
   );
 
@@ -174,6 +178,12 @@ export const BaptismHistoryModal: React.FC<BaptismHistoryModalProps> = ({
                 </div>
               ))}
             </div>
+            {unknownMonthCount > 0 && (
+              <div className="rounded-xl bg-amber-500/15 text-amber-800 dark:text-amber-300 px-3 py-1.5 text-[0.6875rem] font-semibold flex items-center justify-between">
+                <span>Chưa rõ tháng (chỉ có năm {year})</span>
+                <span className="tabular-nums">{unknownMonthCount} người</span>
+              </div>
+            )}
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-1">

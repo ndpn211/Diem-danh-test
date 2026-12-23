@@ -211,25 +211,25 @@ function AppContent() {
   const fabLabel = activeTab === 'members' ? 'Thêm thành viên' : 'Thêm mục chăm sóc';
 
   return (
-    <div className="min-h-dvh w-full max-w-full overflow-x-hidden bg-m3-bg text-m3-on-surface flex m3-transition">
-      {/* M3 Desktop Navigation Rail (Left sidebar on md+) */}
+    <div className="min-h-dvh w-full max-w-full bg-m3-bg text-m3-on-surface flex m3-transition">
+      {/* M3 Desktop & Landscape Navigation Rail (Fixed left sidebar on md+) */}
       {canAccessTabs && (
         <aside
           aria-label="Điều hướng chính"
-          className="print-hidden hidden md:flex flex-col items-center justify-between w-[88px] lg:w-[96px] shrink-0 h-dvh sticky top-0 z-30 bg-m3-surface-low py-4 m3-transition"
+          className="print-hidden hidden md:flex flex-col items-center justify-between w-[calc(88px+env(safe-area-inset-left))] lg:w-[calc(96px+env(safe-area-inset-left))] pl-[env(safe-area-inset-left)] fixed top-0 left-0 bottom-0 h-dvh z-30 bg-m3-surface-low py-3 md:py-4 [@media(max-height:540px)]:py-2 overflow-y-auto no-scrollbar m3-transition"
         >
-          <div className="flex flex-col items-center gap-5 w-full">
+          <div className="flex flex-col items-center gap-4 [@media(max-height:540px)]:gap-2 w-full">
             <button
               type="button"
               onClick={() => setActiveTab('attendance')}
-              className="w-12 h-12 rounded-2xl bg-m3-primary-container text-m3-on-primary-container font-bold text-sm tracking-tight flex items-center justify-center hover:brightness-95 active:scale-[0.96] m3-transition"
+              className="w-11 h-11 md:w-12 md:h-12 [@media(max-height:540px)]:hidden rounded-2xl bg-m3-primary-container text-m3-on-primary-container font-bold text-sm tracking-tight flex items-center justify-center hover:brightness-95 active:scale-[0.96] shrink-0 m3-transition"
               title={`Điểm Danh ${activeWorkspaceShortName}`}
               aria-label="Về trang Điểm danh"
             >
               {activeWorkspaceBadge}
             </button>
 
-            <nav className="flex flex-col items-center gap-3 w-full px-1.5" aria-label="Các mục chính">
+            <nav className="flex flex-col items-center gap-2.5 [@media(max-height:540px)]:gap-1 w-full px-1.5" aria-label="Các mục chính">
               {NAV_TABS.map((tab) => {
                 const Icon = tab.icon;
                 const active = activeTab === tab.id;
@@ -239,16 +239,16 @@ function AppContent() {
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
                     aria-current={active ? 'page' : undefined}
-                    className="group w-full flex flex-col items-center justify-center gap-1 py-1 focus-visible:outline-none"
+                    className="group w-full flex flex-col items-center justify-center gap-0.5 md:gap-1 py-1 [@media(max-height:540px)]:py-0.5 focus-visible:outline-none"
                   >
                     <span
-                      className={`w-14 h-8 rounded-full flex items-center justify-center m3-transition ${
+                      className={`w-14 h-8 [@media(max-height:540px)]:h-7 rounded-full flex items-center justify-center m3-transition ${
                         active
                           ? 'bg-m3-primary-container text-m3-on-primary-container'
                           : 'text-m3-on-variant group-hover:bg-m3-surface-high group-hover:text-m3-on-surface'
                       }`}
                     >
-                      <Icon className={`w-[20px] h-[20px] ${active ? 'stroke-[2.3]' : 'stroke-[1.8]'}`} />
+                      <Icon className={`w-[20px] h-[20px] [@media(max-height:540px)]:w-[18px] [@media(max-height:540px)]:h-[18px] ${active ? 'stroke-[2.3]' : 'stroke-[1.8]'}`} />
                     </span>
                     <span
                       className={`text-[0.65rem] leading-tight whitespace-nowrap m3-transition ${
@@ -265,11 +265,11 @@ function AppContent() {
             </nav>
           </div>
 
-          <div className="flex flex-col items-center gap-2">
+          <div className="flex flex-col items-center gap-1.5 [@media(max-height:540px)]:gap-1 pt-2 [@media(max-height:540px)]:pt-1 pb-[env(safe-area-inset-bottom)]">
             <button
               type="button"
               onClick={toggleTheme}
-              className="w-11 h-11 rounded-full flex items-center justify-center text-m3-on-variant hover:bg-m3-surface-high hover:text-m3-on-surface m3-transition"
+              className="w-10 h-10 md:w-11 md:h-11 [@media(max-height:540px)]:w-9 [@media(max-height:540px)]:h-9 rounded-full flex items-center justify-center text-m3-on-variant hover:bg-m3-surface-high hover:text-m3-on-surface m3-transition"
               aria-label={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
               title={isDark ? 'Chế độ sáng' : 'Chế độ tối'}
             >
@@ -278,7 +278,7 @@ function AppContent() {
             <button
               type="button"
               onClick={() => setDisplayModalOpen(true)}
-              className={`w-11 h-11 rounded-full flex items-center justify-center text-xs font-semibold m3-transition ${
+              className={`w-10 h-10 md:w-11 md:h-11 [@media(max-height:540px)]:w-9 [@media(max-height:540px)]:h-9 rounded-full flex items-center justify-center text-xs font-semibold m3-transition ${
                 displayPrefs.fontScale !== 100 || displayPrefs.compactMobile
                   ? 'bg-m3-secondary-container text-m3-on-secondary-container'
                   : 'text-m3-on-variant hover:bg-m3-surface-high hover:text-m3-on-surface'
@@ -295,7 +295,13 @@ function AppContent() {
       )}
 
       {/* Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col min-h-dvh">
+      <div
+        className={`flex-1 min-w-0 flex flex-col min-h-dvh overflow-x-clip ${
+          canAccessTabs
+            ? 'md:pl-[calc(88px+env(safe-area-inset-left))] lg:pl-[calc(96px+env(safe-area-inset-left))]'
+            : ''
+        }`}
+      >
         {/* M3 Top App Bar (compact tonal translucent header, rounded-full action pills) */}
         <header className="print-hidden sticky top-0 z-20 bg-m3-bg/92 backdrop-blur-md pt-safe m3-transition">
           <div className="max-w-7xl mx-auto px-3 sm:px-6 min-h-[52px] md:min-h-[62px] flex items-center justify-between gap-2">

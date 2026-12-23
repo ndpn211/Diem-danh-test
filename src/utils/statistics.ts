@@ -78,14 +78,21 @@ function avgAttendanceForWeeks(
   });
   if (activeWeeks.length === 0) return null;
 
-  let total = 0;
-  activeWeeks.forEach((k) => {
+  const weeklyCounts = activeWeeks.map((k) => {
     const recs = attendance[k].records;
+    let count = 0;
     memberIds.forEach((mid) => {
-      if (isAttending(recs[mid], bit)) total += 1;
+      if (isAttending(recs[mid], bit)) count += 1;
     });
+    return count;
   });
-  return round1(total / activeWeeks.length);
+
+  if (weeklyCounts.length >= 3) {
+    const sorted = [...weeklyCounts].sort((a, b) => a - b);
+    const trimmed = sorted.slice(1, sorted.length - 1);
+    return round1(trimmed.reduce((s, v) => s + v, 0) / trimmed.length);
+  }
+  return round1(weeklyCounts.reduce((s, v) => s + v, 0) / weeklyCounts.length);
 }
 
 export function buildStatsReport(params: {

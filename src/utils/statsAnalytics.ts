@@ -301,6 +301,11 @@ function computeSingleWeekMetrics(
 function averagePositive(values: (number | null)[]): number {
   const valid = values.filter((v): v is number => v !== null && v > 0);
   if (valid.length === 0) return 0;
+  if (valid.length >= 3) {
+    const sorted = [...valid].sort((a, b) => a - b);
+    const trimmed = sorted.slice(1, sorted.length - 1);
+    return round1(trimmed.reduce((sum, v) => sum + v, 0) / trimmed.length);
+  }
   return round1(valid.reduce((sum, v) => sum + v, 0) / valid.length);
 }
 

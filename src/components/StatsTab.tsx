@@ -221,6 +221,10 @@ export const StatsTab: React.FC<StatsTabProps> = ({
   const [categoryFilter, setCategoryFilter] = useState<AnalyticsCategoryFilter>('ALL');
   const [groupFilter, setGroupFilter] = useState<string>('ALL');
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [pdfModalOpen, setPdfModalOpen] = useState(false);
+  const [pdfIncludeKpi, setPdfIncludeKpi] = useState(true);
+  const [pdfIncludeTable, setPdfIncludeTable] = useState(true);
+  const [pdfIncludeCharts, setPdfIncludeCharts] = useState(true);
   const [excelModalOpen, setExcelModalOpen] = useState(false);
   const [selectedTrendKeys, setSelectedTrendKeys] = useState<AnalyticsMetricKey[]>(
     DEFAULT_TREND_METRICS
@@ -363,6 +367,11 @@ export const StatsTab: React.FC<StatsTabProps> = ({
   };
 
   const handleExportPDF = async () => {
+    if (!pdfIncludeKpi && !pdfIncludeTable && !pdfIncludeCharts) {
+      onToast('Vui lòng chọn ít nhất 1 mục để xuất PDF.', 'error');
+      return;
+    }
+    setPdfModalOpen(false);
     setExportingPdf(true);
     try {
       // Allow off-screen PDF sheets (including Recharts SVGs) to mount and paint completely
@@ -370,16 +379,17 @@ export const StatsTab: React.FC<StatsTabProps> = ({
         requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 160)))
       );
 
-      const pages = [pdfPage1Ref.current, pdfPage2Ref.current].filter(
-        (el): el is HTMLDivElement => el !== null
-      );
+      const candidates: (HTMLDivElement | null)[] = [];
+      if (pdfIncludeKpi || pdfIncludeTable) candidates.push(pdfPage1Ref.current);
+      if (pdfIncludeCharts) candidates.push(pdfPage2Ref.current);
+      const pages = candidates.filter((el): el is HTMLDivElement => el !== null);
       if (pages.length === 0) {
         throw new Error('Chưa sẵn sàng dữ liệu xuất PDF');
       }
 
       const safeTitle = snapshot.periodLabel.replace(/[^a-zA-Z0-9\u00C0-\u024F\u1EA0-\u1EF9_-]/g, '-');
       await exportSectionsToPDF(pages, `BaoCao_ThongKe_${workspaceSlug}_${safeTitle}.pdf`);
-      onToast('Đã xuất PDF Báo cáo thống kê (2 trang A4 ngang: Trang 1 bảng so sánh, Trang 2 biểu đồ).');
+      onToast(`Đã xuất PDF Thống kê (${pages.length} trang A4 ngang).`);
     } catch (err) {
       console.error(err);
       onToast('Không thể xuất PDF trên trình duyệt này.', 'error');
@@ -944,7 +954,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
             <button
               type="button"
               disabled={exportingPdf}
-              onClick={() => void handleExportPDF()}
+              onClick={() => setPdfModalOpen(true)}
               className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-3 sm:px-3.5 text-[0.6875rem] font-medium text-white hover:brightness-95 disabled:opacity-60 m3-transition whitespace-nowrap"
             >
               {exportingPdf ? (
@@ -952,7 +962,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
               ) : (
                 <FileDown className="w-3.5 h-3.5 shrink-0" />
               )}
-              <span>{exportingPdf ? 'Đang tạo...' : 'Xuất PDF'}</span>
+              <span>{exportingPdf ? 'Đang tạo...' : 'Xuất PDF Thống kê'}</span>
             </button>
             <button
               type="button"
@@ -1454,6 +1464,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
             </div>
 
             {/* 4 KPI Summary Cards for PDF */}
+            {pdfIncludeKpi && (
             <div
               style={{
                 display: 'grid',
@@ -1600,11 +1611,14 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 </div>
               </div>
             </div>
+            )}
 
             {/* Comparison Table */}
-            <div style={{ marginTop: '6px', marginBottom: '10px', breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-              {renderComparisonTable(true)}
-            </div>
+            {pdfIncludeTable && (
+              <div style={{ marginTop: '6px', marginBottom: '10px', breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                {renderComparisonTable(true)}
+              </div>
+            )}
 
             {/* Footer Page 1 */}
             <div
@@ -1705,6 +1719,106 @@ export const StatsTab: React.FC<StatsTabProps> = ({
               </div>
               <div style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
                 {workspaceLabel} — Trang 2/2
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PDF Section Selection Modal */}
+      {pdfModalOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-3 sm:p-4"
+          onClick={() => setPdfModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-m3-outline-variant/50 flex items-center justify-between gap-3 bg-m3-surface">
+              <div>
+                <h2 className="text-sm sm:text-base font-bold text-m3-on-surface">
+                  Xuất PDF Thống kê
+                </h2>
+                <p className="text-xs text-m3-on-variant mt-0.5">
+                  Chọn các mục bạn muốn đưa vào báo cáo PDF ({snapshot.periodLabel})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPdfModalOpen(false)}
+                className="w-9 h-9 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-high"
+                aria-label="Đóng"
+              >
+                <span className="text-lg leading-none">×</span>
+              </button>
+            </div>
+
+            <div className="p-5 space-y-2.5">
+              {(
+                [
+                  {
+                    checked: pdfIncludeKpi,
+                    toggle: () => setPdfIncludeKpi((v) => !v),
+                    title: '4 thẻ KPI tổng quan',
+                    desc: 'Tổng danh sách, TB Bàn-Chúa, Nhóm thường xuyên, Biến động nổi bật',
+                  },
+                  {
+                    checked: pdfIncludeTable,
+                    toggle: () => setPdfIncludeTable((v) => !v),
+                    title: 'Bảng so sánh chi tiết',
+                    desc: 'Bảng số liệu từng hạng mục, so với kỳ trước và so với mục tiêu',
+                  },
+                  {
+                    checked: pdfIncludeCharts,
+                    toggle: () => setPdfIncludeCharts((v) => !v),
+                    title: 'Biểu đồ phân tích (Trang 2)',
+                    desc: 'Các biểu đồ xu hướng và so sánh Tư gia / Tổ nhỏ / Bàn-Chúa',
+                  },
+                ] as const
+              ).map((item) => (
+                <label
+                  key={item.title}
+                  className={`flex items-start gap-3 rounded-2xl p-3.5 cursor-pointer select-none m3-transition border ${
+                    item.checked
+                      ? 'bg-m3-primary-container/60 border-m3-primary/40'
+                      : 'bg-m3-surface border-m3-outline-variant/40 hover:bg-m3-surface-high/60'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={item.checked}
+                    onChange={item.toggle}
+                    className="mt-0.5 h-4 w-4 rounded accent-[#4F6D5A] shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-sm font-semibold text-m3-on-surface">
+                      {item.title}
+                    </div>
+                    <div className="text-[0.6875rem] text-m3-on-variant mt-0.5">
+                      {item.desc}
+                    </div>
+                  </div>
+                </label>
+              ))}
+
+              <div className="pt-2 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPdfModalOpen(false)}
+                  className="min-h-[40px] px-4 rounded-full bg-m3-surface-high text-xs sm:text-sm font-medium text-m3-on-surface hover:bg-m3-surface-highest"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  disabled={!pdfIncludeKpi && !pdfIncludeTable && !pdfIncludeCharts}
+                  onClick={() => void handleExportPDF()}
+                  className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-5 rounded-full bg-m3-error text-white hover:brightness-95 text-xs sm:text-sm font-semibold disabled:opacity-50 m3-transition"
+                >
+                  <FileDown className="w-4 h-4 shrink-0" />
+                  <span>Xuất PDF Thống kê</span>
+                </button>
               </div>
             </div>
           </div>

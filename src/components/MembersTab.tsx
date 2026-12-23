@@ -890,7 +890,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-3 sm:px-3.5 text-[0.6875rem] font-medium text-white hover:brightness-95 m3-transition whitespace-nowrap"
             >
               <FileDown className="w-3.5 h-3.5 shrink-0" />
-              <span>Xuất PDF</span>
+              <span>Xuất PDF Danh sách</span>
             </button>
 
             {canEdit && selectedIds.size > 0 && (

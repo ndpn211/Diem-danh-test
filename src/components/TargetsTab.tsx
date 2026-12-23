@@ -458,7 +458,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
               ) : (
                 <FileDown className="w-3.5 h-3.5 shrink-0" />
               )}
-              <span>{pdfAction === 'download' ? 'Đang xuất...' : 'Xuất PDF'}</span>
+              <span>{pdfAction === 'download' ? 'Đang xuất...' : 'Xuất PDF Mục tiêu'}</span>
             </button>
 
             <button

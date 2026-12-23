@@ -837,11 +837,31 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-2 text-xs text-m3-on-variant">
-          <span>
-            Hiển thị <strong className="text-m3-on-surface tabular-nums">{filteredMembers.length}</strong> /{' '}
-            <span className="tabular-nums">{members.length}</span> thành viên
-          </span>
+        <div className="flex items-center justify-between gap-2 text-xs text-m3-on-variant flex-wrap">
+          <div className="flex items-center gap-x-2 gap-y-0.5 flex-wrap">
+            <span>
+              Danh sách T{filterMonth}/{filterYear}:{' '}
+              <strong className="text-m3-primary font-bold tabular-nums">{statusCounts.active}</strong>{' '}
+              thành viên
+            </span>
+            {(statusCounts.left > 0 || statusCounts.paused > 0) && (
+              <span className="text-[0.65rem] text-m3-on-variant/90">
+                (
+                {[
+                  statusCounts.left > 0 ? `-${statusCounts.left} rời đi` : '',
+                  statusCounts.paused > 0 ? `${statusCounts.paused} tạm ngưng` : '',
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
+                {' · '}hồ sơ gốc: <strong className="tabular-nums text-m3-on-surface">{baseFilteredMembers.length}</strong> để xem/chỉnh lại)
+              </span>
+            )}
+            {(monthStatusFilter !== 'ALL' || filteredMembers.length !== baseFilteredMembers.length) && (
+              <span className="text-[0.65rem] text-m3-on-variant">
+                · Đang hiển thị <strong className="text-m3-on-surface tabular-nums">{filteredMembers.length}</strong>
+              </span>
+            )}
+          </div>
           {canEdit && selectedIds.size > 0 && (
             <button
               type="button"

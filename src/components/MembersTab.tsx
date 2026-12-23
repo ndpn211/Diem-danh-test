@@ -1281,7 +1281,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   maxLength={100}
                   placeholder="vd: Nguyễn Văn An"
                   className="w-full min-h-[44px] rounded-full bg-m3-surface-high px-4 text-sm text-m3-on-surface placeholder:text-m3-on-variant/70 focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
-                  autoFocus
                 />
               </div>
 

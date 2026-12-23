@@ -334,8 +334,27 @@ export function computeMonthlyTargetProgress(params: {
     let monthsSampled = activeMonths.length;
 
     if (metric.key === 'totalMembers') {
-      actualMonthlyAvg = activeMembers.length;
-      actualForAnnual = activeMembers.length;
+      const monthlyRegularCounts: number[] = [];
+      activeMonths.forEach((mo) => {
+        const wkKeys = monthWeekKeysMap.get(mo) ?? [];
+        const uniqueRegular = new Set<string>();
+        wkKeys.forEach((wk) => {
+          const doc = attendance[wk];
+          if (!doc) return;
+          Object.entries(doc.records).forEach(([mid, mask]) => {
+            if (memberIds.has(mid) && mask > 0) {
+              uniqueRegular.add(mid);
+            }
+          });
+        });
+        monthlyRegularCounts.push(uniqueRegular.size);
+      });
+      monthsSampled = monthlyRegularCounts.length;
+      actualMonthlyAvg =
+        monthlyRegularCounts.length > 0
+          ? round1(monthlyRegularCounts.reduce((s, v) => s + v, 0) / monthlyRegularCounts.length)
+          : 0;
+      actualForAnnual = actualMonthlyAvg;
     } else if (metric.key === 'newBelievers') {
       const cnt = activeMembers.filter(
         (m) => m.category === 'Mới' || m.group === 'Người mới' || m.note.includes('Người mới')

@@ -540,8 +540,6 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                       <div className="text-[0.6rem] text-m3-on-variant">
                         {isGrowth
                           ? `Tổng năm ${selectedYear}: ${fmtTargetNum(row.actualForAnnual)}`
-                          : row.kind === 'count'
-                          ? 'Số lượng hiện có'
                           : row.monthsSampled > 0
                           ? `TB ${row.monthsSampled} tháng có dữ liệu`
                           : 'Chưa có dữ liệu điểm danh'}

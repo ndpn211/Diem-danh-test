@@ -407,42 +407,6 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           )}
         </div>
 
-        {/* Quick attendance actions row (only in week mode and not viewer) */}
-        {viewMode === 'week' && !isViewer && (
-          <div className="pt-2 border-t border-m3-outline-variant/60 flex items-center justify-end gap-1.5 flex-wrap">
-            {onUndoAttendance && (
-                <button
-                  type="button"
-                  disabled={undoCount === 0}
-                  onClick={() => void handleUndo()}
-                  title={lastAction ? `Hoàn tác: ${lastAction.label} (Ctrl+Z)` : 'Chưa có thao tác để hoàn tác'}
-                  className={`min-h-[30px] inline-flex items-center justify-center gap-1 rounded-full px-3 text-[0.65rem] font-medium m3-transition whitespace-nowrap ${
-                    undoCount > 0
-                      ? 'bg-m3-secondary-container text-m3-on-secondary-container hover:brightness-95 dark:hover:brightness-110'
-                      : 'bg-m3-surface text-m3-on-variant/60 cursor-not-allowed'
-                  }`}
-                >
-                  <Undo2 className="w-3 h-3 shrink-0" />
-                  <span>Hoàn tác</span>
-                  {undoCount > 0 && (
-                    <span className="tabular-nums text-[0.6rem] font-semibold">
-                      ({undoCount})
-                    </span>
-                  )}
-                </button>
-              )}
-              <button
-                type="button"
-                disabled={!hasAnyEditable}
-                onClick={() => onCopyPreviousWeek(selectedWeekKey)}
-                className="min-h-[30px] inline-flex items-center justify-center gap-1 rounded-full bg-m3-surface-high px-3 text-[0.65rem] font-medium text-m3-on-surface hover:bg-m3-surface-highest disabled:opacity-45 disabled:cursor-not-allowed m3-transition whitespace-nowrap"
-              >
-                <Copy className="w-3 h-3 shrink-0" />
-                <span>Chép tuần trước</span>
-              </button>
-          </div>
-        )}
-
         {isViewer && (
           <div className="flex items-center gap-2 rounded-2xl bg-m3-tertiary-container px-3 py-2 text-[0.65rem] text-m3-on-tertiary-container">
             <Lock className="w-3 h-3 shrink-0" />
@@ -822,6 +786,10 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
         savedRecords={weekDoc?.records ?? {}}
         canEditGroup={canEditGroup}
         isViewer={isViewer}
+        onUndo={onUndoAttendance ? () => void handleUndo() : undefined}
+        undoCount={undoCount}
+        lastActionLabel={lastAction?.label}
+        onCopyPreviousWeek={() => onCopyPreviousWeek(selectedWeekKey)}
         onClose={() => setActiveMeeting(null)}
         onSave={async (pendingRecords) => {
           if (onCommitAttendance) {

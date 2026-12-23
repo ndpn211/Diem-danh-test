@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
+  Copy,
   Loader2,
   Lock,
   Search,
+  Undo2,
   X,
 } from 'lucide-react';
 import {
@@ -41,6 +43,10 @@ interface MeetingCheckinModalProps {
   savedRecords: Record<string, number>;
   canEditGroup: (group: string) => boolean;
   isViewer: boolean;
+  onUndo?: () => void;
+  undoCount?: number;
+  lastActionLabel?: string;
+  onCopyPreviousWeek?: () => void;
   onClose: () => void;
   onSave: (pendingRecords: Record<string, number>) => Promise<void>;
 }
@@ -55,6 +61,10 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
   savedRecords,
   canEditGroup,
   isViewer,
+  onUndo,
+  undoCount = 0,
+  lastActionLabel,
+  onCopyPreviousWeek,
   onClose,
   onSave,
 }) => {
@@ -283,6 +293,48 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                 </div>
               )}
             </div>
+
+            {/* Quick actions: Hoàn tác & Chép tuần trước */}
+            {!isViewer && (onUndo || onCopyPreviousWeek) && (
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {onUndo && (
+                  <button
+                    type="button"
+                    disabled={undoCount === 0 || saving}
+                    onClick={onUndo}
+                    title={
+                      lastActionLabel
+                        ? `Hoàn tác: ${lastActionLabel} (Ctrl+Z)`
+                        : 'Chưa có thao tác để hoàn tác'
+                    }
+                    className={`flex-1 min-h-[32px] inline-flex items-center justify-center gap-1 rounded-full px-2.5 text-[0.6875rem] font-medium m3-transition whitespace-nowrap ${
+                      undoCount > 0
+                        ? 'bg-m3-secondary-container text-m3-on-secondary-container hover:brightness-95'
+                        : 'bg-m3-surface text-m3-on-variant/60 cursor-not-allowed'
+                    }`}
+                  >
+                    <Undo2 className="w-3 h-3 shrink-0" />
+                    <span>Hoàn tác</span>
+                    {undoCount > 0 && (
+                      <span className="tabular-nums text-[0.625rem] font-semibold">
+                        ({undoCount})
+                      </span>
+                    )}
+                  </button>
+                )}
+                {onCopyPreviousWeek && (
+                  <button
+                    type="button"
+                    disabled={!hasAnyEditable || saving}
+                    onClick={onCopyPreviousWeek}
+                    className="flex-1 min-h-[32px] inline-flex items-center justify-center gap-1 rounded-full bg-m3-surface-high px-2.5 text-[0.6875rem] font-medium text-m3-on-surface hover:bg-m3-surface-highest disabled:opacity-45 disabled:cursor-not-allowed m3-transition whitespace-nowrap"
+                  >
+                    <Copy className="w-3 h-3 shrink-0" />
+                    <span>Chép tuần trước</span>
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* Group filters */}
             <div className="space-y-1">

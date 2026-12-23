@@ -4,9 +4,11 @@ import {
   MeetingKey,
   MEETINGS,
   Member,
+  MembershipStatus,
 } from '../types';
 import { formatDateVN, formatFullDateVN, getWeeksInMonth } from './dates';
 import { getEmbeddedFontCSS, PdfShareResult } from './export';
+import { getMemberStatusForMonth } from './memberTurnover';
 import {
   compareGroupsNatural,
   compareMembersByGroupThenNameAZ,
@@ -15,6 +17,13 @@ import {
 
 export type MemberPdfGroupBy = 'none' | 'group' | 'category';
 export type MemberPdfStatDisplayMode = 'count' | 'percent';
+export type MemberPdfColumnKey =
+  | 'group'
+  | 'category'
+  | 'baptism'
+  | 'status'
+  | 'phone'
+  | 'note';
 
 export interface MonthlyStatsPdfConfig {
   enabled: boolean;
@@ -32,11 +41,20 @@ export interface ExportMembersPdfOptions {
   groupFilterLabel: string;
   searchQuery?: string;
   groupBy: MemberPdfGroupBy;
+  selectedColumns?: MemberPdfColumnKey[];
+  referenceMonthKey?: string;
   mode: 'download' | 'share';
   monthlyStats?: MonthlyStatsPdfConfig;
   workspaceLabel?: string;
   workspaceSlug?: string;
 }
+
+const PDF_STATUS_LABELS: Record<MembershipStatus, string> = {
+  active: 'Đang SH',
+  new_transfer: 'Mới vào',
+  paused: 'Tạm ngưng',
+  left: 'Rời đi',
+};
 
 type RowItem =
   | { type: 'group'; label: string; count: number }
@@ -47,7 +65,7 @@ interface ColumnDef {
   label: string;
   width: string;
   align: 'left' | 'center';
-  kind: 'stt' | 'name' | 'group' | 'category' | 'baptism' | 'phone' | 'note' | 'metric';
+  kind: 'stt' | 'name' | 'group' | 'category' | 'baptism' | 'status' | 'phone' | 'note' | 'metric';
   meetingKey?: MeetingKey;
 }
 
@@ -83,36 +101,108 @@ const PORTRAIT_COLUMNS: ColumnDef[] = [
   { label: 'Ghi chú', width: '170px', align: 'left', kind: 'note' },
 ];
 
-function buildLandscapeColumns(selectedMeetingKeys: MeetingKey[]): ColumnDef[] {
-  const orderedMeetings = MEETINGS.filter((mt) => selectedMeetingKeys.includes(mt.key));
-  const innerWidth = LANDSCAPE_PAGE_WIDTH - LANDSCAPE_PAD_X * 2; // 1074px
-  const sttW = 40;
-  const nameW = orderedMeetings.length <= 4 ? 260 : 210;
-  const groupW = 80;
-  const catW = orderedMeetings.length <= 4 ? 130 : 114;
-  const fixedTotal = sttW + nameW + groupW + catW;
-  const remaining = Math.max(0, innerWidth - fixedTotal);
-  const perMetricW =
-    orderedMeetings.length > 0 ? Math.floor(remaining / orderedMeetings.length) : 0;
+const OPTIONAL_COL_META: Record<
+  MemberPdfColumnKey,
+  { label: string; weight: number; align: 'left' | 'center' }
+> = {
+  group: { label: 'Tổ', weight: 74, align: 'center' },
+  category: { label: 'Phân loại', weight: 98, align: 'center' },
+  baptism: { label: 'Báp-têm', weight: 82, align: 'center' },
+  status: { label: 'Trạng thái', weight: 78, align: 'center' },
+  phone: { label: 'SĐT', weight: 96, align: 'center' },
+  note: { label: 'Ghi chú', weight: 150, align: 'left' },
+};
 
-  return [
+const OPTIONAL_COL_ORDER: MemberPdfColumnKey[] = [
+  'group',
+  'category',
+  'baptism',
+  'status',
+  'phone',
+  'note',
+];
+
+function buildPortraitColumns(selectedColumns?: MemberPdfColumnKey[]): ColumnDef[] {
+  if (!selectedColumns) return PORTRAIT_COLUMNS;
+  const active = OPTIONAL_COL_ORDER.filter((k) => selectedColumns.includes(k));
+  const innerWidth = PORTRAIT_PAGE_WIDTH - PORTRAIT_PAD_X * 2; // 738px
+  const sttW = 38;
+  const remaining = innerWidth - sttW;
+  const nameWeight = active.length === 0 ? 1 : 175;
+  const totalWeight =
+    nameWeight + active.reduce((sum, k) => sum + OPTIONAL_COL_META[k].weight, 0);
+  const nameW = Math.round((nameWeight / totalWeight) * remaining);
+  let used = sttW + nameW;
+
+  const cols: ColumnDef[] = [
     { label: 'STT', width: `${sttW}px`, align: 'center', kind: 'stt' },
     { label: 'Họ và tên', width: `${nameW}px`, align: 'left', kind: 'name' },
-    { label: 'Tổ', width: `${groupW}px`, align: 'center', kind: 'group' },
-    { label: 'Phân loại / Độ tuổi', width: `${catW}px`, align: 'center', kind: 'category' },
-    ...orderedMeetings.map((mt, idx) => ({
-      label: PDF_MEETING_HEADERS[mt.key],
-      // Give any rounding remainder to the last column so table fills exact width
-      width: `${
-        idx === orderedMeetings.length - 1
-          ? remaining - perMetricW * (orderedMeetings.length - 1)
-          : perMetricW
-      }px`,
-      align: 'center' as const,
-      kind: 'metric' as const,
-      meetingKey: mt.key,
-    })),
   ];
+  active.forEach((key, idx) => {
+    const meta = OPTIONAL_COL_META[key];
+    const w =
+      idx === active.length - 1
+        ? Math.max(48, innerWidth - used)
+        : Math.round((meta.weight / totalWeight) * remaining);
+    used += w;
+    cols.push({ label: meta.label, width: `${w}px`, align: meta.align, kind: key });
+  });
+  return cols;
+}
+
+function buildLandscapeColumns(
+  selectedMeetingKeys: MeetingKey[],
+  selectedColumns?: MemberPdfColumnKey[]
+): ColumnDef[] {
+  const orderedMeetings = MEETINGS.filter((mt) => selectedMeetingKeys.includes(mt.key));
+  const innerWidth = LANDSCAPE_PAGE_WIDTH - LANDSCAPE_PAD_X * 2; // 1074px
+  const activeCols = selectedColumns
+    ? OPTIONAL_COL_ORDER.filter((k) => selectedColumns.includes(k))
+    : (['group', 'category'] as MemberPdfColumnKey[]);
+
+  const sttW = 40;
+  const remaining = innerWidth - sttW;
+  const nameWeight = orderedMeetings.length <= 4 ? 230 : 190;
+  const metricWeight = orderedMeetings.length <= 4 ? 95 : 74;
+  const totalWeight =
+    nameWeight +
+    activeCols.reduce((s, k) => s + OPTIONAL_COL_META[k].weight, 0) +
+    orderedMeetings.length * metricWeight;
+
+  const nameW = Math.round((nameWeight / totalWeight) * remaining);
+  let used = sttW + nameW;
+
+  const cols: ColumnDef[] = [
+    { label: 'STT', width: `${sttW}px`, align: 'center', kind: 'stt' },
+    { label: 'Họ và tên', width: `${nameW}px`, align: 'left', kind: 'name' },
+  ];
+
+  activeCols.forEach((key, idx) => {
+    const meta = OPTIONAL_COL_META[key];
+    const isVeryLast = orderedMeetings.length === 0 && idx === activeCols.length - 1;
+    const w = isVeryLast
+      ? Math.max(48, innerWidth - used)
+      : Math.round((meta.weight / totalWeight) * remaining);
+    used += w;
+    cols.push({ label: meta.label, width: `${w}px`, align: meta.align, kind: key });
+  });
+
+  orderedMeetings.forEach((mt, idx) => {
+    const w =
+      idx === orderedMeetings.length - 1
+        ? Math.max(46, innerWidth - used)
+        : Math.round((metricWeight / totalWeight) * remaining);
+    used += w;
+    cols.push({
+      label: PDF_MEETING_HEADERS[mt.key],
+      width: `${w}px`,
+      align: 'center',
+      kind: 'metric',
+      meetingKey: mt.key,
+    });
+  });
+
+  return cols;
 }
 
 function formatNumberClean(val: number): string {
@@ -514,8 +604,17 @@ function createRowElement(params: {
   activeWeekCount: number;
   displayMode: MemberPdfStatDisplayMode;
   memberStatsMap?: Map<string, Record<MeetingKey, number>>;
+  referenceMonthKey?: string;
 }): HTMLTableRowElement {
-  const { item, columns, stripeIdx, activeWeekCount, displayMode, memberStatsMap } = params;
+  const {
+    item,
+    columns,
+    stripeIdx,
+    activeWeekCount,
+    displayMode,
+    memberStatsMap,
+    referenceMonthKey,
+  } = params;
   const tr = document.createElement('tr');
   applyStyle(tr, { breakInside: 'avoid' });
 
@@ -542,7 +641,7 @@ function createRowElement(params: {
     const color = isPrimary ? '#1E3A5F' : '#0F172A';
 
     const labelTd = document.createElement('td');
-    labelTd.colSpan = 4;
+    labelTd.colSpan = Math.max(1, columns.length - item.values.length);
     labelTd.textContent = item.label;
     applyStyle(labelTd, {
       backgroundColor: bg,
@@ -606,6 +705,15 @@ function createRowElement(params: {
     } else if (col.kind === 'baptism') {
       text = m.baptismDate ? formatFullDateVN(m.baptismDate) : '—';
       whiteSpace = 'nowrap';
+    } else if (col.kind === 'status') {
+      const st: MembershipStatus = referenceMonthKey
+        ? getMemberStatusForMonth(m, referenceMonthKey)
+        : m.membershipStatus ?? (m.isActive ? 'active' : 'left');
+      text = PDF_STATUS_LABELS[st] ?? 'Đang SH';
+      whiteSpace = 'nowrap';
+      if (st === 'new_transfer') color = '#047857';
+      else if (st === 'paused') color = '#B45309';
+      else if (st === 'left') color = '#DC2626';
     } else if (col.kind === 'phone') {
       text = m.phone || '—';
       wordBreak = 'break-all';
@@ -758,6 +866,8 @@ export async function exportMembersListToPDF(
     groupFilterLabel,
     searchQuery = '',
     groupBy,
+    selectedColumns,
+    referenceMonthKey,
     mode,
     monthlyStats,
     workspaceLabel = 'PN Tân Phú',
@@ -798,7 +908,9 @@ export async function exportMembersListToPDF(
   const pageHeightPx = isLandscape ? LANDSCAPE_PAGE_HEIGHT : PORTRAIT_PAGE_HEIGHT;
   const padX = isLandscape ? LANDSCAPE_PAD_X : PORTRAIT_PAD_X;
   const padY = isLandscape ? LANDSCAPE_PAD_Y : PORTRAIT_PAD_Y;
-  const columns = isLandscape ? buildLandscapeColumns(orderedMeetingKeys) : PORTRAIT_COLUMNS;
+  const columns = isLandscape
+    ? buildLandscapeColumns(orderedMeetingKeys, selectedColumns)
+    : buildPortraitColumns(selectedColumns);
 
   const exportDateStr = formatDateVN(new Date());
   const isAllCats =
@@ -943,6 +1055,7 @@ export async function exportMembersListToPDF(
         activeWeekCount,
         displayMode,
         memberStatsMap,
+        referenceMonthKey,
       });
       current.tbody.appendChild(rowEl);
 
@@ -961,6 +1074,7 @@ export async function exportMembersListToPDF(
           activeWeekCount,
           displayMode,
           memberStatsMap,
+          referenceMonthKey,
         });
         current.tbody.appendChild(nextPreview);
         overflows = current.pageEl.offsetHeight > maxNaturalHeight;

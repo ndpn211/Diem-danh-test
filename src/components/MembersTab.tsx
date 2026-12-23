@@ -7,10 +7,12 @@ import {
   ChevronRight,
   Copy,
   FileDown,
+  Filter,
   Loader2,
   Lock,
   Pencil,
   Plus,
+  RotateCcw,
   Search,
   Share2,
   Trash2,
@@ -21,6 +23,7 @@ import {
 import {
   AttendanceWeekDoc,
   createSafeId,
+  isAttending,
   isExcludedInactiveGroup,
   MeetingKey,
   MEETINGS,
@@ -30,6 +33,7 @@ import {
   MembershipStatus,
 } from '../types';
 import { formatDateVN, formatFullDateVN } from '../utils/dates';
+import { BaptismHistoryModal } from './BaptismHistoryModal';
 import { ConfirmModal } from './ConfirmModal';
 import { FloatingQuickSearch } from './FloatingQuickSearch';
 import { MonthlyTurnoverModal } from './MonthlyTurnoverModal';
@@ -48,7 +52,7 @@ import {
 import {
   exportMembersListToPDF,
   getActiveAttendanceWeeksForMonth,
-  MemberPdfGroupBy,
+  MemberPdfColumnKey,
   MemberPdfStatDisplayMode,
 } from '../utils/memberPdfExport';
 
@@ -150,13 +154,19 @@ export const MembersTab: React.FC<MembersTabProps> = ({
 
   // PDF Export Modal state
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
+  const [baptismModalOpen, setBaptismModalOpen] = useState(false);
   const [turnoverModalOpen, setTurnoverModalOpen] = useState(false);
   const [filterYear, setFilterYear] = useState<number>(() => new Date().getFullYear());
   const [filterMonth, setFilterMonth] = useState<number>(() => new Date().getMonth() + 1);
   const [monthStatusFilter, setMonthStatusFilter] = useState<'ALL' | 'ACTIVE' | 'JOINED' | 'PAUSED' | 'LEFT'>('ALL');
+  const [baptismFilter, setBaptismFilter] = useState<'ALL' | 'HAS' | 'NONE'>('ALL');
+  const [meetingFilters, setMeetingFilters] = useState<Partial<Record<MeetingKey, 'YES' | 'NO'>>>({});
+  const [advancedFilterOpen, setAdvancedFilterOpen] = useState(false);
   const [copyingPrevMonth, setCopyingPrevMonth] = useState(false);
   const [pdfCategories, setPdfCategories] = useState<Set<string>>(new Set());
-  const [pdfGroupBy, setPdfGroupBy] = useState<MemberPdfGroupBy>('group');
+  const [pdfColumns, setPdfColumns] = useState<Set<MemberPdfColumnKey>>(
+    () => new Set<MemberPdfColumnKey>(['group', 'category', 'baptism', 'status', 'phone', 'note'])
+  );
   const [pdfIncludeStats, setPdfIncludeStats] = useState(false);
   const [pdfStatsMonth, setPdfStatsMonth] = useState<number>(() => new Date().getMonth() + 1);
   const [pdfStatsYear, setPdfStatsYear] = useState<number>(() => new Date().getFullYear());
@@ -258,6 +268,52 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     return { active, joined, paused, left };
   }, [baseFilteredMembers, filterMonthKey]);
 
+  const memberMeetingMaskInMonth = useMemo(() => {
+    const map = new Map<string, number>();
+    Object.values(attendance).forEach((doc) => {
+      if (!doc || doc.year !== filterYear || doc.month !== filterMonth) return;
+      Object.entries(doc.records).forEach(([mid, mask]) => {
+        if (mask > 0) {
+          map.set(mid, (map.get(mid) ?? 0) | mask);
+        }
+      });
+    });
+    return map;
+  }, [attendance, filterYear, filterMonth]);
+
+  const activeMeetingFilterCount = useMemo(
+    () => Object.values(meetingFilters).filter(Boolean).length,
+    [meetingFilters]
+  );
+
+  const activeExtraFilterCount =
+    (baptismFilter !== 'ALL' ? 1 : 0) + activeMeetingFilterCount;
+
+  const hasAnyFilterActive =
+    groupFilter !== 'ALL' ||
+    selectedCategories !== null ||
+    monthStatusFilter !== 'ALL' ||
+    searchQuery.trim() !== '' ||
+    activeExtraFilterCount > 0;
+
+  const handleClearAllFilters = () => {
+    setGroupFilter('ALL');
+    setSelectedCategories(null);
+    setMonthStatusFilter('ALL');
+    setSearchQuery('');
+    setBaptismFilter('ALL');
+    setMeetingFilters({});
+  };
+
+  const togglePdfColumn = (key: MemberPdfColumnKey) => {
+    setPdfColumns((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
   const filteredMembers = useMemo(() => {
     return baseFilteredMembers
       .filter((m) => {
@@ -265,14 +321,37 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           return false;
         }
         const st = getMemberStatusForMonth(m, filterMonthKey);
-        if (monthStatusFilter === 'ACTIVE') return st === 'active' || st === 'new_transfer';
-        if (monthStatusFilter === 'JOINED') return st === 'new_transfer';
-        if (monthStatusFilter === 'PAUSED') return st === 'paused';
-        if (monthStatusFilter === 'LEFT') return st === 'left';
+        if (monthStatusFilter === 'ACTIVE' && !(st === 'active' || st === 'new_transfer')) return false;
+        if (monthStatusFilter === 'JOINED' && st !== 'new_transfer') return false;
+        if (monthStatusFilter === 'PAUSED' && st !== 'paused') return false;
+        if (monthStatusFilter === 'LEFT' && st !== 'left') return false;
+
+        if (baptismFilter === 'HAS' && !(m.baptismDate || '').trim()) return false;
+        if (baptismFilter === 'NONE' && (m.baptismDate || '').trim()) return false;
+
+        if (activeMeetingFilterCount > 0) {
+          const mask = memberMeetingMaskInMonth.get(m.id) ?? 0;
+          for (const mt of MEETINGS) {
+            const req = meetingFilters[mt.key];
+            if (!req) continue;
+            const attended = isAttending(mask, mt.bit);
+            if (req === 'YES' && !attended) return false;
+            if (req === 'NO' && attended) return false;
+          }
+        }
         return true;
       })
       .sort(compareMembersByGroupThenNameAZ);
-  }, [baseFilteredMembers, selectedCategories, monthStatusFilter, filterMonthKey]);
+  }, [
+    baseFilteredMembers,
+    selectedCategories,
+    monthStatusFilter,
+    filterMonthKey,
+    baptismFilter,
+    meetingFilters,
+    activeMeetingFilterCount,
+    memberMeetingMaskInMonth,
+  ]);
 
   const activeCategoryList = useMemo(() => {
     if (selectedCategories === null) return availableCategories;
@@ -359,13 +438,14 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   };
 
   const pdfEligibleMembers = useMemo(() => {
-    return baseFilteredMembers.filter((m) => {
+    return filteredMembers.filter((m) => {
       if (isExcludedInactiveGroup(m.group)) return false;
+      if (monthStatusFilter === 'LEFT') return true;
       return getMemberStatusForMonth(m, filterMonthKey) !== 'left';
     });
-  }, [baseFilteredMembers, filterMonthKey]);
+  }, [filteredMembers, filterMonthKey, monthStatusFilter]);
 
-  const pdfExcludedInactiveCount = baseFilteredMembers.length - pdfEligibleMembers.length;
+  const pdfExcludedInactiveCount = filteredMembers.length - pdfEligibleMembers.length;
 
   const pdfCategoryCounts = useMemo(() => {
     const map = new Map<string, number>();
@@ -376,11 +456,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     return map;
   }, [pdfEligibleMembers]);
 
-  const pdfMatchedMembers = useMemo(() => {
-    return pdfEligibleMembers
-      .filter((m) => pdfCategories.has(getMemberCategoryKey(m)))
-      .sort(compareMembersByGroupThenNameAZ);
-  }, [pdfEligibleMembers, pdfCategories]);
+  const pdfMatchedMembers = pdfEligibleMembers;
 
   const isPdfExportDisabled =
     pdfMatchedMembers.length === 0 ||
@@ -391,20 +467,19 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     if (isPdfExportDisabled) return;
     setPdfBusyMode(mode);
     try {
-      const orderedSelectedCats = availableCategories.filter((c) =>
-        pdfCategories.has(c)
-      );
       const orderedMeetings = MEETINGS.filter((mt) =>
         pdfSelectedMeetings.has(mt.key)
       ).map((mt) => mt.key);
 
       const result = await exportMembersListToPDF({
         members: pdfMatchedMembers,
-        selectedCategories: orderedSelectedCats,
+        selectedCategories: activeCategoryList,
         allCategories: availableCategories,
         groupFilterLabel,
         searchQuery,
-        groupBy: pdfGroupBy,
+        groupBy: 'none',
+        selectedColumns: Array.from(pdfColumns),
+        referenceMonthKey: filterMonthKey,
         mode,
         monthlyStats: pdfIncludeStats
           ? {
@@ -829,6 +904,30 @@ export const MembersTab: React.FC<MembersTabProps> = ({
 
             <button
               type="button"
+              onClick={() => setAdvancedFilterOpen((v) => !v)}
+              className={`flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full px-3 sm:px-3.5 text-[0.6875rem] font-medium m3-transition whitespace-nowrap ${
+                advancedFilterOpen || activeExtraFilterCount > 0
+                  ? 'bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/40'
+                  : 'bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest'
+              }`}
+            >
+              <Filter className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                Lọc hạng mục{activeExtraFilterCount > 0 ? ` (${activeExtraFilterCount})` : ''}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setBaptismModalOpen(true)}
+              className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-secondary-container px-3 sm:px-3.5 text-[0.6875rem] font-medium text-m3-on-secondary-container hover:brightness-95 m3-transition whitespace-nowrap"
+            >
+              <Calendar className="w-3.5 h-3.5 shrink-0" />
+              <span>Xuất Báp-têm năm</span>
+            </button>
+
+            <button
+              type="button"
               onClick={openPdfModal}
               className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-3 sm:px-3.5 text-[0.6875rem] font-medium text-white hover:brightness-95 m3-transition whitespace-nowrap"
             >
@@ -859,6 +958,76 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             )}
           </div>
         </div>
+
+        {/* Collapsible combined column & meeting filters (Month-scoped) */}
+        {(advancedFilterOpen || activeExtraFilterCount > 0) && (
+          <div className="rounded-2xl bg-m3-surface p-3 space-y-2.5 border border-m3-outline-variant/50">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="text-[0.6875rem] font-semibold text-m3-on-surface">
+                Lọc kết hợp theo hạng mục (điểm danh Tháng {filterMonth}/{filterYear})
+              </div>
+              {hasAnyFilterActive && (
+                <button
+                  type="button"
+                  onClick={handleClearAllFilters}
+                  className="inline-flex items-center gap-1 rounded-full bg-m3-surface-high hover:bg-m3-error-container hover:text-m3-on-error-container px-2.5 py-1 text-[0.65rem] font-semibold text-m3-on-variant m3-transition"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>Xóa bộ lọc</span>
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <label className="space-y-1">
+                <span className="block text-[0.625rem] font-medium text-m3-on-variant">Báp-têm</span>
+                <select
+                  value={baptismFilter}
+                  onChange={(e) => setBaptismFilter(e.target.value as 'ALL' | 'HAS' | 'NONE')}
+                  className="w-full min-h-[34px] rounded-full bg-m3-surface-high px-2.5 text-[0.6875rem] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                >
+                  <option value="ALL">Tất cả</option>
+                  <option value="HAS">Đã có ngày BT</option>
+                  <option value="NONE">Chưa có ngày BT</option>
+                </select>
+              </label>
+
+              {MEETINGS.map((mt) => {
+                const val = meetingFilters[mt.key] ?? 'ALL';
+                return (
+                  <label key={mt.key} className="space-y-1">
+                    <span className="block text-[0.625rem] font-medium text-m3-on-variant truncate">
+                      {mt.shortLabel}
+                    </span>
+                    <select
+                      value={val}
+                      onChange={(e) => {
+                        const v = e.target.value as 'ALL' | 'YES' | 'NO';
+                        setMeetingFilters((prev) => {
+                          const next = { ...prev };
+                          if (v === 'ALL') delete next[mt.key];
+                          else next[mt.key] = v;
+                          return next;
+                        });
+                      }}
+                      className={`w-full min-h-[34px] rounded-full px-2.5 text-[0.6875rem] font-medium focus:outline-none focus:ring-2 focus:ring-m3-primary/40 ${
+                        val === 'YES'
+                          ? 'bg-m3-primary-container text-m3-on-primary-container'
+                          : val === 'NO'
+                          ? 'bg-m3-error-container text-m3-on-error-container'
+                          : 'bg-m3-surface-high text-m3-on-surface'
+                      }`}
+                    >
+                      <option value="ALL">Tất cả</option>
+                      <option value="YES">Đã {mt.shortLabel}</option>
+                      <option value="NO">Chưa {mt.shortLabel}</option>
+                    </select>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {isSubsetCategorySelected && (
           <div className="flex flex-wrap items-center gap-1.5">
@@ -1406,12 +1575,23 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-m3-on-surface">
-                    Chọn phân loại / độ tuổi sẽ xuất
+                    Chọn các cột / hạng mục đưa vào PDF ({pdfColumns.size}/6)
                   </span>
                   <div className="flex items-center gap-2 text-xs">
                     <button
                       type="button"
-                      onClick={() => setPdfCategories(new Set(availableCategories))}
+                      onClick={() =>
+                        setPdfColumns(
+                          new Set<MemberPdfColumnKey>([
+                            'group',
+                            'category',
+                            'baptism',
+                            'status',
+                            'phone',
+                            'note',
+                          ])
+                        )
+                      }
                       className="font-semibold text-m3-primary hover:underline"
                     >
                       Chọn tất cả
@@ -1419,7 +1599,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     <span className="opacity-30">|</span>
                     <button
                       type="button"
-                      onClick={() => setPdfCategories(new Set())}
+                      onClick={() => setPdfColumns(new Set())}
                       className="font-semibold text-m3-on-variant hover:text-m3-error hover:underline"
                     >
                       Bỏ chọn
@@ -1428,68 +1608,40 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {availableCategories.map((cat) => {
-                    const checked = pdfCategories.has(cat);
-                    const count = pdfCategoryCounts.get(cat) ?? 0;
+                  {(
+                    [
+                      { key: 'group', label: 'Tổ' },
+                      { key: 'category', label: 'Phân loại' },
+                      { key: 'baptism', label: 'Ngày báp-têm' },
+                      { key: 'status', label: 'Trạng thái' },
+                      { key: 'phone', label: 'Điện thoại' },
+                      { key: 'note', label: 'Ghi chú' },
+                    ] as { key: MemberPdfColumnKey; label: string }[]
+                  ).map((col) => {
+                    const checked = pdfColumns.has(col.key);
                     return (
                       <label
-                        key={cat}
-                        className={`flex items-center justify-between gap-1.5 rounded-full px-3 py-2 text-xs cursor-pointer select-none m3-transition ${
+                        key={col.key}
+                        className={`flex items-center gap-2 rounded-full px-3 py-2 text-xs cursor-pointer select-none m3-transition ${
                           checked
                             ? 'bg-m3-primary-container text-m3-on-primary-container font-medium'
                             : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest'
                         }`}
                       >
-                        <span className="flex items-center gap-1.5 min-w-0">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => togglePdfCategory(cat)}
-                            className="h-3.5 w-3.5 rounded accent-[#4F6D5A] shrink-0"
-                          />
-                          <span className="truncate font-medium">{cat}</span>
-                        </span>
-                        <span className="font-mono tabular-nums text-[0.65rem] opacity-75 shrink-0">
-                          {count}
-                        </span>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => togglePdfColumn(col.key)}
+                          className="h-3.5 w-3.5 rounded accent-[#4F6D5A] shrink-0"
+                        />
+                        <span className="truncate font-medium">{col.label}</span>
                       </label>
                     );
                   })}
                 </div>
-              </div>
-
-              <div className="space-y-2">
-                <span className="block text-xs font-semibold text-m3-on-surface">
-                  Tùy chọn nhóm danh sách trong file PDF
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  {(
-                    [
-                      { value: 'group', label: 'Nhóm theo Tổ' },
-                      { value: 'category', label: 'Nhóm theo Phân loại' },
-                      { value: 'none', label: 'Không nhóm' },
-                    ] as const
-                  ).map((opt) => (
-                    <label
-                      key={opt.value}
-                      className={`flex items-center gap-2 rounded-full px-3.5 py-2.5 text-xs font-medium cursor-pointer m3-transition ${
-                        pdfGroupBy === opt.value
-                          ? 'bg-m3-primary-container text-m3-on-primary-container'
-                          : 'bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="pdfGroupBy"
-                        value={opt.value}
-                        checked={pdfGroupBy === opt.value}
-                        onChange={() => setPdfGroupBy(opt.value)}
-                        className="h-3.5 w-3.5 accent-[#4F6D5A] shrink-0"
-                      />
-                      <span>{opt.label}</span>
-                    </label>
-                  ))}
-                </div>
+                <p className="text-[0.65rem] text-m3-on-variant">
+                  Danh sách xuất theo đúng bộ lọc hiện tại trên màn hình ({pdfMatchedMembers.length} thành viên). Cột <strong>STT</strong> và <strong>Họ và tên</strong> luôn được giữ lại.
+                </p>
               </div>
 
               {/* Optional Monthly Attendance Statistics */}
@@ -1743,6 +1895,17 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         attendance={attendance}
         onSaveMember={onSaveMember}
         canEdit={canEdit}
+      />
+      <BaptismHistoryModal
+        open={baptismModalOpen}
+        onClose={() => setBaptismModalOpen(false)}
+        members={members}
+        groups={groups}
+        defaultYear={filterYear}
+        workspaceLabel={workspaceLabel}
+        workspaceSlug={workspaceSlug}
+        referenceMonthKey={filterMonthKey}
+        onToast={onToast}
       />
       <FloatingQuickSearch
         query={searchQuery}

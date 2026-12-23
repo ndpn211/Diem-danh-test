@@ -907,7 +907,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     : 'bg-m3-surface-high text-m3-on-variant border-transparent hover:bg-m3-surface-highest hover:text-m3-on-surface'
                 }`}
               >
-                NSV
+                Nhà sinh viên
               </button>
             </div>
           </div>

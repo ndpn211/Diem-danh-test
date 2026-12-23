@@ -734,7 +734,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+                <div className="flex items-center flex-wrap gap-2 shrink-0 w-full sm:w-auto">
                   {item.actions}
                 </div>
               </div>
@@ -907,7 +907,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+                      <div className="flex items-center flex-wrap gap-2 shrink-0 w-full sm:w-auto">
                         <button
                           type="button"
                           disabled={isExportDisabled}

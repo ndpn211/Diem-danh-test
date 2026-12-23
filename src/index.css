@@ -120,6 +120,18 @@
     min-height: 100dvh;
     background-color: var(--m3-bg);
     color: var(--m3-on-surface);
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+
+  td,
+  th,
+  button,
+  p,
+  h1,
+  h2,
+  h3 {
+    overflow-wrap: break-word;
   }
 
   button:not(:disabled),

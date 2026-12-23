@@ -305,7 +305,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
       <div className="bg-m3-surface-low rounded-2xl p-2.5 sm:p-3.5 space-y-2 sm:space-y-2.5 m3-transition">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
           {/* Single compact row: Tuần/Tháng + Search + Group filter */}
-          <div className="flex items-center gap-1.5 w-full lg:w-auto min-w-0">
+          <div className="flex items-center flex-wrap gap-1.5 w-full lg:w-auto min-w-0">
             <div className="inline-flex items-center p-0.5 bg-m3-surface-high rounded-full shrink-0">
               <button
                 type="button"
@@ -333,7 +333,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               </button>
             </div>
 
-            <div className="relative flex-1 min-w-0 lg:w-48">
+            <div className="relative flex-1 min-w-[110px] lg:w-48">
               <Search className="w-3.5 h-3.5 text-m3-on-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
@@ -348,7 +348,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               value={groupFilter}
               onChange={(e) => setGroupFilter(e.target.value)}
               aria-label="Lọc theo tổ"
-              className="w-[100px] sm:w-auto min-h-[34px] shrink-0 rounded-full bg-m3-surface-high px-2.5 sm:px-3 text-[0.6875rem] font-medium text-m3-on-surface focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition truncate"
+              className="max-w-full sm:w-auto min-h-[34px] shrink-0 rounded-full bg-m3-surface-high px-2.5 sm:px-3 text-[0.6875rem] font-medium text-m3-on-surface focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition truncate"
             >
               <option value="ALL">Tất cả tổ</option>
               {sortedGroups.map((g) => (
@@ -472,7 +472,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           </p>
         </div>
       ) : viewMode === 'week' ? (
-        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3 min-w-0">
+        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3 min-w-0 items-stretch">
           {MEETINGS.map((mt) => {
             const totalMembersCount = filteredMembers.length;
             const checkedCount = meetingTotals[mt.key] ?? 0;
@@ -484,7 +484,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 key={mt.key}
                 type="button"
                 onClick={() => setActiveMeeting(mt)}
-                className={`group text-left rounded-2xl p-3 sm:p-4 flex flex-col justify-between gap-2 sm:gap-3 m3-transition active:scale-[0.98] min-w-0 shadow-sm ${
+                className={`group text-left rounded-2xl p-3 sm:p-4 flex flex-col justify-between h-full gap-2 sm:gap-3 m3-transition active:scale-[0.98] min-w-0 shadow-sm ${
                   isDone
                     ? 'bg-m3-surface-lowest dark:bg-m3-surface ring-1 ring-m3-primary/35 hover:ring-m3-primary'
                     : 'bg-m3-surface-lowest dark:bg-m3-surface ring-1 ring-m3-outline-variant/50 hover:ring-m3-primary/50'

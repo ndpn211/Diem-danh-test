@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 export interface DisplayPreferences {
-  fontScale: number; // 85..130, step 5
+  fontScale: number; // 100..140, step 5
   compactMobile: boolean;
   shortMeetingLabels: boolean;
   stickyFirstCol: boolean;
@@ -10,12 +10,13 @@ export interface DisplayPreferences {
 
 const STORAGE_KEY = 'diem_danh_tan_phu_display_v1';
 
-export const MIN_FONT_SCALE = 85;
-export const MAX_FONT_SCALE = 150;
+export const MIN_FONT_SCALE = 100;
+export const MAX_FONT_SCALE = 140;
+export const DEFAULT_FONT_SCALE = 125;
 export const FONT_SCALE_STEP = 5;
 
 export const DEFAULT_DISPLAY_PREFS: DisplayPreferences = {
-  fontScale: 125,
+  fontScale: DEFAULT_FONT_SCALE,
   compactMobile: false,
   shortMeetingLabels: false,
   stickyFirstCol: true,
@@ -34,7 +35,7 @@ function loadPrefs(): DisplayPreferences {
     const parsed = JSON.parse(raw) as Partial<DisplayPreferences>;
     return {
       fontScale:
-        typeof parsed.fontScale === 'number'
+        typeof parsed.fontScale === 'number' && Number.isFinite(parsed.fontScale)
           ? clampFontScale(parsed.fontScale)
           : DEFAULT_DISPLAY_PREFS.fontScale,
       compactMobile:
@@ -67,6 +68,7 @@ export function useDisplayPrefs() {
     html.style.fontSize = `${prefs.fontScale}%`;
     html.style.setProperty('--app-font-scale', String(prefs.fontScale / 100));
     html.dataset.density = prefs.compactMobile ? 'compact' : 'comfortable';
+    html.dataset.fontScale = prefs.fontScale >= 135 ? 'large' : 'normal';
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
     } catch {

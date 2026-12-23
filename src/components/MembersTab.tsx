@@ -796,8 +796,8 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       {/* Toolbar */}
       <div className="bg-m3-surface-low rounded-2xl p-2.5 sm:p-3.5 space-y-2 sm:space-y-2.5 m3-transition">
         {/* Row 1: Month Stepper + Copy Prev Month + Bộ lọc (+ desktop Add) */}
-        <div className="flex items-center justify-between gap-1.5 sm:gap-2 pb-2 border-b border-m3-outline-variant/50">
-          <div className="flex items-center gap-1.5 min-w-0">
+        <div className="flex items-center justify-between flex-wrap gap-1.5 sm:gap-2 pb-2 border-b border-m3-outline-variant/50">
+          <div className="flex items-center flex-wrap gap-1.5 min-w-0">
             <div className="inline-flex items-center rounded-full bg-m3-surface-high p-0.5 shrink-0">
               <button
                 type="button"
@@ -906,8 +906,8 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         </div>
 
         {/* Row 2: Search + Group Select + Nhà sinh viên (+ bulk delete when selecting) */}
-        <div className="flex flex-row items-center gap-1.5 sm:gap-2 min-w-0">
-          <div className="relative flex-1 min-w-0 sm:max-w-xs">
+        <div className="flex flex-row flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+          <div className="relative flex-1 min-w-[110px] sm:max-w-xs">
             <Search className="w-3.5 h-3.5 text-m3-on-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -922,7 +922,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             value={groupFilter}
             onChange={(e) => setGroupFilter(e.target.value)}
             aria-label="Lọc theo tổ"
-            className="w-[96px] sm:w-auto min-h-[34px] shrink-0 rounded-full bg-m3-surface-high px-2 sm:px-3 text-[0.6875rem] font-medium text-m3-on-surface focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition truncate"
+            className="max-w-full sm:w-auto min-h-[34px] shrink-0 rounded-full bg-m3-surface-high px-2.5 sm:px-3 text-[0.6875rem] font-medium text-m3-on-surface focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition truncate"
           >
             <option value="ALL">Tất cả tổ</option>
             {sortedGroups.map((g) => (

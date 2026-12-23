@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeftRight,
   Calendar,
   ChevronDown,
   ChevronLeft,
@@ -16,6 +15,7 @@ import {
   Search,
   Share2,
   Trash2,
+  Undo2,
   UserCheck,
   UserMinus,
   X,
@@ -37,7 +37,6 @@ import { formatDateVN, formatFullDateVN } from '../utils/dates';
 import { BaptismHistoryModal } from './BaptismHistoryModal';
 import { ConfirmModal } from './ConfirmModal';
 import { FloatingQuickSearch } from './FloatingQuickSearch';
-import { MonthlyTurnoverModal } from './MonthlyTurnoverModal';
 import { NsvBadge } from './NsvBadge';
 import {
   buildAttendedMonthsByMember,
@@ -239,7 +238,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   // PDF Export Modal state
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
   const [baptismModalOpen, setBaptismModalOpen] = useState(false);
-  const [turnoverModalOpen, setTurnoverModalOpen] = useState(false);
   const [filterYear, setFilterYear] = useState<number>(() => new Date().getFullYear());
   const [filterMonth, setFilterMonth] = useState<number>(() => new Date().getMonth() + 1);
   const [monthStatusFilter, setMonthStatusFilter] = useState<'ALL' | 'ACTIVE' | 'JOINED' | 'PAUSED' | 'LEFT'>('ALL');
@@ -254,6 +252,13 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   useBackButton(advancedFilterOpen, () => setAdvancedFilterOpen(false));
   useBackButton(groupMenuOpen, () => setGroupMenuOpen(false));
   const [copyingPrevMonth, setCopyingPrevMonth] = useState(false);
+  const [undoingCopy, setUndoingCopy] = useState(false);
+  const [lastCopyUndo, setLastCopyUndo] = useState<{
+    monthKey: string;
+    prevMonth: number;
+    currMonth: number;
+    previousStates: Array<{ memberId: string; prevActiveMonths: string[] | undefined }>;
+  } | null>(null);
   const [pdfCategories, setPdfCategories] = useState<Set<string>>(new Set());
   const [pdfColumns, setPdfColumns] = useState<Set<MemberPdfColumnKey>>(
     () => new Set<MemberPdfColumnKey>(['group', 'category', 'baptism', 'status', 'phone', 'note'])
@@ -832,42 +837,96 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             </div>
 
             {canEdit && (
-              <button
-                type="button"
-                disabled={copyingPrevMonth}
-                onClick={async () => {
-                  if (copyingPrevMonth) return;
-                  setCopyingPrevMonth(true);
-                  try {
-                    const toUpdate = members.filter((m) => {
-                      const set = getMemberActiveMonths(m, attendedMap);
-                      return set.has(prevFilterMonth.monthKey) && !set.has(filterMonthKey);
-                    });
-                    for (const m of toUpdate) {
-                      const nextSet = getMemberActiveMonths(m, attendedMap);
-                      nextSet.add(filterMonthKey);
-                      await onSaveMember({ ...m, activeMonths: Array.from(nextSet).sort() }, false);
+              <>
+                <button
+                  type="button"
+                  disabled={copyingPrevMonth || undoingCopy}
+                  onClick={async () => {
+                    if (copyingPrevMonth || undoingCopy) return;
+                    setCopyingPrevMonth(true);
+                    try {
+                      const toUpdate = members.filter((m) => {
+                        const set = getMemberActiveMonths(m, attendedMap);
+                        return set.has(prevFilterMonth.monthKey) && !set.has(filterMonthKey);
+                      });
+                      const previousStates = toUpdate.map((m) => ({
+                        memberId: m.id,
+                        prevActiveMonths: m.activeMonths ? [...m.activeMonths] : undefined,
+                      }));
+                      for (const m of toUpdate) {
+                        const nextSet = getMemberActiveMonths(m, attendedMap);
+                        nextSet.add(filterMonthKey);
+                        await onSaveMember({ ...m, activeMonths: Array.from(nextSet).sort() }, false);
+                      }
+                      if (previousStates.length > 0) {
+                        setLastCopyUndo({
+                          monthKey: filterMonthKey,
+                          prevMonth: prevFilterMonth.month,
+                          currMonth: filterMonth,
+                          previousStates,
+                        });
+                      }
+                      onToast?.(
+                        toUpdate.length > 0
+                          ? `Đã sao chép ${toUpdate.length} thành viên từ T${prevFilterMonth.month} sang T${filterMonth}.`
+                          : `Danh sách T${filterMonth} đã khớp với T${prevFilterMonth.month}.`,
+                        'success'
+                      );
+                    } finally {
+                      setCopyingPrevMonth(false);
                     }
-                    onToast?.(
-                      toUpdate.length > 0
-                        ? `Đã sao chép ${toUpdate.length} thành viên từ T${prevFilterMonth.month} sang T${filterMonth}.`
-                        : `Danh sách T${filterMonth} đã khớp với T${prevFilterMonth.month}.`,
-                      'success'
-                    );
-                  } finally {
-                    setCopyingPrevMonth(false);
-                  }
-                }}
-                className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-secondary-container px-3 sm:px-3.5 py-1.5 text-[0.6875rem] font-semibold text-m3-on-secondary-container hover:brightness-95 disabled:opacity-60 m3-transition leading-tight max-w-full text-left"
-                title={`Sao chép danh sách từ tháng ${prevFilterMonth.month}`}
-              >
-                {copyingPrevMonth ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                ) : (
-                  <Copy className="w-3.5 h-3.5 shrink-0" />
+                  }}
+                  className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-secondary-container px-3 sm:px-3.5 py-1.5 text-[0.6875rem] font-semibold text-m3-on-secondary-container hover:brightness-95 disabled:opacity-60 m3-transition leading-tight max-w-full text-left"
+                  title={`Sao chép danh sách từ tháng ${prevFilterMonth.month}`}
+                >
+                  {copyingPrevMonth ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5 shrink-0" />
+                  )}
+                  <span>Sao chép danh sách từ tháng {prevFilterMonth.month}</span>
+                </button>
+
+                {lastCopyUndo && (
+                  <button
+                    type="button"
+                    disabled={undoingCopy || copyingPrevMonth}
+                    onClick={async () => {
+                      if (!lastCopyUndo || undoingCopy) return;
+                      setUndoingCopy(true);
+                      try {
+                        const byId = new Map(members.map((m) => [m.id, m]));
+                        for (const entry of lastCopyUndo.previousStates) {
+                          const target = byId.get(entry.memberId);
+                          if (!target) continue;
+                          await onSaveMember(
+                            { ...target, activeMonths: entry.prevActiveMonths },
+                            false
+                          );
+                        }
+                        const count = lastCopyUndo.previousStates.length;
+                        const curr = lastCopyUndo.currMonth;
+                        setLastCopyUndo(null);
+                        onToast?.(
+                          `Đã hoàn tác sao chép ${count} thành viên ở T${curr}.`,
+                          'info'
+                        );
+                      } finally {
+                        setUndoingCopy(false);
+                      }
+                    }}
+                    className="min-h-[34px] inline-flex items-center justify-center gap-1 rounded-full bg-m3-surface-high px-3 py-1.5 text-[0.6875rem] font-semibold text-m3-on-surface hover:bg-m3-surface-highest disabled:opacity-60 m3-transition whitespace-nowrap"
+                    title={`Hoàn tác sao chép ${lastCopyUndo.previousStates.length} thành viên ở T${lastCopyUndo.currMonth}`}
+                  >
+                    {undoingCopy ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                    ) : (
+                      <Undo2 className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span>Hoàn tác ({lastCopyUndo.previousStates.length})</span>
+                  </button>
                 )}
-                <span>Sao chép danh sách từ tháng {prevFilterMonth.month}</span>
-              </button>
+              </>
             )}
           </div>
 
@@ -1869,15 +1928,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         onConfirm={() => void handleConfirmSingleDelete()}
         onCancel={() => setSingleDeleteTarget(null)}
       />
-      <MonthlyTurnoverModal
-        open={turnoverModalOpen}
-        onClose={() => setTurnoverModalOpen(false)}
-        members={members}
-        groups={groups}
-        attendance={attendance}
-        onSaveMember={onSaveMember}
-        canEdit={canEdit}
-      />
       {/* Unified Bộ lọc Modal (Trạng thái, Phân loại, Báp-têm, 7 hạng mục) */}
       {advancedFilterOpen && (
         <div
@@ -1914,17 +1964,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   <span className="text-xs font-semibold text-m3-on-surface">
                     Trạng thái (Tháng {filterMonth}/{filterYear})
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAdvancedFilterOpen(false);
-                      setTurnoverModalOpen(true);
-                    }}
-                    className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-m3-primary hover:underline"
-                  >
-                    <ArrowLeftRight className="w-3 h-3" />
-                    <span>Quản lý biến động</span>
-                  </button>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {(

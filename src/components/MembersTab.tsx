@@ -915,7 +915,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 ) : (
                   <Copy className="w-3.5 h-3.5 shrink-0" />
                 )}
-                <span className="truncate">Sao chép danh sách từ tháng trước</span>
+                <span className="truncate">Chép tháng trước</span>
               </button>
 
               {lastCopyUndo && (

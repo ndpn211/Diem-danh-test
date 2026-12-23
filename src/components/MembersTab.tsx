@@ -795,9 +795,9 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     <div className="space-y-4">
       {/* Toolbar */}
       <div className="bg-m3-surface-low rounded-2xl p-2.5 sm:p-3.5 space-y-2 sm:space-y-2.5 m3-transition">
-        {/* Prominent Row 1: Inline Month Stepper + Status Filter Pills + Copy Previous Month */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 pb-2 border-b border-m3-outline-variant/50">
-          <div className="flex items-center gap-1.5 flex-wrap">
+        {/* Row 1: Month Stepper + Copy Prev Month + Bộ lọc (+ desktop Add) */}
+        <div className="flex items-center justify-between gap-1.5 sm:gap-2 pb-2 border-b border-m3-outline-variant/50">
+          <div className="flex items-center gap-1.5 min-w-0">
             <div className="inline-flex items-center rounded-full bg-m3-surface-high p-0.5 shrink-0">
               <button
                 type="button"
@@ -811,8 +811,9 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
-              <span className="min-w-[110px] text-center text-[0.6875rem] font-semibold tabular-nums text-m3-on-surface px-2 whitespace-nowrap">
-                Tháng {filterMonth} / {filterYear}
+              <span className="text-center text-[0.6875rem] font-semibold tabular-nums text-m3-on-surface px-1.5 sm:px-2.5 whitespace-nowrap">
+                <span className="sm:hidden">T{filterMonth}/{filterYear}</span>
+                <span className="hidden sm:inline">Tháng {filterMonth} / {filterYear}</span>
               </span>
               <button
                 type="button"
@@ -855,75 +856,21 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     setCopyingPrevMonth(false);
                   }
                 }}
-                className="min-h-[30px] inline-flex items-center gap-1 rounded-full bg-m3-secondary-container px-2.5 text-[0.65rem] font-semibold text-m3-on-secondary-container hover:brightness-95 disabled:opacity-60 m3-transition whitespace-nowrap shrink-0"
+                className="min-h-[30px] inline-flex items-center gap-1 rounded-full bg-m3-secondary-container px-2 sm:px-2.5 text-[0.65rem] font-semibold text-m3-on-secondary-container hover:brightness-95 disabled:opacity-60 m3-transition whitespace-nowrap shrink-0"
+                title={`Sao chép từ tháng ${prevFilterMonth.month}`}
               >
                 {copyingPrevMonth ? (
                   <Loader2 className="w-3 h-3 animate-spin shrink-0" />
                 ) : (
                   <Copy className="w-3 h-3 shrink-0" />
                 )}
-                <span>Sao chép T{prevFilterMonth.month}</span>
+                <span className="hidden sm:inline">Sao chép </span>
+                <span>T{prevFilterMonth.month}</span>
               </button>
             )}
           </div>
-        </div>
 
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-2.5">
-          <div className="flex flex-row items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
-            <div className="relative flex-1 min-w-0 sm:max-w-xs">
-              <Search className="w-3.5 h-3.5 text-m3-on-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm tên..."
-                className="w-full min-h-[34px] rounded-full bg-m3-surface-high pl-8 pr-2.5 text-[0.6875rem] text-m3-on-surface placeholder:text-m3-on-variant focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
-              />
-            </div>
-
-            <select
-              value={groupFilter}
-              onChange={(e) => setGroupFilter(e.target.value)}
-              aria-label="Lọc theo tổ"
-              className="w-[96px] sm:w-auto min-h-[34px] shrink-0 rounded-full bg-m3-surface-high px-2 sm:px-3 text-[0.6875rem] font-medium text-m3-on-surface focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition truncate"
-            >
-              <option value="ALL">Tất cả tổ</option>
-              {sortedGroups.map((g) => (
-                <option key={g} value={g}>
-                  {g}
-                </option>
-              ))}
-            </select>
-            {canEdit &&
-              onDeleteGroup &&
-              groupFilter !== 'ALL' &&
-              groupFilter !== 'Chưa có tổ' &&
-              groupFilter !== 'Chưa phân tổ' && (
-                <button
-                  type="button"
-                  onClick={() => setConfirmDeleteGroupOpen(true)}
-                  title={`Xóa "${groupFilter}" (chuyển thành viên sang Chưa có tổ)`}
-                  aria-label={`Xóa ${groupFilter}`}
-                  className="min-h-[34px] min-w-[34px] shrink-0 inline-flex items-center justify-center rounded-full bg-m3-error-container text-m3-error hover:bg-m3-error hover:text-white m3-transition"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              )}
-            <button
-              type="button"
-              onClick={() => setNsvFilter((prev) => (prev === 'YES' ? 'ALL' : 'YES'))}
-              title="Lọc nhanh thành viên đang ở Nhà Sinh Viên (NSV)"
-              className={`min-h-[34px] shrink-0 inline-flex items-center justify-center rounded-full px-2.5 sm:px-3 text-[0.6875rem] font-semibold m3-transition whitespace-nowrap border ${
-                nsvFilter === 'YES'
-                  ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 border-amber-600/40 dark:border-amber-300/40'
-                  : 'bg-m3-surface-high text-m3-on-variant border-transparent hover:bg-m3-surface-highest hover:text-m3-on-surface'
-              }`}
-            >
-              Nhà sinh viên
-            </button>
-          </div>
-
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-wrap w-full sm:w-auto">
+          <div className="flex items-center gap-1.5 shrink-0">
             {(() => {
               const badgeCount =
                 activeExtraFilterCount +
@@ -933,7 +880,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setAdvancedFilterOpen(true)}
-                  className={`flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full px-3 sm:px-3.5 text-[0.6875rem] font-medium m3-transition whitespace-nowrap ${
+                  className={`min-h-[32px] inline-flex items-center justify-center gap-1 rounded-full px-2.5 sm:px-3.5 text-[0.6875rem] font-semibold m3-transition whitespace-nowrap ${
                     badgeCount > 0
                       ? 'bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/40'
                       : 'bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest'
@@ -945,28 +892,85 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               );
             })()}
 
-            {canEdit && selectedIds.size > 0 && (
-              <button
-                type="button"
-                onClick={() => setConfirmDeleteOpen(true)}
-                className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-3 sm:px-3.5 text-[0.6875rem] font-medium text-white hover:brightness-95 m3-transition whitespace-nowrap"
-              >
-                <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                <span>Xóa ({selectedIds.size})</span>
-              </button>
-            )}
-
             {canEdit && (
               <button
                 type="button"
                 onClick={openAddModal}
-                className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-3.5 sm:px-4 text-[0.6875rem] font-medium text-m3-on-primary hover:bg-m3-primary-hover m3-transition whitespace-nowrap"
+                className="hidden sm:inline-flex min-h-[32px] items-center justify-center gap-1.5 rounded-full bg-m3-primary px-3.5 text-[0.6875rem] font-semibold text-m3-on-primary hover:bg-m3-primary-hover m3-transition whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5 shrink-0" />
                 <span>Thêm thành viên</span>
               </button>
             )}
           </div>
+        </div>
+
+        {/* Row 2: Search + Group Select + Nhà sinh viên (+ bulk delete when selecting) */}
+        <div className="flex flex-row items-center gap-1.5 sm:gap-2 min-w-0">
+          <div className="relative flex-1 min-w-0 sm:max-w-xs">
+            <Search className="w-3.5 h-3.5 text-m3-on-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tìm tên..."
+              className="w-full min-h-[34px] rounded-full bg-m3-surface-high pl-8 pr-2.5 text-[0.6875rem] text-m3-on-surface placeholder:text-m3-on-variant focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
+            />
+          </div>
+
+          <select
+            value={groupFilter}
+            onChange={(e) => setGroupFilter(e.target.value)}
+            aria-label="Lọc theo tổ"
+            className="w-[96px] sm:w-auto min-h-[34px] shrink-0 rounded-full bg-m3-surface-high px-2 sm:px-3 text-[0.6875rem] font-medium text-m3-on-surface focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition truncate"
+          >
+            <option value="ALL">Tất cả tổ</option>
+            {sortedGroups.map((g) => (
+              <option key={g} value={g}>
+                {g}
+              </option>
+            ))}
+          </select>
+
+          {canEdit &&
+            onDeleteGroup &&
+            groupFilter !== 'ALL' &&
+            groupFilter !== 'Chưa có tổ' &&
+            groupFilter !== 'Chưa phân tổ' && (
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteGroupOpen(true)}
+                title={`Xóa "${groupFilter}" (chuyển thành viên sang Chưa có tổ)`}
+                aria-label={`Xóa ${groupFilter}`}
+                className="min-h-[34px] min-w-[34px] shrink-0 inline-flex items-center justify-center rounded-full bg-m3-error-container text-m3-error hover:bg-m3-error hover:text-white m3-transition"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
+
+          <button
+            type="button"
+            onClick={() => setNsvFilter((prev) => (prev === 'YES' ? 'ALL' : 'YES'))}
+            title="Lọc nhanh thành viên đang ở Nhà Sinh Viên (NSV)"
+            className={`min-h-[34px] shrink-0 inline-flex items-center justify-center rounded-full px-2.5 sm:px-3 text-[0.6875rem] font-semibold m3-transition whitespace-nowrap border ${
+              nsvFilter === 'YES'
+                ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 border-amber-600/40 dark:border-amber-300/40'
+                : 'bg-m3-surface-high text-m3-on-variant border-transparent hover:bg-m3-surface-highest hover:text-m3-on-surface'
+            }`}
+          >
+            Nhà sinh viên
+          </button>
+
+          {canEdit && selectedIds.size > 0 && (
+            <button
+              type="button"
+              onClick={() => setConfirmDeleteOpen(true)}
+              className="min-h-[34px] shrink-0 inline-flex items-center justify-center gap-1 rounded-full bg-m3-error px-3 text-[0.6875rem] font-medium text-white hover:brightness-95 m3-transition whitespace-nowrap"
+            >
+              <Trash2 className="w-3.5 h-3.5 shrink-0" />
+              <span>Xóa ({selectedIds.size})</span>
+            </button>
+          )}
         </div>
 
         {isSubsetCategorySelected && (
@@ -1091,185 +1095,134 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             )}
           </div>
         ) : (
-          <div className="members-card-grid grid grid-cols-2 landscape:grid-cols-3 lg:grid-cols-4 gap-2 landscape:gap-2.5 lg:gap-3 min-w-0">
+          <div className="members-card-grid grid grid-cols-2 landscape:grid-cols-3 lg:grid-cols-4 gap-2 lg:gap-2.5 min-w-0">
             {filteredMembers.map((m, idx) => {
               const checked = selectedIds.has(m.id);
               const inDorm = isInStudentDorm(m);
+              const status = getMemberStatusForMonth(m, filterMonthKey);
+              const statusLabel =
+                status === 'new_transfer'
+                  ? 'Mới chuyển vào'
+                  : status === 'paused'
+                  ? 'Tạm ngưng'
+                  : status === 'left'
+                  ? 'Rời đi'
+                  : 'Đang sinh hoạt';
+              const statusFrameClass =
+                status === 'left'
+                  ? 'border border-m3-error/45 border-l-[3.5px] border-l-m3-error bg-m3-error-container/15 hover:bg-m3-error-container/25'
+                  : status === 'new_transfer'
+                  ? 'border border-m3-primary/45 border-l-[3.5px] border-l-m3-primary bg-m3-primary-container/15 hover:bg-m3-primary-container/25'
+                  : status === 'paused'
+                  ? 'border border-m3-outline-variant/65 border-l-[3.5px] border-l-slate-400 bg-m3-surface-lowest/80 dark:bg-m3-surface/80 opacity-85 hover:opacity-100'
+                  : 'border border-m3-outline-variant/60 border-l-[3.5px] border-l-amber-400 dark:border-l-amber-500 bg-m3-surface-lowest dark:bg-m3-surface hover:bg-m3-surface/65 dark:hover:bg-m3-surface-high/70';
               const hasMeta = Boolean(m.baptismDate || m.phone || m.note || inDorm);
+
               return (
                 <div
                   key={m.id}
+                  title={statusLabel}
                   onPointerDown={(e) => handleCardPointerDown(e, m.id)}
                   onPointerMove={handleCardPointerMove}
                   onPointerUp={cancelLongPress}
                   onPointerCancel={cancelLongPress}
                   onPointerLeave={cancelLongPress}
                   onClick={(e) => handleCardClick(e, m.id)}
-                  className={`rounded-2xl p-2.5 lg:p-3 flex flex-col justify-between gap-1.5 lg:gap-2 m3-transition min-w-0 overflow-hidden select-none ${
+                  className={`rounded-2xl p-2.5 lg:p-3 flex flex-col gap-1.5 m3-transition min-w-0 overflow-hidden select-none ${
                     canEdit ? 'cursor-pointer' : ''
                   } ${
                     checked && canEdit
-                      ? 'bg-m3-primary-container/65 ring-2 ring-m3-primary/40'
-                      : 'bg-m3-surface-lowest dark:bg-m3-surface hover:bg-m3-surface/65 dark:hover:bg-m3-surface-high/70'
+                      ? 'bg-m3-primary-container/65 ring-2 ring-m3-primary/50 border border-m3-primary/40 border-l-[3.5px] border-l-m3-primary'
+                      : statusFrameClass
                   }`}
                 >
-                  {/* Mobile & Landscape (< lg): compact top control bar so name gets full card width; Desktop (lg+): single inline row */}
-                  <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-1 lg:gap-1.5 min-w-0">
-                    {canEdit && (
-                      <div className={`flex items-center gap-1 lg:hidden -mt-0.5 ${isSelectionMode ? 'justify-between' : 'justify-end'}`}>
-                        {isSelectionMode && (
-                          <button
-                            type="button"
-                            onClick={() => toggleSelectOne(m.id)}
-                            className="h-6 w-6 -ml-0.5 flex items-center justify-center shrink-0"
-                            aria-label={`Chọn ${m.fullName}`}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              readOnly
-                              className="h-3.5 w-3.5 rounded accent-[#4F6D5A] pointer-events-none"
-                            />
-                          </button>
-                        )}
-                        <div className="flex items-center gap-0.5 shrink-0 -mr-0.5">
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(m)}
-                            className="h-6 w-6 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-high hover:text-m3-primary m3-transition"
-                            aria-label={`Sửa ${m.fullName}`}
-                            title="Sửa / Chuyển tổ"
-                          >
-                            <Pencil className="w-3 h-3" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setSingleDeleteTarget(m)}
-                            className="h-6 w-6 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-error-container hover:text-m3-on-error-container m3-transition"
-                            aria-label={`Xóa ${m.fullName}`}
-                            title="Xóa thành viên"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        </div>
-                      </div>
-                    )}
-
+                  {/* Single compact top row: name + inline edit/delete */}
+                  <div className="flex items-start justify-between gap-1 min-w-0">
                     <div className="flex items-start gap-1.5 min-w-0 flex-1">
-                      {isSelectionMode && (
+                      {isSelectionMode && canEdit && (
                         <button
                           type="button"
                           onClick={() => toggleSelectOne(m.id)}
-                          className="hidden lg:flex mt-0.5 min-h-[28px] min-w-[24px] -ml-0.5 items-center justify-center shrink-0"
+                          className="mt-0.5 h-4 w-4 flex items-center justify-center shrink-0"
                           aria-label={`Chọn ${m.fullName}`}
                         >
                           <input
                             type="checkbox"
                             checked={checked}
                             readOnly
-                            className="h-4 w-4 rounded accent-[#4F6D5A] pointer-events-none"
+                            className="h-3.5 w-3.5 rounded accent-[#4F6D5A] pointer-events-none"
                           />
                         </button>
                       )}
-                      <div className="min-w-0 flex-1">
-                        <div
-                          className="text-sm font-semibold text-m3-on-surface leading-snug line-clamp-2 break-words"
-                          title={m.fullName}
-                        >
-                          <span className="font-mono text-xs font-normal text-m3-on-variant/75 mr-1 tabular-nums">
-                            {idx + 1}.
-                          </span>
-                          {m.fullName}
-                        </div>
-                        <div
-                          className="mt-0.5 text-xs text-m3-on-variant leading-tight line-clamp-1"
-                          title={`${m.group} · ${m.category}`}
-                        >
-                          {m.group} · {m.category}
-                        </div>
+                      <div
+                        className="text-[0.8125rem] sm:text-sm font-semibold text-m3-on-surface leading-tight line-clamp-2 break-words min-w-0"
+                        title={m.fullName}
+                      >
+                        <span className="font-mono text-[0.6875rem] font-normal text-m3-on-variant/75 mr-1 tabular-nums">
+                          {idx + 1}.
+                        </span>
+                        {m.fullName}
                       </div>
                     </div>
 
                     {canEdit && (
-                      <div className="hidden lg:flex items-center gap-0.5 shrink-0 -mr-0.5 -mt-0.5">
+                      <div className="flex items-center shrink-0 -mr-1 -mt-0.5">
                         <button
                           type="button"
                           onClick={() => openEditModal(m)}
-                          className="min-h-[30px] min-w-[30px] flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-high hover:text-m3-primary m3-transition"
+                          className="h-6 w-6 sm:h-7 sm:w-7 flex items-center justify-center rounded-full text-m3-on-variant/80 hover:bg-m3-surface-high hover:text-m3-primary m3-transition"
                           aria-label={`Sửa ${m.fullName}`}
                           title="Sửa / Chuyển tổ"
                         >
-                          <Pencil className="w-3.5 h-3.5" />
+                          <Pencil className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => setSingleDeleteTarget(m)}
-                          className="min-h-[30px] min-w-[30px] flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-error-container hover:text-m3-on-error-container m3-transition"
+                          className="h-6 w-6 sm:h-7 sm:w-7 flex items-center justify-center rounded-full text-m3-on-variant/80 hover:bg-m3-error-container hover:text-m3-on-error-container m3-transition"
                           aria-label={`Xóa ${m.fullName}`}
                           title="Xóa thành viên"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                         </button>
                       </div>
                     )}
                   </div>
 
-                  {hasMeta && (
-                    <div className="pt-1.5 border-t border-m3-outline-variant/45 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-m3-on-surface/80 leading-snug min-w-0">
-                      {m.baptismDate && (
-                        <span className="font-mono tabular-nums truncate max-w-full" title={`Báp-têm: ${formatBaptismMonthYear(m.baptismDate) || formatFullDateVN(m.baptismDate)}`}>
-                          <span className="hidden sm:inline">Báp-têm: </span>
-                          {formatBaptismMonthYear(m.baptismDate) || formatFullDateVN(m.baptismDate)}
-                        </span>
-                      )}
+                  {/* Divider line separating name from metadata */}
+                  <div className="pt-1.5 border-t border-m3-outline-variant/45 space-y-0.5 text-[0.6875rem] sm:text-xs text-m3-on-variant leading-snug min-w-0">
+                    <div
+                      className="flex items-center gap-1.5 flex-wrap min-w-0"
+                      title={`${m.group} · ${m.category}`}
+                    >
+                      <span className="truncate">{m.group} · {m.category}</span>
                       {inDorm && <NsvBadge />}
-                      {m.phone && (
-                        <span className="font-mono tabular-nums truncate max-w-full" title={m.phone}>
-                          {m.phone}
-                        </span>
-                      )}
-                      {m.note && (
-                        <span className="font-medium truncate min-w-0 max-w-full" title={m.note}>
-                          {m.note}
-                        </span>
-                      )}
                     </div>
-                  )}
 
-                  {(() => {
-                    const status = getMemberStatusForMonth(m, filterMonthKey);
-                    const badgeClass =
-                      status === 'new_transfer'
-                        ? 'bg-m3-primary-container text-m3-on-primary-container'
-                        : status === 'paused'
-                        ? 'bg-m3-tertiary-container text-m3-on-tertiary-container'
-                        : status === 'left'
-                        ? 'bg-m3-error-container text-m3-on-error-container'
-                        : 'bg-m3-primary-container/60 text-m3-on-primary-container';
-                    const label =
-                      status === 'new_transfer'
-                        ? 'Mới chuyển vào'
-                        : status === 'paused'
-                        ? 'Tạm ngưng'
-                        : status === 'left'
-                        ? 'Rời đi'
-                        : 'Đang sinh hoạt';
-
-                    return (
-                      <div className="pt-1 flex justify-end">
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 text-[0.6rem] font-semibold whitespace-nowrap ${badgeClass}`}
-                        >
-                          {status === 'left' || status === 'paused' ? (
-                            <UserMinus className="w-2.5 h-2.5 shrink-0" />
-                          ) : (
-                            <UserCheck className="w-2.5 h-2.5 shrink-0" />
-                          )}
-                          <span>{label}</span>
-                        </span>
+                    {hasMeta && (m.baptismDate || m.phone || m.note) && (
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-m3-on-surface/80 min-w-0">
+                        {m.baptismDate && (
+                          <span
+                            className="font-mono tabular-nums truncate max-w-full"
+                            title={`Báp-têm: ${formatBaptismMonthYear(m.baptismDate) || formatFullDateVN(m.baptismDate)}`}
+                          >
+                            <span className="hidden sm:inline">Báp-têm: </span>
+                            {formatBaptismMonthYear(m.baptismDate) || formatFullDateVN(m.baptismDate)}
+                          </span>
+                        )}
+                        {m.phone && (
+                          <span className="font-mono tabular-nums truncate max-w-full" title={m.phone}>
+                            {m.phone}
+                          </span>
+                        )}
+                        {m.note && (
+                          <span className="font-medium truncate min-w-0 max-w-full" title={m.note}>
+                            {m.note}
+                          </span>
+                        )}
                       </div>
-                    );
-                  })()}
+                    )}
+                  </div>
                 </div>
               );
             })}

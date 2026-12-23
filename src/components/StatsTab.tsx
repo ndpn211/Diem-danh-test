@@ -283,10 +283,6 @@ export const StatsTab: React.FC<StatsTabProps> = ({
   const effectiveTotalMembers = hasMonthlyTurnoverData
     ? monthlyTurnover.currentMembers.length
     : snapshot.kpi.totalMembers;
-  const turnoverSummaryTag =
-    hasMonthlyTurnoverData && (monthlyTurnover.joined.length > 0 || monthlyTurnover.left.length > 0)
-      ? ` (+${monthlyTurnover.joined.length} mới, -${monthlyTurnover.left.length} rời đi)`
-      : '';
 
   const categoryLabel =
     categoryFilter === 'ALL'
@@ -1285,8 +1281,26 @@ export const StatsTab: React.FC<StatsTabProps> = ({
               Bảng so sánh chi tiết — {snapshot.periodLabel}
             </h2>
             <p className="mt-0.5 text-[0.65rem] sm:text-xs text-m3-on-variant">
-              {categoryLabel} · {groupLabel} · {effectiveTotalMembers} thành viên{turnoverSummaryTag} ·{' '}
-              {snapshot.recordedWeeksCount} tuần có điểm danh
+              {categoryLabel} · {groupLabel} · {snapshot.filteredMemberCount} thành viên
+              {hasMonthlyTurnoverData && (
+                <>
+                  {' · '}
+                  {effectiveTotalMembers} đi nhóm
+                  {(monthlyTurnover.joined.length > 0 || monthlyTurnover.left.length > 0) && (
+                    <>
+                      {' ('}
+                      <span className="font-semibold text-m3-primary tabular-nums">
+                        ▲ +{monthlyTurnover.joined.length}
+                      </span>
+                      {', '}
+                      <span className="font-semibold text-m3-error tabular-nums">
+                        ▼ -{monthlyTurnover.left.length}
+                      </span>
+                      {')'}
+                    </>
+                  )}
+                </>
+              )}
               {showCompare ? ` · So với ${snapshot.prevPeriodLabel}` : ''}
             </p>
           </div>

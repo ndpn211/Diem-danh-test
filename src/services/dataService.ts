@@ -605,6 +605,9 @@ export function subscribeWorkspace(
               }
             }
           }
+          if (v.groupTargets && typeof v.groupTargets === 'object') {
+            base.groupTargets = v.groupTargets as TargetYearDoc['groupTargets'];
+          }
           map[yr] = base;
         });
         onTargets(map);
@@ -803,10 +806,44 @@ export async function saveTargetsCloud(
     };
   }
 
+  let cleanGroupTargets: Record<string, Record<string, { annual: number; monthly: number; weekly?: number }>> | undefined;
+  if (targetDoc.groupTargets && typeof targetDoc.groupTargets === 'object') {
+    const out: Record<string, Record<string, { annual: number; monthly: number; weekly?: number }>> = {};
+    for (const [grpName, grpMap] of Object.entries(targetDoc.groupTargets).slice(0, 50)) {
+      const safeGrp = clip(grpName, 40);
+      if (!safeGrp || !grpMap || typeof grpMap !== 'object') continue;
+      const gItems: Record<string, { annual: number; monthly: number; weekly?: number }> = {};
+      for (const m of METRICS) {
+        const pair = grpMap[m.key];
+        if (!pair) continue;
+        const a = Math.max(0, Math.round(Number(pair.annual) || 0));
+        const mo = Math.max(0, Math.round(Number(pair.monthly) || 0));
+        const w =
+          pair.weekly !== undefined && pair.weekly !== null
+            ? Math.max(0, Math.round(Number(pair.weekly) || 0))
+            : undefined;
+        if (a > 0 || mo > 0 || (w !== undefined && w > 0)) {
+          gItems[m.key] = {
+            annual: a,
+            monthly: mo,
+            ...(w !== undefined ? { weekly: w } : {}),
+          };
+        }
+      }
+      if (Object.keys(gItems).length > 0) {
+        out[safeGrp] = gItems;
+      }
+    }
+    if (Object.keys(out).length > 0) {
+      cleanGroupTargets = out;
+    }
+  }
+
   try {
     await setDoc(doc(db, 'workspaces', workspaceId, 'targets', yearKey), {
       year: Math.floor(targetDoc.year),
       items: cleanItems,
+      ...(cleanGroupTargets ? { groupTargets: cleanGroupTargets } : {}),
       updatedAt: serverTimestamp(),
       updatedBy: uid,
     });
@@ -1953,6 +1990,9 @@ export async function fetchWorkspaceReportSnapshot(
             };
           }
         }
+      }
+      if (v.groupTargets && typeof v.groupTargets === 'object') {
+        base.groupTargets = v.groupTargets as TargetYearDoc['groupTargets'];
       }
       targets[yr] = base;
     });

@@ -1,17 +1,20 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BarChart3,
+  ArrowDownUp,
   Calculator,
+  Check,
   FileDown,
   FileText,
   Loader2,
   Lock,
   Save,
   Share2,
+  Users,
 } from 'lucide-react';
 import {
   AttendanceWeekDoc,
   createEmptyTargets,
+  isExcludedInactiveGroup,
   Member,
   MetricKey,
   METRICS,
@@ -20,6 +23,7 @@ import {
 import { formatDateVN } from '../utils/dates';
 import { exportOrShareElementToPDF } from '../utils/export';
 import { computeMonthlyTargetProgress } from '../utils/statistics';
+import { compareGroupsNatural } from '../utils/sort';
 
 const TARGET_METRICS = METRICS.filter((m) => m.key !== 'newBelievers');
 
@@ -54,11 +58,27 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
       : createEmptyTargets(selectedYear)
   );
   const [saving, setSaving] = useState(false);
+  const [groupPeriod, setGroupPeriod] = useState<'weekly' | 'monthly' | 'annual'>('monthly');
   const [pdfAction, setPdfAction] = useState<'share' | 'download' | null>(null);
   const pdfSheetRef = useRef<HTMLDivElement>(null);
 
   const canShareFiles =
     typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+  const activeGroups = useMemo(() => {
+    const set = new Set<string>();
+    for (const m of members) {
+      const g = (m.group || '').trim();
+      if (!g || isExcludedInactiveGroup(g)) continue;
+      set.add(g);
+    }
+    if (draft.groupTargets) {
+      for (const g of Object.keys(draft.groupTargets)) {
+        if (g && !isExcludedInactiveGroup(g)) set.add(g);
+      }
+    }
+    return Array.from(set).sort(compareGroupsNatural);
+  }, [members, draft.groupTargets]);
 
   useEffect(() => {
     setDraft(
@@ -73,7 +93,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
     field: 'annual' | 'monthly' | 'weekly',
     raw: string
   ) => {
-    const val = raw === '' ? 0 : Math.max(0, Number(raw) || 0);
+    const val = raw === '' ? 0 : Math.max(0, Math.round(Number(raw) || 0));
     setDraft((prev) => ({
       ...prev,
       items: {
@@ -86,17 +106,131 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
     }));
   };
 
+  const getGroupVal = (
+    doc: TargetYearDoc,
+    grp: string,
+    metricKey: MetricKey,
+    field: 'annual' | 'monthly' | 'weekly'
+  ): number => {
+    const v = doc.groupTargets?.[grp]?.[metricKey]?.[field];
+    return typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : 0;
+  };
+
+  const getGroupSum = (
+    doc: TargetYearDoc,
+    metricKey: MetricKey,
+    field: 'annual' | 'monthly' | 'weekly'
+  ): number => {
+    let total = 0;
+    for (const g of activeGroups) {
+      total += getGroupVal(doc, g, metricKey, field);
+    }
+    return Math.round(total);
+  };
+
+  const handleGroupFieldChange = (
+    grp: string,
+    metricKey: MetricKey,
+    field: 'annual' | 'monthly' | 'weekly',
+    raw: string
+  ) => {
+    const val = raw === '' ? 0 : Math.max(0, Math.round(Number(raw) || 0));
+    setDraft((prev) => {
+      const nextGroupTargets = { ...(prev.groupTargets ?? {}) };
+      const prevGrpMap = { ...(nextGroupTargets[grp] ?? {}) };
+      const prevPair = prevGrpMap[metricKey] ?? { annual: 0, monthly: 0, weekly: 0 };
+      prevGrpMap[metricKey] = { ...prevPair, [field]: val };
+      nextGroupTargets[grp] = prevGrpMap;
+
+      // Auto-sum all active groups and sync upward to the total Targets table
+      let sum = 0;
+      for (const g of activeGroups) {
+        const gv = nextGroupTargets[g]?.[metricKey]?.[field];
+        sum += typeof gv === 'number' && Number.isFinite(gv) ? Math.round(gv) : 0;
+      }
+
+      return {
+        ...prev,
+        groupTargets: nextGroupTargets,
+        items: {
+          ...prev.items,
+          [metricKey]: {
+            ...prev.items[metricKey],
+            [field]: Math.round(sum),
+          },
+        },
+      };
+    });
+  };
+
+  const distributeIntegerAcrossGroups = (total: number, currentVals: number[]): number[] => {
+    const count = currentVals.length;
+    if (count === 0) return [];
+    const target = Math.max(0, Math.round(total));
+    if (target === 0) return currentVals.map(() => 0);
+
+    const curSum = currentVals.reduce((s, v) => s + v, 0);
+    const weights = curSum > 0 ? currentVals : currentVals.map(() => 1);
+    const weightSum = weights.reduce((s, w) => s + w, 0);
+
+    const exact = weights.map((w) => (w / weightSum) * target);
+    const floors = exact.map((e) => Math.floor(e));
+    let remainder = target - floors.reduce((s, v) => s + v, 0);
+
+    const order = exact
+      .map((e, idx) => ({ idx, frac: e - floors[idx] }))
+      .sort((a, b) => b.frac - a.frac);
+    for (let i = 0; i < remainder && i < order.length; i++) {
+      floors[order[i].idx] += 1;
+    }
+    return floors;
+  };
+
+  const handleDistributeTotalToGroups = (
+    field: 'annual' | 'monthly' | 'weekly',
+    onlyMetricKey?: MetricKey
+  ) => {
+    if (activeGroups.length === 0) return;
+    setDraft((prev) => {
+      const nextGroupTargets = { ...(prev.groupTargets ?? {}) };
+      const metricsToSync = onlyMetricKey
+        ? TARGET_METRICS.filter((m) => m.key === onlyMetricKey)
+        : TARGET_METRICS;
+
+      for (const m of metricsToSync) {
+        const totalTarget = Math.round(prev.items[m.key]?.[field] ?? 0);
+        const curVals = activeGroups.map((g) => getGroupVal(prev, g, m.key, field));
+        const distributed = distributeIntegerAcrossGroups(totalTarget, curVals);
+
+        activeGroups.forEach((g, idx) => {
+          const prevGrpMap = { ...(nextGroupTargets[g] ?? {}) };
+          const prevPair = prevGrpMap[m.key] ?? { annual: 0, monthly: 0, weekly: 0 };
+          prevGrpMap[m.key] = { ...prevPair, [field]: distributed[idx] };
+          nextGroupTargets[g] = prevGrpMap;
+        });
+      }
+
+      return { ...prev, groupTargets: nextGroupTargets };
+    });
+    onToast?.(
+      onlyMetricKey
+        ? 'Đã chia đều / tỷ lệ mục tiêu từ bảng Tổng xuống các Tổ.'
+        : `Đã đồng bộ toàn bộ mục tiêu ${field === 'weekly' ? 'Tuần' : field === 'monthly' ? 'Tháng' : 'Năm'} từ Tổng xuống các Tổ.`,
+      'info'
+    );
+  };
+
   const handleAutoDivideMonthly = () => {
     setDraft((prev) => {
       const nextItems = { ...prev.items };
       for (const m of TARGET_METRICS) {
-        const annual = nextItems[m.key]?.annual ?? 0;
+        const annual = Math.round(nextItems[m.key]?.annual ?? 0);
         const monthly =
-          m.kind === 'growth' ? Math.round((annual / 12) * 10) / 10 : annual;
+          m.kind === 'growth' ? Math.round(annual / 12) : annual;
         const weekly =
           m.kind === 'growth'
-            ? Math.round((annual / 52) * 10) / 10
-            : Math.round((monthly / 4) * 10) / 10;
+            ? Math.round(annual / 52)
+            : Math.round(monthly / 4);
         nextItems[m.key] = { annual, monthly, weekly };
       }
       return { ...prev, items: nextItems };
@@ -112,15 +246,10 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
     }
   };
 
-  const fmtTargetNum = (n: number) =>
-    Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, '');
+  const fmtTargetNum = (n: number) => String(Math.round(n));
 
-  const fmtSignedDiff = (n: number) => {
-    const formatted = fmtTargetNum(Math.abs(n));
-    if (n > 0) return `▲ +${formatted}`;
-    if (n < 0) return `▼ -${formatted}`;
-    return '— 0';
-  };
+  const groupPeriodLabel =
+    groupPeriod === 'weekly' ? 'Tuần' : groupPeriod === 'monthly' ? 'Tháng' : 'Năm';
 
   const getStatusColor = (pct: number | null) => {
     if (pct === null) {
@@ -473,122 +602,159 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
         <strong className="text-m3-on-surface">M.Tiêu {selectedYear + 1}</strong> sẽ tự động xuất hiện trong bảng báo cáo ở tab Thống kê.
       </p>
 
-      {/* Average Monthly Performance vs Monthly Target */}
+      {/* Per-Group Targets Matrix (Tuần / Tháng / Năm) with 2-way sync */}
       <div className="bg-m3-surface-low rounded-2xl overflow-hidden m3-transition">
-        <div className="px-4 py-3.5 border-b border-m3-outline-variant/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-m3-surface">
-          <div className="flex items-start sm:items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-2xl bg-m3-primary text-m3-on-primary flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
-              <BarChart3 className="w-4 h-4" />
+        <div className="px-4 py-3.5 border-b border-m3-outline-variant/60 flex flex-col gap-2.5 bg-m3-surface">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex items-start sm:items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-2xl bg-m3-primary text-m3-on-primary flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                <Users className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-xs sm:text-sm font-semibold text-m3-on-surface leading-tight">
+                  Mục tiêu theo từng Tổ — {groupPeriodLabel} {selectedYear}
+                </h2>
+                <p className="text-[0.65rem] text-m3-on-variant leading-snug mt-0.5">
+                  Nhập số cho từng Tổ sẽ tự cộng lên bảng Mục tiêu tổng phía trên · Làm tròn số nguyên (Math.round).
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <h2 className="text-xs sm:text-sm font-semibold text-m3-on-surface leading-tight">
-                Thực hiện trung bình tháng so với mục tiêu tháng
-              </h2>
-              <p className="text-[0.65rem] text-m3-on-variant leading-snug mt-0.5">
-                {sampledMonthsLabel} · Tự động cập nhật khi bạn điều chỉnh số mục tiêu phía trên.
-              </p>
-            </div>
-          </div>
 
-          <div className="flex items-center gap-3 text-[0.6rem] sm:text-[0.65rem] font-medium shrink-0 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 text-m3-primary">
-              <span className="w-2 h-2 rounded-full bg-m3-primary" />
-              Đạt ≥100%
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-m3-tertiary">
-              <span className="w-2 h-2 rounded-full bg-m3-tertiary" />
-              75–99%
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-m3-error">
-              <span className="w-2 h-2 rounded-full bg-m3-error" />
-              &lt;75%
-            </span>
+            <div className="flex items-center gap-2 flex-wrap shrink-0">
+              {/* Period switcher: Tuần / Tháng / Năm */}
+              <div className="inline-flex items-center rounded-full bg-m3-surface-high p-0.5">
+                {(
+                  [
+                    { key: 'weekly', label: 'Tuần' },
+                    { key: 'monthly', label: 'Tháng' },
+                    { key: 'annual', label: 'Năm' },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => setGroupPeriod(opt.key)}
+                    className={`min-h-[30px] px-3 rounded-full text-xs font-semibold m3-transition whitespace-nowrap ${
+                      groupPeriod === opt.key
+                        ? 'bg-m3-primary text-m3-on-primary shadow-sm'
+                        : 'text-m3-on-variant hover:text-m3-on-surface'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              {canEdit && activeGroups.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => handleDistributeTotalToGroups(groupPeriod)}
+                  title="Phân bổ mục tiêu từ bảng Tổng phía trên xuống các Tổ theo tỷ lệ (hoặc chia đều nếu chưa nhập)"
+                  className="min-h-[32px] inline-flex items-center gap-1.5 rounded-full bg-m3-secondary-container text-m3-on-secondary-container hover:brightness-95 px-3 text-[0.6875rem] font-semibold m3-transition whitespace-nowrap"
+                >
+                  <ArrowDownUp className="w-3.5 h-3.5 shrink-0" />
+                  <span>Chia từ Tổng → Tổ</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
-        <div className="w-full overflow-x-auto scroll-smooth-x">
-          <table className="w-full border-collapse text-xs sm:text-sm">
-            <thead>
-              <tr className="bg-m3-surface border-b border-m3-outline-variant/60 text-m3-on-surface">
-                <th className="sticky left-0 z-10 bg-m3-surface border-r border-m3-outline-variant/50 px-3 sm:px-4 py-2.5 text-left font-semibold min-w-[144px] sm:min-w-[190px]">
-                  Chỉ số
-                </th>
-                <th className="px-2.5 sm:px-3 py-2.5 text-center font-semibold bg-m3-surface-high/60 text-m3-on-surface min-w-[100px] sm:min-w-[126px]">
-                  Thực hiện TB tháng
-                </th>
-                <th className="px-2.5 sm:px-3 py-2.5 text-center font-semibold bg-m3-primary-container text-m3-on-primary-container min-w-[96px] sm:min-w-[120px]">
-                  Mục tiêu tháng
-                </th>
-                <th className="px-2.5 sm:px-3 py-2.5 text-center font-semibold bg-m3-surface-high/60 text-m3-on-surface min-w-[136px] sm:min-w-[180px]">
-                  So với MT tháng
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-m3-outline-variant/40">
-              {visibleProgressRows.map((row, idx) => {
-                const mColor = getStatusColor(row.monthlyPercent);
-                const isGrowth = row.kind === 'growth';
-                return (
-                  <tr key={row.metricKey} className="hover:bg-m3-surface/65 m3-transition">
-                    <td className="sticky left-0 z-10 bg-m3-surface-low border-r border-m3-outline-variant/40 px-3 sm:px-4 py-2.5">
-                      <div className="font-medium text-m3-on-surface">
-                        <span className="font-mono text-[0.65rem] text-m3-on-variant/75 mr-1.5 tabular-nums">
-                          {idx + 1}.
-                        </span>
-                        {row.label}
-                      </div>
-                      <div className="text-[0.6rem] text-m3-on-variant">
-                        {isGrowth
-                          ? `Tổng năm ${selectedYear}: ${fmtTargetNum(row.actualForAnnual)}`
-                          : row.monthsSampled > 0
-                          ? `TB ${row.monthsSampled} tháng có dữ liệu`
-                          : 'Chưa có dữ liệu điểm danh'}
-                      </div>
-                    </td>
+        {activeGroups.length === 0 ? (
+          <div className="p-8 text-center text-xs text-m3-on-variant">
+            Chưa có Tổ nào đang hoạt động để thiết lập mục tiêu. Hãy thêm thành viên ở tab Thành viên.
+          </div>
+        ) : (
+          <div className="w-full overflow-x-auto scroll-smooth-x">
+            <table className="w-full border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr className="bg-m3-surface border-b border-m3-outline-variant/60 text-m3-on-surface">
+                  <th className="sticky left-0 z-10 bg-m3-surface border-r border-m3-outline-variant/50 px-3 sm:px-4 py-2.5 text-left font-semibold min-w-[144px] sm:min-w-[180px]">
+                    Hạng mục
+                  </th>
+                  <th className="px-2.5 py-2.5 text-center font-semibold bg-m3-primary-container/70 text-m3-on-primary-container min-w-[96px] sm:min-w-[116px] whitespace-nowrap">
+                    Tổng các Tổ
+                  </th>
+                  {activeGroups.map((g) => (
+                    <th
+                      key={g}
+                      className="px-2 py-2.5 text-center font-semibold min-w-[82px] sm:min-w-[96px] whitespace-nowrap"
+                    >
+                      {g}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-m3-outline-variant/40">
+                {TARGET_METRICS.map((metric, idx) => {
+                  const groupSum = getGroupSum(draft, metric.key, groupPeriod);
+                  const topTotal = Math.round(draft.items[metric.key]?.[groupPeriod] ?? 0);
+                  const diff = groupSum - topTotal;
+                  const isMatch = diff === 0;
 
-                    <td className="px-2.5 sm:px-3 py-2.5 text-center bg-m3-surface/40 tabular-nums">
-                      <div className="text-sm sm:text-[0.9375rem] font-bold text-m3-on-surface">
-                        {fmtTargetNum(row.actualMonthlyAvg)}
-                      </div>
-                      <div className="text-[0.6rem] text-m3-on-variant">
-                        {isGrowth ? '/ tháng' : row.kind === 'count' ? 'người' : 'người/tuần'}
-                      </div>
-                    </td>
-
-                    <td className="px-2.5 sm:px-3 py-2.5 text-center bg-m3-primary-container/25 tabular-nums">
-                      <div className="text-sm sm:text-[0.9375rem] font-semibold text-m3-primary">
-                        {row.monthlyTarget > 0 ? fmtTargetNum(row.monthlyTarget) : '—'}
-                      </div>
-                    </td>
-
-                    <td className="px-2.5 sm:px-3 py-2.5 text-center tabular-nums">
-                      {row.monthlyPercent === null ? (
-                        <span className="text-xs text-m3-on-variant/60">—</span>
-                      ) : (
-                        <div className="space-y-1 max-w-[160px] mx-auto">
-                          <div className="flex items-center justify-between gap-2 text-xs">
-                            <span className={`font-bold ${mColor.text}`}>
-                              {row.monthlyPercent}%
-                            </span>
-                            <span className={`text-[0.6rem] font-semibold ${mColor.text}`}>
-                              {fmtSignedDiff(row.monthlyDiff ?? 0)}
-                            </span>
-                          </div>
-                          <div className="w-full h-2 bg-m3-surface-highest rounded-full overflow-hidden">
-                            <div
-                              className={`h-full rounded-full transition-all ${mColor.bar}`}
-                              style={{ width: `${Math.min(100, Math.max(0, row.monthlyPercent))}%` }}
-                            />
-                          </div>
+                  return (
+                    <tr key={metric.key} className="hover:bg-m3-surface/65 m3-transition">
+                      <td className="sticky left-0 z-10 bg-m3-surface-low border-r border-m3-outline-variant/40 px-3 sm:px-4 py-2 align-middle">
+                        <div className="font-medium text-m3-on-surface whitespace-nowrap">
+                          <span className="font-mono text-[0.65rem] text-m3-on-variant/75 mr-1.5 tabular-nums">
+                            {idx + 1}.
+                          </span>
+                          {metric.label}
                         </div>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                      </td>
+
+                      <td className="px-2 py-2 text-center bg-m3-primary-container/20 tabular-nums align-middle">
+                        <div className="text-sm font-bold text-m3-primary leading-tight">
+                          {groupSum}
+                        </div>
+                        <div className="mt-0.5 flex items-center justify-center gap-1">
+                          {isMatch ? (
+                            <span className="inline-flex items-center gap-0.5 text-[0.6rem] font-medium text-m3-primary">
+                              <Check className="w-2.5 h-2.5" />
+                              Khớp Tổng
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={!canEdit}
+                              onClick={() => handleDistributeTotalToGroups(groupPeriod, metric.key)}
+                              title={`Bảng Tổng đang là ${topTotal}. Nhấn để chia đều/tỷ lệ xuống các Tổ.`}
+                              className="text-[0.6rem] font-semibold text-amber-700 dark:text-amber-300 hover:underline disabled:no-underline whitespace-nowrap"
+                            >
+                              Lệch {diff > 0 ? `+${diff}` : diff}
+                            </button>
+                          )}
+                        </div>
+                      </td>
+
+                      {activeGroups.map((g) => {
+                        const val = getGroupVal(draft, g, metric.key, groupPeriod);
+                        return (
+                          <td key={g} className="px-1.5 py-2 text-center align-middle">
+                            <input
+                              type="number"
+                              min={0}
+                              step="1"
+                              inputMode="numeric"
+                              disabled={!canEdit}
+                              value={val === 0 ? '' : val}
+                              placeholder="0"
+                              onChange={(e) =>
+                                handleGroupFieldChange(g, metric.key, groupPeriod, e.target.value)
+                              }
+                              aria-label={`${metric.label} - ${g} (${groupPeriodLabel})`}
+                              className="w-16 sm:w-20 min-h-[38px] text-center font-mono tabular-nums rounded-full bg-m3-surface-lowest dark:bg-m3-surface-high px-2 text-xs sm:text-sm font-semibold text-m3-on-surface disabled:opacity-65 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-m3-primary/50"
+                            />
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* Off-screen A4 portrait PDF sheet for crisp export & sharing */}
@@ -850,7 +1016,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
             </tbody>
           </table>
 
-          {/* Section 2: Progress Comparison Table */}
+          {/* Section 2: Per-Group Targets Table */}
           <div
             style={{
               fontSize: '11.5px',
@@ -860,154 +1026,50 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
               lineHeight: 1.4,
             }}
           >
-            2. Thực hiện trung bình tháng so với mục tiêu tháng
+            2. Mục tiêu theo từng Tổ ({groupPeriodLabel} {selectedYear})
           </div>
           <table
             style={{
               width: '100%',
               borderCollapse: 'collapse',
-              fontSize: '10.5px',
-              lineHeight: 1.38,
+              fontSize: '10px',
+              lineHeight: 1.35,
             }}
           >
             <thead>
               <tr style={{ backgroundColor: '#F1F5F9', color: '#1E293B' }}>
-                <th
-                  style={{
-                    width: '40px',
-                    padding: '6px 6px',
-                    textAlign: 'center',
-                    fontWeight: 700,
-                    border: '1px solid #CBD5E1',
-                  }}
-                >
-                  STT
+                <th style={{ padding: '5px 8px', textAlign: 'left', fontWeight: 700, border: '1px solid #CBD5E1' }}>
+                  Hạng mục
                 </th>
-                <th
-                  style={{
-                    padding: '6px 10px',
-                    textAlign: 'left',
-                    fontWeight: 700,
-                    border: '1px solid #CBD5E1',
-                  }}
-                >
-                  Chỉ số
+                <th style={{ width: '68px', padding: '5px 4px', textAlign: 'center', fontWeight: 700, backgroundColor: '#E2ECE5', color: '#1E3A5F', border: '1px solid #CBD5E1' }}>
+                  Tổng Tổ
                 </th>
-                <th
-                  style={{
-                    width: '122px',
-                    padding: '6px 8px',
-                    textAlign: 'center',
-                    fontWeight: 700,
-                    backgroundColor: '#E2E8F0',
-                    color: '#0F172A',
-                    border: '1px solid #CBD5E1',
-                  }}
-                >
-                  Thực hiện TB tháng
-                </th>
-                <th
-                  style={{
-                    width: '116px',
-                    padding: '6px 8px',
-                    textAlign: 'center',
-                    fontWeight: 700,
-                    backgroundColor: '#E8F0FE',
-                    color: '#1E3A8A',
-                    border: '1px solid #CBD5E1',
-                  }}
-                >
-                  Mục tiêu tháng
-                </th>
-                <th
-                  style={{
-                    width: '165px',
-                    padding: '6px 8px',
-                    textAlign: 'center',
-                    fontWeight: 700,
-                    backgroundColor: '#E2E8F0',
-                    color: '#0F172A',
-                    border: '1px solid #CBD5E1',
-                  }}
-                >
-                  So với MT tháng
-                </th>
+                {activeGroups.map((g) => (
+                  <th key={g} style={{ padding: '5px 4px', textAlign: 'center', fontWeight: 700, border: '1px solid #CBD5E1', whiteSpace: 'nowrap' }}>
+                    {g}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
-              {visibleProgressRows.map((row, idx) => {
-                const mColor = getStatusColor(row.monthlyPercent);
-                const isGrowth = row.kind === 'growth';
+              {TARGET_METRICS.map((metric, idx) => {
+                const groupSum = getGroupSum(draft, metric.key, groupPeriod);
                 return (
                   <tr
-                    key={row.metricKey}
-                    style={{
-                      backgroundColor: idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF',
-                    }}
+                    key={metric.key}
+                    style={{ backgroundColor: idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF' }}
                   >
-                    <td
-                      style={{
-                        padding: '5px 6px',
-                        textAlign: 'center',
-                        color: '#64748B',
-                        border: '1px solid #CBD5E1',
-                      }}
-                    >
-                      {idx + 1}
+                    <td style={{ padding: '4.5px 8px', fontWeight: 600, color: '#0F172A', border: '1px solid #CBD5E1' }}>
+                      {idx + 1}. {metric.label}
                     </td>
-                    <td
-                      style={{
-                        padding: '5px 10px',
-                        fontWeight: 600,
-                        color: '#0F172A',
-                        border: '1px solid #CBD5E1',
-                      }}
-                    >
-                      {row.label}
-                      {isGrowth && (
-                        <span style={{ fontWeight: 400, color: '#64748B', fontSize: '9.5px' }}>
-                          {' '}(Tổng: {fmtTargetNum(row.actualForAnnual)})
-                        </span>
-                      )}
+                    <td style={{ padding: '4.5px 4px', textAlign: 'center', fontWeight: 700, color: '#047857', backgroundColor: '#E2ECE544', border: '1px solid #CBD5E1' }}>
+                      {groupSum}
                     </td>
-                    <td
-                      style={{
-                        padding: '5px 8px',
-                        textAlign: 'center',
-                        fontWeight: 700,
-                        color: '#0F172A',
-                        backgroundColor: '#F8FAFC',
-                        border: '1px solid #CBD5E1',
-                      }}
-                    >
-                      {fmtTargetNum(row.actualMonthlyAvg)}
-                    </td>
-                    <td
-                      style={{
-                        padding: '5px 8px',
-                        textAlign: 'center',
-                        fontWeight: 700,
-                        color: '#1E3A8A',
-                        backgroundColor: '#E8F0FE33',
-                        border: '1px solid #CBD5E1',
-                      }}
-                    >
-                      {row.monthlyTarget > 0 ? fmtTargetNum(row.monthlyTarget) : '—'}
-                    </td>
-                    <td
-                      style={{
-                        padding: '5px 8px',
-                        textAlign: 'center',
-                        border: '1px solid #CBD5E1',
-                        color: mColor.pdfText,
-                        fontWeight: 600,
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {row.monthlyPercent === null
-                        ? '—'
-                        : `${row.monthlyPercent}% (${fmtSignedDiff(row.monthlyDiff ?? 0)})`}
-                    </td>
+                    {activeGroups.map((g) => (
+                      <td key={g} style={{ padding: '4.5px 4px', textAlign: 'center', color: '#1E293B', border: '1px solid #CBD5E1' }}>
+                        {getGroupVal(draft, g, metric.key, groupPeriod)}
+                      </td>
+                    ))}
                   </tr>
                 );
               })}

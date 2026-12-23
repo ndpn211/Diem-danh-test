@@ -129,6 +129,7 @@ export type TargetItemsMap = Record<MetricKey, TargetPair>;
 export interface TargetYearDoc {
   year: number;
   items: TargetItemsMap;
+  groupTargets?: Record<string, Partial<TargetItemsMap>>;
   updatedAt?: string;
 }
 

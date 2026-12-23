@@ -58,6 +58,21 @@ function sanitizeBaptismDate(dateStr: string | undefined | null): string {
   return '';
 }
 
+function sanitizeMembershipStatus(val: unknown): Member['membershipStatus'] | undefined {
+  if (val === 'active' || val === 'new_transfer' || val === 'paused' || val === 'left') {
+    return val;
+  }
+  return undefined;
+}
+
+function sanitizeActiveMonths(val: unknown): string[] | undefined {
+  if (!Array.isArray(val)) return undefined;
+  const cleaned = Array.from(
+    new Set(val.filter((item): item is string => typeof item === 'string' && /^\d{4}-\d{2}$/.test(item)))
+  ).sort();
+  return cleaned;
+}
+
 function sanitizeId(id: string): string {
   return id.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
 }
@@ -461,6 +476,8 @@ export function subscribeWorkspace(
       (snap) => {
         const list: Member[] = snap.docs.map((d) => {
           const v = d.data();
+          const membershipStatus = sanitizeMembershipStatus(v.membershipStatus);
+          const activeMonths = sanitizeActiveMonths(v.activeMonths);
           return {
             id: d.id,
             fullName: String(v.fullName || ''),
@@ -470,6 +487,8 @@ export function subscribeWorkspace(
             phone: String(v.phone || ''),
             note: String(v.note || ''),
             isActive: v.isActive !== false,
+            ...(membershipStatus ? { membershipStatus } : {}),
+            ...(activeMonths !== undefined ? { activeMonths } : {}),
           };
         });
         list.sort((a, b) => {
@@ -1819,6 +1838,8 @@ export async function fetchWorkspaceReportSnapshot(
 
     const members: Member[] = mSnap.docs.map((d) => {
       const v = d.data();
+      const membershipStatus = sanitizeMembershipStatus(v.membershipStatus);
+      const activeMonths = sanitizeActiveMonths(v.activeMonths);
       return {
         id: d.id,
         fullName: String(v.fullName || ''),
@@ -1828,6 +1849,8 @@ export async function fetchWorkspaceReportSnapshot(
         phone: String(v.phone || ''),
         note: String(v.note || ''),
         isActive: v.isActive !== false,
+        ...(membershipStatus ? { membershipStatus } : {}),
+        ...(activeMonths !== undefined ? { activeMonths } : {}),
       };
     });
 

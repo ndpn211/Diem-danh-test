@@ -953,10 +953,25 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                           {m.fullName}
                         </div>
                         <div
-                          className="mt-0.5 text-xs text-m3-on-variant leading-tight line-clamp-1"
+                          className="mt-0.5 text-xs text-m3-on-variant leading-tight flex items-center gap-1 flex-wrap"
                           title={`${m.group} · ${m.category}`}
                         >
-                          {m.group} · {m.category}
+                          <span className="truncate">{m.group} · {m.category}</span>
+                          {m.membershipStatus === 'new_transfer' && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[0.6rem] font-semibold bg-m3-primary-container text-m3-on-primary-container whitespace-nowrap shrink-0">
+                              Mới chuyển vào
+                            </span>
+                          )}
+                          {m.membershipStatus === 'paused' && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[0.6rem] font-semibold bg-m3-tertiary-container text-m3-on-tertiary-container whitespace-nowrap shrink-0">
+                              Tạm ngưng
+                            </span>
+                          )}
+                          {(m.membershipStatus === 'left' || (!m.membershipStatus && m.isActive === false)) && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[0.6rem] font-semibold bg-m3-error-container text-m3-on-error-container whitespace-nowrap shrink-0">
+                              Rời đi
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>

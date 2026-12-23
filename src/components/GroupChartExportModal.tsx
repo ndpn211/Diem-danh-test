@@ -24,7 +24,7 @@ import {
   getWeeksInYear,
   WeekInfo,
 } from '../utils/dates';
-import { exportSectionsToPDF } from '../utils/export';
+import { exportSectionsToPDF, getEmbeddedFontCSS } from '../utils/export';
 import { AnalyticsMode } from '../utils/statsAnalytics';
 import {
   isCombinedStudentOrDormMember,
@@ -170,11 +170,23 @@ async function exportNodeAsPng(
   fileName: string,
   shareTitle: string
 ): Promise<'shared' | 'downloaded'> {
+  const fontEmbedCSS = await getEmbeddedFontCSS();
+  if (typeof document !== 'undefined' && document.fonts) {
+    await Promise.allSettled([
+      document.fonts.load('400 12px "Be Vietnam Pro"'),
+      document.fonts.load('500 12px "Be Vietnam Pro"'),
+      document.fonts.load('600 12px "Be Vietnam Pro"'),
+      document.fonts.load('700 12px "Be Vietnam Pro"'),
+    ]);
+    await document.fonts.ready;
+  }
+
   const dataUrl = await toPng(el, {
     pixelRatio: 2,
     backgroundColor: '#FFFFFF',
     cacheBust: true,
     skipAutoScale: true,
+    ...(fontEmbedCSS ? { fontEmbedCSS } : {}),
   });
 
   const blob = await dataUrlToBlob(dataUrl);
@@ -394,13 +406,13 @@ const ExportChartCardTemplate: React.FC<{
         </div>
       </div>
 
-      {/* Crisp Pure-CSS Bar Chart with Y-axis Grid & Value Labels */}
+      {/* Crisp Pure-CSS Bar Chart with Y-axis Grid & Non-Overlapping Value Labels */}
       <div
         style={{
           position: 'relative',
-          paddingTop: '44px',
+          paddingTop: '58px',
           paddingBottom: '8px',
-          paddingLeft: '42px',
+          paddingLeft: '46px',
           paddingRight: '8px',
         }}
       >
@@ -413,7 +425,7 @@ const ExportChartCardTemplate: React.FC<{
           }}
         >
           {gridTicks.map((tick) => {
-            const bottomPx = (tick / maxAxis) * chartHeight;
+            const bottomPx = Math.round((tick / maxAxis) * chartHeight);
             return (
               <div
                 key={tick}
@@ -424,18 +436,20 @@ const ExportChartCardTemplate: React.FC<{
                   bottom: `${bottomPx}px`,
                   borderTop: tick === 0 ? 'none' : '1px dashed #E5E7EB',
                   pointerEvents: 'none',
+                  zIndex: 0,
                 }}
               >
                 <span
                   style={{
                     position: 'absolute',
-                    left: '-42px',
+                    left: '-46px',
                     top: '-7px',
-                    width: '34px',
+                    width: '38px',
                     textAlign: 'right',
                     fontSize: '10.5px',
                     color: '#6B7280',
                     fontWeight: 500,
+                    lineHeight: '14px',
                   }}
                 >
                   {tick}%
@@ -444,60 +458,65 @@ const ExportChartCardTemplate: React.FC<{
             );
           })}
 
-          {/* Bars */}
+          {/* Bars & labels anchored cleanly from bottom: 0 */}
           <div
             style={{
               position: 'relative',
-              zIndex: 1,
-              height: '100%',
+              zIndex: 2,
+              height: `${chartHeight}px`,
               display: 'grid',
               gridTemplateColumns: 'repeat(7, 1fr)',
-              gap: '16px',
-              paddingLeft: '12px',
-              paddingRight: '12px',
-              alignItems: 'end',
+              gap: '12px',
+              paddingLeft: '8px',
+              paddingRight: '8px',
             }}
           >
             {data.bars.map((bar) => {
               const barPx =
                 bar.ratePct > 0
                   ? Math.max(8, Math.round((bar.ratePct / maxAxis) * chartHeight))
-                  : 0;
+                  : 2;
               return (
                 <div
                   key={bar.key}
                   style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'flex-end',
-                    height: '100%',
+                    position: 'relative',
+                    height: `${chartHeight}px`,
                   }}
                 >
-                  {/* Value label directly above bar */}
+                  {/* Value label anchored cleanly 8px above top of bar with solid white backing */}
                   <div
                     style={{
+                      position: 'absolute',
+                      bottom: `${barPx + 8}px`,
+                      left: '50%',
+                      transform: 'translateX(-50%)',
                       textAlign: 'center',
-                      marginBottom: '6px',
-                      lineHeight: 1.2,
+                      lineHeight: 1.25,
                       whiteSpace: 'nowrap',
+                      background: '#FFFFFF',
+                      padding: '2px 6px',
+                      borderRadius: '6px',
+                      zIndex: 3,
                     }}
                   >
                     <div
                       style={{
-                        fontSize: '13.5px',
+                        fontSize: '13px',
                         fontWeight: 700,
                         color: bar.ratePct > 0 ? accentColor : '#9CA3AF',
+                        letterSpacing: '0px',
                       }}
                     >
                       {bar.ratePct}%
                     </div>
                     <div
                       style={{
-                        fontSize: '10.5px',
+                        fontSize: '10px',
                         color: '#4E5650',
                         fontWeight: 500,
                         marginTop: '1px',
+                        letterSpacing: '0px',
                       }}
                     >
                       {data.totalWeeks > 1
@@ -508,15 +527,18 @@ const ExportChartCardTemplate: React.FC<{
                   {/* Bar column */}
                   <div
                     style={{
-                      width: '62%',
-                      maxWidth: '64px',
+                      position: 'absolute',
+                      bottom: '0px',
+                      left: '50%',
+                      transform: 'translateX(-50%)',
+                      width: '56px',
                       height: `${barPx}px`,
-                      minHeight: bar.ratePct > 0 ? '8px' : '2px',
-                      borderRadius: '8px 8px 2px 2px',
+                      borderRadius: bar.ratePct > 0 ? '8px 8px 2px 2px' : '2px',
                       background:
                         bar.ratePct > 0
                           ? `linear-gradient(180deg, ${barTopColor} 0%, ${barColor} 100%)`
                           : '#E5E7EB',
+                      zIndex: 1,
                     }}
                   />
                 </div>
@@ -530,9 +552,9 @@ const ExportChartCardTemplate: React.FC<{
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(7, 1fr)',
-            gap: '16px',
-            paddingLeft: '12px',
-            paddingRight: '12px',
+            gap: '12px',
+            paddingLeft: '8px',
+            paddingRight: '8px',
             marginTop: '10px',
           }}
         >

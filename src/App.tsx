@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
@@ -124,7 +124,33 @@ function AppContent() {
   const initialInfo = getWeekInfoFromKey(DEFAULT_DEC_2026_WEEK_KEY);
 
   const [activeTab, setActiveTab] = useState<TabId>('attendance');
-  useTabBackNavigation(activeTab, 'attendance', setActiveTab);
+  const scrollPositionsRef = useRef<Partial<Record<TabId, number>>>({});
+  const prevTabRef = useRef<TabId>(activeTab);
+
+  const handleSelectTab = (nextTab: TabId) => {
+    if (nextTab === activeTab) {
+      scrollPositionsRef.current[activeTab] = 0;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    scrollPositionsRef.current[activeTab] = window.scrollY;
+    setActiveTab(nextTab);
+  };
+
+  useTabBackNavigation(activeTab, 'attendance', (tab) => {
+    scrollPositionsRef.current[activeTab] = window.scrollY;
+    setActiveTab(tab);
+  });
+
+  useEffect(() => {
+    if (prevTabRef.current === activeTab) return;
+    prevTabRef.current = activeTab;
+    const savedY = scrollPositionsRef.current[activeTab] ?? 0;
+    const rafId = window.requestAnimationFrame(() => {
+      window.scrollTo({ top: savedY, behavior: 'instant' as ScrollBehavior });
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [activeTab]);
   const [selectedWeekKey, setSelectedWeekKey] = useState<string>(DEFAULT_DEC_2026_WEEK_KEY);
   const [selectedYear, setSelectedYear] = useState<number>(initialInfo.year);
   const [selectedMonth, setSelectedMonth] = useState<number>(initialInfo.month);
@@ -223,7 +249,7 @@ function AppContent() {
           <div className="flex flex-col items-center gap-4 [@media(max-height:540px)]:gap-2 w-full">
             <button
               type="button"
-              onClick={() => setActiveTab('attendance')}
+              onClick={() => handleSelectTab('attendance')}
               className="w-11 h-11 md:w-12 md:h-12 [@media(max-height:540px)]:hidden rounded-2xl bg-m3-primary-container text-m3-on-primary-container font-bold text-sm tracking-tight flex items-center justify-center hover:brightness-95 active:scale-[0.96] shrink-0 m3-transition"
               title={`Điểm Danh ${activeWorkspaceShortName}`}
               aria-label="Về trang Điểm danh"
@@ -239,7 +265,7 @@ function AppContent() {
                   <button
                     key={tab.id}
                     type="button"
-                    onClick={() => setActiveTab(tab.id)}
+                    onClick={() => handleSelectTab(tab.id)}
                     aria-current={active ? 'page' : undefined}
                     className="group w-full flex flex-col items-center justify-center gap-0.5 md:gap-1 py-1 [@media(max-height:540px)]:py-0.5 focus-visible:outline-none"
                   >
@@ -312,7 +338,7 @@ function AppContent() {
                 <>
                   <button
                     type="button"
-                    onClick={() => setActiveTab('attendance')}
+                    onClick={() => handleSelectTab('attendance')}
                     className="hidden md:flex items-center gap-2 min-w-0 text-left shrink-0"
                   >
                     <span className="text-[1.1875rem] font-bold tracking-tight text-m3-on-surface truncate">
@@ -805,7 +831,7 @@ function AppContent() {
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => handleSelectTab(tab.id)}
                   aria-current={active ? 'page' : undefined}
                   className="min-h-[48px] flex flex-col items-center justify-center gap-1 focus-visible:outline-none"
                 >

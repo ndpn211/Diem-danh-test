@@ -13,13 +13,31 @@ import {
 import { buildTrendMetrics, TrendMetrics } from '../components/TrendSparkline';
 
 export type WestRegionPeriodMode = 'month' | 'quarter' | 'year';
-export type WestRegionScope = 'all' | 'students';
+export type WestRegionScope = 'all' | 'students' | 'students_plus_dorm';
 
 export const STUDENT_CATEGORIES = ['SV1', 'SV2', 'SV3', 'SV4', 'SV5', 'SV6'] as const;
 export type StudentCategoryKey = (typeof STUDENT_CATEGORIES)[number];
 
+export function isStudentCategory(m: Pick<Member, 'category'>): boolean {
+  return /^SV[1-6]$/i.test((m.category || '').trim());
+}
+
 export function isStudentMember(m: Member): boolean {
   return isInStudentDorm(m);
+}
+
+export function isOutsideStudentMember(
+  m: Pick<Member, 'category' | 'inStudentDorm' | 'isActive' | 'membershipStatus'>
+): boolean {
+  if (m.isActive === false || m.membershipStatus === 'left') return false;
+  return isStudentCategory(m) && !isInStudentDorm(m);
+}
+
+export function isCombinedStudentOrDormMember(
+  m: Pick<Member, 'category' | 'inStudentDorm' | 'isActive' | 'membershipStatus'>
+): boolean {
+  if (m.isActive === false || m.membershipStatus === 'left') return false;
+  return isStudentCategory(m) || isInStudentDorm(m);
 }
 
 export interface MeetingStatsBlock {
@@ -46,6 +64,11 @@ export interface StudentRoomSummary extends MeetingStatsBlock {
   byCategory: Record<StudentCategoryKey, number>;
 }
 
+export interface CombinedStudentDormRoomSummary extends StudentRoomSummary {
+  outsideStudentsCount: number;
+  dormMembersCount: number;
+}
+
 export interface WorkspacePeriodSummary extends MeetingStatsBlock {
   workspaceId: WorkspaceId;
   workspaceName: string;
@@ -54,6 +77,7 @@ export interface WorkspacePeriodSummary extends MeetingStatsBlock {
   inactiveMembers: number;
   baptismsInPeriod: number;
   students: StudentRoomSummary;
+  studentsPlusDorm: CombinedStudentDormRoomSummary;
 }
 
 export interface WestRegionReportSummary {
@@ -77,6 +101,18 @@ export interface WestRegionReportSummary {
     totalStudents: number;
     activeStudents: number;
     inactiveStudents: number;
+    baptismsInPeriod: number;
+    byCategory: Record<StudentCategoryKey, number>;
+    meetingAverages: Record<MeetingKey, number>;
+    meetingTotals: Record<MeetingKey, number>;
+    meetingTrends: Record<MeetingKey, TrendMetrics>;
+  };
+  combinedStudentsPlusDorm: {
+    totalStudents: number;
+    activeStudents: number;
+    inactiveStudents: number;
+    outsideStudentsCount: number;
+    dormMembersCount: number;
     baptismsInPeriod: number;
     byCategory: Record<StudentCategoryKey, number>;
     meetingAverages: Record<MeetingKey, number>;
@@ -240,6 +276,29 @@ export function computeWestRegionReport(params: {
       studentIds
     );
 
+    // Combined: SV ở ngoài (active, category SV1–SV6, not in dorm) + NSV (active, inStudentDorm) — deduplicated & excluding inactive/left
+    const combinedSvDormActive = snap.members.filter(isCombinedStudentOrDormMember);
+    const outsideStudentsCount = snap.members.filter(isOutsideStudentMember).length;
+    const dormMembersCount = snap.members.filter(
+      (m) => m.isActive !== false && m.membershipStatus !== 'left' && isInStudentDorm(m)
+    ).length;
+    const combinedSvDormIds = new Set(combinedSvDormActive.map((m) => m.id));
+    const combinedSvDormBaptisms = combinedSvDormActive.filter((m) =>
+      isDateInPeriod(m.baptismDate, mode, year, month, quarter)
+    ).length;
+    const combinedByCategory = emptyStudentCategories();
+    combinedSvDormActive.forEach((m) => {
+      const cat = (m.category || '').trim().toUpperCase() as StudentCategoryKey;
+      if (cat in combinedByCategory) {
+        combinedByCategory[cat] += 1;
+      }
+    });
+    const combinedSvDormStats = computeMeetingStatsForMembers(
+      snap.attendance,
+      weeksInPeriod,
+      combinedSvDormIds
+    );
+
     return {
       workspaceId: snap.workspaceId,
       workspaceName: snap.workspaceName,
@@ -258,21 +317,36 @@ export function computeWestRegionReport(params: {
         byCategory,
         ...studentStats,
       },
+      studentsPlusDorm: {
+        workspaceId: snap.workspaceId,
+        workspaceName: snap.workspaceName,
+        totalStudents: combinedSvDormActive.length,
+        activeStudents: combinedSvDormActive.length,
+        inactiveStudents: 0,
+        outsideStudentsCount,
+        dormMembersCount,
+        baptismsInPeriod: combinedSvDormBaptisms,
+        byCategory: combinedByCategory,
+        ...combinedSvDormStats,
+      },
     };
   });
 
   const computeCombinedMeetingTrends = (
     activeBase: number,
-    isStudents: boolean
+    scopeMode: WestRegionScope
   ): Record<MeetingKey, TrendMetrics> => {
     const getBucketAvgRate = (weeks: WeekInfo[], meetingKey: MeetingKey): number | null => {
       if (activeBase <= 0 || weeks.length === 0) return null;
       let totalAvg = 0;
       let anyData = false;
       for (const snap of snapshots) {
-        const ids = isStudents
-          ? new Set(snap.members.filter(isStudentMember).map((m) => m.id))
-          : undefined;
+        const ids =
+          scopeMode === 'students'
+            ? new Set(snap.members.filter(isStudentMember).map((m) => m.id))
+            : scopeMode === 'students_plus_dorm'
+            ? new Set(snap.members.filter(isCombinedStudentOrDormMember).map((m) => m.id))
+            : undefined;
         const stats = computeMeetingStatsForMembers(snap.attendance, weeks, ids);
         if (stats.weeksWithData > 0) {
           anyData = true;
@@ -387,9 +461,26 @@ export function computeWestRegionReport(params: {
     meetingTrends: {} as Record<MeetingKey, TrendMetrics>,
   };
 
+  const combinedStudentsPlusDorm = {
+    totalStudents: rooms.reduce((s, r) => s + r.studentsPlusDorm.totalStudents, 0),
+    activeStudents: rooms.reduce((s, r) => s + r.studentsPlusDorm.activeStudents, 0),
+    inactiveStudents: 0,
+    outsideStudentsCount: rooms.reduce((s, r) => s + r.studentsPlusDorm.outsideStudentsCount, 0),
+    dormMembersCount: rooms.reduce((s, r) => s + r.studentsPlusDorm.dormMembersCount, 0),
+    baptismsInPeriod: rooms.reduce((s, r) => s + r.studentsPlusDorm.baptismsInPeriod, 0),
+    byCategory: emptyStudentCategories(),
+    meetingAverages: emptyMeetingRecord(),
+    meetingTotals: emptyMeetingRecord(),
+    meetingTrends: {} as Record<MeetingKey, TrendMetrics>,
+  };
+
   for (const cat of STUDENT_CATEGORIES) {
     combinedStudents.byCategory[cat] = rooms.reduce(
       (s, r) => s + r.students.byCategory[cat],
+      0
+    );
+    combinedStudentsPlusDorm.byCategory[cat] = rooms.reduce(
+      (s, r) => s + r.studentsPlusDorm.byCategory[cat],
       0
     );
   }
@@ -409,12 +500,23 @@ export function computeWestRegionReport(params: {
       (s, r) => s + r.students.meetingTotals[mt.key],
       0
     );
+    combinedStudentsPlusDorm.meetingAverages[mt.key] = round1(
+      rooms.reduce((s, r) => s + r.studentsPlusDorm.meetingAverages[mt.key], 0)
+    );
+    combinedStudentsPlusDorm.meetingTotals[mt.key] = rooms.reduce(
+      (s, r) => s + r.studentsPlusDorm.meetingTotals[mt.key],
+      0
+    );
   }
 
-  combined.meetingTrends = computeCombinedMeetingTrends(combined.activeMembers, false);
+  combined.meetingTrends = computeCombinedMeetingTrends(combined.activeMembers, 'all');
   combinedStudents.meetingTrends = computeCombinedMeetingTrends(
     combinedStudents.activeStudents,
-    true
+    'students'
+  );
+  combinedStudentsPlusDorm.meetingTrends = computeCombinedMeetingTrends(
+    combinedStudentsPlusDorm.activeStudents,
+    'students_plus_dorm'
   );
 
   const periodLabel =
@@ -440,6 +542,7 @@ export function computeWestRegionReport(params: {
     rooms,
     combined,
     combinedStudents,
+    combinedStudentsPlusDorm,
     allWeekKeys: weeksInPeriod.map((w) => ({
       weekKey: w.weekKey,
       shortLabel: w.shortLabel,
@@ -738,6 +841,107 @@ export async function exportWestRegionExcel(
           [
             ...report.rooms.map((r) => r.students.meetingTotals[mt.key]),
             report.combinedStudents.meetingTotals[mt.key],
+            trend.trendText,
+          ],
+          false,
+          trend.delta
+        );
+      }
+    }
+  );
+
+  // ---------- SHEET 2B: BÁO CÁO TỔNG HỢP - SV Ở NGOÀI + NSV ----------
+  buildSummarySheet(
+    'SV ngoài + NSV',
+    'BÁO CÁO TỔNG HỢP — SV Ở NGOÀI + NSV',
+    `Kỳ báo cáo: ${report.periodLabel}  •  Gồm: SV1–SV6 ở ngoài + thành viên đang ở Nhà SV (đã loại trùng & người rời đi)  •  Xuất ngày: ${formatDateVN(new Date())}`,
+    studentHeaderFill,
+    (_ws, addDataRow, addSection) => {
+      addDataRow(
+        'Tổng SV ở ngoài + NSV (đang sinh hoạt)',
+        [
+          ...report.rooms.map((r) => r.studentsPlusDorm.activeStudents),
+          report.combinedStudentsPlusDorm.activeStudents,
+          '—',
+        ],
+        true
+      );
+      addDataRow(
+        '• Trong đó: SV ở ngoài (chưa ở NSV)',
+        [
+          ...report.rooms.map((r) => r.studentsPlusDorm.outsideStudentsCount),
+          report.combinedStudentsPlusDorm.outsideStudentsCount,
+          '—',
+        ]
+      );
+      addDataRow(
+        '• Trong đó: Đang ở Nhà Sinh Viên (NSV)',
+        [
+          ...report.rooms.map((r) => r.studentsPlusDorm.dormMembersCount),
+          report.combinedStudentsPlusDorm.dormMembersCount,
+          '—',
+        ]
+      );
+      addDataRow(
+        `Báp-têm mới (${report.periodLabel})`,
+        [
+          ...report.rooms.map((r) => r.studentsPlusDorm.baptismsInPeriod),
+          report.combinedStudentsPlusDorm.baptismsInPeriod,
+          '—',
+        ],
+        true
+      );
+      addDataRow(
+        'Số tuần có dữ liệu điểm danh',
+        [
+          ...report.rooms.map(
+            (r) => `${r.studentsPlusDorm.weeksWithData}/${r.studentsPlusDorm.totalWeeksInPeriod}`
+          ),
+          '—',
+          '—',
+        ]
+      );
+
+      addSection('1. Cơ cấu khối Sinh viên (SV1–SV6) trong nhóm gộp');
+      for (const cat of STUDENT_CATEGORIES) {
+        addDataRow(cat, [
+          ...report.rooms.map((r) => r.studentsPlusDorm.byCategory[cat]),
+          report.combinedStudentsPlusDorm.byCategory[cat],
+          '—',
+        ]);
+      }
+
+      addSection('2. Trung bình SV ngoài + NSV tham dự / tuần (7 buổi nhóm)');
+      for (const mt of MEETINGS) {
+        const trend = report.combinedStudentsPlusDorm.meetingTrends[mt.key];
+        const rate =
+          report.combinedStudentsPlusDorm.activeStudents > 0
+            ? round1(
+                (report.combinedStudentsPlusDorm.meetingAverages[mt.key] /
+                  report.combinedStudentsPlusDorm.activeStudents) *
+                  100
+              )
+            : 0;
+        addDataRow(
+          `TB ${mt.label} (${rate}%)`,
+          [
+            ...report.rooms.map((r) => r.studentsPlusDorm.meetingAverages[mt.key]),
+            report.combinedStudentsPlusDorm.meetingAverages[mt.key],
+            trend.trendText,
+          ],
+          false,
+          trend.delta
+        );
+      }
+
+      addSection(`3. Tổng lượt SV ngoài + NSV tham dự cộng dồn (${report.periodLabel})`);
+      for (const mt of MEETINGS) {
+        const trend = report.combinedStudentsPlusDorm.meetingTrends[mt.key];
+        addDataRow(
+          `Tổng lượt ${mt.label}`,
+          [
+            ...report.rooms.map((r) => r.studentsPlusDorm.meetingTotals[mt.key]),
+            report.combinedStudentsPlusDorm.meetingTotals[mt.key],
             trend.trendText,
           ],
           false,

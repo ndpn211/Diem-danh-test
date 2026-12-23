@@ -78,6 +78,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
 
   const pdfPage1Ref = useRef<HTMLDivElement | null>(null);
   const pdfPage2Ref = useRef<HTMLDivElement | null>(null);
+  const pdfPage3Ref = useRef<HTMLDivElement | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -122,7 +123,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
     setExportingExcel(true);
     try {
       const savedName = await exportWestRegionExcel(report);
-      onToast(`Đã xuất Excel "${savedName}" (6 sheet: Tổng hợp, Sinh viên SV1–SV6 & chi tiết 3 PN).`);
+      onToast(`Đã xuất Excel "${savedName}" (7 sheet: Số tổng, Nhà SV, SV ngoài + NSV & chi tiết 3 PN).`);
     } catch (err) {
       console.error('West region excel export error:', err);
       onToast('Xuất file Excel tổng hợp không thành công.', 'error');
@@ -138,15 +139,24 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
       await new Promise<void>((resolve) =>
         requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 160)))
       );
-      const pages = [pdfPage1Ref.current, pdfPage2Ref.current].filter(
-        (el): el is HTMLDivElement => el !== null
-      );
+      const isCombinedScope = scope === 'students_plus_dorm';
+      const pages = isCombinedScope
+        ? [pdfPage3Ref.current].filter((el): el is HTMLDivElement => el !== null)
+        : [pdfPage1Ref.current, pdfPage2Ref.current, pdfPage3Ref.current].filter(
+            (el): el is HTMLDivElement => el !== null
+          );
       if (pages.length === 0) {
         throw new Error('Chưa sẵn sàng dữ liệu xuất PDF');
       }
-      const fileName = `BaoCao_KhuVucPhiaTay_${report.filePeriodSlug}.pdf`;
+      const fileName = isCombinedScope
+        ? `BaoCao_SV_Ngoai_Va_NSV_${report.filePeriodSlug}.pdf`
+        : `BaoCao_KhuVucPhiaTay_${report.filePeriodSlug}.pdf`;
       await exportSectionsToPDF(pages, fileName);
-      onToast(`Đã xuất PDF "${fileName}" (2 trang A4 ngang: Số tổng & Chi tiết Sinh viên).`);
+      onToast(
+        isCombinedScope
+          ? `Đã xuất PDF "${fileName}" (Báo cáo tổng hợp - SV ở ngoài + NSV).`
+          : `Đã xuất PDF "${fileName}" (3 trang A4 ngang: Số tổng, Nhà SV & SV ngoài + NSV).`
+      );
     } catch (err) {
       console.error('West region pdf export error:', err);
       onToast('Xuất file PDF tổng hợp không thành công.', 'error');
@@ -574,6 +584,211 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
     );
   };
 
+  const renderCombinedStudentDormTable = (isPdf = false) => {
+    if (!report) return null;
+    const cellBorder = isPdf ? '1px solid #CBD5E1' : undefined;
+    const pad = isPdf ? '5px 10px' : '7px 12px';
+    const comb = report.combinedStudentsPlusDorm;
+
+    return (
+      <table
+        className={isPdf ? undefined : 'w-full text-xs sm:text-sm border-collapse min-w-[640px]'}
+        style={isPdf ? { width: '100%', borderCollapse: 'collapse', fontSize: '10.5px' } : undefined}
+      >
+        <thead>
+          <tr
+            className={isPdf ? undefined : 'bg-[#7A4E1D] text-white'}
+            style={isPdf ? { background: '#7A4E1D', color: '#FFFFFF' } : undefined}
+          >
+            <th
+              className={isPdf ? undefined : 'px-4 py-2.5 text-left font-semibold'}
+              style={isPdf ? { padding: '7px 10px', textAlign: 'left', border: cellBorder } : undefined}
+            >
+              Hạng mục (SV ở ngoài + NSV)
+            </th>
+            {report.rooms.map((r) => (
+              <th
+                key={r.workspaceId}
+                className={isPdf ? undefined : 'px-3 py-2.5 text-right font-semibold whitespace-nowrap'}
+                style={isPdf ? { padding: '7px 10px', textAlign: 'right', border: cellBorder } : undefined}
+              >
+                {r.workspaceName}
+              </th>
+            ))}
+            <th
+              className={isPdf ? undefined : 'px-4 py-2.5 text-right font-bold whitespace-nowrap bg-[#5C3A14]'}
+              style={isPdf ? { padding: '7px 10px', textAlign: 'right', border: cellBorder, background: '#5C3A14' } : undefined}
+            >
+              SV ở ngoài + NSV
+            </th>
+            <th
+              className={isPdf ? undefined : 'px-3 py-2.5 text-center font-semibold whitespace-nowrap min-w-[96px]'}
+              style={isPdf ? { padding: '7px 10px', textAlign: 'center', border: cellBorder, width: '92px' } : undefined}
+            >
+              Xu hướng
+            </th>
+          </tr>
+        </thead>
+        <tbody
+          className={isPdf ? undefined : 'divide-y divide-m3-outline-variant/40 tabular-nums'}
+          style={isPdf ? { fontVariantNumeric: 'tabular-nums' } : undefined}
+        >
+          <tr
+            className={isPdf ? undefined : 'bg-amber-500/15 font-semibold'}
+            style={isPdf ? { background: '#FEF3C7', fontWeight: 700 } : undefined}
+          >
+            <td style={isPdf ? { padding: pad, border: cellBorder } : undefined} className={isPdf ? undefined : 'px-4 py-2 text-m3-on-surface'}>
+              Tổng SV ở ngoài + NSV (đang sinh hoạt)
+            </td>
+            {report.rooms.map((r) => (
+              <td key={r.workspaceId} style={isPdf ? { padding: pad, textAlign: 'right', border: cellBorder } : undefined} className={isPdf ? undefined : 'px-3 py-2 text-right'}>
+                {r.studentsPlusDorm.activeStudents}
+              </td>
+            ))}
+            <td style={isPdf ? { padding: pad, textAlign: 'right', border: cellBorder } : undefined} className={isPdf ? undefined : 'px-4 py-2 text-right font-bold text-amber-800 dark:text-amber-300'}>
+              {comb.activeStudents}
+            </td>
+            <td style={isPdf ? { padding: pad, textAlign: 'center', border: cellBorder, color: '#6B7280' } : undefined} className={isPdf ? undefined : 'px-3 py-2 text-center text-m3-on-surface-variant'}>
+              —
+            </td>
+          </tr>
+          <tr>
+            <td style={isPdf ? { padding: pad, border: cellBorder } : undefined} className={isPdf ? undefined : 'px-4 py-1.5 text-m3-on-surface-variant pl-7'}>
+              • SV ở ngoài (chưa ở NSV)
+            </td>
+            {report.rooms.map((r) => (
+              <td key={r.workspaceId} style={isPdf ? { padding: pad, textAlign: 'right', border: cellBorder } : undefined} className={isPdf ? undefined : 'px-3 py-1.5 text-right'}>
+                {r.studentsPlusDorm.outsideStudentsCount}
+              </td>
+            ))}
+            <td style={isPdf ? { padding: pad, textAlign: 'right', border: cellBorder, fontWeight: 600 } : undefined} className={isPdf ? undefined : 'px-4 py-1.5 text-right font-semibold'}>
+              {comb.outsideStudentsCount}
+            </td>
+            <td style={isPdf ? { padding: pad, textAlign: 'center', border: cellBorder, color: '#6B7280' } : undefined} className={isPdf ? undefined : 'px-3 py-1.5 text-center text-m3-on-surface-variant'}>
+              —
+            </td>
+          </tr>
+          <tr>
+            <td style={isPdf ? { padding: pad, border: cellBorder } : undefined} className={isPdf ? undefined : 'px-4 py-1.5 text-m3-on-surface-variant pl-7'}>
+              • Đang ở Nhà Sinh Viên (NSV)
+            </td>
+            {report.rooms.map((r) => (
+              <td key={r.workspaceId} style={isPdf ? { padding: pad, textAlign: 'right', border: cellBorder } : undefined} className={isPdf ? undefined : 'px-3 py-1.5 text-right'}>
+                {r.studentsPlusDorm.dormMembersCount}
+              </td>
+            ))}
+            <td style={isPdf ? { padding: pad, textAlign: 'right', border: cellBorder, fontWeight: 600 } : undefined} className={isPdf ? undefined : 'px-4 py-1.5 text-right font-semibold'}>
+              {comb.dormMembersCount}
+            </td>
+            <td style={isPdf ? { padding: pad, textAlign: 'center', border: cellBorder, color: '#6B7280' } : undefined} className={isPdf ? undefined : 'px-3 py-1.5 text-center text-m3-on-surface-variant'}>
+              —
+            </td>
+          </tr>
+          <tr>
+            <td style={isPdf ? { padding: pad, border: cellBorder } : undefined} className={isPdf ? undefined : 'px-4 py-1.5 text-m3-on-surface-variant'}>
+              Báp-têm mới ({report.periodLabel})
+            </td>
+            {report.rooms.map((r) => (
+              <td key={r.workspaceId} style={isPdf ? { padding: pad, textAlign: 'right', border: cellBorder } : undefined} className={isPdf ? undefined : 'px-3 py-1.5 text-right'}>
+                {r.studentsPlusDorm.baptismsInPeriod}
+              </td>
+            ))}
+            <td style={isPdf ? { padding: pad, textAlign: 'right', border: cellBorder, fontWeight: 600 } : undefined} className={isPdf ? undefined : 'px-4 py-1.5 text-right font-semibold'}>
+              {comb.baptismsInPeriod}
+            </td>
+            <td style={isPdf ? { padding: pad, textAlign: 'center', border: cellBorder, color: '#6B7280' } : undefined} className={isPdf ? undefined : 'px-3 py-1.5 text-center text-m3-on-surface-variant'}>
+              —
+            </td>
+          </tr>
+
+          <tr
+            className={isPdf ? undefined : 'bg-m3-surface-high/60'}
+            style={isPdf ? { background: '#EFECE6', fontWeight: 700 } : undefined}
+          >
+            <td
+              colSpan={3 + report.rooms.length}
+              style={isPdf ? { padding: '4px 10px', border: cellBorder } : undefined}
+              className={isPdf ? undefined : 'px-4 py-1 text-[0.65rem] font-semibold text-m3-on-surface-variant'}
+            >
+              Cơ cấu khối Sinh viên (SV1–SV6) trong nhóm gộp
+            </td>
+          </tr>
+
+          {STUDENT_CATEGORIES.map((cat) => (
+            <tr key={cat}>
+              <td style={isPdf ? { padding: '4px 10px', border: cellBorder } : undefined} className={isPdf ? undefined : 'px-4 py-1.5 text-m3-on-surface'}>
+                {cat}
+              </td>
+              {report.rooms.map((r) => (
+                <td key={r.workspaceId} style={isPdf ? { padding: '4px 10px', textAlign: 'right', border: cellBorder } : undefined} className={isPdf ? undefined : 'px-3 py-1.5 text-right'}>
+                  {r.studentsPlusDorm.byCategory[cat]}
+                </td>
+              ))}
+              <td style={isPdf ? { padding: '4px 10px', textAlign: 'right', border: cellBorder, fontWeight: 600 } : undefined} className={isPdf ? undefined : 'px-4 py-1.5 text-right font-semibold'}>
+                {comb.byCategory[cat]}
+              </td>
+              <td style={isPdf ? { padding: '4px 10px', textAlign: 'center', border: cellBorder, color: '#6B7280' } : undefined} className={isPdf ? undefined : 'px-3 py-1.5 text-center text-m3-on-surface-variant'}>
+                —
+              </td>
+            </tr>
+          ))}
+
+          <tr
+            className={isPdf ? undefined : 'bg-m3-surface-high/60'}
+            style={isPdf ? { background: '#EFECE6', fontWeight: 700 } : undefined}
+          >
+            <td
+              colSpan={3 + report.rooms.length}
+              style={isPdf ? { padding: '4px 10px', border: cellBorder } : undefined}
+              className={isPdf ? undefined : 'px-4 py-1 text-[0.65rem] font-semibold text-m3-on-surface-variant'}
+            >
+              Chi tiết 7 buổi nhóm — TB/tuần (Tổng lượt · Tỷ lệ chuyên cần %)
+            </td>
+          </tr>
+
+          {MEETINGS.map((mt) => {
+            const rate =
+              comb.activeStudents > 0
+                ? Math.round((comb.meetingAverages[mt.key] / comb.activeStudents) * 1000) / 10
+                : 0;
+            return (
+              <tr key={mt.key}>
+                <td style={isPdf ? { padding: pad, border: cellBorder } : undefined} className={isPdf ? undefined : 'px-4 py-1.5 text-m3-on-surface'}>
+                  {mt.label}
+                </td>
+                {report.rooms.map((r) => (
+                  <td key={r.workspaceId} style={isPdf ? { padding: pad, textAlign: 'right', border: cellBorder } : undefined} className={isPdf ? undefined : 'px-3 py-1.5 text-right'}>
+                    <span style={isPdf ? { fontWeight: 600 } : undefined} className={isPdf ? undefined : 'font-semibold'}>
+                      {r.studentsPlusDorm.meetingAverages[mt.key]}
+                    </span>
+                    <span style={isPdf ? { color: '#64748B', fontSize: '9px' } : undefined} className={isPdf ? undefined : 'text-[0.65rem] text-m3-on-surface-variant'}>
+                      {` (${r.studentsPlusDorm.meetingTotals[mt.key]} lượt)`}
+                    </span>
+                  </td>
+                ))}
+                <td
+                  style={isPdf ? { padding: pad, textAlign: 'right', border: cellBorder, fontWeight: 700, background: '#FEF3C7' } : undefined}
+                  className={isPdf ? undefined : 'px-4 py-1.5 text-right font-bold text-amber-800 dark:text-amber-300'}
+                >
+                  <span>{comb.meetingAverages[mt.key]}</span>
+                  <span style={isPdf ? { color: '#374151', fontSize: '9px', fontWeight: 500 } : undefined} className={isPdf ? undefined : 'text-[0.65rem] font-normal text-m3-on-surface-variant'}>
+                    {` (${comb.meetingTotals[mt.key]} · ${rate}%)`}
+                  </span>
+                </td>
+                <td
+                  style={isPdf ? { padding: pad, textAlign: 'center', border: cellBorder } : undefined}
+                  className={isPdf ? undefined : 'px-2.5 py-1.5 text-center min-w-[96px]'}
+                >
+                  <TrendSparklineCell trend={comb.meetingTrends[mt.key]} isPdf={isPdf} />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    );
+  };
+
   return (
     <div className="fixed inset-0 z-[65] flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-3 sm:p-4">
       <div
@@ -711,6 +926,18 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
               <GraduationCap className="w-3.5 h-3.5" />
               <span>Nhà Sinh Viên (NSV)</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setScope('students_plus_dorm')}
+              className={`min-h-[34px] inline-flex items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors ${
+                scope === 'students_plus_dorm'
+                  ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 ring-1 ring-amber-600/35'
+                  : 'text-m3-on-surface-variant hover:text-m3-on-surface'
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span>SV ở ngoài + NSV</span>
+            </button>
           </div>
         </div>
 
@@ -773,12 +1000,12 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
                     <div className="scroll-smooth-x">{renderAllTable(false)}</div>
                   </div>
                 </>
-              ) : (
+              ) : scope === 'students' ? (
                 <>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     <div className="rounded-2xl bg-m3-primary-container/70 p-3.5">
                       <div className="text-[0.65rem] font-semibold text-m3-on-primary-container">
-                        Tổng Sinh viên (SV1–SV6)
+                        Tổng Nhà Sinh Viên (NSV)
                       </div>
                       <div className="mt-1 text-2xl font-bold tabular-nums text-m3-on-primary-container">
                         {report.combinedStudents.activeStudents}
@@ -789,7 +1016,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
                     </div>
                     <div className="rounded-2xl bg-m3-secondary-container/85 p-3.5">
                       <div className="text-[0.65rem] font-semibold text-m3-on-secondary-container">
-                        SV Báp-têm mới ({report.periodLabel})
+                        Nhà SV Báp-têm mới ({report.periodLabel})
                       </div>
                       <div className="mt-1 text-2xl font-bold tabular-nums text-m3-on-secondary-container">
                         {report.combinedStudents.baptismsInPeriod}
@@ -797,7 +1024,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
                     </div>
                     <div className="rounded-2xl bg-m3-surface p-3.5">
                       <div className="text-[0.65rem] font-semibold text-m3-on-surface-variant">
-                        TB SV Bàn-Chúa / tuần
+                        TB Nhà SV Bàn-Chúa / tuần
                       </div>
                       <div className="mt-1 text-2xl font-bold tabular-nums text-m3-on-surface">
                         {report.combinedStudents.meetingAverages.lordsTable}
@@ -805,7 +1032,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
                     </div>
                     <div className="rounded-2xl bg-m3-surface p-3.5">
                       <div className="text-[0.65rem] font-semibold text-m3-on-surface-variant">
-                        TB SV Tổ nhỏ / tuần
+                        TB Nhà SV Tổ nhỏ / tuần
                       </div>
                       <div className="mt-1 text-2xl font-bold tabular-nums text-m3-on-surface">
                         {report.combinedStudents.meetingAverages.smallGroup}
@@ -816,6 +1043,50 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
                     <div className="scroll-smooth-x">{renderStudentTable(false)}</div>
                   </div>
                 </>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div className="rounded-2xl bg-amber-500/15 p-3.5 border border-amber-600/20">
+                      <div className="text-[0.65rem] font-semibold text-amber-900 dark:text-amber-200">
+                        Tổng SV ở ngoài + NSV
+                      </div>
+                      <div className="mt-1 text-2xl font-bold tabular-nums text-amber-900 dark:text-amber-200">
+                        {report.combinedStudentsPlusDorm.activeStudents}
+                      </div>
+                      <div className="text-[0.6rem] text-amber-800/80 dark:text-amber-300/80 tabular-nums">
+                        Ngoài: {report.combinedStudentsPlusDorm.outsideStudentsCount} · NSV:{' '}
+                        {report.combinedStudentsPlusDorm.dormMembersCount}
+                      </div>
+                    </div>
+                    <div className="rounded-2xl bg-m3-secondary-container/85 p-3.5">
+                      <div className="text-[0.65rem] font-semibold text-m3-on-secondary-container">
+                        Báp-têm mới ({report.periodLabel})
+                      </div>
+                      <div className="mt-1 text-2xl font-bold tabular-nums text-m3-on-secondary-container">
+                        {report.combinedStudentsPlusDorm.baptismsInPeriod}
+                      </div>
+                    </div>
+                    <div className="rounded-2xl bg-m3-surface p-3.5">
+                      <div className="text-[0.65rem] font-semibold text-m3-on-surface-variant">
+                        TB Bàn-Chúa / tuần
+                      </div>
+                      <div className="mt-1 text-2xl font-bold tabular-nums text-m3-on-surface">
+                        {report.combinedStudentsPlusDorm.meetingAverages.lordsTable}
+                      </div>
+                    </div>
+                    <div className="rounded-2xl bg-m3-surface p-3.5">
+                      <div className="text-[0.65rem] font-semibold text-m3-on-surface-variant">
+                        TB Cầu nguyện / tuần
+                      </div>
+                      <div className="mt-1 text-2xl font-bold tabular-nums text-m3-on-surface">
+                        {report.combinedStudentsPlusDorm.meetingAverages.prayer}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="rounded-2xl bg-m3-surface overflow-hidden">
+                    <div className="scroll-smooth-x">{renderCombinedStudentDormTable(false)}</div>
+                  </div>
+                </>
               )}
             </>
           ) : null}
@@ -824,7 +1095,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
         {/* Footer Export Actions */}
         <div className="px-5 sm:px-6 py-4 bg-m3-surface-low border-t border-m3-outline-variant/50 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
           <span className="text-[0.65rem] text-m3-on-surface-variant">
-            Xuất đầy đủ <strong>Số tổng</strong>, <strong>Chi tiết SV1–SV6</strong> &amp; <strong>Danh sách tên SV1–SV6</strong>.
+            Xuất đầy đủ <strong>Số tổng</strong>, <strong>Nhà SV</strong> &amp; <strong>SV ở ngoài + NSV</strong>.
           </span>
           <div className="flex items-center gap-2 flex-wrap">
             <button
@@ -851,7 +1122,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
               ) : (
                 <FileSpreadsheet className="w-4 h-4" />
               )}
-              <span>{exportingExcel ? 'Đang xuất Excel...' : 'Excel (6 sheet)'}</span>
+              <span>{exportingExcel ? 'Đang xuất Excel...' : 'Excel (7 sheet)'}</span>
             </button>
             <button
               type="button"
@@ -864,7 +1135,13 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
               ) : (
                 <FileDown className="w-4 h-4" />
               )}
-              <span>{exportingPdf ? 'Đang xuất...' : 'Xuất PDF'}</span>
+              <span>
+                {exportingPdf
+                  ? 'Đang xuất...'
+                  : scope === 'students_plus_dorm'
+                  ? 'Xuất PDF SV + NSV'
+                  : 'Xuất PDF'}
+              </span>
             </button>
           </div>
         </div>
@@ -948,7 +1225,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
                 <div style={{ fontWeight: 700, fontSize: '13.5px', color: '#4F6D5A' }}>
                   {report.periodLabel}
                 </div>
-                <div>Ngày xuất: {formatDateVN(new Date())} · Trang 1/2</div>
+                <div>Ngày xuất: {formatDateVN(new Date())} · Trang 1/3</div>
               </div>
             </div>
 
@@ -995,7 +1272,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
               }}
             >
               <span>Hệ thống Điểm Danh Hội Thánh · Khu vực Phía Tây</span>
-              <span>Trang 1/2</span>
+              <span>Trang 1/3</span>
             </div>
           </div>
 
@@ -1062,7 +1339,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
                 <div style={{ fontWeight: 700, fontSize: '13.5px', color: '#1E3A5F' }}>
                   {report.periodLabel}
                 </div>
-                <div>Ngày xuất: {formatDateVN(new Date())} · Trang 2/2</div>
+                <div>Ngày xuất: {formatDateVN(new Date())} · Trang 2/3</div>
               </div>
             </div>
 
@@ -1108,8 +1385,145 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
                 lineHeight: 1.35,
               }}
             >
-              <span>Hệ thống Điểm Danh Hội Thánh · Khu vực Phía Tây — Sinh viên (SV1–SV6)</span>
-              <span>Trang 2/2</span>
+              <span>Hệ thống Điểm Danh Hội Thánh · Khu vực Phía Tây — Nhà Sinh Viên (NSV)</span>
+              <span>Trang 2/3</span>
+            </div>
+          </div>
+
+          {/* PAGE 3: BÁO CÁO TỔNG HỢP — SV Ở NGOÀI + NSV */}
+          <div
+            ref={pdfPage3Ref}
+            style={{
+              width: '1120px',
+              background: '#FFFFFF',
+              color: '#1C1F1C',
+              padding: '26px 32px',
+              fontFamily: '"Be Vietnam Pro", "Segoe UI", Arial, sans-serif',
+              boxSizing: 'border-box',
+              marginTop: '24px',
+              lineHeight: 1.4,
+            }}
+          >
+            <div
+              style={{
+                borderBottom: '2px solid #7A4E1D',
+                paddingBottom: '12px',
+                marginBottom: '16px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-end',
+                gap: '20px',
+              }}
+            >
+              <div style={{ flex: '1 1 auto', minWidth: 0 }}>
+                <div
+                  style={{
+                    fontSize: '17px',
+                    fontWeight: 700,
+                    color: '#5C3A14',
+                    lineHeight: 1.4,
+                    whiteSpace: 'nowrap',
+                    margin: 0,
+                  }}
+                >
+                  BÁO CÁO TỔNG HỢP — SV Ở NGOÀI + NSV
+                </div>
+                <div
+                  style={{
+                    fontSize: '11.5px',
+                    color: '#4E5650',
+                    marginTop: '4px',
+                    lineHeight: 1.4,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  Gồm SV1–SV6 ở ngoài + thành viên đang ở Nhà SV tại {report.rooms.map((r) => r.workspaceName).join(' • ')} (đã loại trùng &amp; người rời đi)
+                </div>
+              </div>
+              <div
+                style={{
+                  textAlign: 'right',
+                  fontSize: '11px',
+                  color: '#4E5650',
+                  flexShrink: 0,
+                  whiteSpace: 'nowrap',
+                  lineHeight: 1.45,
+                }}
+              >
+                <div style={{ fontWeight: 700, fontSize: '13.5px', color: '#7A4E1D' }}>
+                  {report.periodLabel}
+                </div>
+                <div>Ngày xuất: {formatDateVN(new Date())}{scope === 'students_plus_dorm' ? '' : ' · Trang 3/3'}</div>
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(4, 1fr)',
+                gap: '12px',
+                marginBottom: '14px',
+              }}
+            >
+              {[
+                {
+                  label: 'Tổng SV ở ngoài + NSV',
+                  value: report.combinedStudentsPlusDorm.activeStudents,
+                  sub: `Ngoài: ${report.combinedStudentsPlusDorm.outsideStudentsCount} · NSV: ${report.combinedStudentsPlusDorm.dormMembersCount}`,
+                  bg: '#FEF3C7',
+                },
+                {
+                  label: 'Báp-têm mới trong kỳ',
+                  value: report.combinedStudentsPlusDorm.baptismsInPeriod,
+                  sub: report.periodLabel,
+                  bg: '#EFE0D1',
+                },
+                {
+                  label: 'TB Bàn-Chúa / tuần',
+                  value: report.combinedStudentsPlusDorm.meetingAverages.lordsTable,
+                  sub: `${report.combinedStudentsPlusDorm.meetingTotals.lordsTable} lượt`,
+                  bg: '#F4F1EC',
+                },
+                {
+                  label: 'TB Cầu nguyện / tuần',
+                  value: report.combinedStudentsPlusDorm.meetingAverages.prayer,
+                  sub: `${report.combinedStudentsPlusDorm.meetingTotals.prayer} lượt`,
+                  bg: '#F4F1EC',
+                },
+              ].map((card) => (
+                <div
+                  key={card.label}
+                  style={{ background: card.bg, borderRadius: '10px', padding: '10px 14px', lineHeight: 1.35 }}
+                >
+                  <div style={{ fontSize: '10.5px', fontWeight: 600, color: '#374151', whiteSpace: 'nowrap' }}>
+                    {card.label}
+                  </div>
+                  <div style={{ fontSize: '22px', fontWeight: 700, color: '#5C3A14', marginTop: '4px', lineHeight: 1.2 }}>
+                    {card.value}
+                  </div>
+                  <div style={{ fontSize: '9.5px', color: '#4E5650', marginTop: '2px' }}>
+                    {card.sub}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {renderCombinedStudentDormTable(true)}
+
+            <div
+              style={{
+                marginTop: '14px',
+                paddingTop: '8px',
+                borderTop: '1px solid #CBD5E1',
+                display: 'flex',
+                justifyContent: 'space-between',
+                fontSize: '10px',
+                color: '#4E5650',
+                lineHeight: 1.35,
+              }}
+            >
+              <span>Hệ thống Điểm Danh Hội Thánh · Khu vực Phía Tây — SV ở ngoài + NSV</span>
+              <span>{scope === 'students_plus_dorm' ? 'Trang 1/1' : 'Trang 3/3'}</span>
             </div>
           </div>
         </div>

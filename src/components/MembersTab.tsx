@@ -762,11 +762,11 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       baptismDate: parsedBaptism,
       phone: form.phone.trim(),
       note: form.note.trim(),
-      membershipStatus: editingMember?.membershipStatus ?? form.membershipStatus,
+      membershipStatus: editingMember?.membershipStatus ?? 'active',
       monthlyStatuses: nextMonthlyStatuses,
       isActive: editingMember
         ? editingMember.isActive
-        : form.membershipStatus === 'active' || form.membershipStatus === 'new_transfer',
+        : true,
       inStudentDorm: form.inStudentDorm,
       ...(editingMember?.activeMonths ? { activeMonths: editingMember.activeMonths } : {}),
     };

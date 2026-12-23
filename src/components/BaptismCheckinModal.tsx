@@ -272,7 +272,7 @@ export const BaptismCheckinModal: React.FC<BaptismCheckinModalProps> = ({
       baptismDate: parsedDate,
       phone: phone.trim(),
       note: note.trim(),
-      membershipStatus: status,
+      membershipStatus: 'active',
       monthlyStatuses: { [bapMonthKey]: status },
       isActive: true,
     };

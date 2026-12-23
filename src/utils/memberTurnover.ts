@@ -1,18 +1,43 @@
 import { AttendanceWeekDoc, countMeetings, Member, MembershipStatus } from '../types';
 
+function normalizeStatusValue(val: unknown): MembershipStatus | undefined {
+  if (val === 'active' || val === 'new_transfer' || val === 'left') return val;
+  if (val === 'paused') return 'left';
+  return undefined;
+}
+
 export function getMemberStatusForMonth(member: Member, monthKey: string): MembershipStatus {
-  const perMonth = member.monthlyStatuses?.[monthKey] as string | undefined;
-  if (perMonth === 'active' || perMonth === 'new_transfer' || perMonth === 'left') {
-    return perMonth;
+  const map = member.monthlyStatuses;
+  if (map && typeof map === 'object') {
+    const exact = normalizeStatusValue(map[monthKey]);
+    if (exact) return exact;
+
+    const validKeys = Object.keys(map)
+      .filter((k) => /^\d{4}-\d{2}$/.test(k) && normalizeStatusValue(map[k]) !== undefined)
+      .sort();
+
+    if (validKeys.length > 0) {
+      let latestPastKey: string | null = null;
+      for (const k of validKeys) {
+        if (k < monthKey) latestPastKey = k;
+        else break;
+      }
+
+      if (latestPastKey) {
+        const pastStatus = normalizeStatusValue(map[latestPastKey])!;
+        // 'left' carries forward into future months; 'new_transfer' becomes regular 'active'
+        return pastStatus === 'left' ? 'left' : 'active';
+      }
+
+      // Only future status changes exist (all keys > monthKey): do NOT leak them backward
+      // and do NOT fall back to a global membershipStatus that may have been set for a future month.
+      return 'active';
+    }
   }
-  if (perMonth === 'paused') {
-    return 'left';
-  }
-  const base = member.membershipStatus as string | undefined;
-  if (base === 'paused') {
-    return 'left';
-  }
-  return member.membershipStatus ?? (member.isActive === false ? 'left' : 'active');
+
+  const base = normalizeStatusValue(member.membershipStatus);
+  if (base) return base;
+  return member.isActive === false ? 'left' : 'active';
 }
 
 export interface MonthlyTurnoverResult {

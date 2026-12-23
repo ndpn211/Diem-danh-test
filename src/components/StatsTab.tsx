@@ -508,44 +508,28 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                         fontWeight: 700,
                         textAlign: 'center',
                         padding: headPad,
-                        minWidth: isForExport ? (isDenseExport ? '78px' : '96px') : '104px',
-                        whiteSpace: isDenseExport ? 'normal' : 'nowrap',
-                      }}
-                    >
-                      {isDenseExport ? 'Tăng/Giảm' : 'Tăng/Giảm (+/-)'}
-                    </th>
-                    <th
-                      style={{
-                        border: `1px solid ${p.border}`,
-                        backgroundColor: p.subHeadBg,
-                        color: p.text,
-                        fontWeight: 700,
-                        textAlign: 'center',
-                        padding: headPad,
-                        minWidth: isForExport ? (isDenseExport ? '60px' : '74px') : '78px',
+                        minWidth: isForExport ? (isDenseExport ? '94px' : '116px') : '124px',
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      Tỷ lệ (%)
+                      {mode === 'month' ? 'So với T. trước' : 'So với năm trước'}
                     </th>
                   </>
                 )}
-                {mode === 'year' && (
-                  <th
-                    style={{
-                      border: `1px solid ${p.border}`,
-                      backgroundColor: p.warmBg,
-                      color: p.warmText,
-                      fontWeight: 700,
-                      textAlign: 'center',
-                      padding: headPad,
-                      minWidth: isForExport ? (isDenseExport ? '68px' : '82px') : '88px',
-                      whiteSpace: isDenseExport ? 'normal' : 'nowrap',
-                    }}
-                  >
-                    Mục tiêu năm
-                  </th>
-                )}
+                <th
+                  style={{
+                    border: `1px solid ${p.border}`,
+                    backgroundColor: p.warmBg,
+                    color: p.warmText,
+                    fontWeight: 700,
+                    textAlign: 'center',
+                    padding: headPad,
+                    minWidth: isForExport ? (isDenseExport ? '88px' : '108px') : '116px',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  So với MT
+                </th>
               </>
             )}
           </tr>
@@ -693,68 +677,89 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                     >
                       {row.currentValue}
                     </td>
-                    {showCompare && (
-                      <>
+                    {showCompare && (() => {
+                      const prevVal = row.previousValue;
+                      const hasPrev = typeof prevVal === 'number' && prevVal > 0;
+                      const deltaPrev = hasPrev ? Math.round((row.currentValue - prevVal) * 10) / 10 : 0;
+                      const pctPrev = hasPrev ? Math.round((deltaPrev / prevVal) * 1000) / 10 : 0;
+                      const prevColor = !hasPrev ? p.subtle : deltaPrev > 0 ? p.up : deltaPrev < 0 ? p.down : p.subtle;
+                      const prevBadgeText = !hasPrev
+                        ? '—'
+                        : deltaPrev > 0
+                        ? `▲ +${deltaPrev} (+${pctPrev}%)`
+                        : deltaPrev < 0
+                        ? `▼ ${deltaPrev} (${pctPrev}%)`
+                        : '= 0 (0%)';
+
+                      return (
+                        <>
+                          <td
+                            className="tabular-nums"
+                            style={{
+                              border: `1px solid ${p.border}`,
+                              backgroundColor: p.subHeadBg,
+                              color: p.muted,
+                              fontWeight: 500,
+                              textAlign: 'center',
+                              padding: cellPad,
+                            }}
+                          >
+                            {row.previousValue}
+                          </td>
+                          <td
+                            className="tabular-nums"
+                            style={{
+                              border: `1px solid ${p.border}`,
+                              backgroundColor: rowBg,
+                              color: prevColor,
+                              fontWeight: 700,
+                              textAlign: 'center',
+                              padding: cellPad,
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {prevBadgeText}
+                          </td>
+                        </>
+                      );
+                    })()}
+                    {(() => {
+                      const targetItems = targets[selectedYear]?.items as
+                        | Record<string, { annual: number; monthly: number } | undefined>
+                        | undefined;
+                      const targetPair = targetItems?.[row.key];
+                      const targetVal =
+                        mode === 'year'
+                          ? (row.annualTarget ?? targetPair?.annual ?? 0)
+                          : (targetPair?.monthly ?? 0);
+                      const hasTarget = targetVal > 0;
+                      const deltaTarget = hasTarget ? Math.round((row.currentValue - targetVal) * 10) / 10 : 0;
+                      const pctTarget = hasTarget ? Math.round((row.currentValue / targetVal) * 1000) / 10 : 0;
+                      const mtColor = !hasTarget ? p.subtle : deltaTarget >= 0 ? p.up : p.down;
+                      const mtBadgeText = !hasTarget
+                        ? 'Chưa đặt MT'
+                        : deltaTarget >= 0
+                        ? `▲ +${deltaTarget} (${pctTarget}%)`
+                        : `▼ ${deltaTarget} (${pctTarget}%)`;
+
+                      return (
                         <td
                           className="tabular-nums"
                           style={{
                             border: `1px solid ${p.border}`,
-                            backgroundColor: p.subHeadBg,
-                            color: p.muted,
-                            fontWeight: 500,
-                            textAlign: 'center',
-                            padding: cellPad,
-                          }}
-                        >
-                          {row.previousValue}
-                        </td>
-                        <td
-                          className="tabular-nums"
-                          style={{
-                            border: `1px solid ${p.border}`,
-                            backgroundColor: rowBg,
-                            color: dColor,
+                            backgroundColor: p.warmBg,
+                            color: mtColor,
                             fontWeight: 700,
                             textAlign: 'center',
                             padding: cellPad,
                             whiteSpace: 'nowrap',
                           }}
+                          title={hasTarget ? `Mục tiêu: ${targetVal}` : 'Chưa đặt mục tiêu'}
                         >
-                          {arrow} {formatSignedNumber(row.delta.diff)}
+                          {mtBadgeText}
                         </td>
-                        <td
-                          className="tabular-nums"
-                          style={{
-                            border: `1px solid ${p.border}`,
-                            backgroundColor: rowBg,
-                            color: dColor,
-                            fontWeight: 700,
-                            textAlign: 'center',
-                            padding: cellPad,
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {row.delta.direction === 'flat'
-                            ? '0%'
-                            : `${formatSignedNumber(row.delta.percent)}%`}
-                        </td>
-                      </>
-                    )}
-                    {mode === 'year' && (
-                      <td
-                        className="tabular-nums"
-                        style={{
-                          border: `1px solid ${p.border}`,
-                          backgroundColor: p.warmBg,
-                          color: p.warmText,
-                          fontWeight: 700,
-                          textAlign: 'center',
-                          padding: cellPad,
-                        }}
-                      >
-                        {row.annualTarget && row.annualTarget > 0 ? row.annualTarget : '—'}
-                      </td>
-                    )}
+                      );
+                    })()}
                   </>
                 )}
               </tr>

@@ -7,7 +7,7 @@ import {
   Cloud,
   Eye,
   EyeOff,
-  HeartHandshake,
+  FileSpreadsheet,
   KeyRound,
   Lock,
   LogIn,
@@ -33,7 +33,7 @@ import { AttendanceTab } from './components/AttendanceTab';
 import { MembersTab } from './components/MembersTab';
 import { StatsTab } from './components/StatsTab';
 import { TargetsTab } from './components/TargetsTab';
-import { FollowUpsTab } from './components/FollowUpsTab';
+import { ReportsTab } from './components/ReportsTab';
 import { AccountModal } from './components/AccountModal';
 import { AccessSummaryModal } from './components/AccessSummaryModal';
 import { DisplaySettingsModal } from './components/DisplaySettingsModal';
@@ -50,7 +50,7 @@ const NAV_TABS: { id: TabId; label: string; shortLabel: string; icon: React.Comp
   { id: 'members', label: 'Thành viên', shortLabel: 'Thành viên', icon: Users },
   { id: 'stats', label: 'Thống kê', shortLabel: 'Thống kê', icon: BarChart3 },
   { id: 'targets', label: 'Mục tiêu', shortLabel: 'Mục tiêu', icon: Target },
-  { id: 'followups', label: 'Thực hiện', shortLabel: 'Thực hiện', icon: HeartHandshake },
+  { id: 'reports', label: 'Báo cáo', shortLabel: 'Báo cáo', icon: FileSpreadsheet },
 ];
 
 function AppContent() {
@@ -226,17 +226,15 @@ function AppContent() {
     canAccessTabs &&
     !isViewer &&
     canEditStructure &&
-    (activeTab === 'members' || activeTab === 'followups');
+    activeTab === 'members';
 
   const handleFabClick = () => {
     if (activeTab === 'members') {
       setMemberFabTrigger((n) => n + 1);
-    } else if (activeTab === 'followups') {
-      setFollowUpFabTrigger((n) => n + 1);
     }
   };
 
-  const fabLabel = activeTab === 'members' ? 'Thêm thành viên' : 'Thêm mục chăm sóc';
+  const fabLabel = 'Thêm thành viên';
 
   return (
     <div className="min-h-dvh w-full max-w-full bg-m3-bg text-m3-on-surface flex m3-transition">
@@ -782,20 +780,18 @@ function AppContent() {
                 />
               )}
 
-              {activeTab === 'followups' && (
-                <FollowUpsTab
+              {activeTab === 'reports' && (
+                <ReportsTab
+                  defaultYear={selectedYear}
+                  defaultMonth={selectedMonth}
                   members={store.members}
-                  groups={allGroups}
                   attendance={store.attendance}
-                  followups={store.followups}
-                  selectedWeekKey={selectedWeekKey}
-                  onSelectWeekKey={setSelectedWeekKey}
-                  onSaveFollowUp={saveFollowUp}
-                  onDeleteFollowUp={deleteFollowUp}
+                  targets={store.targets}
+                  workspaceNames={workspaceNames}
+                  activeWorkspaceId={activeWorkspaceId}
+                  workspaceShortName={activeWorkspaceShortName}
+                  canExportWestRegion={canExportWestRegion}
                   onToast={showToast}
-                  displayPrefs={displayPrefs}
-                  canEdit={canEditStructure}
-                  fabAddTrigger={followUpFabTrigger}
                 />
               )}
             </>

@@ -1,4 +1,4 @@
-export type TabId = 'attendance' | 'members' | 'stats' | 'targets' | 'followups';
+export type TabId = 'attendance' | 'members' | 'stats' | 'targets' | 'reports';
 
 export type MemberCategory =
   | 'Thiếu niên'

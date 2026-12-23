@@ -41,8 +41,8 @@ export const FloatingQuickSearch: React.FC<FloatingQuickSearchProps> = ({
 
   const hasQuery = query.trim().length > 0;
   const fabBottomClass = offsetForFab
-    ? 'bottom-[146px] md:bottom-[92px]'
-    : 'bottom-[86px] md:bottom-6';
+    ? 'bottom-[136px] md:bottom-[78px]'
+    : 'bottom-[82px] md:bottom-6';
 
   return (
     <>
@@ -104,13 +104,15 @@ export const FloatingQuickSearch: React.FC<FloatingQuickSearchProps> = ({
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Mở tìm kiếm nhanh"
-          title="Tìm kiếm nhanh"
-          className={`print-hidden fixed right-3.5 ${fabBottomClass} z-40 h-9 px-2.5 inline-flex items-center justify-center gap-1 rounded-full bg-m3-primary/70 text-m3-on-primary backdrop-blur-md border border-white/25 shadow-sm hover:bg-m3-primary/85 active:scale-95 m3-transition`}
+          title={hasQuery ? `Tìm (${matchCount})` : 'Tìm kiếm nhanh'}
+          className={`print-hidden fixed right-3.5 md:right-5 ${fabBottomClass} z-40 h-11 w-11 inline-flex items-center justify-center rounded-2xl bg-m3-primary-container/55 text-m3-on-primary-container backdrop-blur-md border border-m3-primary/30 shadow-sm hover:bg-m3-primary-container/80 active:scale-95 m3-transition`}
         >
-          <Search className="w-3.5 h-3.5 shrink-0" />
-          <span className="text-[0.65rem] font-semibold whitespace-nowrap">
-            {hasQuery ? `Tìm (${matchCount})` : 'Tìm'}
-          </span>
+          <Search className="w-[18px] h-[18px] shrink-0 stroke-[2.2]" />
+          {hasQuery && (
+            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-m3-primary text-[0.6rem] font-bold text-m3-on-primary inline-flex items-center justify-center tabular-nums shadow-sm">
+              {matchCount}
+            </span>
+          )}
         </button>
       )}
     </>

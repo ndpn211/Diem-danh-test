@@ -412,24 +412,19 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
   return (
     <div className="space-y-4">
       <div className="bg-m3-surface-low rounded-2xl p-2.5 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-2.5 m3-transition">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5">
-          <div className="flex items-center gap-1.5">
-            <label className="text-[0.65rem] font-semibold text-m3-on-variant shrink-0">Năm cài đặt:</label>
-            <select
-              value={selectedYear}
-              onChange={(e) => onSelectYear(Number(e.target.value))}
-              className="flex-1 sm:flex-none min-h-[34px] rounded-full bg-m3-surface-high px-3 text-[0.6875rem] sm:text-[0.6875rem] font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
-            >
-              {[2025, 2026, 2027, 2028].map((y) => (
-                <option key={y} value={y}>
-                  Năm {y}
-                </option>
-              ))}
-            </select>
-          </div>
-          <p className="text-[0.65rem] text-m3-on-variant leading-snug">
-            Cài đặt riêng Mục tiêu Năm và Mục tiêu Tháng cho {TARGET_METRICS.length} chỉ số.
-          </p>
+        <div className="flex items-center gap-1.5">
+          <label className="text-[0.65rem] font-semibold text-m3-on-variant shrink-0">Năm cài đặt:</label>
+          <select
+            value={selectedYear}
+            onChange={(e) => onSelectYear(Number(e.target.value))}
+            className="flex-1 sm:flex-none min-h-[34px] rounded-full bg-m3-surface-high px-3 text-[0.6875rem] sm:text-[0.6875rem] font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
+          >
+            {[2025, 2026, 2027, 2028].map((y) => (
+              <option key={y} value={y}>
+                Năm {y}
+              </option>
+            ))}
+          </select>
         </div>
 
         {canEdit && (

@@ -359,9 +359,9 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
             </select>
           </div>
 
-          {/* Week / Month stepper with direct month filter */}
+          {/* Week / Month stepper */}
           {viewMode === 'week' ? (
-            <div className="flex items-center gap-1.5 min-w-0 w-full lg:w-auto flex-wrap sm:flex-nowrap">
+            <div className="flex items-center gap-1.5 min-w-0 w-full lg:w-auto flex-nowrap">
               <div className="inline-flex items-center rounded-full bg-m3-surface-high p-0.5 shrink-0">
                 <button
                   type="button"
@@ -374,30 +374,14 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                       onSelectWeekKey(monthWeeks[0].weekKey);
                     }
                   }}
-                  className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
+                  className="h-6 w-6 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
                   aria-label="Tháng trước"
                 >
-                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <ChevronLeft className="w-3 h-3" />
                 </button>
-                <select
-                  value={weekInfo.month}
-                  onChange={(e) => {
-                    const nextMonth = Number(e.target.value);
-                    onSelectMonth(nextMonth);
-                    const monthWeeks = getWeeksInMonth(weekInfo.year, nextMonth);
-                    if (monthWeeks.length > 0) {
-                      onSelectWeekKey(monthWeeks[0].weekKey);
-                    }
-                  }}
-                  aria-label="Lọc theo tháng"
-                  className="min-h-[28px] bg-transparent px-1 text-[0.6875rem] font-semibold text-m3-on-surface tabular-nums focus:outline-none m3-transition text-center"
-                >
-                  {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-                    <option key={m} value={m}>
-                      Tháng {m}
-                    </option>
-                  ))}
-                </select>
+                <span className="px-1 text-[0.6875rem] font-semibold text-m3-on-surface tabular-nums whitespace-nowrap select-none">
+                  T{weekInfo.month}
+                </span>
                 <button
                   type="button"
                   onClick={() => {
@@ -409,10 +393,10 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                       onSelectWeekKey(monthWeeks[0].weekKey);
                     }
                   }}
-                  className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
+                  className="h-6 w-6 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
                   aria-label="Tháng sau"
                 >
-                  <ChevronRight className="w-3.5 h-3.5" />
+                  <ChevronRight className="w-3 h-3" />
                 </button>
               </div>
 
@@ -420,18 +404,22 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectWeekKey(shiftWeekKey(selectedWeekKey, -1))}
-                  className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
+                  className="h-7 w-7 flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
                   aria-label="Tuần trước"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <div className="min-h-[32px] flex-1 min-w-0 lg:flex-none flex items-center justify-center px-3 rounded-full bg-m3-surface text-[0.6875rem] font-medium text-m3-on-surface tabular-nums whitespace-nowrap truncate">
-                  {formatDateVN(weekInfo.startDate)} – {formatDateVN(weekInfo.endDate)}
+                <div className="min-h-[28px] flex-1 min-w-0 lg:flex-none flex items-center justify-center px-2 rounded-full bg-m3-surface text-[0.6875rem] font-medium text-m3-on-surface tabular-nums whitespace-nowrap">
+                  {(() => {
+                    const fmt = (d: Date) =>
+                      `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(-2)}`;
+                    return `${fmt(weekInfo.startDate)} – ${fmt(weekInfo.endDate)}`;
+                  })()}
                 </div>
                 <button
                   type="button"
                   onClick={() => onSelectWeekKey(shiftWeekKey(selectedWeekKey, 1))}
-                  className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
+                  className="h-7 w-7 flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
                   aria-label="Tuần sau"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -448,18 +436,9 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
-              <select
-                value={selectedMonth}
-                onChange={(e) => onSelectMonth(Number(e.target.value))}
-                aria-label="Chọn tháng"
-                className="min-h-[32px] flex-1 min-w-0 lg:flex-none text-center px-3 rounded-full bg-m3-surface text-[0.6875rem] font-medium text-m3-on-surface tabular-nums focus:bg-m3-surface-high focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
-              >
-                {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-                  <option key={m} value={m}>
-                    {formatMonthYearLabel(selectedYear, m)}
-                  </option>
-                ))}
-              </select>
+              <div className="min-h-[32px] flex-1 min-w-0 lg:flex-none flex items-center justify-center px-3 rounded-full bg-m3-surface text-[0.6875rem] font-medium text-m3-on-surface tabular-nums whitespace-nowrap select-none">
+                {formatMonthYearLabel(selectedYear, selectedMonth)}
+              </div>
               <button
                 type="button"
                 onClick={() => onSelectMonth(selectedMonth === 12 ? 1 : selectedMonth + 1)}

@@ -1836,7 +1836,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                   type="button"
                   disabled={!pdfIncludeKpi && !pdfIncludeTable && !pdfIncludeCharts}
                   onClick={() => void handleExportPDF()}
-                  className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-5 rounded-full bg-m3-error text-white hover:brightness-95 text-xs sm:text-sm font-semibold disabled:opacity-50 m3-transition"
+                  className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-5 rounded-full bg-m3-primary-container text-m3-on-primary-container hover:brightness-95 text-xs sm:text-sm font-semibold disabled:opacity-50 m3-transition"
                 >
                   <FileDown className="w-4 h-4 shrink-0" />
                   <span>Xuất PDF Thống kê</span>

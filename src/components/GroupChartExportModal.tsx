@@ -761,7 +761,7 @@ export const GroupChartExportModal: React.FC<GroupChartExportModalProps> = ({
                 type="button"
                 disabled={Boolean(busyKey)}
                 onClick={() => void handleExport('nsv', 'pdf')}
-                className="min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error hover:brightness-95 px-3 text-xs font-semibold text-white disabled:opacity-50 m3-transition"
+                className="min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container hover:brightness-95 px-3 text-xs font-semibold text-m3-on-primary-container disabled:opacity-50 m3-transition"
               >
                 {busyKey === 'nsv_pdf' ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
@@ -806,7 +806,7 @@ export const GroupChartExportModal: React.FC<GroupChartExportModalProps> = ({
                 type="button"
                 disabled={Boolean(busyKey)}
                 onClick={() => void handleExport('combined', 'pdf')}
-                className="min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error hover:brightness-95 px-3 text-xs font-semibold text-white disabled:opacity-50 m3-transition"
+                className="min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container hover:brightness-95 px-3 text-xs font-semibold text-m3-on-primary-container disabled:opacity-50 m3-transition"
               >
                 {busyKey === 'combined_pdf' ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />

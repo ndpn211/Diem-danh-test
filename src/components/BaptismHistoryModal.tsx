@@ -180,7 +180,7 @@ export const BaptismHistoryModal: React.FC<BaptismHistoryModalProps> = ({
                 onClick={() => setFormat('pdf')}
                 className={`min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-full text-xs sm:text-sm font-semibold m3-transition ${
                   format === 'pdf'
-                    ? 'bg-m3-error/15 text-m3-error ring-2 ring-m3-error/40'
+                    ? 'bg-m3-primary-container text-m3-on-primary-container ring-2 ring-m3-primary/40'
                     : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest'
                 }`}
               >
@@ -229,8 +229,8 @@ export const BaptismHistoryModal: React.FC<BaptismHistoryModalProps> = ({
               onClick={() => void handleExport()}
               className={`min-h-[40px] inline-flex items-center justify-center gap-1.5 px-5 rounded-full text-xs sm:text-sm font-semibold disabled:opacity-60 m3-transition ${
                 format === 'pdf'
-                  ? 'bg-m3-error text-white hover:brightness-95'
-                  : 'bg-m3-primary text-m3-on-primary hover:bg-m3-primary-hover'
+                  ? 'bg-m3-primary-container text-m3-on-primary-container hover:brightness-95'
+                  : 'bg-m3-primary-container text-m3-on-primary-container hover:brightness-95'
               }`}
             >
               {busy ? (

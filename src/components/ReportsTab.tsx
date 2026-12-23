@@ -529,7 +529,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
         <button
           type="button"
           onClick={() => setExcelModalOpen(true)}
-          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-4 text-xs font-semibold text-m3-on-primary hover:bg-m3-primary-hover m3-transition whitespace-nowrap"
+          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
         >
           <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
           <span>Xuất Excel</span>
@@ -547,7 +547,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
         <button
           type="button"
           onClick={() => onTriggerExport('members_pdf')}
-          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-4 text-xs font-semibold text-white hover:brightness-95 m3-transition whitespace-nowrap"
+          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
         >
           <FileDown className="w-3.5 h-3.5 shrink-0" />
           <span>Xuất PDF</span>
@@ -583,7 +583,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
         <button
           type="button"
           onClick={() => onTriggerExport('stats_pdf')}
-          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-4 text-xs font-semibold text-white hover:brightness-95 m3-transition whitespace-nowrap"
+          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
         >
           <FileDown className="w-3.5 h-3.5 shrink-0" />
           <span>Xuất PDF</span>
@@ -612,7 +612,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
           <button
             type="button"
             onClick={() => setChartModalOpen(true)}
-            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-amber-500/20 border border-amber-600/35 px-3.5 text-xs font-semibold text-amber-900 dark:text-amber-200 hover:bg-amber-500/30 m3-transition whitespace-nowrap"
+            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-3.5 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
           >
             <BarChart3 className="w-3.5 h-3.5 shrink-0" />
             <span>Xuất Chart</span>
@@ -632,7 +632,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
           <button
             type="button"
             onClick={() => onTriggerExport('targets_year_pdf')}
-            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-3.5 text-xs font-semibold text-white hover:brightness-95 m3-transition whitespace-nowrap"
+            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-3.5 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
           >
             <FileDown className="w-3.5 h-3.5 shrink-0" />
             <span>Xuất PDF</span>
@@ -642,7 +642,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
             onClick={() =>
               onTriggerExport(canShareFiles ? 'targets_year_share' : 'targets_year_pdf')
             }
-            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-3.5 text-xs font-semibold text-m3-on-primary hover:bg-m3-primary-hover m3-transition whitespace-nowrap"
+            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-3.5 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
           >
             <Share2 className="w-3.5 h-3.5 shrink-0" />
             <span>Chia sẻ</span>
@@ -662,7 +662,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
           <button
             type="button"
             onClick={() => onTriggerExport('targets_group_pdf')}
-            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-3.5 text-xs font-semibold text-white hover:brightness-95 m3-transition whitespace-nowrap"
+            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-3.5 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
           >
             <FileDown className="w-3.5 h-3.5 shrink-0" />
             <span>Xuất PDF</span>
@@ -672,7 +672,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
             onClick={() =>
               onTriggerExport(canShareFiles ? 'targets_group_share' : 'targets_group_pdf')
             }
-            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-3.5 text-xs font-semibold text-m3-on-primary hover:bg-m3-primary-hover m3-transition whitespace-nowrap"
+            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-3.5 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
           >
             <Share2 className="w-3.5 h-3.5 shrink-0" />
             <span>Chia sẻ</span>
@@ -913,7 +913,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                           type="button"
                           disabled={isExportDisabled}
                           onClick={() => void handleExportPdf(item.scope, item.title)}
-                          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error hover:brightness-95 px-4 text-xs font-semibold text-white disabled:opacity-50 m3-transition whitespace-nowrap"
+                          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container hover:brightness-95 px-4 text-xs font-semibold text-m3-on-primary-container disabled:opacity-50 m3-transition whitespace-nowrap"
                         >
                           {pdfBusy ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />

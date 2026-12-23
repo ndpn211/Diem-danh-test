@@ -1822,7 +1822,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   type="button"
                   onClick={() => void handleExportPdf('download')}
                   disabled={isPdfExportDisabled}
-                  className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-5 rounded-full bg-m3-error text-xs sm:text-sm font-medium text-white hover:brightness-95 disabled:opacity-50 m3-transition whitespace-nowrap"
+                  className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-5 rounded-full bg-m3-primary-container text-xs sm:text-sm font-semibold text-m3-on-primary-container hover:brightness-95 disabled:opacity-50 m3-transition whitespace-nowrap"
                 >
                   {pdfBusyMode === 'download' ? (
                     <Loader2 className="w-4 h-4 animate-spin shrink-0" />

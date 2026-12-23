@@ -1090,7 +1090,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
               lineHeight: 1.5,
             }}
           >
-            <span style={{ whiteSpace: 'nowrap' }}>Nguồn: Hệ thống Điểm Danh Hội Thánh · {workspaceLabel}</span>
+            <span style={{ whiteSpace: 'nowrap' }}>{workspaceLabel}</span>
             <span style={{ whiteSpace: 'nowrap' }}>Trang 1/1</span>
           </div>
         </div>

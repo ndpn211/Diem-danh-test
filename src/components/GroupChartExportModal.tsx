@@ -590,7 +590,7 @@ const ExportChartCardTemplate: React.FC<{
           color: '#6B7280',
         }}
       >
-        <span>Hệ thống Điểm Danh Hội Thánh · {workspaceLabel}</span>
+        <span>{workspaceLabel}</span>
         <span>Chỉ tính thành viên đang sinh hoạt (đã loại trừ người rời đi)</span>
       </div>
     </div>

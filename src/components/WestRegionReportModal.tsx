@@ -718,7 +718,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             </div>
             {renderAllTablePdf()}
             <div style={{ marginTop: '14px', paddingTop: '8px', borderTop: '1px solid #D7D1C6', display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: '#4E5650' }}>
-              <span>Hệ thống Điểm Danh Hội Thánh · Khu vực Phía Tây — Danh sách Tổng</span>
+              <span>Khu vực Phía Tây — Danh sách Tổng</span>
               <span>{report.periodLabel}</span>
             </div>
           </div>
@@ -753,7 +753,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             </div>
             {renderDormTablePdf()}
             <div style={{ marginTop: '14px', paddingTop: '8px', borderTop: '1px solid #CBD5E1', display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: '#4E5650' }}>
-              <span>Hệ thống Điểm Danh Hội Thánh · Khu vực Phía Tây — Chỉ NSV</span>
+              <span>Khu vực Phía Tây — Chỉ NSV</span>
               <span>{report.periodLabel}</span>
             </div>
           </div>
@@ -788,7 +788,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             </div>
             {renderCombinedTablePdf()}
             <div style={{ marginTop: '14px', paddingTop: '8px', borderTop: '1px solid #CBD5E1', display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: '#4E5650' }}>
-              <span>Hệ thống Điểm Danh Hội Thánh · Khu vực Phía Tây — NSV + Sinh viên các độ tuổi</span>
+              <span>Khu vực Phía Tây — NSV + Sinh viên các độ tuổi</span>
               <span>{report.periodLabel}</span>
             </div>
           </div>

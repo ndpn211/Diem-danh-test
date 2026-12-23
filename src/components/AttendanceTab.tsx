@@ -303,99 +303,54 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     <div className="space-y-4">
       {/* Toolbar: Mode Tuần/Tháng + Date picker + Group filter */}
       <div className="bg-m3-surface-low rounded-2xl p-2.5 sm:p-3.5 space-y-2 sm:space-y-2.5 m3-transition">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-2.5">
-          {/* Segmented mode toggle & date picker */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 w-full lg:w-auto">
-            <div className="grid grid-cols-2 sm:inline-flex items-center p-0.5 bg-m3-surface-high rounded-full shrink-0 w-full sm:w-auto">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+          {/* Single compact row: Tuần/Tháng + Search + Group filter */}
+          <div className="flex items-center gap-1.5 w-full lg:w-auto min-w-0">
+            <div className="inline-flex items-center p-0.5 bg-m3-surface-high rounded-full shrink-0">
               <button
                 type="button"
                 onClick={() => setViewMode('week')}
-                className={`min-h-[32px] px-3 text-[0.6875rem] font-medium rounded-full m3-transition whitespace-nowrap ${
+                className={`min-h-[32px] px-2.5 sm:px-3 text-[0.6875rem] font-medium rounded-full m3-transition whitespace-nowrap ${
                   viewMode === 'week'
                     ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
                     : 'text-m3-on-variant hover:text-m3-on-surface'
                 }`}
               >
-                Theo tuần
+                <span className="sm:hidden">Tuần</span>
+                <span className="hidden sm:inline">Theo tuần</span>
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode('month')}
-                className={`min-h-[32px] px-3 text-[0.6875rem] font-medium rounded-full m3-transition whitespace-nowrap ${
+                className={`min-h-[32px] px-2.5 sm:px-3 text-[0.6875rem] font-medium rounded-full m3-transition whitespace-nowrap ${
                   viewMode === 'month'
                     ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
                     : 'text-m3-on-variant hover:text-m3-on-surface'
                 }`}
               >
-                Theo tháng
+                <span className="sm:hidden">Tháng</span>
+                <span className="hidden sm:inline">Theo tháng</span>
               </button>
             </div>
 
-            {viewMode === 'week' ? (
-              <div className="flex items-center gap-1.5 min-w-0 w-full sm:w-auto">
-                <button
-                  type="button"
-                  onClick={() => onSelectWeekKey(shiftWeekKey(selectedWeekKey, -1))}
-                  className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
-                  aria-label="Tuần trước"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                </button>
-                <div className="min-h-[32px] flex-1 min-w-0 sm:flex-none flex items-center justify-center px-3 rounded-full bg-m3-surface text-[0.6875rem] font-medium text-m3-on-surface tabular-nums truncate">
-                  {weekInfo.label}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onSelectWeekKey(shiftWeekKey(selectedWeekKey, 1))}
-                  className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
-                  aria-label="Tuần sau"
-                >
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ) : (
-              <div className="flex items-center gap-1.5 min-w-0 w-full sm:w-auto">
-                <button
-                  type="button"
-                  onClick={() => onSelectMonth(selectedMonth === 1 ? 12 : selectedMonth - 1)}
-                  className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
-                  aria-label="Tháng trước"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                </button>
-                <div className="min-h-[32px] flex-1 min-w-0 sm:flex-none flex items-center justify-center px-3 rounded-full bg-m3-surface text-[0.6875rem] font-medium text-m3-on-surface tabular-nums whitespace-nowrap">
-                  {formatMonthYearLabel(selectedYear, selectedMonth)}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onSelectMonth(selectedMonth === 12 ? 1 : selectedMonth + 1)}
-                  className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
-                  aria-label="Tháng sau"
-                >
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Search & Group filter */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 w-full lg:w-auto">
-            <div className="relative flex-1 min-w-0 sm:w-52">
-              <Search className="w-3.5 h-3.5 text-m3-on-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <div className="relative flex-1 min-w-0 lg:w-48">
+              <Search className="w-3.5 h-3.5 text-m3-on-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm họ tên..."
-                className="w-full min-h-[34px] rounded-full bg-m3-surface-high pl-8.5 pr-3 text-[0.6875rem] text-m3-on-surface placeholder:text-m3-on-variant focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
+                placeholder="Tìm tên..."
+                className="w-full min-h-[34px] rounded-full bg-m3-surface-high pl-8 pr-2.5 text-[0.6875rem] text-m3-on-surface placeholder:text-m3-on-variant focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
               />
             </div>
+
             <select
               value={groupFilter}
               onChange={(e) => setGroupFilter(e.target.value)}
-              className="w-full sm:w-auto min-h-[34px] rounded-full bg-m3-surface-high px-3 text-[0.6875rem] font-medium text-m3-on-surface focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
+              aria-label="Lọc theo tổ"
+              className="w-[100px] sm:w-auto min-h-[34px] shrink-0 rounded-full bg-m3-surface-high px-2.5 sm:px-3 text-[0.6875rem] font-medium text-m3-on-surface focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition truncate"
             >
-              <option value="ALL">Tất cả các tổ</option>
+              <option value="ALL">Tất cả tổ</option>
               {sortedGroups.map((g) => (
                 <option key={g} value={g}>
                   {g}
@@ -403,6 +358,53 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               ))}
             </select>
           </div>
+
+          {/* Week / Month stepper */}
+          {viewMode === 'week' ? (
+            <div className="flex items-center gap-1.5 min-w-0 w-full lg:w-auto">
+              <button
+                type="button"
+                onClick={() => onSelectWeekKey(shiftWeekKey(selectedWeekKey, -1))}
+                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
+                aria-label="Tuần trước"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <div className="min-h-[32px] flex-1 min-w-0 lg:flex-none flex items-center justify-center px-3 rounded-full bg-m3-surface text-[0.6875rem] font-medium text-m3-on-surface tabular-nums truncate">
+                {weekInfo.label}
+              </div>
+              <button
+                type="button"
+                onClick={() => onSelectWeekKey(shiftWeekKey(selectedWeekKey, 1))}
+                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
+                aria-label="Tuần sau"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 min-w-0 w-full lg:w-auto">
+              <button
+                type="button"
+                onClick={() => onSelectMonth(selectedMonth === 1 ? 12 : selectedMonth - 1)}
+                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
+                aria-label="Tháng trước"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <div className="min-h-[32px] flex-1 min-w-0 lg:flex-none flex items-center justify-center px-3 rounded-full bg-m3-surface text-[0.6875rem] font-medium text-m3-on-surface tabular-nums whitespace-nowrap">
+                {formatMonthYearLabel(selectedYear, selectedMonth)}
+              </div>
+              <button
+                type="button"
+                onClick={() => onSelectMonth(selectedMonth === 12 ? 1 : selectedMonth + 1)}
+                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
+                aria-label="Tháng sau"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Quick attendance actions row (only in week mode and not viewer) */}

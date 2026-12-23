@@ -37,6 +37,7 @@
 }
 
 :root {
+  color-scheme: light;
   --app-font-scale: 1;
 
   /* Light Mode (Default): Warm Sage (#4F6D5A) + Soft Bronze on Warm Cream (#FAF8F5) */
@@ -71,6 +72,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   /* Dark Mode: Deep Warm Olive-Charcoal + Soft Sage + Warm Sand */
   --m3-bg: #121512;
   --m3-surface-lowest: #0D100D;

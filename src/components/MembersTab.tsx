@@ -247,10 +247,12 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const [nsvFilter, setNsvFilter] = useState<'ALL' | 'YES' | 'NO'>('ALL');
   const [meetingFilters, setMeetingFilters] = useState<Partial<Record<MeetingKey, 'YES' | 'NO'>>>({});
   const [advancedFilterOpen, setAdvancedFilterOpen] = useState(false);
+  const [groupMenuOpen, setGroupMenuOpen] = useState(false);
 
   useBackButton(modalOpen, () => setModalOpen(false));
   useBackButton(pdfModalOpen, () => setPdfModalOpen(false));
   useBackButton(advancedFilterOpen, () => setAdvancedFilterOpen(false));
+  useBackButton(groupMenuOpen, () => setGroupMenuOpen(false));
   const [copyingPrevMonth, setCopyingPrevMonth] = useState(false);
   const [pdfCategories, setPdfCategories] = useState<Set<string>>(new Set());
   const [pdfColumns, setPdfColumns] = useState<Set<MemberPdfColumnKey>>(
@@ -917,29 +919,23 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             />
           </div>
 
-          <select
-            value={nsvFilter === 'YES' && groupFilter === 'ALL' ? '__NSV__' : groupFilter}
-            onChange={(e) => {
-              const val = e.target.value;
-              if (val === '__NSV__') {
-                setGroupFilter('ALL');
-                setNsvFilter('YES');
-              } else {
-                setGroupFilter(val);
-                setNsvFilter('ALL');
-              }
-            }}
+          <button
+            type="button"
+            onClick={() => setGroupMenuOpen(true)}
             aria-label="Phân loại"
-            className="max-w-full sm:w-auto min-h-[34px] shrink-0 rounded-full bg-m3-surface-high px-2.5 sm:px-3 text-[0.6875rem] font-medium text-m3-on-surface focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition truncate"
+            aria-haspopup="listbox"
+            aria-expanded={groupMenuOpen}
+            className="max-w-full sm:w-auto min-h-[34px] shrink-0 inline-flex items-center gap-1 rounded-full bg-m3-surface-high hover:bg-m3-surface-highest px-2.5 sm:px-3 text-[0.6875rem] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
           >
-            <option value="ALL">Tất cả phân loại</option>
-            <option value="__NSV__">Nhà sinh viên</option>
-            {sortedGroups.map((g) => (
-              <option key={g} value={g}>
-                {g}
-              </option>
-            ))}
-          </select>
+            <span className="truncate">
+              {nsvFilter === 'YES' && groupFilter === 'ALL'
+                ? 'Nhà sinh viên'
+                : groupFilter === 'ALL'
+                ? 'Tất cả phân loại'
+                : groupFilter}
+            </span>
+            <ChevronDown className="w-3.5 h-3.5 text-m3-on-variant shrink-0" />
+          </button>
 
           {canEdit &&
             onDeleteGroup &&
@@ -2142,6 +2138,65 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             : undefined
         }
       />
+      {groupMenuOpen && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4"
+          onClick={() => setGroupMenuOpen(false)}
+        >
+          <div
+            role="listbox"
+            aria-label="Chọn phân loại / tổ"
+            className="w-full max-w-xs max-h-[75dvh] overflow-y-auto rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-xl border border-m3-outline-variant/50 divide-y divide-m3-outline-variant/35"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {[
+              { value: 'ALL', label: 'Tất cả phân loại' },
+              { value: '__NSV__', label: 'Nhà sinh viên' },
+              ...sortedGroups.map((g) => ({ value: g, label: g })),
+            ].map((opt) => {
+              const currentVal =
+                nsvFilter === 'YES' && groupFilter === 'ALL' ? '__NSV__' : groupFilter;
+              const selected = currentVal === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  onClick={() => {
+                    if (opt.value === '__NSV__') {
+                      setGroupFilter('ALL');
+                      setNsvFilter('YES');
+                    } else {
+                      setGroupFilter(opt.value);
+                      setNsvFilter('ALL');
+                    }
+                    setGroupMenuOpen(false);
+                  }}
+                  className={`w-full min-h-[48px] px-5 py-3 flex items-center justify-between gap-3 text-left text-sm m3-transition ${
+                    selected
+                      ? 'bg-m3-primary-container/70 text-m3-on-primary-container font-semibold'
+                      : 'text-m3-on-surface hover:bg-m3-surface-high/60 font-medium'
+                  }`}
+                >
+                  <span className="truncate">{opt.label}</span>
+                  <span
+                    className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 m3-transition ${
+                      selected
+                        ? 'border-m3-primary'
+                        : 'border-m3-outline-variant'
+                    }`}
+                  >
+                    {selected && (
+                      <span className="w-2.5 h-2.5 rounded-full bg-m3-primary" />
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

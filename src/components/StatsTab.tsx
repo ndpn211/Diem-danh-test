@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
+  BarChart3,
   ChevronLeft,
   ChevronRight,
   FileDown,
@@ -18,6 +19,7 @@ import {
 import { exportSectionsToPDF } from '../utils/export';
 import { DisplayPreferences } from '../hooks/useDisplayPrefs';
 import { useBackButton } from '../hooks/useBackButton';
+import { GroupChartExportModal } from './GroupChartExportModal';
 import { MonthlyReportExportModal } from './MonthlyReportExportModal';
 import { StatsCharts, StatsChartsPdfSheet } from './StatsCharts';
 import {
@@ -228,6 +230,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
   const [pdfIncludeTable, setPdfIncludeTable] = useState(true);
   const [pdfIncludeCharts, setPdfIncludeCharts] = useState(true);
   const [excelModalOpen, setExcelModalOpen] = useState(false);
+  const [chartExportModalOpen, setChartExportModalOpen] = useState(false);
   const [selectedTrendKeys, setSelectedTrendKeys] = useState<AnalyticsMetricKey[]>(
     DEFAULT_TREND_METRICS
   );
@@ -974,6 +977,14 @@ export const StatsTab: React.FC<StatsTabProps> = ({
               <FileSpreadsheet className="w-3.5 h-3.5 text-m3-primary shrink-0" />
               <span className="sm:hidden">Xuất Excel</span>
               <span className="hidden sm:inline">Xuất Excel báo cáo tháng (.xlsx)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setChartExportModalOpen(true)}
+              className="col-span-2 sm:col-span-1 min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-600/30 px-3 sm:px-3.5 text-[0.6875rem] font-semibold text-amber-900 dark:text-amber-200 hover:bg-amber-500/25 m3-transition whitespace-nowrap"
+            >
+              <BarChart3 className="w-3.5 h-3.5 shrink-0" />
+              <span>Chart NSV / SV</span>
             </button>
           </div>
         </div>
@@ -1871,6 +1882,20 @@ export const StatsTab: React.FC<StatsTabProps> = ({
         attendance={attendance}
         onToast={onToast}
         workspaceShortName={workspaceShortName}
+      />
+
+      <GroupChartExportModal
+        open={chartExportModalOpen}
+        onClose={() => setChartExportModalOpen(false)}
+        mode={mode}
+        selectedWeekKey={selectedWeekKey}
+        selectedYear={selectedYear}
+        selectedMonth={selectedMonth}
+        members={members}
+        attendance={attendance}
+        workspaceLabel={workspaceLabel}
+        workspaceSlug={workspaceSlug}
+        onToast={onToast}
       />
     </div>
   );

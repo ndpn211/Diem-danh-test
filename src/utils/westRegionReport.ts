@@ -1119,3 +1119,307 @@ export async function exportWestRegionExcel(
 
   return fileName;
 }
+
+export async function exportWestRegionScopedExcel(
+  report: WestRegionReportSummary,
+  scope: WestRegionScope
+): Promise<string> {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'Hệ thống Điểm Danh Hội Thánh - Khu vực Phía Tây';
+  wb.created = new Date();
+
+  const headerArgb =
+    scope === 'all' ? 'FF4F6D5A' : scope === 'students' ? 'FF1E3A5F' : 'FF7A4E1D';
+  const titleArgb =
+    scope === 'all' ? 'FF143220' : scope === 'students' ? 'FF1E3A5F' : 'FF5C3A14';
+  const subArgb =
+    scope === 'all' ? 'FFD3E6D8' : scope === 'students' ? 'FFDBEAFE' : 'FFFEF3C7';
+
+  const headerFill: ExcelJS.FillPattern = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: headerArgb },
+  };
+  const subHeaderFill: ExcelJS.FillPattern = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: subArgb },
+  };
+  const totalFill: ExcelJS.FillPattern = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: 'FFEFE0D1' },
+  };
+  const thinBorder: Partial<ExcelJS.Borders> = {
+    top: { style: 'thin', color: { argb: 'FFD7D1C6' } },
+    left: { style: 'thin', color: { argb: 'FFD7D1C6' } },
+    bottom: { style: 'thin', color: { argb: 'FFD7D1C6' } },
+    right: { style: 'thin', color: { argb: 'FFD7D1C6' } },
+  };
+
+  const colCount = 3 + report.rooms.length;
+  const totalLabel =
+    scope === 'all'
+      ? 'Tổng KV Phía Tây'
+      : scope === 'students'
+      ? 'Tổng chỉ NSV'
+      : 'NSV + Sinh viên';
+
+  const sheetTitle =
+    scope === 'all'
+      ? 'BÁO CÁO TỔNG HỢP KHU VỰC PHÍA TÂY — DANH SÁCH TỔNG'
+      : scope === 'students'
+      ? 'BÁO CÁO DANH SÁCH CHỈ NSV — KHU VỰC PHÍA TÂY'
+      : 'BÁO CÁO TỔNG HỢP — NSV + SINH VIÊN CÁC ĐỘ TUỔI';
+
+  const wsName =
+    scope === 'all'
+      ? 'Danh sách Tổng'
+      : scope === 'students'
+      ? 'Chỉ NSV'
+      : 'NSV + Sinh viên';
+
+  const subtitle =
+    scope === 'all'
+      ? `Kỳ: ${report.periodLabel}  •  Tất cả thành viên đang sinh hoạt ở 3 PN  •  Xuất ngày: ${formatDateVN(new Date())}`
+      : scope === 'students'
+      ? `Kỳ: ${report.periodLabel}  •  Chỉ thành viên đang ở Nhà Sinh Viên (loại trừ người rời đi)  •  Xuất ngày: ${formatDateVN(new Date())}`
+      : `Kỳ: ${report.periodLabel}  •  Gộp NSV + sinh viên các độ tuổi bên ngoài (không đếm trùng, loại trừ người rời đi)  •  Xuất ngày: ${formatDateVN(new Date())}`;
+
+  const ws = wb.addWorksheet(safeSheetName(wsName), {
+    views: [{ showGridLines: true }],
+  });
+
+  ws.mergeCells(1, 1, 1, colCount);
+  const titleCell = ws.getCell(1, 1);
+  titleCell.value = sheetTitle;
+  titleCell.font = { name: 'Arial', size: 14, bold: true, color: { argb: titleArgb } };
+  titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
+  ws.getRow(1).height = 30;
+
+  ws.mergeCells(2, 1, 2, colCount);
+  const subCell = ws.getCell(2, 1);
+  subCell.value = subtitle;
+  subCell.font = { name: 'Arial', size: 10, italic: true, color: { argb: 'FF4E5650' } };
+  subCell.alignment = { horizontal: 'center', vertical: 'middle' };
+  ws.getRow(2).height = 20;
+
+  ws.addRow([]);
+
+  const hdrRow = ws.addRow([
+    'Hạng mục',
+    ...report.rooms.map((r) => r.workspaceName),
+    totalLabel,
+    'Xu hướng',
+  ]);
+  hdrRow.height = 24;
+  hdrRow.eachCell((cell) => {
+    cell.fill = headerFill;
+    cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+    cell.border = thinBorder;
+  });
+  hdrRow.getCell(1).alignment = { horizontal: 'left', vertical: 'middle' };
+
+  const addDataRow = (
+    label: string,
+    values: Array<number | string>,
+    isHighlight = false,
+    trendDelta?: number | null
+  ) => {
+    const totalCol = colCount - 1;
+    const row = ws.addRow([label, ...values]);
+    row.height = 21;
+    row.eachCell((cell, colNumber) => {
+      cell.border = thinBorder;
+      let textColor = 'FF1C1F1C';
+      if (colNumber === colCount) {
+        if (trendDelta !== undefined && trendDelta !== null) {
+          if (trendDelta > 0) textColor = 'FF15803D';
+          else if (trendDelta < 0) textColor = 'FFDC2626';
+          else textColor = 'FF6B7280';
+        } else {
+          textColor = 'FF6B7280';
+        }
+      }
+      cell.font = {
+        name: 'Arial',
+        size: 10,
+        bold:
+          isHighlight ||
+          colNumber === totalCol ||
+          (colNumber === colCount && trendDelta !== undefined && trendDelta !== null && trendDelta !== 0),
+        color: { argb: textColor },
+      };
+      if (isHighlight) cell.fill = totalFill;
+      else if (colNumber === totalCol) cell.fill = subHeaderFill;
+      cell.alignment = {
+        horizontal: colNumber === 1 ? 'left' : colNumber === colCount ? 'center' : 'right',
+        vertical: 'middle',
+      };
+    });
+  };
+
+  const addSection = (label: string) => {
+    ws.addRow([]);
+    const sRow = ws.addRow([label, ...report.rooms.map(() => ''), '', '']);
+    ws.mergeCells(sRow.number, 1, sRow.number, colCount);
+    sRow.getCell(1).font = { name: 'Arial', size: 10, bold: true, color: { argb: titleArgb } };
+    sRow.getCell(1).fill = subHeaderFill;
+    sRow.getCell(1).alignment = { horizontal: 'left', vertical: 'middle' };
+    sRow.height = 22;
+  };
+
+  if (scope === 'all') {
+    addDataRow(
+      'Tổng số thành viên (đang sinh hoạt)',
+      [...report.rooms.map((r) => r.activeMembers), report.combined.activeMembers, '—'],
+      true
+    );
+    addDataRow(
+      'Tổng hồ sơ (gồm tạm ngưng)',
+      [...report.rooms.map((r) => r.totalMembers), report.combined.totalMembers, '—']
+    );
+    addDataRow(
+      `Báp-têm mới (${report.periodLabel})`,
+      [...report.rooms.map((r) => r.baptismsInPeriod), report.combined.baptismsInPeriod, '—'],
+      true
+    );
+    addSection('1. Trung bình sinh hoạt / tuần (7 buổi nhóm)');
+    for (const mt of MEETINGS) {
+      const tr = report.combined.meetingTrends[mt.key];
+      addDataRow(
+        `TB ${mt.label}`,
+        [...report.rooms.map((r) => r.meetingAverages[mt.key]), report.combined.meetingAverages[mt.key], tr.trendText],
+        false,
+        tr.delta
+      );
+    }
+    addSection(`2. Tổng lượt tham dự cộng dồn (${report.periodLabel})`);
+    for (const mt of MEETINGS) {
+      const tr = report.combined.meetingTrends[mt.key];
+      addDataRow(
+        `Tổng lượt ${mt.label}`,
+        [...report.rooms.map((r) => r.meetingTotals[mt.key]), report.combined.meetingTotals[mt.key], tr.trendText],
+        false,
+        tr.delta
+      );
+    }
+  } else if (scope === 'students') {
+    addDataRow(
+      'Tổng thành viên đang ở NSV',
+      [...report.rooms.map((r) => r.students.activeStudents), report.combinedStudents.activeStudents, '—'],
+      true
+    );
+    addDataRow(
+      `Báp-têm mới (${report.periodLabel})`,
+      [...report.rooms.map((r) => r.students.baptismsInPeriod), report.combinedStudents.baptismsInPeriod, '—'],
+      true
+    );
+    addSection('1. Cơ cấu khối Sinh viên (SV1–SV6) trong NSV');
+    for (const cat of STUDENT_CATEGORIES) {
+      addDataRow(cat, [
+        ...report.rooms.map((r) => r.students.byCategory[cat]),
+        report.combinedStudents.byCategory[cat],
+        '—',
+      ]);
+    }
+    addSection('2. Trung bình NSV tham dự / tuần (7 buổi nhóm)');
+    for (const mt of MEETINGS) {
+      const tr = report.combinedStudents.meetingTrends[mt.key];
+      addDataRow(
+        `TB ${mt.label}`,
+        [...report.rooms.map((r) => r.students.meetingAverages[mt.key]), report.combinedStudents.meetingAverages[mt.key], tr.trendText],
+        false,
+        tr.delta
+      );
+    }
+    addSection(`3. Tổng lượt NSV tham dự cộng dồn (${report.periodLabel})`);
+    for (const mt of MEETINGS) {
+      const tr = report.combinedStudents.meetingTrends[mt.key];
+      addDataRow(
+        `Tổng lượt ${mt.label}`,
+        [...report.rooms.map((r) => r.students.meetingTotals[mt.key]), report.combinedStudents.meetingTotals[mt.key], tr.trendText],
+        false,
+        tr.delta
+      );
+    }
+  } else {
+    const comb = report.combinedStudentsPlusDorm;
+    addDataRow(
+      'Tổng NSV + Sinh viên các độ tuổi',
+      [...report.rooms.map((r) => r.studentsPlusDorm.activeStudents), comb.activeStudents, '—'],
+      true
+    );
+    addDataRow(
+      '• Trong đó: SV ở ngoài (chưa ở NSV)',
+      [...report.rooms.map((r) => r.studentsPlusDorm.outsideStudentsCount), comb.outsideStudentsCount, '—']
+    );
+    addDataRow(
+      '• Trong đó: Đang ở Nhà Sinh Viên (NSV)',
+      [...report.rooms.map((r) => r.studentsPlusDorm.dormMembersCount), comb.dormMembersCount, '—']
+    );
+    addDataRow(
+      `Báp-têm mới (${report.periodLabel})`,
+      [...report.rooms.map((r) => r.studentsPlusDorm.baptismsInPeriod), comb.baptismsInPeriod, '—'],
+      true
+    );
+    addSection('1. Cơ cấu khối Sinh viên (SV1–SV6)');
+    for (const cat of STUDENT_CATEGORIES) {
+      addDataRow(cat, [
+        ...report.rooms.map((r) => r.studentsPlusDorm.byCategory[cat]),
+        comb.byCategory[cat],
+        '—',
+      ]);
+    }
+    addSection('2. Trung bình tham dự / tuần (7 buổi nhóm)');
+    for (const mt of MEETINGS) {
+      const tr = comb.meetingTrends[mt.key];
+      const rate = comb.activeStudents > 0 ? round1((comb.meetingAverages[mt.key] / comb.activeStudents) * 100) : 0;
+      addDataRow(
+        `TB ${mt.label} (${rate}%)`,
+        [...report.rooms.map((r) => r.studentsPlusDorm.meetingAverages[mt.key]), comb.meetingAverages[mt.key], tr.trendText],
+        false,
+        tr.delta
+      );
+    }
+    addSection(`3. Tổng lượt tham dự cộng dồn (${report.periodLabel})`);
+    for (const mt of MEETINGS) {
+      const tr = comb.meetingTrends[mt.key];
+      addDataRow(
+        `Tổng lượt ${mt.label}`,
+        [...report.rooms.map((r) => r.studentsPlusDorm.meetingTotals[mt.key]), comb.meetingTotals[mt.key], tr.trendText],
+        false,
+        tr.delta
+      );
+    }
+  }
+
+  ws.getColumn(1).width = 38;
+  for (let i = 2; i < colCount; i++) {
+    ws.getColumn(i).width = 18;
+  }
+  ws.getColumn(colCount).width = 14;
+
+  const fileSlug =
+    scope === 'all'
+      ? `BaoCao_Tong_3PN_${report.filePeriodSlug}.xlsx`
+      : scope === 'students'
+      ? `BaoCao_Chi_NSV_${report.filePeriodSlug}.xlsx`
+      : `BaoCao_NSV_Va_SinhVien_${report.filePeriodSlug}.xlsx`;
+
+  const buffer = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileSlug;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+  return fileSlug;
+}

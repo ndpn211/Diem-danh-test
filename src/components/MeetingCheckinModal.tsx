@@ -421,6 +421,10 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
               <div className="grid grid-cols-2 landscape:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-1.5 sm:gap-2">
                 {filteredMembers.map((m, idx) => {
                   const checked = checkedIds.has(m.id);
+                  const wasSavedChecked = isAttending(savedRecords[m.id] ?? 0, meeting.bit);
+                  const isSavedUnchanged = checked && wasSavedChecked;
+                  const isNewlyChecked = checked && !wasSavedChecked;
+                  const isNewlyUnchecked = !checked && wasSavedChecked;
                   const editable = !isViewer && canEditGroup(m.group);
                   return (
                     <button
@@ -429,8 +433,12 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                       disabled={!editable || saving}
                       onClick={() => toggleMember(m.id, editable)}
                       className={`w-full text-left flex items-center justify-between gap-2 rounded-2xl px-2.5 sm:px-3 py-2 m3-transition min-w-0 ${
-                        checked
-                          ? 'bg-m3-primary-container/75 ring-1 ring-m3-primary/40'
+                        isNewlyChecked
+                          ? 'bg-m3-primary-container ring-1 ring-m3-primary/60 shadow-sm'
+                          : isSavedUnchanged
+                          ? 'bg-m3-primary-container/30 opacity-65 hover:opacity-90'
+                          : isNewlyUnchecked
+                          ? 'bg-amber-50/70 dark:bg-amber-950/20 ring-1 ring-amber-500/40'
                           : 'bg-m3-surface-low hover:bg-m3-surface-high/70'
                       } ${!editable ? 'opacity-60 cursor-not-allowed' : 'active:scale-[0.98]'}`}
                     >
@@ -453,8 +461,10 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                       </div>
                       <div
                         className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 m3-transition ${
-                          checked
-                            ? 'bg-m3-primary text-m3-on-primary'
+                          isNewlyChecked
+                            ? 'bg-m3-primary text-m3-on-primary shadow-sm'
+                            : isSavedUnchanged
+                            ? 'bg-m3-primary/45 text-white'
                             : 'border-2 border-m3-outline-variant bg-m3-surface-lowest dark:bg-m3-surface'
                         }`}
                       >
@@ -468,38 +478,32 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
           </div>
         </div>
 
-        {/* Sticky bottom bar */}
-        <div className="px-3.5 sm:px-5 py-2.5 landscape:py-2 border-t border-m3-outline-variant/50 bg-m3-surface-low flex items-center justify-between gap-2 shrink-0">
-          <div className="text-xs sm:text-sm min-w-0 truncate">
-            <span className="text-m3-on-variant">Đang chọn: </span>
-            <strong className="text-m3-primary font-bold tabular-nums">
-              {checkedTotal} người
-            </strong>
-            {changedCount > 0 && (
+        {/* Sticky bottom bar — hidden when viewing already-saved state, appears only on changes */}
+        {!isViewer && (changedCount > 0 || saving) && (
+          <div className="px-3.5 sm:px-5 py-2.5 landscape:py-2 border-t border-m3-outline-variant/50 bg-m3-surface-low flex items-center justify-between gap-2 shrink-0">
+            <div className="text-xs sm:text-sm min-w-0 truncate">
+              <span className="text-m3-on-variant">Đang chọn: </span>
+              <strong className="text-m3-primary font-bold tabular-nums">
+                {checkedTotal} người
+              </strong>
               <span className="ml-1.5 text-[0.6875rem] text-amber-700 dark:text-amber-300 font-medium">
                 (đổi {changedCount})
               </span>
-            )}
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              disabled={saving}
-              onClick={onClose}
-              className="min-h-[38px] sm:min-h-[40px] px-4 rounded-full bg-m3-surface-high text-xs sm:text-sm font-medium text-m3-on-surface hover:bg-m3-surface-highest"
-            >
-              {isViewer ? 'Đóng' : 'Hủy'}
-            </button>
-            {!isViewer && (
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                disabled={saving || changedCount === 0}
+                disabled={saving}
+                onClick={onClose}
+                className="min-h-[38px] sm:min-h-[40px] px-4 rounded-full bg-m3-surface-high text-xs sm:text-sm font-medium text-m3-on-surface hover:bg-m3-surface-highest"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                disabled={saving}
                 onClick={() => void handleSave()}
-                className={`min-h-[38px] sm:min-h-[40px] inline-flex items-center justify-center gap-1.5 px-5 rounded-full text-xs sm:text-sm font-semibold m3-transition whitespace-nowrap ${
-                  changedCount > 0 || saving
-                    ? 'bg-m3-primary hover:bg-m3-primary-hover text-m3-on-primary shadow-sm disabled:opacity-70'
-                    : 'bg-m3-surface-high text-m3-on-variant/60 opacity-70 cursor-not-allowed'
-                }`}
+                className="min-h-[38px] sm:min-h-[40px] inline-flex items-center justify-center gap-1.5 px-5 rounded-full bg-m3-primary hover:bg-m3-primary-hover text-xs sm:text-sm font-semibold text-m3-on-primary shadow-sm disabled:opacity-70 m3-transition whitespace-nowrap"
               >
                 {saving ? (
                   <Loader2 className="w-4 h-4 animate-spin shrink-0" />
@@ -508,9 +512,9 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                 )}
                 <span>{saving ? 'Đang lưu...' : 'Lưu điểm danh'}</span>
               </button>
-            )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

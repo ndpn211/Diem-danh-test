@@ -1405,6 +1405,8 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         members={members}
         groups={groups}
         attendance={attendance}
+        onSaveMember={onSaveMember}
+        canEdit={canEdit}
       />
       <FloatingQuickSearch
         query={searchQuery}

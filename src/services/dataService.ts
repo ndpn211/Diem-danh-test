@@ -634,6 +634,13 @@ export async function saveMemberCloud(
     phone: clip(member.phone, 24),
     note: clip(member.note, 300),
     isActive: member.isActive !== false,
+    ...(Array.isArray(member.activeMonths)
+      ? {
+          activeMonths: Array.from(
+            new Set(member.activeMonths.filter((mk) => /^\d{4}-\d{2}$/.test(mk)))
+          ).sort(),
+        }
+      : {}),
     updatedAt: serverTimestamp(),
     updatedBy: uid,
   };

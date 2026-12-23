@@ -389,7 +389,7 @@ function AppContent() {
                   type="button"
                   onClick={() => setAccessModalOpen(true)}
                   className="h-9 sm:min-h-[40px] inline-flex items-center gap-1.5 rounded-full bg-m3-surface-low hover:bg-m3-surface-high px-2.5 sm:px-3 text-[0.6875rem] font-medium text-m3-on-surface m3-transition whitespace-nowrap shrink-0"
-                  title="Xem 15 lượt truy cập gần nhất (chỉ đọc 1 lần khi bấm)"
+                  title="Xem 100 lượt truy cập gần nhất (chỉ đọc 1 lần khi bấm)"
                 >
                   <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                   <span className="hidden sm:inline">Truy cập</span>

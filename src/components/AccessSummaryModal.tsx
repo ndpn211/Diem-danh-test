@@ -87,7 +87,7 @@ export const AccessSummaryModal: React.FC<AccessSummaryModalProps> = ({
                 )}
               </div>
               <p className="text-[0.65rem] text-m3-on-variant truncate">
-                15 lượt mới nhất · Chỉ đọc 1 lần khi mở (không real-time)
+                100 lượt mới nhất · Chỉ đọc 1 lần khi mở (không real-time)
               </p>
             </div>
           </div>
@@ -185,7 +185,7 @@ export const AccessSummaryModal: React.FC<AccessSummaryModalProps> = ({
         {/* Footer note */}
         <div className="px-5 py-2.5 border-t border-m3-outline-variant/40 bg-m3-surface-low/50 text-[0.625rem] text-m3-on-variant flex items-center justify-between gap-2">
           <span>Chấm xanh: vào trong vòng 15 phút gần nhất</span>
-          <span className="tabular-nums">{entries.length}/15 lượt</span>
+          <span className="tabular-nums">{entries.length}/100 lượt</span>
         </div>
       </div>
     </div>

@@ -19,7 +19,7 @@ export interface AccessLogEntry {
 const SYSTEM_COLLECTION = 'system';
 const ACCESS_SUMMARY_DOC = 'accessSummary';
 export const ACCESS_SESSION_KEY = 'access_logged_session';
-export const MAX_RECENT_ACCESS = 15;
+export const MAX_RECENT_ACCESS = 100;
 export const ACTIVE_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 
 function detectDeviceType(): AccessDeviceType {

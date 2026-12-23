@@ -466,25 +466,32 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
 
       {/* Metrics Form */}
       <div className="bg-m3-surface-low rounded-2xl overflow-hidden m3-transition">
+        <div className="px-4 py-3 border-b border-m3-outline-variant/60 bg-m3-surface">
+          <h2 className="text-xs sm:text-sm font-semibold text-m3-on-surface leading-tight">
+            Mục tiêu tổng — Năm {selectedYear}
+          </h2>
+          <p className="text-[0.6875rem] text-m3-on-variant leading-snug mt-0.5">
+            {TARGET_METRICS.length} hạng mục chỉ số · Đồng bộ 2 chiều với bảng Mục tiêu theo từng Tổ phía dưới.
+          </p>
+        </div>
         <div className="w-full overflow-x-auto scroll-smooth-x">
           <table className="w-full border-collapse text-xs sm:text-sm">
             <thead>
               <tr className="bg-m3-surface border-b border-m3-outline-variant/60 text-m3-on-surface">
-                <th className="hidden sm:table-cell w-12 px-3 py-3 text-center font-semibold">STT</th>
-                <th className="sticky left-0 z-10 bg-m3-surface border-r border-m3-outline-variant/50 px-3 sm:px-4 py-3 text-left font-semibold min-w-[148px] sm:min-w-[190px]">
-                  Chỉ số ({TARGET_METRICS.length} hạng mục)
+                <th className="sticky left-0 z-10 bg-m3-surface border-r border-m3-outline-variant/50 px-3 sm:px-4 py-2.5 text-left text-xs font-semibold min-w-[152px] sm:min-w-[196px]">
+                  Hạng mục ({TARGET_METRICS.length})
                 </th>
-                <th className="px-2 sm:px-3 py-3 text-center font-semibold bg-m3-tertiary-container text-m3-on-tertiary-container min-w-[110px] sm:min-w-[140px]">
-                  Mục tiêu Năm {selectedYear}
+                <th className="px-2 sm:px-3 py-2.5 text-center text-xs font-semibold bg-m3-tertiary-container text-m3-on-tertiary-container min-w-[104px] sm:min-w-[128px] whitespace-nowrap">
+                  MT Năm {selectedYear}
                 </th>
-                <th className="px-2 sm:px-3 py-3 text-center font-semibold bg-m3-surface-high/60 text-m3-on-surface min-w-[116px] sm:min-w-[144px]">
+                <th className="px-2 sm:px-3 py-2.5 text-center text-xs font-semibold bg-m3-surface-high/60 text-m3-on-surface min-w-[116px] sm:min-w-[140px] whitespace-nowrap">
                   So với {prevYear}
                 </th>
-                <th className="px-2 sm:px-3 py-3 text-center font-semibold bg-m3-primary-container text-m3-on-primary-container min-w-[110px] sm:min-w-[140px]">
-                  Mục tiêu Tháng
+                <th className="px-2 sm:px-3 py-2.5 text-center text-xs font-semibold bg-m3-primary-container text-m3-on-primary-container min-w-[104px] sm:min-w-[128px] whitespace-nowrap">
+                  MT Tháng
                 </th>
-                <th className="px-2 sm:px-3 py-3 text-center font-semibold bg-m3-secondary-container text-m3-on-secondary-container min-w-[110px] sm:min-w-[140px]">
-                  Mục tiêu Tuần
+                <th className="px-2 sm:px-3 py-2.5 text-center text-xs font-semibold bg-m3-secondary-container text-m3-on-secondary-container min-w-[104px] sm:min-w-[128px] whitespace-nowrap">
+                  MT Tuần
                 </th>
               </tr>
             </thead>
@@ -502,28 +509,25 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                     : 0;
                 return (
                   <tr key={metric.key} className="hover:bg-m3-surface/65 m3-transition">
-                    <td className="hidden sm:table-cell px-3 py-2.5 text-center font-mono text-xs tabular-nums text-m3-on-variant">
-                      {idx + 1}
-                    </td>
                     <td className="sticky left-0 z-10 bg-m3-surface-low border-r border-m3-outline-variant/40 px-3 sm:px-4 py-2.5 align-middle">
-                      <div className="font-medium text-m3-on-surface">
-                        <span className="sm:hidden font-mono text-[0.65rem] text-m3-on-variant/75 mr-1 tabular-nums">
+                      <div className="text-xs sm:text-sm font-medium text-m3-on-surface whitespace-nowrap">
+                        <span className="text-[0.6875rem] font-normal text-m3-on-variant/75 mr-1.5 tabular-nums">
                           {idx + 1}.
                         </span>
                         {metric.label}
                       </div>
                       {metric.kind === 'growth' && (
-                        <div className="text-[0.6rem] sm:text-[0.65rem] text-m3-on-variant">
+                        <div className="text-[0.625rem] sm:text-[0.6875rem] text-m3-on-variant leading-tight mt-0.5">
                           Số lượng tăng thêm trong kỳ
                         </div>
                       )}
                       {metric.kind === 'count' && (
-                        <div className="text-[0.6rem] sm:text-[0.65rem] text-m3-on-variant">
+                        <div className="text-[0.625rem] sm:text-[0.6875rem] text-m3-on-variant leading-tight mt-0.5">
                           Số người nhóm thường xuyên trong kỳ
                         </div>
                       )}
                     </td>
-                    <td className="px-2 sm:px-3 py-2.5 text-center bg-m3-tertiary-container/30">
+                    <td className="px-2 sm:px-3 py-2.5 text-center bg-m3-tertiary-container/25 align-middle">
                       <input
                         type="number"
                         min={0}
@@ -533,11 +537,11 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                         value={pair.annual === 0 ? '' : pair.annual}
                         placeholder="0"
                         onChange={(e) => handleFieldChange(metric.key, 'annual', e.target.value)}
-                        className="w-22 sm:w-28 min-h-[42px] text-center font-mono tabular-nums rounded-full bg-m3-surface-lowest dark:bg-m3-surface-high px-3 text-sm font-semibold text-m3-tertiary disabled:opacity-65 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-m3-tertiary/50"
+                        className="w-20 sm:w-24 min-h-[38px] text-center tabular-nums rounded-full bg-m3-surface-lowest dark:bg-m3-surface-high px-2.5 text-xs sm:text-sm font-semibold text-m3-tertiary disabled:opacity-65 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-m3-tertiary/50"
                       />
                     </td>
                     <td
-                      className="px-2 sm:px-3 py-2.5 text-center bg-m3-surface/40 tabular-nums whitespace-nowrap"
+                      className="px-2 sm:px-3 py-2.5 text-center bg-m3-surface/40 tabular-nums whitespace-nowrap align-middle"
                       title={
                         prevAnnualTarget > 0
                           ? `MT ${prevYear}: ${fmtTargetNum(prevAnnualTarget)}${prevActual > 0 ? ` · Thực tế ${prevYear}: ${fmtTargetNum(prevActual)}` : ''}`
@@ -549,7 +553,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                       </div>
                       <div className={`text-xs leading-tight ${vsPrev.className}`}>{vsPrev.label}</div>
                     </td>
-                    <td className="px-2 sm:px-3 py-2.5 text-center bg-m3-primary-container/30">
+                    <td className="px-2 sm:px-3 py-2.5 text-center bg-m3-primary-container/25 align-middle">
                       <input
                         type="number"
                         min={0}
@@ -559,10 +563,10 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                         value={pair.monthly === 0 ? '' : pair.monthly}
                         placeholder="0"
                         onChange={(e) => handleFieldChange(metric.key, 'monthly', e.target.value)}
-                        className="w-22 sm:w-28 min-h-[42px] text-center font-mono tabular-nums rounded-full bg-m3-surface-lowest dark:bg-m3-surface-high px-3 text-sm font-semibold text-m3-primary disabled:opacity-65 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-m3-primary/50"
+                        className="w-20 sm:w-24 min-h-[38px] text-center tabular-nums rounded-full bg-m3-surface-lowest dark:bg-m3-surface-high px-2.5 text-xs sm:text-sm font-semibold text-m3-primary disabled:opacity-65 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-m3-primary/50"
                       />
                     </td>
-                    <td className="px-2 sm:px-3 py-2.5 text-center bg-m3-secondary-container/25">
+                    <td className="px-2 sm:px-3 py-2.5 text-center bg-m3-secondary-container/25 align-middle">
                       <input
                         type="number"
                         min={0}
@@ -572,7 +576,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                         value={!pair.weekly ? '' : pair.weekly}
                         placeholder={weeklySuggestion > 0 ? String(weeklySuggestion) : '0'}
                         onChange={(e) => handleFieldChange(metric.key, 'weekly', e.target.value)}
-                        className="w-22 sm:w-28 min-h-[42px] text-center font-mono tabular-nums rounded-full bg-m3-surface-lowest dark:bg-m3-surface-high px-3 text-sm font-semibold text-m3-on-secondary-container disabled:opacity-65 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-m3-primary/50"
+                        className="w-20 sm:w-24 min-h-[38px] text-center tabular-nums rounded-full bg-m3-surface-lowest dark:bg-m3-surface-high px-2.5 text-xs sm:text-sm font-semibold text-m3-on-secondary-container disabled:opacity-65 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-m3-primary/50"
                       />
                     </td>
                   </tr>
@@ -590,7 +594,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
 
       {/* Per-Group Targets Matrix (Tuần / Tháng / Năm) with 2-way sync */}
       <div className="bg-m3-surface-low rounded-2xl overflow-hidden m3-transition">
-        <div className="px-4 py-3.5 border-b border-m3-outline-variant/60 flex flex-col gap-2.5 bg-m3-surface">
+        <div className="px-4 py-3 border-b border-m3-outline-variant/60 flex flex-col gap-2.5 bg-m3-surface">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div className="flex items-start sm:items-center gap-3 min-w-0">
               <div className="w-9 h-9 rounded-2xl bg-m3-primary text-m3-on-primary flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
@@ -600,7 +604,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                 <h2 className="text-xs sm:text-sm font-semibold text-m3-on-surface leading-tight">
                   Mục tiêu theo từng Tổ — {groupPeriodLabel} {selectedYear}
                 </h2>
-                <p className="text-[0.65rem] text-m3-on-variant leading-snug mt-0.5">
+                <p className="text-[0.6875rem] text-m3-on-variant leading-snug mt-0.5">
                   Nhập số cho từng Tổ sẽ tự cộng lên bảng Mục tiêu tổng phía trên · Làm tròn số nguyên (Math.round).
                 </p>
               </div>
@@ -655,16 +659,16 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
             <table className="w-full border-collapse text-xs sm:text-sm">
               <thead>
                 <tr className="bg-m3-surface border-b border-m3-outline-variant/60 text-m3-on-surface">
-                  <th className="sticky left-0 z-10 bg-m3-surface border-r border-m3-outline-variant/50 px-3 sm:px-4 py-2.5 text-left font-semibold min-w-[144px] sm:min-w-[180px]">
-                    Hạng mục
+                  <th className="sticky left-0 z-10 bg-m3-surface border-r border-m3-outline-variant/50 px-3 sm:px-4 py-2.5 text-left text-xs font-semibold min-w-[152px] sm:min-w-[196px]">
+                    Hạng mục ({TARGET_METRICS.length})
                   </th>
-                  <th className="px-2.5 py-2.5 text-center font-semibold bg-m3-primary-container/70 text-m3-on-primary-container min-w-[96px] sm:min-w-[116px] whitespace-nowrap">
+                  <th className="px-2 sm:px-3 py-2.5 text-center text-xs font-semibold bg-m3-primary-container text-m3-on-primary-container min-w-[104px] sm:min-w-[128px] whitespace-nowrap">
                     Tổng các Tổ
                   </th>
                   {activeGroups.map((g) => (
                     <th
                       key={g}
-                      className="px-2 py-2.5 text-center font-semibold min-w-[82px] sm:min-w-[96px] whitespace-nowrap"
+                      className="px-2 sm:px-3 py-2.5 text-center text-xs font-semibold bg-m3-surface-high/60 text-m3-on-surface min-w-[92px] sm:min-w-[108px] whitespace-nowrap"
                     >
                       {g}
                     </th>
@@ -680,22 +684,22 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
 
                   return (
                     <tr key={metric.key} className="hover:bg-m3-surface/65 m3-transition">
-                      <td className="sticky left-0 z-10 bg-m3-surface-low border-r border-m3-outline-variant/40 px-3 sm:px-4 py-2 align-middle">
-                        <div className="font-medium text-m3-on-surface whitespace-nowrap">
-                          <span className="font-mono text-[0.65rem] text-m3-on-variant/75 mr-1.5 tabular-nums">
+                      <td className="sticky left-0 z-10 bg-m3-surface-low border-r border-m3-outline-variant/40 px-3 sm:px-4 py-2.5 align-middle">
+                        <div className="text-xs sm:text-sm font-medium text-m3-on-surface whitespace-nowrap">
+                          <span className="text-[0.6875rem] font-normal text-m3-on-variant/75 mr-1.5 tabular-nums">
                             {idx + 1}.
                           </span>
                           {metric.label}
                         </div>
                       </td>
 
-                      <td className="px-2 py-2 text-center bg-m3-primary-container/20 tabular-nums align-middle">
-                        <div className="text-sm font-bold text-m3-primary leading-tight">
+                      <td className="px-2 sm:px-3 py-2.5 text-center bg-m3-primary-container/25 tabular-nums align-middle">
+                        <div className="text-xs sm:text-sm font-bold text-m3-primary leading-tight">
                           {groupSum}
                         </div>
                         <div className="mt-0.5 flex items-center justify-center gap-1">
                           {isMatch ? (
-                            <span className="inline-flex items-center gap-0.5 text-[0.6rem] font-medium text-m3-primary">
+                            <span className="inline-flex items-center gap-0.5 text-[0.65rem] font-medium text-m3-primary">
                               <Check className="w-2.5 h-2.5" />
                               Khớp Tổng
                             </span>
@@ -705,7 +709,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                               disabled={!canEdit}
                               onClick={() => handleDistributeTotalToGroups(groupPeriod, metric.key)}
                               title={`Bảng Tổng đang là ${topTotal}. Nhấn để chia đều/tỷ lệ xuống các Tổ.`}
-                              className="text-[0.6rem] font-semibold text-amber-700 dark:text-amber-300 hover:underline disabled:no-underline whitespace-nowrap"
+                              className="text-[0.65rem] font-semibold text-amber-700 dark:text-amber-300 hover:underline disabled:no-underline whitespace-nowrap"
                             >
                               Lệch {diff > 0 ? `+${diff}` : diff}
                             </button>
@@ -716,7 +720,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                       {activeGroups.map((g) => {
                         const val = getGroupVal(draft, g, metric.key, groupPeriod);
                         return (
-                          <td key={g} className="px-1.5 py-2 text-center align-middle">
+                          <td key={g} className="px-2 sm:px-3 py-2.5 text-center align-middle">
                             <input
                               type="number"
                               min={0}
@@ -729,7 +733,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                                 handleGroupFieldChange(g, metric.key, groupPeriod, e.target.value)
                               }
                               aria-label={`${metric.label} - ${g} (${groupPeriodLabel})`}
-                              className="w-16 sm:w-20 min-h-[38px] text-center font-mono tabular-nums rounded-full bg-m3-surface-lowest dark:bg-m3-surface-high px-2 text-xs sm:text-sm font-semibold text-m3-on-surface disabled:opacity-65 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-m3-primary/50"
+                              className="w-20 sm:w-24 min-h-[38px] text-center tabular-nums rounded-full bg-m3-surface-lowest dark:bg-m3-surface-high px-2.5 text-xs sm:text-sm font-semibold text-m3-on-surface disabled:opacity-65 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-m3-primary/50"
                             />
                           </td>
                         );

@@ -857,59 +857,58 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         </div>
 
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-2.5">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
+          <div className="flex flex-row items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
             <div className="relative flex-1 min-w-0 sm:max-w-xs">
-              <Search className="w-3.5 h-3.5 text-m3-on-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-m3-on-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm tên, SĐT, ghi chú..."
-                className="w-full min-h-[34px] rounded-full bg-m3-surface-high pl-8.5 pr-3 text-[0.6875rem] text-m3-on-surface placeholder:text-m3-on-variant focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
+                placeholder="Tìm tên..."
+                className="w-full min-h-[34px] rounded-full bg-m3-surface-high pl-8 pr-2.5 text-[0.6875rem] text-m3-on-surface placeholder:text-m3-on-variant focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
               />
             </div>
 
-            <div className="flex items-center gap-1.5 w-full sm:w-auto">
-              <select
-                value={groupFilter}
-                onChange={(e) => setGroupFilter(e.target.value)}
-                className="flex-1 sm:flex-none sm:w-auto min-h-[34px] rounded-full bg-m3-surface-high px-3 text-[0.6875rem] font-medium text-m3-on-surface focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
-              >
-                <option value="ALL">Tất cả các tổ</option>
-                {sortedGroups.map((g) => (
-                  <option key={g} value={g}>
-                    {g}
-                  </option>
-                ))}
-              </select>
-              {canEdit &&
-                onDeleteGroup &&
-                groupFilter !== 'ALL' &&
-                groupFilter !== 'Chưa có tổ' &&
-                groupFilter !== 'Chưa phân tổ' && (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDeleteGroupOpen(true)}
-                    title={`Xóa "${groupFilter}" (chuyển thành viên sang Chưa có tổ)`}
-                    aria-label={`Xóa ${groupFilter}`}
-                    className="min-h-[34px] min-w-[34px] shrink-0 inline-flex items-center justify-center rounded-full bg-m3-error-container text-m3-error hover:bg-m3-error hover:text-white m3-transition"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              <button
-                type="button"
-                onClick={() => setNsvFilter((prev) => (prev === 'YES' ? 'ALL' : 'YES'))}
-                title="Lọc nhanh thành viên đang ở Nhà Sinh Viên (NSV)"
-                className={`min-h-[34px] shrink-0 inline-flex items-center justify-center rounded-full px-3 text-[0.6875rem] font-semibold m3-transition whitespace-nowrap border ${
-                  nsvFilter === 'YES'
-                    ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 border-amber-600/40 dark:border-amber-300/40'
-                    : 'bg-m3-surface-high text-m3-on-variant border-transparent hover:bg-m3-surface-highest hover:text-m3-on-surface'
-                }`}
-              >
-                Nhà sinh viên
-              </button>
-            </div>
+            <select
+              value={groupFilter}
+              onChange={(e) => setGroupFilter(e.target.value)}
+              aria-label="Lọc theo tổ"
+              className="w-[96px] sm:w-auto min-h-[34px] shrink-0 rounded-full bg-m3-surface-high px-2 sm:px-3 text-[0.6875rem] font-medium text-m3-on-surface focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition truncate"
+            >
+              <option value="ALL">Tất cả tổ</option>
+              {sortedGroups.map((g) => (
+                <option key={g} value={g}>
+                  {g}
+                </option>
+              ))}
+            </select>
+            {canEdit &&
+              onDeleteGroup &&
+              groupFilter !== 'ALL' &&
+              groupFilter !== 'Chưa có tổ' &&
+              groupFilter !== 'Chưa phân tổ' && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteGroupOpen(true)}
+                  title={`Xóa "${groupFilter}" (chuyển thành viên sang Chưa có tổ)`}
+                  aria-label={`Xóa ${groupFilter}`}
+                  className="min-h-[34px] min-w-[34px] shrink-0 inline-flex items-center justify-center rounded-full bg-m3-error-container text-m3-error hover:bg-m3-error hover:text-white m3-transition"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+            <button
+              type="button"
+              onClick={() => setNsvFilter((prev) => (prev === 'YES' ? 'ALL' : 'YES'))}
+              title="Lọc nhanh thành viên đang ở Nhà Sinh Viên (NSV)"
+              className={`min-h-[34px] shrink-0 inline-flex items-center justify-center rounded-full px-2.5 sm:px-3 text-[0.6875rem] font-semibold m3-transition whitespace-nowrap border ${
+                nsvFilter === 'YES'
+                  ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 border-amber-600/40 dark:border-amber-300/40'
+                  : 'bg-m3-surface-high text-m3-on-variant border-transparent hover:bg-m3-surface-highest hover:text-m3-on-surface'
+              }`}
+            >
+              Nhà sinh viên
+            </button>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-wrap w-full sm:w-auto">

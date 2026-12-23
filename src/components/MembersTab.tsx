@@ -150,7 +150,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const [filterYear, setFilterYear] = useState<number>(() => new Date().getFullYear());
   const [filterMonth, setFilterMonth] = useState<number>(() => new Date().getMonth() + 1);
   const [monthStatusFilter, setMonthStatusFilter] = useState<'ALL' | 'ACTIVE' | 'JOINED' | 'LEFT'>('ALL');
-  const [togglingMonthId, setTogglingMonthId] = useState<string | null>(null);
   const [copyingPrevMonth, setCopyingPrevMonth] = useState(false);
   const [pdfCategories, setPdfCategories] = useState<Set<string>>(new Set());
   const [pdfGroupBy, setPdfGroupBy] = useState<MemberPdfGroupBy>('group');
@@ -953,25 +952,10 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                           {m.fullName}
                         </div>
                         <div
-                          className="mt-0.5 text-xs text-m3-on-variant leading-tight flex items-center gap-1 flex-wrap"
+                          className="mt-0.5 text-xs text-m3-on-variant leading-tight line-clamp-1"
                           title={`${m.group} · ${m.category}`}
                         >
-                          <span className="truncate">{m.group} · {m.category}</span>
-                          {m.membershipStatus === 'new_transfer' && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[0.6rem] font-semibold bg-m3-primary-container text-m3-on-primary-container whitespace-nowrap shrink-0">
-                              Mới chuyển vào
-                            </span>
-                          )}
-                          {m.membershipStatus === 'paused' && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[0.6rem] font-semibold bg-m3-tertiary-container text-m3-on-tertiary-container whitespace-nowrap shrink-0">
-                              Tạm ngưng
-                            </span>
-                          )}
-                          {(m.membershipStatus === 'left' || (!m.membershipStatus && m.isActive === false)) && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[0.6rem] font-semibold bg-m3-error-container text-m3-on-error-container whitespace-nowrap shrink-0">
-                              Rời đi
-                            </span>
-                          )}
+                          {m.group} · {m.category}
                         </div>
                       </div>
                     </div>
@@ -1021,46 +1005,38 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     </div>
                   )}
 
-                  {canEdit && (() => {
-                    const isActiveInFilterMonth = monthActiveIds.has(m.id);
-                    const isBusyToggle = togglingMonthId === m.id;
+                  {(() => {
+                    const status =
+                      m.membershipStatus ?? (m.isActive === false ? 'left' : 'active');
+                    const badgeClass =
+                      status === 'new_transfer'
+                        ? 'bg-m3-primary-container text-m3-on-primary-container'
+                        : status === 'paused'
+                        ? 'bg-m3-tertiary-container text-m3-on-tertiary-container'
+                        : status === 'left'
+                        ? 'bg-m3-error-container text-m3-on-error-container'
+                        : 'bg-m3-primary-container/60 text-m3-on-primary-container';
+                    const label =
+                      status === 'new_transfer'
+                        ? 'Mới chuyển vào'
+                        : status === 'paused'
+                        ? 'Tạm ngưng'
+                        : status === 'left'
+                        ? 'Rời đi'
+                        : 'Đang sinh hoạt';
+
                     return (
                       <div className="pt-1 flex justify-end">
-                        <button
-                          type="button"
-                          disabled={isBusyToggle}
-                          onClick={async (e) => {
-                            e.stopPropagation();
-                            if (togglingMonthId) return;
-                            setTogglingMonthId(m.id);
-                            try {
-                              const currentSet = getMemberActiveMonths(m, attendedMap);
-                              const nextSet = new Set(currentSet);
-                              if (currentSet.has(filterMonthKey)) nextSet.delete(filterMonthKey);
-                              else nextSet.add(filterMonthKey);
-                              await onSaveMember(
-                                { ...m, activeMonths: Array.from(nextSet).sort() },
-                                false
-                              );
-                            } finally {
-                              setTogglingMonthId(null);
-                            }
-                          }}
-                          className={`min-h-[26px] px-2 rounded-full inline-flex items-center gap-1 text-[0.6rem] font-semibold m3-transition whitespace-nowrap disabled:opacity-60 ${
-                            isActiveInFilterMonth
-                              ? 'bg-m3-primary-container/80 text-m3-on-primary-container hover:brightness-95'
-                              : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-error-container hover:text-m3-on-error-container'
-                          }`}
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 text-[0.6rem] font-semibold whitespace-nowrap ${badgeClass}`}
                         >
-                          {isBusyToggle ? (
-                            <Loader2 className="w-2.5 h-2.5 animate-spin shrink-0" />
-                          ) : isActiveInFilterMonth ? (
-                            <UserCheck className="w-2.5 h-2.5 shrink-0" />
-                          ) : (
+                          {status === 'left' || status === 'paused' ? (
                             <UserMinus className="w-2.5 h-2.5 shrink-0" />
+                          ) : (
+                            <UserCheck className="w-2.5 h-2.5 shrink-0" />
                           )}
-                          <span>{isActiveInFilterMonth ? `Đang sinh hoạt T${filterMonth}` : `Rời đi T${filterMonth}`}</span>
-                        </button>
+                          <span>{label}</span>
+                        </span>
                       </div>
                     );
                   })()}

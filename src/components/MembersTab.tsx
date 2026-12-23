@@ -35,7 +35,6 @@ import { FloatingQuickSearch } from './FloatingQuickSearch';
 import { MonthlyTurnoverModal } from './MonthlyTurnoverModal';
 import {
   buildAttendedMonthsByMember,
-  computeMonthlyTurnover,
   getMemberActiveMonths,
   makeMonthKey,
   shiftMonthKey,
@@ -149,7 +148,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const [turnoverModalOpen, setTurnoverModalOpen] = useState(false);
   const [filterYear, setFilterYear] = useState<number>(() => new Date().getFullYear());
   const [filterMonth, setFilterMonth] = useState<number>(() => new Date().getMonth() + 1);
-  const [monthStatusFilter, setMonthStatusFilter] = useState<'ALL' | 'ACTIVE' | 'JOINED' | 'LEFT'>('ALL');
+  const [monthStatusFilter, setMonthStatusFilter] = useState<'ALL' | 'ACTIVE' | 'JOINED' | 'PAUSED' | 'LEFT'>('ALL');
   const [copyingPrevMonth, setCopyingPrevMonth] = useState(false);
   const [pdfCategories, setPdfCategories] = useState<Set<string>>(new Set());
   const [pdfGroupBy, setPdfGroupBy] = useState<MemberPdfGroupBy>('group');
@@ -230,30 +229,29 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const filterMonthKey = makeMonthKey(filterYear, filterMonth);
   const prevFilterMonth = shiftMonthKey(filterYear, filterMonth, -1);
 
-  const inlineTurnover = useMemo(
-    () =>
-      computeMonthlyTurnover({
-        members: baseFilteredMembers,
-        attendance,
-        year: filterYear,
-        month: filterMonth,
-        groupFilter: 'ALL',
-      }),
-    [baseFilteredMembers, attendance, filterYear, filterMonth]
-  );
+  const getEffectiveStatus = (m: Member): MembershipStatus =>
+    m.membershipStatus ?? (m.isActive === false ? 'left' : 'active');
 
-  const monthActiveIds = useMemo(
-    () => new Set(inlineTurnover.currentMembers.map((m) => m.id)),
-    [inlineTurnover.currentMembers]
-  );
-  const monthJoinedIds = useMemo(
-    () => new Set(inlineTurnover.joined.map((m) => m.id)),
-    [inlineTurnover.joined]
-  );
-  const monthLeftIds = useMemo(
-    () => new Set(inlineTurnover.left.map((m) => m.id)),
-    [inlineTurnover.left]
-  );
+  const statusCounts = useMemo(() => {
+    let active = 0;
+    let joined = 0;
+    let paused = 0;
+    let left = 0;
+    for (const m of baseFilteredMembers) {
+      const st = getEffectiveStatus(m);
+      if (st === 'new_transfer') {
+        joined += 1;
+        active += 1;
+      } else if (st === 'paused') {
+        paused += 1;
+      } else if (st === 'left') {
+        left += 1;
+      } else {
+        active += 1;
+      }
+    }
+    return { active, joined, paused, left };
+  }, [baseFilteredMembers]);
 
   const filteredMembers = useMemo(() => {
     return baseFilteredMembers
@@ -261,13 +259,15 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         if (selectedCategories !== null && !selectedCategories.has(getMemberCategoryKey(m))) {
           return false;
         }
-        if (monthStatusFilter === 'ACTIVE') return monthActiveIds.has(m.id);
-        if (monthStatusFilter === 'JOINED') return monthJoinedIds.has(m.id);
-        if (monthStatusFilter === 'LEFT') return monthLeftIds.has(m.id);
+        const st = getEffectiveStatus(m);
+        if (monthStatusFilter === 'ACTIVE') return st === 'active' || st === 'new_transfer';
+        if (monthStatusFilter === 'JOINED') return st === 'new_transfer';
+        if (monthStatusFilter === 'PAUSED') return st === 'paused';
+        if (monthStatusFilter === 'LEFT') return st === 'left';
         return true;
       })
       .sort(compareMembersByGroupThenNameAZ);
-  }, [baseFilteredMembers, selectedCategories, monthStatusFilter, monthActiveIds, monthJoinedIds, monthLeftIds]);
+  }, [baseFilteredMembers, selectedCategories, monthStatusFilter]);
 
   const activeCategoryList = useMemo(() => {
     if (selectedCategories === null) return availableCategories;
@@ -615,9 +615,10 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             {(
               [
                 { id: 'ALL', label: `Tất cả (${baseFilteredMembers.length})` },
-                { id: 'ACTIVE', label: `Đang sinh hoạt (${inlineTurnover.currentMembers.length})` },
-                { id: 'JOINED', label: `Mới vào (+${inlineTurnover.joined.length})` },
-                { id: 'LEFT', label: `Rời đi (-${inlineTurnover.left.length})` },
+                { id: 'ACTIVE', label: `Đang sinh hoạt (${statusCounts.active})` },
+                { id: 'JOINED', label: `Mới vào (+${statusCounts.joined})` },
+                { id: 'PAUSED', label: `Tạm ngưng (${statusCounts.paused})` },
+                { id: 'LEFT', label: `Rời đi (-${statusCounts.left})` },
               ] as const
             ).map((pill) => (
               <button
@@ -628,6 +629,8 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   monthStatusFilter === pill.id
                     ? pill.id === 'LEFT'
                       ? 'bg-m3-error text-white'
+                      : pill.id === 'PAUSED'
+                      ? 'bg-m3-tertiary text-white'
                       : 'bg-m3-primary text-m3-on-primary'
                     : 'bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface'
                 }`}

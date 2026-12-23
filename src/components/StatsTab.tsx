@@ -926,45 +926,116 @@ export const StatsTab: React.FC<StatsTabProps> = ({
           )}
 
           {mode === 'month' && (
-            <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 w-full sm:w-auto">
-              <select
-                value={selectedMonth}
-                onChange={(e) => onSelectMonth(Number(e.target.value))}
-                className="w-full sm:w-auto min-h-[32px] rounded-full bg-m3-surface-high px-3 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
-              >
-                {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-                  <option key={m} value={m}>
-                    Tháng {m}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={selectedYear}
-                onChange={(e) => onSelectYear(Number(e.target.value))}
-                className="w-full sm:w-auto min-h-[32px] rounded-full bg-m3-surface-high px-3 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
-              >
-                {[2025, 2026, 2027, 2028].map((y) => (
-                  <option key={y} value={y}>
-                    Năm {y}
-                  </option>
-                ))}
-              </select>
+            <div className="flex items-center gap-1.5 w-full sm:w-auto flex-wrap">
+              <div className="inline-flex items-center rounded-full bg-m3-surface-high p-0.5 flex-1 sm:flex-none">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (selectedMonth === 1) {
+                      onSelectMonth(12);
+                      onSelectYear(selectedYear - 1);
+                    } else {
+                      onSelectMonth(selectedMonth - 1);
+                    }
+                  }}
+                  aria-label="Tháng trước"
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <select
+                  value={selectedMonth}
+                  onChange={(e) => onSelectMonth(Number(e.target.value))}
+                  aria-label="Chọn tháng"
+                  className="flex-1 sm:flex-none min-h-[28px] bg-transparent px-2 text-center text-[0.6875rem] font-semibold text-m3-on-surface focus:outline-none tabular-nums cursor-pointer appearance-none"
+                >
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                    <option key={m} value={m}>
+                      Tháng {m}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (selectedMonth === 12) {
+                      onSelectMonth(1);
+                      onSelectYear(selectedYear + 1);
+                    } else {
+                      onSelectMonth(selectedMonth + 1);
+                    }
+                  }}
+                  aria-label="Tháng sau"
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="inline-flex items-center rounded-full bg-m3-surface-high p-0.5 flex-1 sm:flex-none">
+                <button
+                  type="button"
+                  onClick={() => onSelectYear(selectedYear - 1)}
+                  aria-label="Năm trước"
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <select
+                  value={selectedYear}
+                  onChange={(e) => onSelectYear(Number(e.target.value))}
+                  aria-label="Chọn năm"
+                  className="flex-1 sm:flex-none min-h-[28px] bg-transparent px-2 text-center text-[0.6875rem] font-semibold text-m3-on-surface focus:outline-none tabular-nums cursor-pointer appearance-none"
+                >
+                  {[2024, 2025, 2026, 2027, 2028].map((y) => (
+                    <option key={y} value={y}>
+                      Năm {y}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => onSelectYear(selectedYear + 1)}
+                  aria-label="Năm sau"
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           )}
 
           {mode === 'year' && (
             <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 w-full sm:w-auto">
-              <select
-                value={selectedYear}
-                onChange={(e) => onSelectYear(Number(e.target.value))}
-                className="w-full sm:w-auto min-h-[32px] rounded-full bg-m3-surface-high px-3 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
-              >
-                {[2025, 2026, 2027, 2028].map((y) => (
-                  <option key={y} value={y}>
-                    Năm {y}
-                  </option>
-                ))}
-              </select>
+              <div className="inline-flex items-center rounded-full bg-m3-surface-high p-0.5 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => onSelectYear(selectedYear - 1)}
+                  aria-label="Năm trước"
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <select
+                  value={selectedYear}
+                  onChange={(e) => onSelectYear(Number(e.target.value))}
+                  aria-label="Chọn năm"
+                  className="flex-1 sm:flex-none min-h-[28px] bg-transparent px-2 text-center text-[0.6875rem] font-semibold text-m3-on-surface focus:outline-none tabular-nums cursor-pointer appearance-none"
+                >
+                  {[2024, 2025, 2026, 2027, 2028].map((y) => (
+                    <option key={y} value={y}>
+                      Năm {y}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => onSelectYear(selectedYear + 1)}
+                  aria-label="Năm sau"
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
               <div className="grid grid-cols-2 sm:inline-flex items-center p-0.5 bg-m3-surface-high rounded-full w-full sm:w-auto">
                 <button
                   type="button"

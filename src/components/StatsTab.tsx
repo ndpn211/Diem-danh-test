@@ -1151,39 +1151,60 @@ export const StatsTab: React.FC<StatsTabProps> = ({
       {/* 2. 4 KPI Summary Cards (2x2 grid on mobile portrait) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* KPI 1: Tổng danh sách */}
-        <div className="bg-m3-surface-lowest dark:bg-m3-surface rounded-2xl p-4 flex flex-col justify-between gap-2 min-w-0 m3-transition">
-          <div className="text-[0.65rem] sm:text-xs font-medium text-m3-on-variant truncate">
-            Tổng danh sách
-          </div>
-          <div className="text-2xl sm:text-[1.75rem] font-bold text-m3-on-surface tabular-nums leading-none">
-            {snapshot.kpi.totalMembers}
-          </div>
-          <div
-            className="text-[0.65rem] sm:text-[0.65rem] text-m3-on-variant flex items-center gap-1 flex-wrap"
-            title={
-              hasMonthlyTurnoverData
-                ? `+${monthlyTurnover.joined.length} người mới/quay lại, -${monthlyTurnover.left.length} người không đi nhóm so với tháng trước`
-                : undefined
-            }
-          >
-            {hasMonthlyTurnoverData ? (
-              <>
-                <span className="font-semibold text-m3-primary tabular-nums whitespace-nowrap">
-                  ▲ +{monthlyTurnover.joined.length}
-                </span>
-                <span>·</span>
-                <span className="font-semibold text-m3-error tabular-nums whitespace-nowrap">
-                  ▼ -{monthlyTurnover.left.length}
-                </span>
-              </>
-            ) : (
-              <>
-                <span>Báp-têm:</span>
-                <DeltaText delta={snapshot.kpi.baptismsDelta} compact />
-              </>
-            )}
-          </div>
-        </div>
+        {(() => {
+          const scopedMembers = members.filter((m) => {
+            if (groupFilter !== 'ALL' && m.group !== groupFilter) return false;
+            if (categoryFilter === 'SV') return /^SV[1-6]$/.test(m.category);
+            if (categoryFilter !== 'ALL') return m.category === categoryFilter;
+            return true;
+          });
+          const newTransferCount = scopedMembers.filter((m) => m.membershipStatus === 'new_transfer').length;
+          const leftStatusCount = scopedMembers.filter((m) => m.membershipStatus === 'left').length;
+          const pausedStatusCount = scopedMembers.filter((m) => m.membershipStatus === 'paused').length;
+          const hasExplicitStatus = newTransferCount > 0 || leftStatusCount > 0 || pausedStatusCount > 0;
+          const netListCount = hasExplicitStatus
+            ? scopedMembers.filter((m) => m.membershipStatus !== 'left' && m.membershipStatus !== 'paused' && m.isActive !== false).length
+            : snapshot.kpi.totalMembers;
+          const plusCount = hasExplicitStatus ? newTransferCount : monthlyTurnover.joined.length;
+          const minusCount = hasExplicitStatus ? leftStatusCount : monthlyTurnover.left.length;
+          const showDelta = hasExplicitStatus || hasMonthlyTurnoverData;
+
+          return (
+            <div className="bg-m3-surface-lowest dark:bg-m3-surface rounded-2xl p-4 flex flex-col justify-between gap-2 min-w-0 m3-transition">
+              <div className="text-[0.65rem] sm:text-xs font-medium text-m3-on-variant truncate">
+                Tổng danh sách
+              </div>
+              <div className="text-2xl sm:text-[1.75rem] font-bold text-m3-on-surface tabular-nums leading-none">
+                {netListCount}
+              </div>
+              <div
+                className="text-[0.65rem] sm:text-[0.65rem] text-m3-on-variant flex items-center gap-1 flex-wrap"
+                title={
+                  showDelta
+                    ? `+${plusCount} mới chuyển vào, -${minusCount} rời đi / chuyển phòng nhóm${pausedStatusCount > 0 ? `, ${pausedStatusCount} tạm ngưng` : ''}`
+                    : undefined
+                }
+              >
+                {showDelta ? (
+                  <>
+                    <span className="font-semibold text-m3-primary tabular-nums whitespace-nowrap">
+                      ▲ +{plusCount}
+                    </span>
+                    <span>·</span>
+                    <span className="font-semibold text-m3-error tabular-nums whitespace-nowrap">
+                      ▼ -{minusCount}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span>Báp-têm:</span>
+                    <DeltaText delta={snapshot.kpi.baptismsDelta} compact />
+                  </>
+                )}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* KPI 2: TB Bàn-Chúa */}
         <div className="bg-m3-surface-lowest dark:bg-m3-surface rounded-2xl p-4 flex flex-col justify-between gap-2 min-w-0 m3-transition">

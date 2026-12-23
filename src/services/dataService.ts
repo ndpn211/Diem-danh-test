@@ -634,6 +634,7 @@ export async function saveMemberCloud(
     phone: clip(member.phone, 24),
     note: clip(member.note, 300),
     isActive: member.isActive !== false,
+    ...(member.membershipStatus ? { membershipStatus: member.membershipStatus } : {}),
     ...(Array.isArray(member.activeMonths)
       ? {
           activeMonths: Array.from(

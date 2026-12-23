@@ -90,6 +90,8 @@ export const METRICS: MetricDefinition[] = [
   { key: 'newBelievers', label: 'Thánh đồ mới', unit: 'người', kind: 'count' },
 ];
 
+export type MembershipStatus = 'active' | 'new_transfer' | 'paused' | 'left';
+
 export interface Member {
   id: string;
   fullName: string;
@@ -100,6 +102,7 @@ export interface Member {
   note: string;
   /** Monthly roster snapshot keys (e.g. ["2026-06", "2026-07"]) used for turnover tracking. */
   activeMonths?: string[];
+  membershipStatus?: MembershipStatus;
   isActive: boolean;
   createdAt?: string;
   updatedAt?: string;

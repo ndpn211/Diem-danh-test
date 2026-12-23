@@ -27,6 +27,7 @@ import {
   Member,
   MemberCategory,
   MEMBER_CATEGORIES,
+  MembershipStatus,
 } from '../types';
 import { formatDateVN, formatFullDateVN } from '../utils/dates';
 import { ConfirmModal } from './ConfirmModal';
@@ -80,6 +81,7 @@ const EMPTY_FORM = {
   baptismDate: '',
   phone: '',
   note: '',
+  membershipStatus: 'active' as MembershipStatus,
   isActive: true,
 };
 
@@ -482,6 +484,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       baptismDate: m.baptismDate || '',
       phone: m.phone || '',
       note: m.note || '',
+      membershipStatus: m.membershipStatus ?? (m.isActive === false ? 'left' : 'active'),
       isActive: m.isActive,
     });
     setCustomGroup('');
@@ -505,7 +508,8 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       baptismDate: form.baptismDate.trim(),
       phone: form.phone.trim(),
       note: form.note.trim(),
-      isActive: form.isActive,
+      membershipStatus: form.membershipStatus,
+      isActive: form.membershipStatus === 'active' || form.membershipStatus === 'new_transfer',
       ...(editingMember?.activeMonths ? { activeMonths: editingMember.activeMonths } : {}),
     };
     await onSaveMember(member, !editingMember);
@@ -1190,12 +1194,21 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   Trạng thái
                 </label>
                 <select
-                  value={form.isActive ? 'active' : 'inactive'}
-                  onChange={(e) => setForm({ ...form, isActive: e.target.value === 'active' })}
+                  value={form.membershipStatus}
+                  onChange={(e) => {
+                    const nextStatus = e.target.value as MembershipStatus;
+                    setForm({
+                      ...form,
+                      membershipStatus: nextStatus,
+                      isActive: nextStatus === 'active' || nextStatus === 'new_transfer',
+                    });
+                  }}
                   className="w-full min-h-[44px] rounded-full bg-m3-surface-high px-4 text-sm font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                 >
                   <option value="active">Đang sinh hoạt</option>
-                  <option value="inactive">Rời đi / Tạm ngưng</option>
+                  <option value="new_transfer">Mới chuyển vào (+)</option>
+                  <option value="paused">Tạm ngưng</option>
+                  <option value="left">Rời đi / Chuyển phòng nhóm (-)</option>
                 </select>
               </div>
 

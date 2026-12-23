@@ -559,12 +559,15 @@ export function subscribeWorkspace(
           const yr = Number(v.year || d.id);
           const base = createEmptyTargets(yr);
           if (v.items && typeof v.items === 'object') {
-            const raw = v.items as Record<string, { annual?: number; monthly?: number }>;
+            const raw = v.items as Record<string, { annual?: number; monthly?: number; weekly?: number }>;
             for (const m of METRICS) {
               if (raw[m.key]) {
                 base.items[m.key] = {
                   annual: Number(raw[m.key].annual) || 0,
                   monthly: Number(raw[m.key].monthly) || 0,
+                  ...(raw[m.key].weekly !== undefined && raw[m.key].weekly !== null
+                    ? { weekly: Number(raw[m.key].weekly) || 0 }
+                    : {}),
                 };
               }
             }
@@ -738,12 +741,17 @@ export async function saveTargetsCloud(
 ): Promise<void> {
   const yearKey = String(Math.floor(targetDoc.year));
   const path = `workspaces/${workspaceId}/targets/${yearKey}`;
-  const cleanItems: Record<string, { annual: number; monthly: number }> = {};
+  const cleanItems: Record<string, { annual: number; monthly: number; weekly?: number }> = {};
   for (const m of METRICS) {
     const pair = targetDoc.items[m.key] ?? { annual: 0, monthly: 0 };
+    const cleanWeekly =
+      pair.weekly !== undefined && pair.weekly !== null
+        ? Math.max(0, Math.round((Number(pair.weekly) || 0) * 10) / 10)
+        : undefined;
     cleanItems[m.key] = {
       annual: Math.max(0, Math.round((Number(pair.annual) || 0) * 10) / 10),
       monthly: Math.max(0, Math.round((Number(pair.monthly) || 0) * 10) / 10),
+      ...(cleanWeekly !== undefined ? { weekly: cleanWeekly } : {}),
     };
   }
 
@@ -1876,12 +1884,15 @@ export async function fetchWorkspaceReportSnapshot(
       const yr = Number(v.year || d.id);
       const base = createEmptyTargets(yr);
       if (v.items && typeof v.items === 'object') {
-        const raw = v.items as Record<string, { annual?: number; monthly?: number }>;
+        const raw = v.items as Record<string, { annual?: number; monthly?: number; weekly?: number }>;
         for (const m of METRICS) {
           if (raw[m.key]) {
             base.items[m.key] = {
               annual: Number(raw[m.key].annual) || 0,
               monthly: Number(raw[m.key].monthly) || 0,
+              ...(raw[m.key].weekly !== undefined && raw[m.key].weekly !== null
+                ? { weekly: Number(raw[m.key].weekly) || 0 }
+                : {}),
             };
           }
         }

@@ -135,6 +135,10 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const categoryPopoverRef = useRef<HTMLDivElement>(null);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const isSelectionMode = canEdit && selectedIds.size > 0;
+  const longPressTimerRef = useRef<number | null>(null);
+  const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
+  const suppressClickIdRef = useRef<string | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
@@ -459,6 +463,59 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       else next.add(id);
       return next;
     });
+  };
+
+  const cancelLongPress = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    pointerStartRef.current = null;
+  };
+
+  const handleCardPointerDown = (e: React.PointerEvent, id: string) => {
+    if (!canEdit) return;
+    // Only primary button / touch, ignore interactive buttons inside the card
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if ((e.target as HTMLElement).closest('button, input, a, select, textarea')) return;
+
+    cancelLongPress();
+    pointerStartRef.current = { x: e.clientX, y: e.clientY };
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressTimerRef.current = null;
+      pointerStartRef.current = null;
+      suppressClickIdRef.current = id;
+      navigator.vibrate?.(30);
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        next.add(id);
+        return next;
+      });
+    }, 500);
+  };
+
+  const handleCardPointerMove = (e: React.PointerEvent) => {
+    if (!pointerStartRef.current) return;
+    const dx = Math.abs(e.clientX - pointerStartRef.current.x);
+    const dy = Math.abs(e.clientY - pointerStartRef.current.y);
+    if (dx > 10 || dy > 10) {
+      cancelLongPress();
+    }
+  };
+
+  const handleCardClick = (e: React.MouseEvent, id: string) => {
+    if (!canEdit) return;
+    if ((e.target as HTMLElement).closest('button, input, a, select, textarea')) return;
+
+    if (suppressClickIdRef.current === id) {
+      suppressClickIdRef.current = null;
+      return;
+    }
+
+    if (e.ctrlKey || e.metaKey || isSelectionMode) {
+      e.preventDefault();
+      toggleSelectOne(id);
+    }
   };
 
   const openAddModal = () => {
@@ -876,16 +933,36 @@ export const MembersTab: React.FC<MembersTabProps> = ({
 
       {/* Responsive Member Cards: 3 cols portrait mobile, 4 cols landscape mobile & desktop */}
       <div className="space-y-2.5">
-        {canEdit && filteredMembers.length > 0 && (
-          <label className="inline-flex items-center gap-2 px-1.5 text-xs font-medium text-m3-on-variant cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={allVisibleSelected}
-              onChange={toggleSelectAll}
-              className="h-4 w-4 rounded accent-[#4F6D5A]"
-            />
-            <span>Chọn tất cả ({filteredMembers.length})</span>
-          </label>
+        {isSelectionMode && (
+          <div className="sticky top-[56px] md:top-[64px] z-20 flex items-center justify-between gap-2 rounded-2xl bg-m3-on-surface text-m3-surface-lowest px-3.5 py-2 shadow-md flex-wrap">
+            <span className="text-xs font-semibold tabular-nums">
+              Đã chọn {selectedIds.size} người
+            </span>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <button
+                type="button"
+                onClick={toggleSelectAll}
+                className="min-h-[30px] px-3 rounded-full bg-m3-surface-lowest/15 hover:bg-m3-surface-lowest/25 text-[0.65rem] font-semibold m3-transition whitespace-nowrap"
+              >
+                {allVisibleSelected ? 'Bỏ chọn hết' : `Chọn tất cả (${filteredMembers.length})`}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteOpen(true)}
+                className="min-h-[30px] inline-flex items-center gap-1 px-3 rounded-full bg-m3-error text-white text-[0.65rem] font-semibold hover:brightness-95 m3-transition whitespace-nowrap"
+              >
+                <Trash2 className="w-3 h-3 shrink-0" />
+                <span>Xóa ({selectedIds.size})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedIds(new Set())}
+                className="min-h-[30px] px-3 rounded-full bg-m3-surface-lowest/15 hover:bg-m3-surface-lowest/25 text-[0.65rem] font-medium m3-transition whitespace-nowrap"
+              >
+                Hủy
+              </button>
+            </div>
+          </div>
         )}
 
         {filteredMembers.length === 0 ? (
@@ -913,7 +990,15 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               return (
                 <div
                   key={m.id}
-                  className={`rounded-2xl p-2.5 lg:p-3 flex flex-col justify-between gap-1.5 lg:gap-2 m3-transition min-w-0 overflow-hidden ${
+                  onPointerDown={(e) => handleCardPointerDown(e, m.id)}
+                  onPointerMove={handleCardPointerMove}
+                  onPointerUp={cancelLongPress}
+                  onPointerCancel={cancelLongPress}
+                  onPointerLeave={cancelLongPress}
+                  onClick={(e) => handleCardClick(e, m.id)}
+                  className={`rounded-2xl p-2.5 lg:p-3 flex flex-col justify-between gap-1.5 lg:gap-2 m3-transition min-w-0 overflow-hidden select-none ${
+                    canEdit ? 'cursor-pointer' : ''
+                  } ${
                     checked && canEdit
                       ? 'bg-m3-primary-container/65 ring-2 ring-m3-primary/40'
                       : 'bg-m3-surface-lowest dark:bg-m3-surface hover:bg-m3-surface/65 dark:hover:bg-m3-surface-high/70'
@@ -922,20 +1007,22 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   {/* Mobile & Landscape (< lg): compact top control bar so name gets full card width; Desktop (lg+): single inline row */}
                   <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-1 lg:gap-1.5 min-w-0">
                     {canEdit && (
-                      <div className="flex items-center justify-between gap-1 lg:hidden -mt-0.5">
-                        <button
-                          type="button"
-                          onClick={() => toggleSelectOne(m.id)}
-                          className="h-6 w-6 -ml-0.5 flex items-center justify-center shrink-0"
-                          aria-label={`Chọn ${m.fullName}`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            readOnly
-                            className="h-3.5 w-3.5 rounded accent-[#4F6D5A] pointer-events-none"
-                          />
-                        </button>
+                      <div className={`flex items-center gap-1 lg:hidden -mt-0.5 ${isSelectionMode ? 'justify-between' : 'justify-end'}`}>
+                        {isSelectionMode && (
+                          <button
+                            type="button"
+                            onClick={() => toggleSelectOne(m.id)}
+                            className="h-6 w-6 -ml-0.5 flex items-center justify-center shrink-0"
+                            aria-label={`Chọn ${m.fullName}`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              readOnly
+                              className="h-3.5 w-3.5 rounded accent-[#4F6D5A] pointer-events-none"
+                            />
+                          </button>
+                        )}
                         <div className="flex items-center gap-0.5 shrink-0 -mr-0.5">
                           <button
                             type="button"
@@ -960,7 +1047,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     )}
 
                     <div className="flex items-start gap-1.5 min-w-0 flex-1">
-                      {canEdit && (
+                      {isSelectionMode && (
                         <button
                           type="button"
                           onClick={() => toggleSelectOne(m.id)}

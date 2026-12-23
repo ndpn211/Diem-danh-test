@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calendar,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   FileDown,
@@ -239,10 +240,14 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const [nsvFilter, setNsvFilter] = useState<'ALL' | 'YES' | 'NO'>('ALL');
   const [meetingFilters, setMeetingFilters] = useState<Partial<Record<MeetingKey, 'YES' | 'NO'>>>({});
   const [advancedFilterOpen, setAdvancedFilterOpen] = useState(false);
+  const [birthYear, setBirthYear] = useState('');
+  const [gender, setGender] = useState<'' | 'Nam' | 'Nữ'>('');
+  const [selectPicker, setSelectPicker] = useState<null | 'group' | 'category' | 'status'>(null);
 
   useBackButton(modalOpen, () => setModalOpen(false));
   useBackButton(pdfModalOpen, () => setPdfModalOpen(false));
   useBackButton(advancedFilterOpen, () => setAdvancedFilterOpen(false));
+  useBackButton(Boolean(selectPicker), () => setSelectPicker(null));
   const [pdfCategories, setPdfCategories] = useState<Set<string>>(new Set());
   const [pdfColumns, setPdfColumns] = useState<Set<MemberPdfColumnKey>>(
     () => new Set<MemberPdfColumnKey>(['group', 'category', 'baptism', 'status', 'phone', 'note'])
@@ -685,8 +690,11 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     setEditingMember(null);
     setForm({ ...EMPTY_FORM, group: groups[0] || 'Tổ 1' });
     setBaptismInput('');
+    setBirthYear('');
+    setGender('');
     setCustomGroup('');
     setFormError('');
+    setSelectPicker(null);
     setModalOpen(true);
   };
 
@@ -700,6 +708,14 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   }, [fabAddTrigger, canEdit]);
 
   const openEditModal = (m: Member) => {
+    const rawNote = m.note || '';
+    const yearMatch = rawNote.match(/(?:NS[:\s]*)?((?:19|20)\d{2})/i);
+    const genderMatch = rawNote.match(/(?:^|[\s·\-/,])(Nam|Nữ|Nu)(?:$|[\s·\-/,])/i);
+    const parsedGender: '' | 'Nam' | 'Nữ' = genderMatch
+      ? genderMatch[1].toLowerCase() === 'nam'
+        ? 'Nam'
+        : 'Nữ'
+      : '';
     setEditingMember(m);
     setForm({
       fullName: m.fullName,
@@ -707,14 +723,17 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       category: m.category,
       baptismDate: m.baptismDate || '',
       phone: m.phone || '',
-      note: m.note || '',
+      note: rawNote,
       membershipStatus: getMemberStatusForMonth(m, filterMonthKey),
       isActive: m.isActive,
       inStudentDorm: isInStudentDorm(m),
     });
     setBaptismInput(formatBaptismMonthYear(m.baptismDate || ''));
+    setBirthYear(yearMatch ? yearMatch[1] : '');
+    setGender(parsedGender);
     setCustomGroup('');
     setFormError('');
+    setSelectPicker(null);
     setModalOpen(true);
   };
 
@@ -730,6 +749,17 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       setFormError('Tháng/Năm báp-têm không hợp lệ (nhập dạng MM/YYYY, vd: 06/2026).');
       return;
     }
+    const cleanBirthYear = birthYear.replace(/\D/g, '').slice(0, 4);
+    if (cleanBirthYear && cleanBirthYear.length !== 4) {
+      setFormError('Năm sinh không hợp lệ (nhập 4 chữ số, vd: 2005).');
+      return;
+    }
+    const composedNote = [
+      cleanBirthYear ? `NS: ${cleanBirthYear}` : '',
+      gender || '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
     const finalGroup = (form.group === '__CUSTOM__' ? customGroup : form.group).trim() || 'Chưa phân tổ';
     const nextMonthlyStatuses: Record<string, MembershipStatus> = {
       ...(editingMember?.monthlyStatuses ?? {}),
@@ -742,7 +772,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       category: form.category,
       baptismDate: parsedBaptism,
       phone: form.phone.trim(),
-      note: form.note.trim(),
+      note: composedNote,
       membershipStatus: editingMember?.membershipStatus ?? 'active',
       monthlyStatuses: nextMonthlyStatuses,
       isActive: editingMember
@@ -1159,58 +1189,94 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 <label className="block text-xs font-semibold text-m3-on-variant mb-1">
                   Trạng thái (T{filterMonth}/{filterYear})
                 </label>
-                <select
-                  value={form.membershipStatus}
-                  onChange={(e) => {
-                    const nextStatus = e.target.value as MembershipStatus;
-                    setForm({
-                      ...form,
-                      membershipStatus: nextStatus,
-                      isActive: nextStatus === 'active' || nextStatus === 'new_transfer',
-                    });
-                  }}
-                  className="w-full min-h-[40px] sm:min-h-[44px] landscape:min-h-[38px] rounded-full bg-m3-surface-high px-3.5 sm:px-4 text-sm font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                <button
+                  type="button"
+                  onClick={() => setSelectPicker('status')}
+                  className="w-full min-h-[40px] sm:min-h-[44px] landscape:min-h-[38px] rounded-full bg-m3-surface-high hover:bg-m3-surface-highest px-3.5 sm:px-4 text-sm font-medium text-m3-on-surface flex items-center justify-between gap-2 focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
                 >
-                  <option value="active">Đang sinh hoạt</option>
-                  <option value="new_transfer">Mới chuyển vào (+)</option>
-                  <option value="left">Rời đi / Chuyển phòng nhóm (-)</option>
-                </select>
+                  <span className="truncate">
+                    {form.membershipStatus === 'new_transfer'
+                      ? 'Mới chuyển vào (+)'
+                      : form.membershipStatus === 'left'
+                      ? 'Rời đi / Chuyển PN (-)'
+                      : 'Đang sinh hoạt'}
+                  </span>
+                  <ChevronDown className="w-4 h-4 text-m3-on-variant shrink-0" />
+                </button>
               </div>
 
               <div className="grid grid-cols-2 gap-2.5 sm:gap-3 landscape:contents">
                 <div>
                   <label className="block text-xs font-semibold text-m3-on-variant mb-1">Tổ</label>
-                  <select
-                    value={form.group}
-                    onChange={(e) => setForm({ ...form, group: e.target.value })}
-                    className="w-full min-h-[40px] sm:min-h-[44px] landscape:min-h-[38px] rounded-full bg-m3-surface-high px-3.5 sm:px-4 text-sm text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                  <button
+                    type="button"
+                    onClick={() => setSelectPicker('group')}
+                    className="w-full min-h-[40px] sm:min-h-[44px] landscape:min-h-[38px] rounded-full bg-m3-surface-high hover:bg-m3-surface-highest px-3.5 sm:px-4 text-sm font-medium text-m3-on-surface flex items-center justify-between gap-2 focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
                   >
-                    {groups.map((g) => (
-                      <option key={g} value={g}>
-                        {g}
-                      </option>
-                    ))}
-                    <option value="__CUSTOM__">+ Tổ khác...</option>
-                  </select>
+                    <span className="truncate">
+                      {form.group === '__CUSTOM__' ? '+ Tổ khác...' : form.group}
+                    </span>
+                    <ChevronDown className="w-4 h-4 text-m3-on-variant shrink-0" />
+                  </button>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-m3-on-variant mb-1">
                     Phân loại
                   </label>
-                  <select
-                    value={form.category}
-                    onChange={(e) =>
-                      setForm({ ...form, category: e.target.value as MemberCategory })
-                    }
-                    className="w-full min-h-[40px] sm:min-h-[44px] landscape:min-h-[38px] rounded-full bg-m3-surface-high px-3.5 sm:px-4 text-sm text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                  <button
+                    type="button"
+                    onClick={() => setSelectPicker('category')}
+                    className="w-full min-h-[40px] sm:min-h-[44px] landscape:min-h-[38px] rounded-full bg-m3-surface-high hover:bg-m3-surface-highest px-3.5 sm:px-4 text-sm font-medium text-m3-on-surface flex items-center justify-between gap-2 focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
                   >
-                    {MEMBER_CATEGORIES.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
+                    <span className="truncate">{form.category}</span>
+                    <ChevronDown className="w-4 h-4 text-m3-on-variant shrink-0" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3 landscape:contents">
+                <div>
+                  <label className="block text-xs font-semibold text-m3-on-variant mb-1">
+                    Năm sinh
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={birthYear}
+                    onChange={(e) => {
+                      setBirthYear(e.target.value.replace(/\D/g, '').slice(0, 4));
+                      setFormError('');
+                    }}
+                    maxLength={4}
+                    placeholder="vd: 2005"
+                    className="w-full min-h-[40px] sm:min-h-[44px] landscape:min-h-[38px] rounded-full bg-m3-surface-high px-3.5 sm:px-4 text-sm text-m3-on-surface tabular-nums placeholder:text-m3-on-variant/70 focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-m3-on-variant mb-1">
+                    Giới tính
+                  </label>
+                  <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-m3-surface-high min-h-[40px] sm:min-h-[44px] landscape:min-h-[38px] items-center">
+                    {(['Nam', 'Nữ'] as const).map((g) => {
+                      const active = gender === g;
+                      return (
+                        <button
+                          key={g}
+                          type="button"
+                          onClick={() => setGender(active ? '' : g)}
+                          className={`h-full min-h-[30px] rounded-full text-xs sm:text-sm font-semibold m3-transition ${
+                            active
+                              ? 'bg-m3-primary text-m3-on-primary shadow-sm'
+                              : 'text-m3-on-variant hover:text-m3-on-surface'
+                          }`}
+                        >
+                          {g}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
@@ -1285,22 +1351,20 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 <label className="block text-xs font-semibold text-m3-on-variant mb-1">
                   Trạng thái (Tháng {filterMonth}/{filterYear})
                 </label>
-                <select
-                  value={form.membershipStatus}
-                  onChange={(e) => {
-                    const nextStatus = e.target.value as MembershipStatus;
-                    setForm({
-                      ...form,
-                      membershipStatus: nextStatus,
-                      isActive: nextStatus === 'active' || nextStatus === 'new_transfer',
-                    });
-                  }}
-                  className="w-full min-h-[40px] sm:min-h-[44px] rounded-full bg-m3-surface-high px-3.5 sm:px-4 text-sm font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                <button
+                  type="button"
+                  onClick={() => setSelectPicker('status')}
+                  className="w-full min-h-[40px] sm:min-h-[44px] rounded-full bg-m3-surface-high hover:bg-m3-surface-highest px-3.5 sm:px-4 text-sm font-medium text-m3-on-surface flex items-center justify-between gap-2 focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
                 >
-                  <option value="active">Đang sinh hoạt</option>
-                  <option value="new_transfer">Mới chuyển vào (+)</option>
-                  <option value="left">Rời đi / Chuyển phòng nhóm (-)</option>
-                </select>
+                  <span className="truncate">
+                    {form.membershipStatus === 'new_transfer'
+                      ? 'Mới chuyển vào (+)'
+                      : form.membershipStatus === 'left'
+                      ? 'Rời đi / Chuyển phòng nhóm (-)'
+                      : 'Đang sinh hoạt'}
+                  </span>
+                  <ChevronDown className="w-4 h-4 text-m3-on-variant shrink-0" />
+                </button>
               </div>
 
               <label
@@ -1326,20 +1390,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   className="h-5 w-5 rounded accent-amber-600 shrink-0"
                 />
               </label>
-
-              <div className="landscape:col-span-3">
-                <label className="block text-xs font-semibold text-m3-on-variant mb-1">
-                  Ghi chú
-                </label>
-                <textarea
-                  rows={2}
-                  value={form.note}
-                  onChange={(e) => setForm({ ...form, note: e.target.value })}
-                  maxLength={300}
-                  placeholder="Trường học, công việc, lịch nhóm..."
-                  className="w-full rounded-2xl bg-m3-surface-high px-3.5 sm:px-4 py-2 text-sm text-m3-on-surface placeholder:text-m3-on-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/40 landscape:min-h-[42px] landscape:py-1.5"
-                />
-              </div>
 
               {formError && (
                 <p className="text-xs font-medium text-m3-error landscape:col-span-3">
@@ -2109,6 +2159,103 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             : undefined
         }
       />
+      {selectPicker && (() => {
+        const title =
+          selectPicker === 'group'
+            ? 'Chọn Tổ'
+            : selectPicker === 'category'
+            ? 'Chọn Phân loại'
+            : `Trạng thái (T${filterMonth}/${filterYear})`;
+        const options: { value: string; label: string }[] =
+          selectPicker === 'group'
+            ? [
+                ...groups.map((g) => ({ value: g, label: g })),
+                { value: '__CUSTOM__', label: '+ Tổ khác...' },
+              ]
+            : selectPicker === 'category'
+            ? MEMBER_CATEGORIES.map((cat) => ({ value: cat, label: cat }))
+            : [
+                { value: 'active', label: 'Đang sinh hoạt' },
+                { value: 'new_transfer', label: 'Mới chuyển vào (+)' },
+                { value: 'left', label: 'Rời đi / Chuyển phòng nhóm (-)' },
+              ];
+        const currentValue =
+          selectPicker === 'group'
+            ? form.group
+            : selectPicker === 'category'
+            ? form.category
+            : form.membershipStatus;
+
+        return (
+          <div
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4"
+            onClick={() => setSelectPicker(null)}
+          >
+            <div
+              role="listbox"
+              aria-label={title}
+              className="w-full max-w-xs max-h-[75dvh] flex flex-col overflow-hidden rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-xl border border-m3-outline-variant/50"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-5 py-3 border-b border-m3-outline-variant/40 bg-m3-surface flex items-center justify-between gap-2 shrink-0">
+                <span className="text-sm font-bold text-m3-on-surface">{title}</span>
+                <button
+                  type="button"
+                  onClick={() => setSelectPicker(null)}
+                  aria-label="Đóng"
+                  className="w-8 h-8 -mr-1.5 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-high"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="overflow-y-auto divide-y divide-m3-outline-variant/35">
+                {options.map((opt) => {
+                  const selected = currentValue === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      onClick={() => {
+                        if (selectPicker === 'group') {
+                          setForm({ ...form, group: opt.value });
+                        } else if (selectPicker === 'category') {
+                          setForm({ ...form, category: opt.value as MemberCategory });
+                        } else {
+                          const nextStatus = opt.value as MembershipStatus;
+                          setForm({
+                            ...form,
+                            membershipStatus: nextStatus,
+                            isActive: nextStatus === 'active' || nextStatus === 'new_transfer',
+                          });
+                        }
+                        setSelectPicker(null);
+                      }}
+                      className={`w-full min-h-[46px] px-5 py-2.5 flex items-center justify-between gap-3 text-left text-sm m3-transition ${
+                        selected
+                          ? 'bg-m3-primary-container/70 text-m3-on-primary-container font-semibold'
+                          : 'text-m3-on-surface hover:bg-m3-surface-high/60 font-medium'
+                      }`}
+                    >
+                      <span className="truncate">{opt.label}</span>
+                      <span
+                        className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 m3-transition ${
+                          selected ? 'border-m3-primary' : 'border-m3-outline-variant'
+                        }`}
+                      >
+                        {selected && (
+                          <span className="w-2.5 h-2.5 rounded-full bg-m3-primary" />
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

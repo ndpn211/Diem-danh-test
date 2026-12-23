@@ -377,6 +377,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
               {TARGET_METRICS.map((metric, idx) => {
                 const pair = draft.items[metric.key] ?? { annual: 0, monthly: 0 };
                 const prevActual = prevActualMap.get(metric.key) ?? 0;
+                const prevAnnualTarget = targets[prevYear]?.items?.[metric.key]?.annual ?? 0;
                 const vsPrev = getPrevYearComparison(pair.annual, prevActual);
                 const weeklySuggestion =
                   pair.monthly > 0
@@ -424,11 +425,14 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                       className="px-2 sm:px-3 py-2.5 text-center bg-m3-surface/40 tabular-nums whitespace-nowrap"
                       title={
                         prevActual > 0
-                          ? `Thực tế năm ${prevYear}: ${fmtTargetNum(prevActual)}`
+                          ? `Thực tế năm ${prevYear}: ${fmtTargetNum(prevActual)}${prevAnnualTarget > 0 ? ` · MT ${prevYear}: ${fmtTargetNum(prevAnnualTarget)}` : ''}`
                           : `Chưa có số liệu thực tế năm ${prevYear}`
                       }
                     >
-                      <span className={`text-xs ${vsPrev.className}`}>{vsPrev.label}</span>
+                      <div className="text-[0.65rem] text-m3-on-variant leading-tight mb-0.5">
+                        MT {prevYear}: {prevAnnualTarget > 0 ? fmtTargetNum(prevAnnualTarget) : '—'}
+                      </div>
+                      <div className={`text-xs leading-tight ${vsPrev.className}`}>{vsPrev.label}</div>
                     </td>
                     <td className="px-2 sm:px-3 py-2.5 text-center bg-m3-primary-container/30">
                       <input
@@ -748,6 +752,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
               {TARGET_METRICS.map((metric, idx) => {
                 const pair = draft.items[metric.key] ?? { annual: 0, monthly: 0 };
                 const prevActual = prevActualMap.get(metric.key) ?? 0;
+                const prevAnnualTarget = targets[prevYear]?.items?.[metric.key]?.annual ?? 0;
                 const vsPrev = getPrevYearComparison(pair.annual, prevActual);
                 const kindLabel =
                   metric.kind === 'growth'
@@ -808,16 +813,25 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                     </td>
                     <td
                       style={{
-                        padding: '5px 6px',
+                        padding: '4px 6px',
                         textAlign: 'center',
-                        fontWeight: 600,
-                        fontSize: '10.5px',
-                        color: vsPrev.pdfColor,
                         border: '1px solid #CBD5E1',
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      {vsPrev.label}
+                      <div style={{ fontSize: '9px', color: '#64748B', lineHeight: 1.25 }}>
+                        MT {prevYear}: {prevAnnualTarget > 0 ? fmtTargetNum(prevAnnualTarget) : '—'}
+                      </div>
+                      <div
+                        style={{
+                          fontWeight: 600,
+                          fontSize: '10.5px',
+                          color: vsPrev.pdfColor,
+                          lineHeight: 1.25,
+                        }}
+                      >
+                        {vsPrev.label}
+                      </div>
                     </td>
                     <td
                       style={{

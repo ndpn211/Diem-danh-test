@@ -1,14 +1,13 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
   FileDown,
   GraduationCap,
   Home,
-  ImageDown,
   Loader2,
+  Users,
   X,
 } from 'lucide-react';
-import { toPng } from 'html-to-image';
 import {
   AttendanceWeekDoc,
   isAttending,
@@ -19,18 +18,22 @@ import {
 } from '../types';
 import {
   formatDateVN,
+  getQuarterOfMonth,
   getWeekInfoFromKey,
   getWeeksInMonth,
   getWeeksInYear,
   WeekInfo,
 } from '../utils/dates';
-import { exportSectionsToPDF, getEmbeddedFontCSS } from '../utils/export';
+import { exportSectionsToPDF } from '../utils/export';
 import { AnalyticsMode } from '../utils/statsAnalytics';
 import {
   isCombinedStudentOrDormMember,
   isOutsideStudentMember,
 } from '../utils/westRegionReport';
 import { useBackButton } from '../hooks/useBackButton';
+
+type ChartPeriodMode = 'week' | 'month' | 'quarter' | 'year';
+type ChartGroupScope = 'nsv' | 'outside_sv' | 'combined';
 
 interface GroupChartExportModalProps {
   open: boolean;
@@ -66,10 +69,11 @@ interface ComputedChartData {
 }
 
 function getTargetWeeks(
-  mode: AnalyticsMode,
+  mode: ChartPeriodMode,
   selectedWeekKey: string,
   selectedYear: number,
-  selectedMonth: number
+  selectedMonth: number,
+  selectedQuarter: 1 | 2 | 3 | 4
 ): { weeks: WeekInfo[]; periodLabel: string; fileSlug: string } {
   if (mode === 'week') {
     const info = getWeekInfoFromKey(selectedWeekKey);
@@ -84,6 +88,24 @@ function getTargetWeeks(
       weeks: getWeeksInMonth(selectedYear, selectedMonth),
       periodLabel: `Tháng ${selectedMonth}/${selectedYear}`,
       fileSlug: `T${selectedMonth}_${selectedYear}`,
+    };
+  }
+  if (mode === 'quarter') {
+    const startMonth = (selectedQuarter - 1) * 3 + 1;
+    const seen = new Set<string>();
+    const weeks: WeekInfo[] = [];
+    for (let m = startMonth; m < startMonth + 3; m++) {
+      for (const w of getWeeksInMonth(selectedYear, m)) {
+        if (!seen.has(w.weekKey)) {
+          seen.add(w.weekKey);
+          weeks.push(w);
+        }
+      }
+    }
+    return {
+      weeks,
+      periodLabel: `Quý ${selectedQuarter}/${selectedYear}`,
+      fileSlug: `Q${selectedQuarter}_${selectedYear}`,
     };
   }
   return {
@@ -158,70 +180,6 @@ function computeChartStats(
     bars,
     maxRate,
   };
-}
-
-async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
-  const res = await fetch(dataUrl);
-  return res.blob();
-}
-
-async function exportNodeAsPng(
-  el: HTMLElement,
-  fileName: string,
-  shareTitle: string
-): Promise<'shared' | 'downloaded'> {
-  const fontEmbedCSS = await getEmbeddedFontCSS();
-  if (typeof document !== 'undefined' && document.fonts) {
-    await Promise.allSettled([
-      document.fonts.load('400 12px "Be Vietnam Pro"'),
-      document.fonts.load('500 12px "Be Vietnam Pro"'),
-      document.fonts.load('600 12px "Be Vietnam Pro"'),
-      document.fonts.load('700 12px "Be Vietnam Pro"'),
-    ]);
-    await document.fonts.ready;
-  }
-
-  const dataUrl = await toPng(el, {
-    pixelRatio: 2,
-    backgroundColor: '#FFFFFF',
-    cacheBust: true,
-    skipAutoScale: true,
-    ...(fontEmbedCSS ? { fontEmbedCSS } : {}),
-  });
-
-  const blob = await dataUrlToBlob(dataUrl);
-  const file = new File([blob], fileName, { type: 'image/png' });
-
-  // Prefer native Web Share API on iOS/mobile so user can Save to Photos or share to Zalo directly
-  if (
-    typeof navigator !== 'undefined' &&
-    typeof navigator.share === 'function' &&
-    typeof navigator.canShare === 'function' &&
-    navigator.canShare({ files: [file] })
-  ) {
-    try {
-      await navigator.share({
-        title: shareTitle,
-        files: [file],
-      });
-      return 'shared';
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') {
-        return 'shared';
-      }
-      // Fall through to download
-    }
-  }
-
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return 'downloaded';
 }
 
 const ExportChartCardTemplate: React.FC<{
@@ -610,93 +568,184 @@ export const GroupChartExportModal: React.FC<GroupChartExportModalProps> = ({
   workspaceSlug,
   onToast,
 }) => {
-  const [busyKey, setBusyKey] = useState<string | null>(null);
-  const nsvChartRef = useRef<HTMLDivElement | null>(null);
-  const combinedChartRef = useRef<HTMLDivElement | null>(null);
+  const [periodMode, setPeriodMode] = useState<ChartPeriodMode>(mode);
+  const [year, setYear] = useState<number>(selectedYear);
+  const [month, setMonth] = useState<number>(selectedMonth);
+  const [quarter, setQuarter] = useState<1 | 2 | 3 | 4>(() =>
+    getQuarterOfMonth(selectedMonth)
+  );
+  const [groupScope, setGroupScope] = useState<ChartGroupScope>('nsv');
+  const [busy, setBusy] = useState(false);
+  const chartRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setPeriodMode(mode);
+    setYear(selectedYear);
+    setMonth(selectedMonth);
+    setQuarter(getQuarterOfMonth(selectedMonth));
+  }, [open, mode, selectedYear, selectedMonth]);
 
   useBackButton(open, () => {
-    if (!busyKey) onClose();
+    if (!busy) onClose();
   });
 
-  const { weeks, periodLabel, fileSlug } = useMemo(
-    () => getTargetWeeks(mode, selectedWeekKey, selectedYear, selectedMonth),
-    [mode, selectedWeekKey, selectedYear, selectedMonth]
+  const yearOptions = useMemo(
+    () =>
+      Array.from(
+        new Set([selectedYear - 1, selectedYear, selectedYear + 1, 2026, 2027])
+      ).sort(),
+    [selectedYear]
   );
 
-  const nsvData = useMemo(() => {
-    const ids = new Set(
-      members
-        .filter((m) => m.isActive !== false && m.membershipStatus !== 'left' && isInStudentDorm(m))
-        .map((m) => m.id)
-    );
-    return computeChartStats(ids, weeks, attendance);
-  }, [members, weeks, attendance]);
+  const { weeks, periodLabel, fileSlug } = useMemo(
+    () => getTargetWeeks(periodMode, selectedWeekKey, year, month, quarter),
+    [periodMode, selectedWeekKey, year, month, quarter]
+  );
 
-  const combinedData = useMemo(() => {
-    const combinedMembers = members.filter(isCombinedStudentOrDormMember);
-    const outsideCount = members.filter(isOutsideStudentMember).length;
-    const dormCount = members.filter(
-      (m) => m.isActive !== false && m.membershipStatus !== 'left' && isInStudentDorm(m)
-    ).length;
-    const ids = new Set(combinedMembers.map((m) => m.id));
-    return computeChartStats(ids, weeks, attendance, outsideCount, dormCount);
-  }, [members, weeks, attendance]);
+  const nsvMembers = useMemo(
+    () =>
+      members.filter(
+        (m) => m.isActive !== false && m.membershipStatus !== 'left' && isInStudentDorm(m)
+      ),
+    [members]
+  );
+
+  const outsideSvMembers = useMemo(
+    () => members.filter(isOutsideStudentMember),
+    [members]
+  );
+
+  const combinedMembers = useMemo(
+    () => members.filter(isCombinedStudentOrDormMember),
+    [members]
+  );
+
+  const activeConfig = useMemo(() => {
+    if (groupScope === 'nsv') {
+      return {
+        label: 'NSV (chỉ Nhà sinh viên)',
+        shortLabel: 'NSV',
+        title: 'Biểu đồ chuyên cần - Nhóm NSV',
+        subtitle: 'Chỉ tính thành viên đang ở Nhà Sinh Viên (cả sinh viên & người đi làm)',
+        filePrefix: 'BieuDo_NSV',
+        accentColor: '#1E3A5F',
+        accentLight: '#DBEAFE',
+        barColor: '#2563EB',
+        barTopColor: '#60A5FA',
+        isCombined: false,
+        data: computeChartStats(new Set(nsvMembers.map((m) => m.id)), weeks, attendance),
+      };
+    }
+    if (groupScope === 'outside_sv') {
+      return {
+        label: 'Sinh viên ngoài (SV ở ngoài)',
+        shortLabel: 'SV ngoài',
+        title: 'Biểu đồ chuyên cần - Sinh viên ngoài',
+        subtitle: 'Chỉ tính sinh viên các độ tuổi ở ngoài (chưa ở Nhà Sinh Viên)',
+        filePrefix: 'BieuDo_SV_Ngoai',
+        accentColor: '#0F5132',
+        accentLight: '#D1E7DD',
+        barColor: '#198754',
+        barTopColor: '#52B788',
+        isCombined: false,
+        data: computeChartStats(
+          new Set(outsideSvMembers.map((m) => m.id)),
+          weeks,
+          attendance
+        ),
+      };
+    }
+    return {
+      label: 'NSV + Sinh viên ngoài',
+      shortLabel: 'NSV + SV ngoài',
+      title: 'Biểu đồ chuyên cần - NSV + Sinh viên ngoài',
+      subtitle:
+        'Gộp sinh viên các độ tuổi ở ngoài + thành viên đang ở Nhà Sinh Viên (không đếm trùng)',
+      filePrefix: 'BieuDo_NSV_Va_SV_Ngoai',
+      accentColor: '#7A4E1D',
+      accentLight: '#FEF3C7',
+      barColor: '#B45309',
+      barTopColor: '#F59E0B',
+      isCombined: true,
+      data: computeChartStats(
+        new Set(combinedMembers.map((m) => m.id)),
+        weeks,
+        attendance,
+        outsideSvMembers.length,
+        nsvMembers.length
+      ),
+    };
+  }, [groupScope, nsvMembers, outsideSvMembers, combinedMembers, weeks, attendance]);
 
   if (!open) return null;
 
-  const handleExport = async (
-    group: 'nsv' | 'combined',
-    format: 'png' | 'pdf'
-  ) => {
-    if (busyKey) return;
-    const key = `${group}_${format}`;
-    setBusyKey(key);
+  const handleExportPdf = async () => {
+    if (busy) return;
+    setBusy(true);
     try {
       await new Promise<void>((resolve) =>
         requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 120)))
       );
-      const targetEl = group === 'nsv' ? nsvChartRef.current : combinedChartRef.current;
-      if (!targetEl) throw new Error('Không tìm thấy vùng biểu đồ');
+      if (!chartRef.current) throw new Error('Không tìm thấy vùng biểu đồ');
 
-      const isNsv = group === 'nsv';
-      const baseName = isNsv
-        ? `BieuDo_NSV_${workspaceSlug}_${fileSlug}`
-        : `BieuDo_SV_Ngoai_NSV_${workspaceSlug}_${fileSlug}`;
-      const label = isNsv ? 'Nhóm NSV' : 'SV ở ngoài + NSV';
-
-      if (format === 'png') {
-        const res = await exportNodeAsPng(
-          targetEl,
-          `${baseName}.png`,
-          `Biểu đồ chuyên cần - ${label} (${periodLabel})`
-        );
-        onToast(
-          res === 'shared'
-            ? `Đã mở chia sẻ ảnh PNG biểu đồ ${label}.`
-            : `Đã tải ảnh PNG "${baseName}.png".`,
-          'success'
-        );
-      } else {
-        await exportSectionsToPDF([targetEl], `${baseName}.pdf`);
-        onToast(`Đã xuất PDF "${baseName}.pdf" (${label}).`, 'success');
-      }
+      const fileName = `${activeConfig.filePrefix}_${workspaceSlug}_${fileSlug}.pdf`;
+      await exportSectionsToPDF([chartRef.current], fileName);
+      onToast(
+        `Đã xuất PDF "${fileName}" (${activeConfig.shortLabel} · ${periodLabel}).`,
+        'success'
+      );
     } catch (err) {
       console.error('Group chart export error:', err);
-      onToast('Không thể trích xuất biểu đồ. Vui lòng thử lại.', 'error');
+      onToast('Không thể xuất file PDF biểu đồ. Vui lòng thử lại.', 'error');
     } finally {
-      setBusyKey(null);
+      setBusy(false);
     }
   };
+
+  const scopeOptions: Array<{
+    id: ChartGroupScope;
+    title: string;
+    desc: string;
+    count: number;
+    icon: React.ComponentType<{ className?: string }>;
+    iconClass: string;
+  }> = [
+    {
+      id: 'nsv',
+      title: 'NSV (chỉ Nhà sinh viên)',
+      desc: 'Chỉ tính người đang tick "Đang ở Nhà Sinh Viên".',
+      count: nsvMembers.length,
+      icon: Home,
+      iconClass: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
+    },
+    {
+      id: 'outside_sv',
+      title: 'Sinh viên ngoài (SV ở ngoài)',
+      desc: 'Chỉ tính sinh viên các độ tuổi chưa ở Nhà Sinh Viên.',
+      count: outsideSvMembers.length,
+      icon: GraduationCap,
+      iconClass: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+    },
+    {
+      id: 'combined',
+      title: 'NSV + Sinh viên ngoài',
+      desc: `Gộp cả 2 nhóm (SV ngoài: ${outsideSvMembers.length} · NSV: ${nsvMembers.length}, không đếm trùng).`,
+      count: combinedMembers.length,
+      icon: Users,
+      iconClass: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
+    },
+  ];
 
   return (
     <div
       className="fixed inset-0 z-[65] flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-3 sm:p-4"
-      onClick={() => !busyKey && onClose()}
+      onClick={() => !busy && onClose()}
     >
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Trích xuất biểu đồ NSV & SV ở ngoài + NSV"
+        aria-label="Xuất PDF biểu đồ chuyên cần NSV / SV"
         className="w-[95vw] sm:w-full sm:max-w-lg max-h-[90dvh] flex flex-col rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-xl overflow-hidden m3-transition"
         onClick={(e) => e.stopPropagation()}
       >
@@ -708,16 +757,16 @@ export const GroupChartExportModal: React.FC<GroupChartExportModalProps> = ({
             </span>
             <div className="min-w-0">
               <h2 className="text-base font-semibold text-m3-on-surface truncate">
-                Trích xuất biểu đồ
+                Xuất PDF biểu đồ chuyên cần
               </h2>
               <p className="text-[0.6875rem] text-m3-on-surface-variant truncate">
-                Theo bộ lọc: <strong className="text-m3-on-surface">{periodLabel}</strong>
+                {activeConfig.shortLabel} · <strong className="text-m3-on-surface">{periodLabel}</strong>
               </p>
             </div>
           </div>
           <button
             type="button"
-            disabled={Boolean(busyKey)}
+            disabled={busy}
             onClick={onClose}
             aria-label="Đóng"
             className="min-h-[38px] min-w-[38px] -mr-1.5 flex items-center justify-center rounded-full text-m3-on-surface-variant hover:bg-m3-surface-high disabled:opacity-50"
@@ -726,69 +775,125 @@ export const GroupChartExportModal: React.FC<GroupChartExportModalProps> = ({
           </button>
         </div>
 
-        {/* 2 Chart Export Cards */}
-        <div className="p-4 sm:p-5 space-y-3 overflow-y-auto">
-          {/* Card 1: NSV */}
-          <div className="rounded-2xl bg-m3-surface border border-m3-outline-variant/45 p-4 space-y-3">
-            <div className="flex items-start gap-2.5">
-              <span className="w-9 h-9 rounded-2xl bg-sky-500/15 text-sky-700 dark:text-sky-300 flex items-center justify-center shrink-0">
-                <Home className="w-4 h-4" />
-              </span>
-              <div className="min-w-0">
-                <div className="text-sm font-semibold text-m3-on-surface">
-                  Chart nhóm NSV (Nhà Sinh Viên)
-                </div>
-                <p className="text-[0.6875rem] text-m3-on-surface-variant mt-0.5 leading-snug">
-                  Sĩ số: <strong className="text-m3-on-surface">{nsvData.totalMembers} người</strong> đang tick <em>Đang ở Nhà Sinh Viên</em> (đã loại trừ người rời đi).
-                </p>
+        {/* Body */}
+        <div className="p-4 sm:p-5 space-y-4 overflow-y-auto">
+          {/* Period Selector */}
+          <div className="space-y-2">
+            <span className="block text-xs font-semibold text-m3-on-surface">
+              1. Chọn kỳ báo cáo
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div className="inline-flex p-0.5 rounded-full bg-m3-surface gap-0.5">
+                {(
+                  [
+                    { id: 'week', label: 'Tuần' },
+                    { id: 'month', label: 'Tháng' },
+                    { id: 'quarter', label: 'Quý' },
+                    { id: 'year', label: 'Năm' },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setPeriodMode(opt.id)}
+                    className={`min-h-[32px] rounded-full px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
+                      periodMode === opt.id
+                        ? 'bg-m3-primary text-m3-on-primary'
+                        : 'text-m3-on-surface-variant hover:text-m3-on-surface'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
               </div>
-            </div>
-            <div className="flex">
-              <button
-                type="button"
-                disabled={Boolean(busyKey)}
-                onClick={() => void handleExport('nsv', 'pdf')}
-                className="w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container hover:brightness-95 px-4 text-xs font-semibold text-m3-on-primary-container disabled:opacity-50 m3-transition"
-              >
-                {busyKey === 'nsv_pdf' ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                ) : (
-                  <FileDown className="w-3.5 h-3.5 shrink-0" />
-                )}
-                <span>{busyKey === 'nsv_pdf' ? 'Đang tạo...' : 'Xuất PDF'}</span>
-              </button>
+
+              {periodMode === 'month' && (
+                <select
+                  value={month}
+                  onChange={(e) => setMonth(Number(e.target.value))}
+                  aria-label="Chọn tháng"
+                  className="min-h-[34px] rounded-full bg-m3-surface-high px-3 text-xs font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                >
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                    <option key={m} value={m}>
+                      Tháng {m}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {periodMode === 'quarter' && (
+                <select
+                  value={quarter}
+                  onChange={(e) => setQuarter(Number(e.target.value) as 1 | 2 | 3 | 4)}
+                  aria-label="Chọn quý"
+                  className="min-h-[34px] rounded-full bg-m3-surface-high px-3 text-xs font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                >
+                  <option value={1}>Quý I (T1–T3)</option>
+                  <option value={2}>Quý II (T4–T6)</option>
+                  <option value={3}>Quý III (T7–T9)</option>
+                  <option value={4}>Quý IV (T10–T12)</option>
+                </select>
+              )}
+
+              {periodMode !== 'week' && (
+                <select
+                  value={year}
+                  onChange={(e) => setYear(Number(e.target.value))}
+                  aria-label="Chọn năm"
+                  className="min-h-[34px] rounded-full bg-m3-surface-high px-3 text-xs font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
+                >
+                  {yearOptions.map((y) => (
+                    <option key={y} value={y}>
+                      Năm {y}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
           </div>
 
-          {/* Card 2: SV ở ngoài + NSV */}
-          <div className="rounded-2xl bg-m3-surface border border-m3-outline-variant/45 p-4 space-y-3">
-            <div className="flex items-start gap-2.5">
-              <span className="w-9 h-9 rounded-2xl bg-amber-500/15 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0">
-                <GraduationCap className="w-4 h-4" />
-              </span>
-              <div className="min-w-0">
-                <div className="text-sm font-semibold text-m3-on-surface">
-                  Chart nhóm Sinh viên ngoài + NSV
-                </div>
-                <p className="text-[0.6875rem] text-m3-on-surface-variant mt-0.5 leading-snug">
-                  Sĩ số: <strong className="text-m3-on-surface">{combinedData.totalMembers} người</strong> (SV ngoài: {combinedData.outsideCount ?? 0} · NSV: {combinedData.dormCount ?? 0}, không đếm trùng).
-                </p>
-              </div>
-            </div>
-            <div className="flex">
-              <button
-                type="button"
-                disabled={Boolean(busyKey)}
-                onClick={() => void handleExport('combined', 'pdf')}
-                className="w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container hover:brightness-95 px-4 text-xs font-semibold text-m3-on-primary-container disabled:opacity-50 m3-transition"
-              >
-                {busyKey === 'combined_pdf' ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                ) : (
-                  <FileDown className="w-3.5 h-3.5 shrink-0" />
-                )}
-                <span>{busyKey === 'combined_pdf' ? 'Đang tạo...' : 'Xuất PDF'}</span>
-              </button>
+          {/* 3-Option Target Group Filter */}
+          <div className="space-y-2">
+            <span className="block text-xs font-semibold text-m3-on-surface">
+              2. Chọn nhóm đối tượng xuất biểu đồ
+            </span>
+            <div className="space-y-2">
+              {scopeOptions.map((opt) => {
+                const Icon = opt.icon;
+                const active = groupScope === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setGroupScope(opt.id)}
+                    className={`w-full text-left rounded-2xl p-3 flex items-center gap-3 border m3-transition ${
+                      active
+                        ? 'bg-m3-primary-container/50 border-m3-primary/60 ring-1 ring-m3-primary/30'
+                        : 'bg-m3-surface border-m3-outline-variant/45 hover:bg-m3-surface-high/60'
+                    }`}
+                  >
+                    <span
+                      className={`w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 ${opt.iconClass}`}
+                    >
+                      <Icon className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs sm:text-sm font-semibold text-m3-on-surface leading-snug">
+                          {opt.title}
+                        </span>
+                        <span className="shrink-0 rounded-full bg-m3-surface-high px-2 py-0.5 text-[0.65rem] font-bold text-m3-on-surface tabular-nums">
+                          {opt.count} người
+                        </span>
+                      </div>
+                      <p className="text-[0.6875rem] text-m3-on-surface-variant mt-0.5 leading-snug">
+                        {opt.desc}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -796,9 +901,34 @@ export const GroupChartExportModal: React.FC<GroupChartExportModalProps> = ({
             Xuất file PDF nền trắng rõ nét. Trên iPhone/iPad sẽ mở bảng Chia sẻ để lưu hoặc gửi ngay.
           </p>
         </div>
+
+        {/* Footer */}
+        <div className="px-4 sm:px-5 py-3 border-t border-m3-outline-variant/50 bg-m3-surface flex items-center justify-end gap-2 shrink-0">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onClose}
+            className="min-h-[40px] px-4 rounded-full bg-m3-surface-high text-xs sm:text-sm font-medium text-m3-on-surface hover:bg-m3-surface-highest"
+          >
+            Hủy
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void handleExportPdf()}
+            className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-5 rounded-full bg-m3-primary-container hover:brightness-95 text-xs sm:text-sm font-semibold text-m3-on-primary-container disabled:opacity-50 m3-transition whitespace-nowrap"
+          >
+            {busy ? (
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+            ) : (
+              <FileDown className="w-4 h-4 shrink-0" />
+            )}
+            <span>{busy ? 'Đang tạo...' : 'Xuất PDF'}</span>
+          </button>
+        </div>
       </div>
 
-      {/* Off-screen High-Contrast White Templates for Crisp PNG & PDF Capture */}
+      {/* Off-screen High-Contrast White Template for Crisp PDF Capture */}
       <div
         style={{
           position: 'fixed',
@@ -808,32 +938,18 @@ export const GroupChartExportModal: React.FC<GroupChartExportModalProps> = ({
           zIndex: -1,
         }}
       >
-        <div ref={nsvChartRef}>
+        <div ref={chartRef}>
           <ExportChartCardTemplate
-            title="Biểu đồ chuyên cần - Nhóm NSV"
-            subtitle="Chỉ tính thành viên đang ở Nhà Sinh Viên (cả sinh viên & người đi làm)"
+            title={activeConfig.title}
+            subtitle={activeConfig.subtitle}
             periodLabel={periodLabel}
             workspaceLabel={workspaceLabel}
-            data={nsvData}
-            accentColor="#1E3A5F"
-            accentLight="#DBEAFE"
-            barColor="#2563EB"
-            barTopColor="#60A5FA"
-          />
-        </div>
-
-        <div ref={combinedChartRef} style={{ marginTop: '24px' }}>
-          <ExportChartCardTemplate
-            title="Biểu đồ chuyên cần - SV ở ngoài + NSV"
-            subtitle="Gộp sinh viên các độ tuổi ở ngoài + thành viên đang ở Nhà Sinh Viên (không đếm trùng)"
-            periodLabel={periodLabel}
-            workspaceLabel={workspaceLabel}
-            data={combinedData}
-            accentColor="#7A4E1D"
-            accentLight="#FEF3C7"
-            barColor="#B45309"
-            barTopColor="#F59E0B"
-            isCombined
+            data={activeConfig.data}
+            accentColor={activeConfig.accentColor}
+            accentLight={activeConfig.accentLight}
+            barColor={activeConfig.barColor}
+            barTopColor={activeConfig.barTopColor}
+            isCombined={activeConfig.isCombined}
           />
         </div>
       </div>

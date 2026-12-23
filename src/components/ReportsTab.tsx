@@ -593,31 +593,19 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
     {
       stt: 5,
       title: 'Biểu đồ chuyên cần NSV / SV',
-      description: 'Xuất file PDF cho nhóm chỉ NSV và nhóm SV ở ngoài + NSV.',
+      description: 'Chọn kỳ & nhóm đối tượng (NSV, Sinh viên ngoài, hoặc cả 2) để xuất PDF.',
       formatBadge: 'PDF',
       icon: BarChart3,
       iconWrapClass: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
       actions: (
-        <div className="flex items-center gap-1.5 w-full sm:w-auto">
-          <select
-            value={chartMode}
-            onChange={(e) => setChartMode(e.target.value as AnalyticsMode)}
-            aria-label="Kỳ biểu đồ"
-            className="min-h-[36px] rounded-full bg-m3-surface-high px-2.5 text-[0.6875rem] font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
-          >
-            <option value="week">Tuần</option>
-            <option value="month">Tháng</option>
-            <option value="year">Năm</option>
-          </select>
-          <button
-            type="button"
-            onClick={() => setChartModalOpen(true)}
-            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-3.5 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
-          >
-            <FileDown className="w-3.5 h-3.5 shrink-0" />
-            <span>Xuất PDF</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setChartModalOpen(true)}
+          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
+        >
+          <FileDown className="w-3.5 h-3.5 shrink-0" />
+          <span>Xuất PDF</span>
+        </button>
       ),
     },
     {

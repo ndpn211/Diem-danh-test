@@ -36,6 +36,7 @@ import { FollowUpsTab } from './components/FollowUpsTab';
 import { AccountModal } from './components/AccountModal';
 import { AccessSummaryModal } from './components/AccessSummaryModal';
 import { DisplaySettingsModal } from './components/DisplaySettingsModal';
+import { IosInstallBanner } from './components/IosInstallBanner';
 import { ExcelImportModal } from './components/ExcelImportModal';
 import { GoogleDriveBackupModal } from './components/GoogleDriveBackupModal';
 import { WestRegionReportModal } from './components/WestRegionReportModal';
@@ -961,6 +962,7 @@ function AppContent() {
         </div>
       )}
 
+      <IosInstallBanner onToast={showToast} />
       <OfflineIndicator />
     </div>
   );

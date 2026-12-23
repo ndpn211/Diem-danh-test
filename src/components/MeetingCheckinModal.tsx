@@ -198,7 +198,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
       onClick={() => !saving && onClose()}
     >
       <div
-        className="w-full h-[100dvh] flex flex-col bg-m3-surface-lowest dark:bg-m3-surface text-m3-on-surface overflow-hidden"
+        className="w-full h-[100dvh] flex flex-col bg-m3-surface-lowest dark:bg-m3-surface text-m3-on-surface overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Slim Header */}

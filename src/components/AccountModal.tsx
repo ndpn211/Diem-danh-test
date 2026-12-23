@@ -451,17 +451,6 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   <span>Sao lưu (JSON / Drive) &amp; Xem thay đổi</span>
                 </button>
               )}
-              {isAdmin && !isViewer && !isPasscodeViewer && onOpenWestRegionReport && (
-                <button
-                  type="button"
-                  disabled={syncStatus.syncing}
-                  onClick={onOpenWestRegionReport}
-                  className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-full bg-m3-tertiary-container px-5 py-2.5 text-sm font-semibold text-m3-on-tertiary-container hover:opacity-90 disabled:opacity-60 transition-opacity"
-                >
-                  <Building2 className="w-4 h-4 shrink-0" />
-                  <span>Báo cáo Khu vực Phía Tây (3 PN)</span>
-                </button>
-              )}
               {isPasscodeViewer && (
                 <button
                   type="button"

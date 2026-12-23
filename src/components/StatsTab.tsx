@@ -971,17 +971,8 @@ export const StatsTab: React.FC<StatsTabProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setExcelModalOpen(true)}
-              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-secondary-container px-3 sm:px-3.5 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-secondary-container hover:brightness-95 dark:hover:brightness-110 m3-transition whitespace-nowrap"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-m3-primary shrink-0" />
-              <span className="sm:hidden">Xuất Excel</span>
-              <span className="hidden sm:inline">Xuất Excel báo cáo tháng (.xlsx)</span>
-            </button>
-            <button
-              type="button"
               onClick={() => setChartExportModalOpen(true)}
-              className="col-span-2 sm:col-span-1 min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-600/30 px-3 sm:px-3.5 text-[0.6875rem] font-semibold text-amber-900 dark:text-amber-200 hover:bg-amber-500/25 m3-transition whitespace-nowrap"
+              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-600/30 px-3 sm:px-3.5 text-[0.6875rem] font-semibold text-amber-900 dark:text-amber-200 hover:bg-amber-500/25 m3-transition whitespace-nowrap"
             >
               <BarChart3 className="w-3.5 h-3.5 shrink-0" />
               <span>Chart NSV / SV</span>

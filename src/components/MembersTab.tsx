@@ -240,6 +240,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const [filterMonth, setFilterMonth] = useState<number>(() => new Date().getMonth() + 1);
   const [monthStatusFilter, setMonthStatusFilter] = useState<'ALL' | 'ACTIVE' | 'JOINED' | 'PAUSED' | 'LEFT'>('ALL');
   const [baptismFilter, setBaptismFilter] = useState<'ALL' | 'HAS' | 'NONE'>('ALL');
+  const [nsvFilter, setNsvFilter] = useState<'ALL' | 'YES' | 'NO'>('ALL');
   const [meetingFilters, setMeetingFilters] = useState<Partial<Record<MeetingKey, 'YES' | 'NO'>>>({});
   const [advancedFilterOpen, setAdvancedFilterOpen] = useState(false);
 
@@ -371,7 +372,9 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   );
 
   const activeExtraFilterCount =
-    (baptismFilter !== 'ALL' ? 1 : 0) + activeMeetingFilterCount;
+    (baptismFilter !== 'ALL' ? 1 : 0) +
+    (nsvFilter !== 'ALL' ? 1 : 0) +
+    activeMeetingFilterCount;
 
   const hasAnyFilterActive =
     groupFilter !== 'ALL' ||
@@ -386,6 +389,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     setMonthStatusFilter('ALL');
     setSearchQuery('');
     setBaptismFilter('ALL');
+    setNsvFilter('ALL');
     setMeetingFilters({});
   };
 
@@ -413,6 +417,9 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         if (baptismFilter === 'HAS' && !(m.baptismDate || '').trim()) return false;
         if (baptismFilter === 'NONE' && (m.baptismDate || '').trim()) return false;
 
+        if (nsvFilter === 'YES' && !isInStudentDorm(m)) return false;
+        if (nsvFilter === 'NO' && isInStudentDorm(m)) return false;
+
         if (activeMeetingFilterCount > 0) {
           const mask = memberMeetingMaskInMonth.get(m.id) ?? 0;
           for (const mt of MEETINGS) {
@@ -432,6 +439,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     monthStatusFilter,
     filterMonthKey,
     baptismFilter,
+    nsvFilter,
     meetingFilters,
     activeMeetingFilterCount,
     memberMeetingMaskInMonth,
@@ -889,6 +897,18 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 )}
+              <button
+                type="button"
+                onClick={() => setNsvFilter((prev) => (prev === 'YES' ? 'ALL' : 'YES'))}
+                title="Lọc nhanh thành viên đang ở Nhà Sinh Viên (NSV)"
+                className={`min-h-[34px] shrink-0 inline-flex items-center justify-center rounded-full px-3 text-[0.6875rem] font-semibold m3-transition whitespace-nowrap border ${
+                  nsvFilter === 'YES'
+                    ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 border-amber-600/40 dark:border-amber-300/40'
+                    : 'bg-m3-surface-high text-m3-on-variant border-transparent hover:bg-m3-surface-highest hover:text-m3-on-surface'
+                }`}
+              >
+                NSV
+              </button>
             </div>
           </div>
 
@@ -1072,7 +1092,8 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           <div className="members-card-grid grid grid-cols-2 landscape:grid-cols-3 lg:grid-cols-4 gap-2 landscape:gap-2.5 lg:gap-3 min-w-0">
             {filteredMembers.map((m, idx) => {
               const checked = selectedIds.has(m.id);
-              const hasMeta = Boolean(m.baptismDate || m.phone || m.note);
+              const inDorm = isInStudentDorm(m);
+              const hasMeta = Boolean(m.baptismDate || m.phone || m.note || inDorm);
               return (
                 <div
                   key={m.id}
@@ -1157,7 +1178,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                             {idx + 1}.
                           </span>
                           {m.fullName}
-                          {isInStudentDorm(m) && <NsvBadge className="ml-1.5" />}
                         </div>
                         <div
                           className="mt-0.5 text-xs text-m3-on-variant leading-tight line-clamp-1"
@@ -1193,7 +1213,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   </div>
 
                   {hasMeta && (
-                    <div className="pt-1.5 border-t border-m3-outline-variant/45 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-m3-on-surface/80 leading-snug min-w-0">
+                    <div className="pt-1.5 border-t border-m3-outline-variant/45 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-m3-on-surface/80 leading-snug min-w-0">
                       {m.baptismDate && (
                         <span className="font-mono tabular-nums truncate max-w-full" title={`Báp-têm: ${formatBaptismMonthYear(m.baptismDate) || formatFullDateVN(m.baptismDate)}`}>
                           <span className="hidden sm:inline">Báp-têm: </span>
@@ -1209,6 +1229,11 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                         <span className="font-medium truncate min-w-0 max-w-full" title={m.note}>
                           {m.note}
                         </span>
+                      )}
+                      {inDorm && (
+                        <div className="w-full">
+                          <NsvBadge />
+                        </div>
                       )}
                     </div>
                   )}
@@ -2031,6 +2056,27 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                       <option value="ALL">Tất cả</option>
                       <option value="HAS">Đã có Báp-têm</option>
                       <option value="NONE">Chưa có Báp-têm</option>
+                    </select>
+                  </label>
+
+                  <label className="space-y-1">
+                    <span className="block text-[0.6875rem] font-medium text-m3-on-variant">
+                      Nhà Sinh Viên (NSV)
+                    </span>
+                    <select
+                      value={nsvFilter}
+                      onChange={(e) => setNsvFilter(e.target.value as 'ALL' | 'YES' | 'NO')}
+                      className={`w-full min-h-[36px] rounded-full px-3 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-m3-primary/40 ${
+                        nsvFilter === 'YES'
+                          ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 font-semibold'
+                          : nsvFilter === 'NO'
+                          ? 'bg-m3-error-container text-m3-on-error-container'
+                          : 'bg-m3-surface-high text-m3-on-surface'
+                      }`}
+                    >
+                      <option value="ALL">Tất cả</option>
+                      <option value="YES">Đang ở Nhà SV (NSV)</option>
+                      <option value="NO">Không ở Nhà SV</option>
                     </select>
                   </label>
 

@@ -388,12 +388,12 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                             {idx + 1}.
                           </span>
                           {m.fullName}
-                          {isInStudentDorm(m) && <NsvBadge className="ml-1" />}
                         </div>
-                        <div className="text-[0.65rem] sm:text-xs text-m3-on-variant flex items-center gap-1 mt-0.5 truncate">
-                          <span>{m.group}</span>
+                        <div className="text-[0.65rem] sm:text-xs text-m3-on-variant flex items-center gap-1 mt-0.5 flex-wrap">
+                          <span className="truncate">{m.group}</span>
                           <span>·</span>
-                          <span>{m.category}</span>
+                          <span className="truncate">{m.category}</span>
+                          {isInStudentDorm(m) && <NsvBadge />}
                           {!editable && !isViewer && (
                             <Lock className="w-2.5 h-2.5 text-m3-tertiary shrink-0" />
                           )}

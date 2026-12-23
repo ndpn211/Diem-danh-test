@@ -908,14 +908,14 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   }
                 }}
                 className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-secondary-container px-3 sm:px-3.5 py-1.5 text-[0.6875rem] font-semibold text-m3-on-secondary-container hover:brightness-95 disabled:opacity-60 m3-transition leading-tight min-w-0 text-center"
-                title={`Sao chép danh sách từ tháng ${prevFilterMonth.month}`}
+                title="Sao chép danh sách từ tháng trước"
               >
                 {copyingPrevMonth ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                 ) : (
                   <Copy className="w-3.5 h-3.5 shrink-0" />
                 )}
-                <span className="truncate">Sao chép danh sách từ tháng {prevFilterMonth.month}</span>
+                <span className="truncate">Sao chép danh sách từ tháng trước</span>
               </button>
 
               {lastCopyUndo && (

@@ -159,6 +159,57 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
     return `TB ${progressReport.activeMonths.length} tháng (Tháng ${list}/${selectedYear}) · ${progressReport.weeksCounted} tuần`;
   }, [progressReport, selectedYear]);
 
+  const prevYear = selectedYear - 1;
+  const prevYearReport = useMemo(
+    () =>
+      computeMonthlyTargetProgress({
+        year: prevYear,
+        members,
+        attendance,
+        targetDoc: targets[prevYear] ?? createEmptyTargets(prevYear),
+      }),
+    [prevYear, members, attendance, targets]
+  );
+
+  const prevActualMap = useMemo(() => {
+    const map = new Map<MetricKey, number>();
+    for (const row of prevYearReport.rows) {
+      map.set(row.metricKey, row.actualForAnnual);
+    }
+    return map;
+  }, [prevYearReport.rows]);
+
+  const getPrevYearComparison = (targetAnnual: number, prevActual: number) => {
+    if (!Number.isFinite(prevActual) || prevActual <= 0 || targetAnnual <= 0) {
+      return {
+        label: '—',
+        className: 'text-m3-on-variant/70 font-medium',
+        pdfColor: '#94A3B8',
+      };
+    }
+    const diff = Math.round((targetAnnual - prevActual) * 10) / 10;
+    const pct = Math.round(((targetAnnual - prevActual) / prevActual) * 1000) / 10;
+    if (diff > 0) {
+      return {
+        label: `▲ +${fmtTargetNum(diff)} (+${fmtTargetNum(pct)}%)`,
+        className: 'text-m3-primary font-semibold',
+        pdfColor: '#047857',
+      };
+    }
+    if (diff < 0) {
+      return {
+        label: `▼ -${fmtTargetNum(Math.abs(diff))} (-${fmtTargetNum(Math.abs(pct))}%)`,
+        className: 'text-m3-error font-semibold',
+        pdfColor: '#DC2626',
+      };
+    }
+    return {
+      label: '— 0%',
+      className: 'text-m3-on-variant font-medium',
+      pdfColor: '#64748B',
+    };
+  };
+
   const handleExportPdf = async (mode: 'share' | 'download') => {
     const el = pdfSheetRef.current;
     if (!el) return;
@@ -311,6 +362,9 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                 <th className="px-2 sm:px-3 py-3 text-center font-semibold bg-m3-tertiary-container text-m3-on-tertiary-container min-w-[110px] sm:min-w-[140px]">
                   Mục tiêu Năm {selectedYear}
                 </th>
+                <th className="px-2 sm:px-3 py-3 text-center font-semibold bg-m3-surface-high/60 text-m3-on-surface min-w-[116px] sm:min-w-[144px]">
+                  So với {prevYear}
+                </th>
                 <th className="px-2 sm:px-3 py-3 text-center font-semibold bg-m3-primary-container text-m3-on-primary-container min-w-[110px] sm:min-w-[140px]">
                   Mục tiêu Tháng
                 </th>
@@ -322,6 +376,8 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
             <tbody className="divide-y divide-m3-outline-variant/40">
               {TARGET_METRICS.map((metric, idx) => {
                 const pair = draft.items[metric.key] ?? { annual: 0, monthly: 0 };
+                const prevActual = prevActualMap.get(metric.key) ?? 0;
+                const vsPrev = getPrevYearComparison(pair.annual, prevActual);
                 const weeklySuggestion =
                   pair.monthly > 0
                     ? Math.round((pair.monthly / 4) * 10) / 10
@@ -363,6 +419,16 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                         onChange={(e) => handleFieldChange(metric.key, 'annual', e.target.value)}
                         className="w-22 sm:w-28 min-h-[42px] text-center font-mono tabular-nums rounded-full bg-m3-surface-lowest dark:bg-m3-surface-high px-3 text-sm font-semibold text-m3-tertiary disabled:opacity-65 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-m3-tertiary/50"
                       />
+                    </td>
+                    <td
+                      className="px-2 sm:px-3 py-2.5 text-center bg-m3-surface/40 tabular-nums whitespace-nowrap"
+                      title={
+                        prevActual > 0
+                          ? `Thực tế năm ${prevYear}: ${fmtTargetNum(prevActual)}`
+                          : `Chưa có số liệu thực tế năm ${prevYear}`
+                      }
+                    >
+                      <span className={`text-xs ${vsPrev.className}`}>{vsPrev.label}</span>
                     </td>
                     <td className="px-2 sm:px-3 py-2.5 text-center bg-m3-primary-container/30">
                       <input
@@ -639,8 +705,8 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                 </th>
                 <th
                   style={{
-                    width: '108px',
-                    padding: '6px 8px',
+                    width: '96px',
+                    padding: '6px 6px',
                     textAlign: 'center',
                     fontWeight: 700,
                     backgroundColor: '#FDF3E3',
@@ -652,8 +718,21 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                 </th>
                 <th
                   style={{
-                    width: '108px',
-                    padding: '6px 8px',
+                    width: '116px',
+                    padding: '6px 6px',
+                    textAlign: 'center',
+                    fontWeight: 700,
+                    backgroundColor: '#F1F5F9',
+                    color: '#334155',
+                    border: '1px solid #CBD5E1',
+                  }}
+                >
+                  So với {prevYear}
+                </th>
+                <th
+                  style={{
+                    width: '96px',
+                    padding: '6px 6px',
                     textAlign: 'center',
                     fontWeight: 700,
                     backgroundColor: '#E8F0FE',
@@ -668,6 +747,8 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
             <tbody>
               {TARGET_METRICS.map((metric, idx) => {
                 const pair = draft.items[metric.key] ?? { annual: 0, monthly: 0 };
+                const prevActual = prevActualMap.get(metric.key) ?? 0;
+                const vsPrev = getPrevYearComparison(pair.annual, prevActual);
                 const kindLabel =
                   metric.kind === 'growth'
                     ? 'Tăng thêm trong kỳ'
@@ -714,7 +795,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                     </td>
                     <td
                       style={{
-                        padding: '5px 8px',
+                        padding: '5px 6px',
                         textAlign: 'center',
                         fontWeight: 700,
                         fontSize: '11.5px',
@@ -727,7 +808,20 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                     </td>
                     <td
                       style={{
-                        padding: '5px 8px',
+                        padding: '5px 6px',
+                        textAlign: 'center',
+                        fontWeight: 600,
+                        fontSize: '10.5px',
+                        color: vsPrev.pdfColor,
+                        border: '1px solid #CBD5E1',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {vsPrev.label}
+                    </td>
+                    <td
+                      style={{
+                        padding: '5px 6px',
                         textAlign: 'center',
                         fontWeight: 700,
                         fontSize: '11.5px',

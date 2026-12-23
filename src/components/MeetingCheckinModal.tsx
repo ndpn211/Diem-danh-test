@@ -493,9 +493,13 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
             {!isViewer && (
               <button
                 type="button"
-                disabled={saving}
+                disabled={saving || changedCount === 0}
                 onClick={() => void handleSave()}
-                className="min-h-[38px] sm:min-h-[40px] inline-flex items-center justify-center gap-1.5 px-5 rounded-full bg-m3-primary hover:bg-m3-primary-hover text-xs sm:text-sm font-semibold text-m3-on-primary disabled:opacity-60 m3-transition whitespace-nowrap"
+                className={`min-h-[38px] sm:min-h-[40px] inline-flex items-center justify-center gap-1.5 px-5 rounded-full text-xs sm:text-sm font-semibold m3-transition whitespace-nowrap ${
+                  changedCount > 0 || saving
+                    ? 'bg-m3-primary hover:bg-m3-primary-hover text-m3-on-primary shadow-sm disabled:opacity-70'
+                    : 'bg-m3-surface-high text-m3-on-variant/60 opacity-70 cursor-not-allowed'
+                }`}
               >
                 {saving ? (
                   <Loader2 className="w-4 h-4 animate-spin shrink-0" />

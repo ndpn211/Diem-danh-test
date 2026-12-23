@@ -1149,10 +1149,18 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                         </button>
                       )}
                       <div
-                        className="text-[0.8125rem] sm:text-base font-bold text-m3-on-surface leading-tight sm:leading-snug line-clamp-2 break-words min-w-0 group-hover:text-m3-primary m3-transition"
-                        title={m.fullName}
+                        className={`text-[0.8125rem] sm:text-base font-bold leading-tight sm:leading-snug line-clamp-2 break-words min-w-0 m3-transition ${
+                          status === 'left'
+                            ? 'text-m3-error group-hover:opacity-85'
+                            : 'text-m3-on-surface group-hover:text-m3-primary'
+                        }`}
+                        title={status === 'left' ? `${m.fullName} (Rời đi)` : m.fullName}
                       >
-                        <span className="text-[0.6875rem] sm:text-xs font-medium text-m3-on-variant/75 mr-1 tabular-nums">
+                        <span
+                          className={`text-[0.6875rem] sm:text-xs font-medium mr-1 tabular-nums ${
+                            status === 'left' ? 'text-m3-error/75' : 'text-m3-on-variant/75'
+                          }`}
+                        >
                           {idx + 1}.
                         </span>
                         {m.fullName}

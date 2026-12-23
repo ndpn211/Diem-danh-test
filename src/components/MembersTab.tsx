@@ -152,6 +152,8 @@ interface MembersTabProps {
   fabAddTrigger?: number;
   workspaceLabel?: string;
   workspaceSlug?: string;
+  exportPdfTrigger?: number;
+  onExportPdfTriggerHandled?: () => void;
 }
 
 const EMPTY_FORM = {
@@ -183,6 +185,8 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   fabAddTrigger = 0,
   workspaceLabel = 'PN Tân Phú',
   workspaceSlug = 'PNTanPhu',
+  exportPdfTrigger = 0,
+  onExportPdfTriggerHandled,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const sortedGroups = useMemo(
@@ -490,6 +494,14 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     setPdfCategories(initial);
     setPdfModalOpen(true);
   };
+
+  const lastExportTriggerRef = useRef(0);
+  useEffect(() => {
+    if (!exportPdfTrigger || exportPdfTrigger === lastExportTriggerRef.current) return;
+    lastExportTriggerRef.current = exportPdfTrigger;
+    openPdfModal();
+    onExportPdfTriggerHandled?.();
+  });
 
   const togglePdfCategory = (cat: string) => {
     setPdfCategories((prev) => {
@@ -932,15 +944,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 </button>
               );
             })()}
-
-            <button
-              type="button"
-              onClick={openPdfModal}
-              className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-3 sm:px-3.5 text-[0.6875rem] font-medium text-white hover:brightness-95 m3-transition whitespace-nowrap"
-            >
-              <FileDown className="w-3.5 h-3.5 shrink-0" />
-              <span>Xuất PDF Danh sách</span>
-            </button>
 
             {canEdit && selectedIds.size > 0 && (
               <button
@@ -1538,17 +1541,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     Đã tự loại trừ {pdfExcludedInactiveCount} người ở Tổ 99 / 100 hoặc đã rời đi (Tháng {filterMonth}/{filterYear}).
                   </span>
                 )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPdfModalOpen(false);
-                    setBaptismModalOpen(true);
-                  }}
-                  className="ml-auto inline-flex items-center gap-1 rounded-full bg-m3-secondary-container px-2.5 py-1 text-[0.65rem] font-semibold text-m3-on-secondary-container hover:brightness-95 m3-transition whitespace-nowrap"
-                >
-                  <Calendar className="w-3 h-3 shrink-0" />
-                  <span>Xuất Báp-têm năm</span>
-                </button>
               </div>
 
               <div className="space-y-2">

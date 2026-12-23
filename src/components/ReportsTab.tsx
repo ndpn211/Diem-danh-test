@@ -1,14 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  BarChart3,
   Building2,
+  Calendar,
   FileDown,
   FileSpreadsheet,
+  FileText,
   GraduationCap,
   Home,
   Loader2,
   Lock,
   RefreshCw,
+  Share2,
+  Target,
   Users,
 } from 'lucide-react';
 import {
@@ -19,6 +24,7 @@ import {
   TargetYearDoc,
   WorkspaceId,
 } from '../types';
+import type { AnalyticsMode } from '../utils/statsAnalytics';
 import {
   fetchWestRegionData,
   WorkspaceReportSnapshot,
@@ -32,35 +38,58 @@ import {
   WestRegionPeriodMode,
   WestRegionScope,
 } from '../utils/westRegionReport';
+import { BaptismHistoryModal } from './BaptismHistoryModal';
+import { GroupChartExportModal } from './GroupChartExportModal';
 import { MonthlyReportExportModal } from './MonthlyReportExportModal';
 import { TrendSparklineCell } from './TrendSparkline';
+
+export type ReportExportAction =
+  | 'members_pdf'
+  | 'stats_pdf'
+  | 'targets_year_pdf'
+  | 'targets_year_share'
+  | 'targets_group_pdf'
+  | 'targets_group_share';
 
 interface ReportsTabProps {
   defaultYear: number;
   defaultMonth: number;
+  selectedWeekKey: string;
+  groups: string[];
   members: Member[];
   attendance: Record<string, AttendanceWeekDoc>;
   targets: Record<number, TargetYearDoc>;
   workspaceNames: Record<WorkspaceId, string>;
   activeWorkspaceId: WorkspaceId;
+  workspaceLabel: string;
   workspaceShortName: string;
+  workspaceSlug: string;
   canExportWestRegion: boolean;
+  onTriggerExport: (action: ReportExportAction) => void;
   onToast: (message: string, type?: 'success' | 'error' | 'info') => void;
 }
 
 export const ReportsTab: React.FC<ReportsTabProps> = ({
   defaultYear,
   defaultMonth,
+  selectedWeekKey,
+  groups,
   members,
   attendance,
   targets,
   workspaceNames,
   activeWorkspaceId,
+  workspaceLabel,
   workspaceShortName,
+  workspaceSlug,
   canExportWestRegion,
+  onTriggerExport,
   onToast,
 }) => {
   const [excelModalOpen, setExcelModalOpen] = useState(false);
+  const [baptismModalOpen, setBaptismModalOpen] = useState(false);
+  const [chartModalOpen, setChartModalOpen] = useState(false);
+  const [chartMode, setChartMode] = useState<AnalyticsMode>('month');
 
   // West Region 3-room report state
   const [mode, setMode] = useState<WestRegionPeriodMode>('month');
@@ -477,51 +506,256 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
     },
   ];
 
+  const canShareFiles =
+    typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+  const workspaceExportItems: Array<{
+    stt: number;
+    title: string;
+    description: string;
+    formatBadge: string;
+    icon: React.ComponentType<{ className?: string }>;
+    iconWrapClass: string;
+    actions: React.ReactNode;
+  }> = [
+    {
+      stt: 1,
+      title: `Báo cáo Excel tháng`,
+      description: `Phiếu thống kê số liệu hàng tháng định dạng .xlsx cho ${workspaceShortName}.`,
+      formatBadge: 'Excel',
+      icon: FileSpreadsheet,
+      iconWrapClass: 'bg-m3-secondary-container text-m3-primary',
+      actions: (
+        <button
+          type="button"
+          onClick={() => setExcelModalOpen(true)}
+          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-4 text-xs font-semibold text-m3-on-primary hover:bg-m3-primary-hover m3-transition whitespace-nowrap"
+        >
+          <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+          <span>Xuất Excel</span>
+        </button>
+      ),
+    },
+    {
+      stt: 2,
+      title: 'Danh sách thành viên',
+      description: 'Tùy chọn cột/hạng mục đưa vào file, hỗ trợ lọc theo tổ và trạng thái tháng.',
+      formatBadge: 'PDF',
+      icon: Users,
+      iconWrapClass: 'bg-m3-primary-container text-m3-on-primary-container',
+      actions: (
+        <button
+          type="button"
+          onClick={() => onTriggerExport('members_pdf')}
+          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-4 text-xs font-semibold text-white hover:brightness-95 m3-transition whitespace-nowrap"
+        >
+          <FileDown className="w-3.5 h-3.5 shrink-0" />
+          <span>Xuất PDF</span>
+        </button>
+      ),
+    },
+    {
+      stt: 3,
+      title: 'Lịch sử Báp-têm theo năm',
+      description: 'Lọc theo năm & tổ, tự động thống kê phân bổ từ Tháng 1 → Tháng 12.',
+      formatBadge: 'Excel / PDF',
+      icon: Calendar,
+      iconWrapClass: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
+      actions: (
+        <button
+          type="button"
+          onClick={() => setBaptismModalOpen(true)}
+          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
+        >
+          <FileDown className="w-3.5 h-3.5 shrink-0" />
+          <span>Xuất file</span>
+        </button>
+      ),
+    },
+    {
+      stt: 4,
+      title: 'Báo cáo Thống kê',
+      description: 'Chọn kỳ Tuần / Tháng / Năm và các mục (KPI, bảng so sánh, biểu đồ).',
+      formatBadge: 'PDF',
+      icon: FileText,
+      iconWrapClass: 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
+      actions: (
+        <button
+          type="button"
+          onClick={() => onTriggerExport('stats_pdf')}
+          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-4 text-xs font-semibold text-white hover:brightness-95 m3-transition whitespace-nowrap"
+        >
+          <FileDown className="w-3.5 h-3.5 shrink-0" />
+          <span>Xuất PDF</span>
+        </button>
+      ),
+    },
+    {
+      stt: 5,
+      title: 'Biểu đồ chuyên cần NSV / SV',
+      description: 'Xuất ảnh PNG & PDF cho nhóm chỉ NSV và nhóm SV ở ngoài + NSV.',
+      formatBadge: 'PNG / PDF',
+      icon: BarChart3,
+      iconWrapClass: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
+      actions: (
+        <div className="flex items-center gap-1.5 w-full sm:w-auto">
+          <select
+            value={chartMode}
+            onChange={(e) => setChartMode(e.target.value as AnalyticsMode)}
+            aria-label="Kỳ biểu đồ"
+            className="min-h-[36px] rounded-full bg-m3-surface-high px-2.5 text-[0.6875rem] font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+          >
+            <option value="week">Tuần</option>
+            <option value="month">Tháng</option>
+            <option value="year">Năm</option>
+          </select>
+          <button
+            type="button"
+            onClick={() => setChartModalOpen(true)}
+            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-amber-500/20 border border-amber-600/35 px-3.5 text-xs font-semibold text-amber-900 dark:text-amber-200 hover:bg-amber-500/30 m3-transition whitespace-nowrap"
+          >
+            <BarChart3 className="w-3.5 h-3.5 shrink-0" />
+            <span>Xuất Chart</span>
+          </button>
+        </div>
+      ),
+    },
+    {
+      stt: 6,
+      title: `Mục tiêu năm ${defaultYear}`,
+      description: `Tổng hợp mục tiêu & thực hiện TB cả phòng nhóm (A4 dọc).`,
+      formatBadge: 'PDF',
+      icon: Target,
+      iconWrapClass: 'bg-m3-primary-container text-m3-on-primary-container',
+      actions: (
+        <div className="flex items-center gap-1.5 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={() => onTriggerExport('targets_year_pdf')}
+            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-3.5 text-xs font-semibold text-white hover:brightness-95 m3-transition whitespace-nowrap"
+          >
+            <FileDown className="w-3.5 h-3.5 shrink-0" />
+            <span>Xuất PDF</span>
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              onTriggerExport(canShareFiles ? 'targets_year_share' : 'targets_year_pdf')
+            }
+            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-3.5 text-xs font-semibold text-m3-on-primary hover:bg-m3-primary-hover m3-transition whitespace-nowrap"
+          >
+            <Share2 className="w-3.5 h-3.5 shrink-0" />
+            <span>Chia sẻ</span>
+          </button>
+        </div>
+      ),
+    },
+    {
+      stt: 7,
+      title: `Mục tiêu tổ ${defaultYear}`,
+      description: `Chi tiết mục tiêu & thực hiện theo từng tổ (A4 dọc).`,
+      formatBadge: 'PDF',
+      icon: Target,
+      iconWrapClass: 'bg-m3-secondary-container text-m3-on-secondary-container',
+      actions: (
+        <div className="flex items-center gap-1.5 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={() => onTriggerExport('targets_group_pdf')}
+            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-3.5 text-xs font-semibold text-white hover:brightness-95 m3-transition whitespace-nowrap"
+          >
+            <FileDown className="w-3.5 h-3.5 shrink-0" />
+            <span>Xuất PDF</span>
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              onTriggerExport(canShareFiles ? 'targets_group_share' : 'targets_group_pdf')
+            }
+            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-3.5 text-xs font-semibold text-m3-on-primary hover:bg-m3-primary-hover m3-transition whitespace-nowrap"
+          >
+            <Share2 className="w-3.5 h-3.5 shrink-0" />
+            <span>Chia sẻ</span>
+          </button>
+        </div>
+      ),
+    },
+  ];
+
   const isExportDisabled = !report || loading || Boolean(busyKey);
 
   return (
     <div className="space-y-4">
-      {/* Section 1: Active Workspace Monthly Excel Report */}
-      <section className="bg-m3-surface-low rounded-2xl p-4 sm:p-5 m3-transition">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-3 min-w-0">
-            <span className="w-10 h-10 rounded-2xl bg-m3-secondary-container text-m3-on-secondary-container flex items-center justify-center shrink-0">
-              <FileSpreadsheet className="w-5 h-5 text-m3-primary" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-sm sm:text-base font-bold text-m3-on-surface leading-tight">
-                Xuất báo cáo Excel tháng ({workspaceShortName})
-              </h2>
-              <p className="text-xs text-m3-on-variant mt-0.5 leading-snug">
-                Xuất file phiếu thống kê số liệu hàng tháng định dạng <strong className="text-m3-on-surface">.xlsx</strong> cho phòng nhóm đang chọn.
-              </p>
-            </div>
+      {/* Section 1: All Active Workspace Exports (STT 1 → 7) */}
+      <section className="bg-m3-surface-low rounded-2xl overflow-hidden m3-transition">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-m3-outline-variant/50 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="text-sm sm:text-base font-bold text-m3-on-surface leading-tight">
+              Danh mục xuất file ({workspaceShortName})
+            </h2>
+            <p className="text-xs text-m3-on-variant mt-0.5">
+              Tập trung toàn bộ PDF, Excel và Hình ảnh biểu đồ theo số thứ tự (1 → 7).
+            </p>
           </div>
+          <span className="shrink-0 rounded-full bg-m3-primary-container px-2.5 py-1 text-[0.6875rem] font-bold text-m3-on-primary-container tabular-nums">
+            7 mục
+          </span>
+        </div>
 
-          <button
-            type="button"
-            onClick={() => setExcelModalOpen(true)}
-            className="w-full sm:w-auto min-h-[40px] inline-flex items-center justify-center gap-2 rounded-full bg-m3-primary px-5 text-xs sm:text-sm font-semibold text-m3-on-primary hover:bg-m3-primary-hover m3-transition whitespace-nowrap shrink-0"
-          >
-            <FileSpreadsheet className="w-4 h-4 shrink-0" />
-            <span>Xuất Excel báo cáo tháng</span>
-          </button>
+        <div className="divide-y divide-m3-outline-variant/35">
+          {workspaceExportItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.stt}
+                className="px-3.5 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 hover:bg-m3-surface/60 m3-transition"
+              >
+                <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0">
+                  <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-m3-surface-highest text-m3-on-surface text-[0.6875rem] sm:text-xs font-bold inline-flex items-center justify-center shrink-0 tabular-nums mt-0.5 sm:mt-0">
+                    {item.stt}
+                  </span>
+                  <span
+                    className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 ${item.iconWrapClass}`}
+                  >
+                    <Icon className="w-4 h-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-xs sm:text-sm font-semibold text-m3-on-surface leading-snug">
+                        {item.title}
+                      </span>
+                      <span className="rounded-full bg-m3-surface-high px-2 py-0.5 text-[0.6rem] font-semibold text-m3-on-variant whitespace-nowrap">
+                        {item.formatBadge}
+                      </span>
+                    </div>
+                    <p className="text-[0.6875rem] text-m3-on-surface-variant leading-snug mt-0.5">
+                      {item.description}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto pl-8 sm:pl-0">
+                  {item.actions}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
 
-      {/* Section 2: West Region 3-Room Combined Reports */}
+      {/* Section 2: West Region 3-Room Combined Reports (STT 8 → 10) */}
       <section className="bg-m3-surface-low rounded-2xl overflow-hidden m3-transition">
-        <div className="px-4 sm:px-5 py-4 border-b border-m3-outline-variant/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-m3-outline-variant/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-10 h-10 rounded-2xl bg-m3-primary-container text-m3-on-primary-container flex items-center justify-center shrink-0">
-              <Building2 className="w-5 h-5" />
+            <span className="w-9 h-9 rounded-2xl bg-m3-primary-container text-m3-on-primary-container flex items-center justify-center shrink-0">
+              <Building2 className="w-4.5 h-4.5" />
             </span>
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-bold text-m3-on-surface leading-tight truncate">
                 Báo cáo Tổng hợp 3 Phòng Nhóm (Khu vực Phía Tây)
               </h2>
               <p className="text-xs text-m3-on-variant mt-0.5 truncate">
-                PN Tân Phú · PN Phú Thạnh · PN Tân Vĩnh Lộc
+                PN Tân Phú · PN Phú Thạnh · PN Tân Vĩnh Lộc (STT 8 → 10)
               </p>
             </div>
           </div>
@@ -531,7 +765,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
               type="button"
               disabled={loading}
               onClick={() => void loadData()}
-              className="self-start sm:self-auto min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-m3-surface-high hover:bg-m3-surface-highest px-3.5 text-xs font-medium text-m3-on-surface disabled:opacity-60 m3-transition whitespace-nowrap shrink-0"
+              className="self-start sm:self-auto min-h-[34px] inline-flex items-center gap-1.5 rounded-full bg-m3-surface-high hover:bg-m3-surface-highest px-3.5 text-xs font-medium text-m3-on-surface disabled:opacity-60 m3-transition whitespace-nowrap shrink-0"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>Tải lại 3 PN</span>
@@ -547,7 +781,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
             </span>
           </div>
         ) : (
-          <div className="p-4 sm:p-5 space-y-4">
+          <div className="p-3.5 sm:p-5 space-y-3.5">
             {/* Period Selector */}
             <div className="flex flex-wrap items-center gap-2">
               <div className="inline-flex p-1 rounded-full bg-m3-surface gap-1">
@@ -562,7 +796,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                     key={item.id}
                     type="button"
                     onClick={() => setMode(item.id)}
-                    className={`min-h-[34px] rounded-full px-3.5 text-xs font-semibold transition-colors ${
+                    className={`min-h-[32px] rounded-full px-3.5 text-xs font-semibold transition-colors ${
                       mode === item.id
                         ? 'bg-m3-primary text-m3-on-primary'
                         : 'text-m3-on-surface-variant hover:text-m3-on-surface'
@@ -577,7 +811,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                 <select
                   value={month}
                   onChange={(e) => setMonth(Number(e.target.value))}
-                  className="min-h-[36px] rounded-full bg-m3-surface-high px-3.5 text-xs font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                  className="min-h-[34px] rounded-full bg-m3-surface-high px-3.5 text-xs font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                 >
                   {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                     <option key={m} value={m}>
@@ -591,7 +825,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                 <select
                   value={quarter}
                   onChange={(e) => setQuarter(Number(e.target.value) as 1 | 2 | 3 | 4)}
-                  className="min-h-[36px] rounded-full bg-m3-surface-high px-3.5 text-xs font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                  className="min-h-[34px] rounded-full bg-m3-surface-high px-3.5 text-xs font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                 >
                   <option value={1}>Quý I (T1–T3)</option>
                   <option value={2}>Quý II (T4–T6)</option>
@@ -603,7 +837,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
               <select
                 value={year}
                 onChange={(e) => setYear(Number(e.target.value))}
-                className="min-h-[36px] rounded-full bg-m3-surface-high px-3.5 text-xs font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                className="min-h-[34px] rounded-full bg-m3-surface-high px-3.5 text-xs font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
               >
                 {yearOptions.map((y) => (
                   <option key={y} value={y}>
@@ -627,24 +861,33 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
               </div>
             ) : (
               <div className="space-y-2.5">
-                {exportRows.map((item) => {
+                {exportRows.map((item, idx) => {
                   const Icon = item.icon;
                   const excelBusy = busyKey === `${item.scope}_excel`;
                   const pdfBusy = busyKey === `${item.scope}_pdf`;
+                  const stt = 8 + idx;
                   return (
                     <div
                       key={item.scope}
-                      className="rounded-2xl bg-m3-surface p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-m3-outline-variant/40"
+                      className="rounded-2xl bg-m3-surface p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 border border-m3-outline-variant/40"
                     >
-                      <div className="flex items-start gap-2.5 min-w-0">
+                      <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                        <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-m3-surface-highest text-m3-on-surface text-[0.6875rem] sm:text-xs font-bold inline-flex items-center justify-center shrink-0 tabular-nums mt-0.5 sm:mt-0">
+                          {stt}
+                        </span>
                         <span
-                          className={`w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 ${item.iconWrapClass}`}
+                          className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 ${item.iconWrapClass}`}
                         >
                           <Icon className="w-4 h-4" />
                         </span>
                         <div className="min-w-0">
-                          <div className="text-sm font-semibold text-m3-on-surface leading-snug">
-                            {item.title}
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-xs sm:text-sm font-semibold text-m3-on-surface leading-snug">
+                              {item.title}
+                            </span>
+                            <span className="rounded-full bg-m3-surface-high px-2 py-0.5 text-[0.6rem] font-semibold text-m3-on-variant whitespace-nowrap">
+                              Excel / PDF
+                            </span>
                           </div>
                           <p className="text-[0.6875rem] text-m3-on-surface-variant leading-snug mt-0.5">
                             {item.description}
@@ -652,12 +895,12 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-2 shrink-0 pl-8 sm:pl-0">
                         <button
                           type="button"
                           disabled={isExportDisabled}
                           onClick={() => void handleExportExcel(item.scope, item.title)}
-                          className="flex-1 sm:flex-none min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container hover:brightness-95 px-4 text-xs font-semibold text-m3-on-primary-container disabled:opacity-50 m3-transition whitespace-nowrap"
+                          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container hover:brightness-95 px-4 text-xs font-semibold text-m3-on-primary-container disabled:opacity-50 m3-transition whitespace-nowrap"
                         >
                           {excelBusy ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
@@ -670,7 +913,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                           type="button"
                           disabled={isExportDisabled}
                           onClick={() => void handleExportPdf(item.scope, item.title)}
-                          className="flex-1 sm:flex-none min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error hover:brightness-95 px-4 text-xs font-semibold text-white disabled:opacity-50 m3-transition whitespace-nowrap"
+                          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error hover:brightness-95 px-4 text-xs font-semibold text-white disabled:opacity-50 m3-transition whitespace-nowrap"
                         >
                           {pdfBusy ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
@@ -689,7 +932,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
         )}
       </section>
 
-      {/* Active Workspace Monthly Excel Report Modal */}
+      {/* STT 1: Active Workspace Monthly Excel Report Modal */}
       <MonthlyReportExportModal
         open={excelModalOpen}
         onClose={() => setExcelModalOpen(false)}
@@ -699,6 +942,33 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
         attendance={attendance}
         onToast={onToast}
         workspaceShortName={workspaceShortName}
+      />
+
+      {/* STT 3: Baptism History Export Modal */}
+      <BaptismHistoryModal
+        open={baptismModalOpen}
+        onClose={() => setBaptismModalOpen(false)}
+        members={members}
+        groups={groups}
+        defaultYear={defaultYear}
+        workspaceLabel={workspaceLabel}
+        workspaceSlug={workspaceSlug}
+        onToast={onToast}
+      />
+
+      {/* STT 5: Group Chart PNG / PDF Export Modal */}
+      <GroupChartExportModal
+        open={chartModalOpen}
+        onClose={() => setChartModalOpen(false)}
+        mode={chartMode}
+        selectedWeekKey={selectedWeekKey}
+        selectedYear={defaultYear}
+        selectedMonth={defaultMonth}
+        members={members}
+        attendance={attendance}
+        workspaceLabel={workspaceLabel}
+        workspaceSlug={workspaceSlug}
+        onToast={onToast}
       />
 
       {/* Off-screen A4 Landscape PDF Templates for 3-Room Reports */}

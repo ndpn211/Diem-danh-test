@@ -38,6 +38,12 @@ interface TargetsTabProps {
   onToast?: (message: string, type?: 'success' | 'info' | 'error') => void;
   workspaceLabel?: string;
   workspaceSlug?: string;
+  exportPdfTrigger?: {
+    scope: 'year' | 'group';
+    mode: 'share' | 'download';
+    nonce: number;
+  } | null;
+  onExportPdfDone?: () => void;
 }
 
 export const TargetsTab: React.FC<TargetsTabProps> = ({
@@ -51,6 +57,8 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
   onToast,
   workspaceLabel = 'PN Tân Phú',
   workspaceSlug = 'PNTanPhu',
+  exportPdfTrigger = null,
+  onExportPdfDone,
 }) => {
   const [draft, setDraft] = useState<TargetYearDoc>(() =>
     targets[selectedYear]
@@ -384,8 +392,22 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
       onToast?.('Không thể tạo file PDF trên trình duyệt này.', 'error');
     } finally {
       setPdfAction(null);
+      if (exportPdfTrigger) {
+        onExportPdfDone?.();
+      }
     }
   };
+
+  const lastExportNonceRef = useRef(0);
+  useEffect(() => {
+    if (!exportPdfTrigger || exportPdfTrigger.nonce === lastExportNonceRef.current) return;
+    lastExportNonceRef.current = exportPdfTrigger.nonce;
+    const timer = window.setTimeout(() => {
+      void handleExportPdf(exportPdfTrigger.scope, exportPdfTrigger.mode);
+    }, 120);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exportPdfTrigger]);
 
   return (
     <div className="space-y-4">
@@ -441,103 +463,6 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
           </span>
         </div>
       )}
-
-      {/* Quick Export & Share PDF: 2 balanced columns */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-        {/* Card 1: PDF Mục tiêu năm */}
-        <div className="bg-m3-surface-low rounded-2xl p-2.5 sm:px-3.5 sm:py-3 flex flex-col justify-between gap-2 m3-transition">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-m3-primary-container text-m3-on-primary-container flex items-center justify-center shrink-0">
-              <FileText className="w-3.5 h-3.5" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-[0.6875rem] sm:text-[0.725rem] font-semibold text-m3-on-surface leading-tight">
-                PDF Mục tiêu năm {selectedYear}
-              </div>
-              <div className="text-[0.65rem] text-m3-on-variant leading-snug truncate">
-                Tổng hợp mục tiêu &amp; thực hiện TB · {workspaceLabel} (A4 dọc)
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              disabled={pdfAction !== null}
-              onClick={() => void handleExportPdf('year', 'download')}
-              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-3 text-[0.6875rem] font-medium text-white hover:brightness-95 disabled:opacity-60 m3-transition whitespace-nowrap"
-            >
-              {pdfAction === 'year_download' ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-              ) : (
-                <FileDown className="w-3.5 h-3.5 shrink-0" />
-              )}
-              <span>{pdfAction === 'year_download' ? 'Đang xuất...' : 'Xuất PDF'}</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={pdfAction !== null}
-              onClick={() => void handleExportPdf('year', canShareFiles ? 'share' : 'download')}
-              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-3 text-[0.6875rem] font-semibold text-m3-on-primary hover:bg-m3-primary-hover disabled:opacity-60 m3-transition whitespace-nowrap"
-            >
-              {pdfAction === 'year_share' ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-              ) : (
-                <Share2 className="w-3.5 h-3.5 shrink-0" />
-              )}
-              <span>{pdfAction === 'year_share' ? 'Đang tạo...' : 'Chia sẻ PDF'}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Card 2: PDF Mục tiêu tổ */}
-        <div className="bg-m3-surface-low rounded-2xl p-2.5 sm:px-3.5 sm:py-3 flex flex-col justify-between gap-2 m3-transition">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-m3-secondary-container text-m3-on-secondary-container flex items-center justify-center shrink-0">
-              <FileText className="w-3.5 h-3.5" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-[0.6875rem] sm:text-[0.725rem] font-semibold text-m3-on-surface leading-tight">
-                PDF Mục tiêu tổ {selectedYear}
-              </div>
-              <div className="text-[0.65rem] text-m3-on-variant leading-snug truncate">
-                Chi tiết theo từng tổ ({groupPeriodLabel}) · {workspaceLabel} (A4 dọc)
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              disabled={pdfAction !== null || activeGroups.length === 0}
-              onClick={() => void handleExportPdf('group', 'download')}
-              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-3 text-[0.6875rem] font-medium text-white hover:brightness-95 disabled:opacity-60 m3-transition whitespace-nowrap"
-            >
-              {pdfAction === 'group_download' ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-              ) : (
-                <FileDown className="w-3.5 h-3.5 shrink-0" />
-              )}
-              <span>{pdfAction === 'group_download' ? 'Đang xuất...' : 'Xuất PDF'}</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={pdfAction !== null || activeGroups.length === 0}
-              onClick={() => void handleExportPdf('group', canShareFiles ? 'share' : 'download')}
-              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-3 text-[0.6875rem] font-semibold text-m3-on-primary hover:bg-m3-primary-hover disabled:opacity-60 m3-transition whitespace-nowrap"
-            >
-              {pdfAction === 'group_share' ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-              ) : (
-                <Share2 className="w-3.5 h-3.5 shrink-0" />
-              )}
-              <span>{pdfAction === 'group_share' ? 'Đang tạo...' : 'Chia sẻ PDF'}</span>
-            </button>
-          </div>
-        </div>
-      </div>
 
       {/* Metrics Form */}
       <div className="bg-m3-surface-low rounded-2xl overflow-hidden m3-transition">

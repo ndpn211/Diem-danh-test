@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
   ChevronLeft,
@@ -56,6 +56,8 @@ interface StatsTabProps {
   workspaceLabel?: string;
   workspaceShortName?: string;
   workspaceSlug?: string;
+  exportPdfTrigger?: number;
+  onExportPdfTriggerHandled?: () => void;
 }
 
 const MODE_BUTTONS: { id: AnalyticsMode; label: string }[] = [
@@ -217,6 +219,8 @@ export const StatsTab: React.FC<StatsTabProps> = ({
   workspaceLabel = 'PN Tân Phú',
   workspaceShortName = 'Tân Phú',
   workspaceSlug = 'PNTanPhu',
+  exportPdfTrigger = 0,
+  onExportPdfTriggerHandled,
 }) => {
   const [mode, setMode] = useState<AnalyticsMode>('month');
   const [yearGranularity, setYearGranularity] = useState<YearGranularity>('quarter');
@@ -229,8 +233,13 @@ export const StatsTab: React.FC<StatsTabProps> = ({
   const [pdfIncludeKpi, setPdfIncludeKpi] = useState(true);
   const [pdfIncludeTable, setPdfIncludeTable] = useState(true);
   const [pdfIncludeCharts, setPdfIncludeCharts] = useState(true);
-  const [excelModalOpen, setExcelModalOpen] = useState(false);
-  const [chartExportModalOpen, setChartExportModalOpen] = useState(false);
+  const lastExportTriggerRef = useRef(0);
+  useEffect(() => {
+    if (!exportPdfTrigger || exportPdfTrigger === lastExportTriggerRef.current) return;
+    lastExportTriggerRef.current = exportPdfTrigger;
+    setPdfModalOpen(true);
+    onExportPdfTriggerHandled?.();
+  }, [exportPdfTrigger, onExportPdfTriggerHandled]);
   const [selectedTrendKeys, setSelectedTrendKeys] = useState<AnalyticsMetricKey[]>(
     DEFAULT_TREND_METRICS
   );
@@ -952,31 +961,6 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 </button>
               );
             })}
-          </div>
-
-          {/* Export buttons (PRESERVED intact) */}
-          <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2 shrink-0 w-full sm:w-auto">
-            <button
-              type="button"
-              disabled={exportingPdf}
-              onClick={() => setPdfModalOpen(true)}
-              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-3 sm:px-3.5 text-[0.6875rem] font-medium text-white hover:brightness-95 disabled:opacity-60 m3-transition whitespace-nowrap"
-            >
-              {exportingPdf ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-              ) : (
-                <FileDown className="w-3.5 h-3.5 shrink-0" />
-              )}
-              <span>{exportingPdf ? 'Đang tạo...' : 'Xuất PDF Thống kê'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setChartExportModalOpen(true)}
-              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-600/30 px-3 sm:px-3.5 text-[0.6875rem] font-semibold text-amber-900 dark:text-amber-200 hover:bg-amber-500/25 m3-transition whitespace-nowrap"
-            >
-              <BarChart3 className="w-3.5 h-3.5 shrink-0" />
-              <span>Chart NSV / SV</span>
-            </button>
           </div>
         </div>
 
@@ -1863,31 +1847,6 @@ export const StatsTab: React.FC<StatsTabProps> = ({
         </div>
       )}
 
-      {/* Preserved Monthly Excel Report Modal (PHIẾU THỐNG KÊ SỐ LIỆU) */}
-      <MonthlyReportExportModal
-        open={excelModalOpen}
-        onClose={() => setExcelModalOpen(false)}
-        defaultYear={selectedYear}
-        defaultMonth={selectedMonth}
-        members={members}
-        attendance={attendance}
-        onToast={onToast}
-        workspaceShortName={workspaceShortName}
-      />
-
-      <GroupChartExportModal
-        open={chartExportModalOpen}
-        onClose={() => setChartExportModalOpen(false)}
-        mode={mode}
-        selectedWeekKey={selectedWeekKey}
-        selectedYear={selectedYear}
-        selectedMonth={selectedMonth}
-        members={members}
-        attendance={attendance}
-        workspaceLabel={workspaceLabel}
-        workspaceSlug={workspaceSlug}
-        onToast={onToast}
-      />
     </div>
   );
 };

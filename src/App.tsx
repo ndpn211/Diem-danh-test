@@ -169,6 +169,35 @@ function AppContent() {
   const [lockPwdBusy, setLockPwdBusy] = useState(false);
   const [memberFabTrigger, setMemberFabTrigger] = useState(0);
   const [followUpFabTrigger, setFollowUpFabTrigger] = useState(0);
+  const [pendingReportExport, setPendingReportExport] = useState<{
+    action:
+      | 'members_pdf'
+      | 'stats_pdf'
+      | 'targets_year_pdf'
+      | 'targets_year_share'
+      | 'targets_group_pdf'
+      | 'targets_group_share';
+    nonce: number;
+  } | null>(null);
+
+  const handleTriggerReportExport = (
+    action:
+      | 'members_pdf'
+      | 'stats_pdf'
+      | 'targets_year_pdf'
+      | 'targets_year_share'
+      | 'targets_group_pdf'
+      | 'targets_group_share'
+  ) => {
+    setPendingReportExport({ action, nonce: Date.now() });
+    if (action === 'members_pdf') {
+      handleSelectTab('members');
+    } else if (action === 'stats_pdf') {
+      handleSelectTab('stats');
+    } else {
+      handleSelectTab('targets');
+    }
+  };
 
   const hasGoogleSession = !!user && !user.isAnonymous;
   const showSignInGate = !hasGoogleSession && !isPasscodeViewer;
@@ -741,6 +770,12 @@ function AppContent() {
                   fabAddTrigger={memberFabTrigger}
                   workspaceLabel={activeWorkspaceName}
                   workspaceSlug={activeWorkspaceSlug}
+                  exportPdfTrigger={
+                    pendingReportExport?.action === 'members_pdf'
+                      ? pendingReportExport.nonce
+                      : 0
+                  }
+                  onExportPdfTriggerHandled={() => setPendingReportExport(null)}
                 />
               )}
 
@@ -762,6 +797,12 @@ function AppContent() {
                   workspaceLabel={activeWorkspaceName}
                   workspaceShortName={activeWorkspaceShortName}
                   workspaceSlug={activeWorkspaceSlug}
+                  exportPdfTrigger={
+                    pendingReportExport?.action === 'stats_pdf'
+                      ? pendingReportExport.nonce
+                      : 0
+                  }
+                  onExportPdfTriggerHandled={() => setPendingReportExport(null)}
                 />
               )}
 
@@ -777,6 +818,24 @@ function AppContent() {
                   onToast={showToast}
                   workspaceLabel={activeWorkspaceName}
                   workspaceSlug={activeWorkspaceSlug}
+                  exportPdfTrigger={
+                    pendingReportExport &&
+                    pendingReportExport.action.startsWith('targets_')
+                      ? {
+                          scope: pendingReportExport.action.startsWith('targets_group')
+                            ? 'group'
+                            : 'year',
+                          mode: pendingReportExport.action.endsWith('_share')
+                            ? 'share'
+                            : 'download',
+                          nonce: pendingReportExport.nonce,
+                        }
+                      : null
+                  }
+                  onExportPdfDone={() => {
+                    setPendingReportExport(null);
+                    handleSelectTab('reports');
+                  }}
                 />
               )}
 
@@ -784,13 +843,18 @@ function AppContent() {
                 <ReportsTab
                   defaultYear={selectedYear}
                   defaultMonth={selectedMonth}
+                  selectedWeekKey={selectedWeekKey}
+                  groups={allGroups}
                   members={store.members}
                   attendance={store.attendance}
                   targets={store.targets}
                   workspaceNames={workspaceNames}
                   activeWorkspaceId={activeWorkspaceId}
+                  workspaceLabel={activeWorkspaceName}
                   workspaceShortName={activeWorkspaceShortName}
+                  workspaceSlug={activeWorkspaceSlug}
                   canExportWestRegion={canExportWestRegion}
+                  onTriggerExport={handleTriggerReportExport}
                   onToast={showToast}
                 />
               )}

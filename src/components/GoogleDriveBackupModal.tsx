@@ -700,34 +700,16 @@ export const GoogleDriveBackupModal: React.FC<GoogleDriveBackupModalProps> = ({
                   </div>
                 </div>
 
-                {/* 3 Instant JSON Download buttons */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-                  <button
-                    type="button"
-                    disabled={restoring}
-                    onClick={() => handleLocalDownload('weekly')}
-                    className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-full bg-m3-primary text-m3-on-primary hover:bg-m3-primary-hover px-4 text-xs sm:text-sm font-semibold disabled:opacity-60 transition-colors"
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>Tải JSON Tuần</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={restoring}
-                    onClick={() => handleLocalDownload('monthly')}
-                    className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-full bg-m3-secondary-container text-m3-on-secondary-container hover:brightness-95 px-4 text-xs sm:text-sm font-semibold disabled:opacity-60 transition-colors"
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>Tải JSON Tháng</span>
-                  </button>
+                {/* Single Instant JSON Download button */}
+                <div className="pt-1">
                   <button
                     type="button"
                     disabled={restoring}
                     onClick={() => handleLocalDownload('manual')}
-                    className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest px-4 text-xs sm:text-sm font-semibold disabled:opacity-60 transition-colors"
+                    className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-full bg-m3-primary text-m3-on-primary hover:bg-m3-primary-hover px-5 text-xs sm:text-sm font-semibold disabled:opacity-60 transition-colors"
                   >
                     <Download className="w-4 h-4" />
-                    <span>Tải JSON Thủ công</span>
+                    <span>Tải file sao lưu JSON</span>
                   </button>
                 </div>
 

@@ -1754,7 +1754,40 @@ export const StatsTab: React.FC<StatsTabProps> = ({
               </button>
             </div>
 
-            <div className="p-5 space-y-2.5">
+            <div className="p-5 space-y-3">
+              {/* Period Mode Selector: Tuần / Tháng / Năm */}
+              <div className="space-y-1.5">
+                <span className="block text-xs font-semibold text-m3-on-surface">
+                  Kỳ báo cáo
+                </span>
+                <div className="grid grid-cols-3 gap-1.5 rounded-full bg-m3-surface-high p-1">
+                  {(
+                    [
+                      { id: 'week', label: 'Tuần' },
+                      { id: 'month', label: 'Tháng' },
+                      { id: 'year', label: 'Năm' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setMode(opt.id)}
+                      className={`min-h-[34px] rounded-full text-xs font-semibold m3-transition ${
+                        mode === opt.id
+                          ? 'bg-m3-primary text-m3-on-primary shadow-sm'
+                          : 'text-m3-on-variant hover:text-m3-on-surface'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <span className="block text-xs font-semibold text-m3-on-surface">
+                  Mục đưa vào PDF
+                </span>
               {(
                 [
                   {
@@ -1801,6 +1834,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                   </div>
                 </label>
               ))}
+              </div>
 
               <div className="pt-2 flex items-center justify-end gap-2">
                 <button

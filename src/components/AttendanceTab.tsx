@@ -35,6 +35,7 @@ import {
 } from '../utils/sort';
 import { ConfirmModal } from './ConfirmModal';
 import { FloatingQuickSearch } from './FloatingQuickSearch';
+import { getMemberStatusForMonth, makeMonthKey } from '../utils/memberTurnover';
 
 interface AttendanceTabProps {
   members: Member[];
@@ -189,11 +190,17 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     [selectedYear, selectedMonth]
   );
 
+  const activeMonthKey =
+    viewMode === 'week'
+      ? makeMonthKey(weekInfo.year, weekInfo.month)
+      : makeMonthKey(selectedYear, selectedMonth);
+
   const filteredMembers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return members
       .filter((m) => {
-        if (!m.isActive) return false;
+        const status = getMemberStatusForMonth(m, activeMonthKey);
+        if (status === 'left') return false;
         if (groupFilter !== 'ALL' && m.group !== groupFilter) return false;
         if (q && !m.fullName.toLowerCase().includes(q) && !m.category.toLowerCase().includes(q)) {
           return false;
@@ -201,7 +208,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
         return true;
       })
       .sort(compareMembersByGroupThenNameAZ);
-  }, [members, groupFilter, searchQuery]);
+  }, [members, activeMonthKey, groupFilter, searchQuery]);
 
   const editableFilteredIds = useMemo(
     () => filteredMembers.filter((m) => canEditGroup(m.group)).map((m) => m.id),

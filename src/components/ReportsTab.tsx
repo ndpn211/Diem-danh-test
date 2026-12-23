@@ -734,7 +734,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto pl-8 sm:pl-0">
+                <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
                   {item.actions}
                 </div>
               </div>
@@ -743,19 +743,28 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
         </div>
       </section>
 
+      {/* Faded horizontal divider between Workspace exports (1–7) and 3-Room exports (8–10) */}
+      <div className="flex items-center gap-3 py-1.5 px-1" aria-hidden="true">
+        <div className="h-px flex-1 bg-gradient-to-r from-transparent via-m3-outline-variant/80 to-m3-outline-variant/80" />
+        <span className="text-[0.625rem] font-semibold uppercase tracking-wider text-m3-on-variant/75 whitespace-nowrap">
+          Khu vực Phía Tây · 3 phòng nhóm
+        </span>
+        <div className="h-px flex-1 bg-gradient-to-l from-transparent via-m3-outline-variant/80 to-m3-outline-variant/80" />
+      </div>
+
       {/* Section 2: West Region 3-Room Combined Reports (STT 8 → 10) */}
       <section className="bg-m3-surface-low rounded-2xl overflow-hidden m3-transition">
-        <div className="px-4 sm:px-5 py-3.5 border-b border-m3-outline-variant/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="px-3.5 sm:px-5 py-3 border-b border-m3-outline-variant/50 flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-9 h-9 rounded-2xl bg-m3-primary-container text-m3-on-primary-container flex items-center justify-center shrink-0">
               <Building2 className="w-4.5 h-4.5" />
             </span>
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-bold text-m3-on-surface leading-tight truncate">
-                Báo cáo Tổng hợp 3 Phòng Nhóm (Khu vực Phía Tây)
+                Báo cáo 3 Phòng Nhóm
               </h2>
-              <p className="text-xs text-m3-on-variant mt-0.5 truncate">
-                PN Tân Phú · PN Phú Thạnh · PN Tân Vĩnh Lộc (STT 8 → 10)
+              <p className="text-[0.6875rem] text-m3-on-variant mt-0.5 truncate">
+                Tân Phú · Phú Thạnh · Tân Vĩnh Lộc (8 → 10)
               </p>
             </div>
           </div>
@@ -765,10 +774,10 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
               type="button"
               disabled={loading}
               onClick={() => void loadData()}
-              className="self-start sm:self-auto min-h-[34px] inline-flex items-center gap-1.5 rounded-full bg-m3-surface-high hover:bg-m3-surface-highest px-3.5 text-xs font-medium text-m3-on-surface disabled:opacity-60 m3-transition whitespace-nowrap shrink-0"
+              className="min-h-[32px] inline-flex items-center gap-1.5 rounded-full bg-m3-surface-high hover:bg-m3-surface-highest px-3 text-[0.6875rem] font-semibold text-m3-on-surface disabled:opacity-60 m3-transition whitespace-nowrap shrink-0"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span>Tải lại 3 PN</span>
+              <span>Tải lại</span>
             </button>
           )}
         </div>
@@ -781,10 +790,10 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
             </span>
           </div>
         ) : (
-          <div className="p-3.5 sm:p-5 space-y-3.5">
-            {/* Period Selector */}
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex p-1 rounded-full bg-m3-surface gap-1">
+          <div className="p-3 sm:p-5 space-y-3">
+            {/* Period Selector (compact 1-row on mobile) */}
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap overflow-x-auto no-scrollbar">
+              <div className="inline-flex p-0.5 rounded-full bg-m3-surface gap-0.5 shrink-0">
                 {(
                   [
                     { id: 'month', label: 'Tháng' },
@@ -796,7 +805,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                     key={item.id}
                     type="button"
                     onClick={() => setMode(item.id)}
-                    className={`min-h-[32px] rounded-full px-3.5 text-xs font-semibold transition-colors ${
+                    className={`min-h-[30px] rounded-full px-2.5 sm:px-3.5 text-[0.6875rem] sm:text-xs font-semibold transition-colors whitespace-nowrap ${
                       mode === item.id
                         ? 'bg-m3-primary text-m3-on-primary'
                         : 'text-m3-on-surface-variant hover:text-m3-on-surface'
@@ -811,11 +820,12 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                 <select
                   value={month}
                   onChange={(e) => setMonth(Number(e.target.value))}
-                  className="min-h-[34px] rounded-full bg-m3-surface-high px-3.5 text-xs font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                  aria-label="Chọn tháng"
+                  className="min-h-[32px] shrink-0 rounded-full bg-m3-surface-high px-2.5 sm:px-3 text-[0.6875rem] sm:text-xs font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                 >
                   {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                     <option key={m} value={m}>
-                      Tháng {m}
+                      T{m}
                     </option>
                   ))}
                 </select>
@@ -825,23 +835,25 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                 <select
                   value={quarter}
                   onChange={(e) => setQuarter(Number(e.target.value) as 1 | 2 | 3 | 4)}
-                  className="min-h-[34px] rounded-full bg-m3-surface-high px-3.5 text-xs font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                  aria-label="Chọn quý"
+                  className="min-h-[32px] shrink-0 rounded-full bg-m3-surface-high px-2.5 sm:px-3 text-[0.6875rem] sm:text-xs font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                 >
-                  <option value={1}>Quý I (T1–T3)</option>
-                  <option value={2}>Quý II (T4–T6)</option>
-                  <option value={3}>Quý III (T7–T9)</option>
-                  <option value={4}>Quý IV (T10–T12)</option>
+                  <option value={1}>Q1 (T1–T3)</option>
+                  <option value={2}>Q2 (T4–T6)</option>
+                  <option value={3}>Q3 (T7–T9)</option>
+                  <option value={4}>Q4 (T10–T12)</option>
                 </select>
               )}
 
               <select
                 value={year}
                 onChange={(e) => setYear(Number(e.target.value))}
-                className="min-h-[34px] rounded-full bg-m3-surface-high px-3.5 text-xs font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                aria-label="Chọn năm"
+                className="min-h-[32px] shrink-0 rounded-full bg-m3-surface-high px-2.5 sm:px-3 text-[0.6875rem] sm:text-xs font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
               >
                 {yearOptions.map((y) => (
                   <option key={y} value={y}>
-                    Năm {y}
+                    {y}
                   </option>
                 ))}
               </select>
@@ -895,7 +907,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0 pl-8 sm:pl-0">
+                      <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
                         <button
                           type="button"
                           disabled={isExportDisabled}

@@ -5,14 +5,18 @@ import {
   ChevronRight,
   FileDown,
   FileSpreadsheet,
+  Filter,
   GitCompareArrows,
   Loader2,
+  RotateCcw,
   TrendingDown,
   TrendingUp,
+  X,
 } from 'lucide-react';
 import {
   AttendanceWeekDoc,
   FollowUpItem,
+  isInStudentDorm,
   Member,
   TargetYearDoc,
 } from '../types';
@@ -227,6 +231,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
   const [showCompare, setShowCompare] = useState(true);
   const [categoryFilter, setCategoryFilter] = useState<AnalyticsCategoryFilter>('ALL');
   const [groupFilter, setGroupFilter] = useState<string>('ALL');
+  const [nsvOnly, setNsvOnly] = useState(false);
+  const [filterModalOpen, setFilterModalOpen] = useState(false);
+  useBackButton(filterModalOpen, () => setFilterModalOpen(false));
   const [exportingPdf, setExportingPdf] = useState(false);
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
   useBackButton(pdfModalOpen, () => setPdfModalOpen(false));
@@ -256,6 +263,11 @@ export const StatsTab: React.FC<StatsTabProps> = ({
     return getWeeksInYear(currentWeekInfo.year);
   }, [currentWeekInfo.year]);
 
+  const effectiveMembers = useMemo(
+    () => (nsvOnly ? members.filter((m) => isInStudentDorm(m)) : members),
+    [members, nsvOnly]
+  );
+
   const snapshot = useMemo(
     () =>
       buildAnalyticsSnapshot({
@@ -266,7 +278,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
         yearGranularity,
         categoryFilter,
         groupFilter,
-        members,
+        members: effectiveMembers,
         attendance,
         targets,
       }),
@@ -278,7 +290,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
       yearGranularity,
       categoryFilter,
       groupFilter,
-      members,
+      effectiveMembers,
       attendance,
       targets,
     ]
@@ -287,10 +299,10 @@ export const StatsTab: React.FC<StatsTabProps> = ({
   const monthlyTurnover = useMemo(() => {
     const scopedMembers =
       categoryFilter === 'ALL'
-        ? members
+        ? effectiveMembers
         : categoryFilter === 'SV'
-        ? members.filter((m) => /^SV[1-6]$/.test(m.category))
-        : members.filter((m) => m.category === categoryFilter);
+        ? effectiveMembers.filter((m) => /^SV[1-6]$/.test(m.category))
+        : effectiveMembers.filter((m) => m.category === categoryFilter);
     return computeMonthlyTurnover({
       members: scopedMembers,
       attendance,
@@ -298,7 +310,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
       month: selectedMonth,
       groupFilter,
     });
-  }, [members, attendance, selectedYear, selectedMonth, groupFilter, categoryFilter]);
+  }, [effectiveMembers, attendance, selectedYear, selectedMonth, groupFilter, categoryFilter]);
 
   const hasMonthlyTurnoverData = mode === 'month' && monthlyTurnover.currentMembers.length > 0;
   const effectiveTotalMembers = hasMonthlyTurnoverData
@@ -307,7 +319,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
 
   const kpiListSummary = useMemo(() => {
     const selectedMonthKey = makeMonthKey(selectedYear, selectedMonth);
-    const scopedMembers = members.filter((m) => {
+    const scopedMembers = effectiveMembers.filter((m) => {
       if (groupFilter !== 'ALL' && m.group !== groupFilter) return false;
       if (categoryFilter === 'SV') return /^SV[1-6]$/.test(m.category);
       if (categoryFilter !== 'ALL') return m.category === categoryFilter;
@@ -334,7 +346,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
       showDelta,
     };
   }, [
-    members,
+    effectiveMembers,
     selectedYear,
     selectedMonth,
     groupFilter,
@@ -351,7 +363,13 @@ export const StatsTab: React.FC<StatsTabProps> = ({
       : categoryFilter === 'SV'
       ? 'Sinh viên (SV1–SV6)'
       : categoryFilter;
-  const groupLabel = groupFilter === 'ALL' ? 'Tất cả các tổ' : groupFilter;
+  const groupLabel = nsvOnly
+    ? groupFilter === 'ALL'
+      ? 'Nhà sinh viên'
+      : `Nhà sinh viên · ${groupFilter}`
+    : groupFilter === 'ALL'
+    ? 'Tất cả các tổ'
+    : groupFilter;
 
   const handleShiftWeek = (delta: number) => {
     const nextKey = shiftWeekKey(selectedWeekKey, delta);
@@ -1148,41 +1166,27 @@ export const StatsTab: React.FC<StatsTabProps> = ({
             <span>{showCompare ? 'Đang so sánh kỳ trước' : 'Bật so sánh kỳ trước'}</span>
           </button>
 
-          {/* Tổ filter */}
-          <div className="flex items-center gap-1.5 w-full sm:w-auto">
-            <label className="text-[0.65rem] font-medium text-m3-on-variant shrink-0">Tổ:</label>
-            <select
-              value={groupFilter}
-              onChange={(e) => setGroupFilter(e.target.value)}
-              className="flex-1 sm:flex-none min-h-[32px] rounded-full bg-m3-surface-high px-3 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
-            >
-              <option value="ALL">Tất cả các tổ</option>
-              {groups.map((g) => (
-                <option key={g} value={g}>
-                  {g}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* Category filter row */}
-        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap">
-          <span className="text-[0.65rem] font-medium text-m3-on-variant mr-1 shrink-0">Phân loại:</span>
-          {STATS_CATEGORY_OPTIONS.map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => setCategoryFilter(opt.id)}
-              className={`min-h-[28px] px-2.5 rounded-full text-[0.65rem] font-medium m3-transition whitespace-nowrap shrink-0 ${
-                categoryFilter === opt.id
-                  ? 'bg-m3-primary text-m3-on-primary'
-                  : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest hover:text-m3-on-surface'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+          {/* Unified Bộ lọc button (matching MembersTab) */}
+          {(() => {
+            const activeCount =
+              (groupFilter !== 'ALL' ? 1 : 0) +
+              (categoryFilter !== 'ALL' ? 1 : 0) +
+              (nsvOnly ? 1 : 0);
+            return (
+              <button
+                type="button"
+                onClick={() => setFilterModalOpen(true)}
+                className={`w-full sm:w-auto min-h-[32px] inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 text-[0.6875rem] font-semibold m3-transition whitespace-nowrap shrink-0 ${
+                  activeCount > 0
+                    ? 'bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/40'
+                    : 'bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest'
+                }`}
+              >
+                <Filter className="w-3.5 h-3.5 shrink-0" />
+                <span>Bộ lọc{activeCount > 0 ? ` (${activeCount})` : ''}</span>
+              </button>
+            );
+          })()}
         </div>
       </div>
 
@@ -1840,6 +1844,128 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                   <span>Xuất PDF Thống kê</span>
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {filterModalOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4"
+          onClick={() => setFilterModalOpen(false)}
+        >
+          <div
+            className="w-full sm:max-w-lg max-h-[88dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3.5 border-b border-m3-outline-variant/50 flex items-center justify-between gap-3 bg-m3-surface shrink-0">
+              <div className="min-w-0">
+                <h2 className="text-sm sm:text-base font-bold text-m3-on-surface">
+                  Bộ lọc thống kê
+                </h2>
+                <p className="text-xs text-m3-on-variant mt-0.5">
+                  Đồng bộ theo bộ lọc Thành viên · Tự động cập nhật bảng &amp; biểu đồ
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFilterModalOpen(false)}
+                className="w-9 h-9 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-high"
+                aria-label="Đóng"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-5">
+              {/* 1. Phân loại / Tổ */}
+              <div className="space-y-2">
+                <span className="text-xs font-semibold text-m3-on-surface">
+                  Phân loại / Tổ
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { value: 'ALL', label: 'Tất cả các tổ' },
+                    { value: '__NSV__', label: 'Nhà sinh viên' },
+                    ...groups.map((g) => ({ value: g, label: g })),
+                  ].map((opt) => {
+                    const currentVal =
+                      nsvOnly && groupFilter === 'ALL' ? '__NSV__' : groupFilter;
+                    const selected =
+                      opt.value === '__NSV__' ? nsvOnly && groupFilter === 'ALL' : currentVal === opt.value && !nsvOnly;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => {
+                          if (opt.value === '__NSV__') {
+                            setGroupFilter('ALL');
+                            setNsvOnly(true);
+                          } else {
+                            setGroupFilter(opt.value);
+                            setNsvOnly(false);
+                          }
+                        }}
+                        className={`min-h-[32px] px-3 rounded-full text-xs font-medium m3-transition whitespace-nowrap ${
+                          selected
+                            ? 'bg-m3-primary text-m3-on-primary'
+                            : 'bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 2. Phân loại / Độ tuổi */}
+              <div className="space-y-2">
+                <span className="text-xs font-semibold text-m3-on-surface">
+                  Phân loại / Độ tuổi
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {STATS_CATEGORY_OPTIONS.map((opt) => {
+                    const selected = categoryFilter === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setCategoryFilter(opt.id)}
+                        className={`min-h-[32px] px-3 rounded-full text-xs font-medium m3-transition whitespace-nowrap ${
+                          selected
+                            ? 'bg-m3-primary text-m3-on-primary'
+                            : 'bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="shrink-0 px-5 py-3.5 border-t border-m3-outline-variant/50 bg-m3-surface flex items-center justify-between gap-2 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+              <button
+                type="button"
+                onClick={() => {
+                  setGroupFilter('ALL');
+                  setCategoryFilter('ALL');
+                  setNsvOnly(false);
+                }}
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-4 rounded-full bg-m3-surface-high text-xs sm:text-sm font-medium text-m3-on-variant hover:text-m3-on-surface m3-transition"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Đặt lại</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilterModalOpen(false)}
+                className="min-h-[40px] px-6 rounded-full bg-m3-primary text-xs sm:text-sm font-semibold text-m3-on-primary hover:bg-m3-primary-hover m3-transition"
+              >
+                Áp dụng
+              </button>
             </div>
           </div>
         </div>

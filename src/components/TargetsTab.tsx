@@ -378,7 +378,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                 const pair = draft.items[metric.key] ?? { annual: 0, monthly: 0 };
                 const prevActual = prevActualMap.get(metric.key) ?? 0;
                 const prevAnnualTarget = targets[prevYear]?.items?.[metric.key]?.annual ?? 0;
-                const vsPrev = getPrevYearComparison(pair.annual, prevActual);
+                const vsPrev = getPrevYearComparison(pair.annual, prevAnnualTarget);
                 const weeklySuggestion =
                   pair.monthly > 0
                     ? Math.round((pair.monthly / 4) * 10) / 10
@@ -424,9 +424,9 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                     <td
                       className="px-2 sm:px-3 py-2.5 text-center bg-m3-surface/40 tabular-nums whitespace-nowrap"
                       title={
-                        prevActual > 0
-                          ? `Thực tế năm ${prevYear}: ${fmtTargetNum(prevActual)}${prevAnnualTarget > 0 ? ` · MT ${prevYear}: ${fmtTargetNum(prevAnnualTarget)}` : ''}`
-                          : `Chưa có số liệu thực tế năm ${prevYear}`
+                        prevAnnualTarget > 0
+                          ? `MT ${prevYear}: ${fmtTargetNum(prevAnnualTarget)}${prevActual > 0 ? ` · Thực tế ${prevYear}: ${fmtTargetNum(prevActual)}` : ''}`
+                          : `Chưa đặt mục tiêu năm ${prevYear}`
                       }
                     >
                       <div className="text-[0.65rem] text-m3-on-variant leading-tight mb-0.5">
@@ -751,7 +751,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                 const pair = draft.items[metric.key] ?? { annual: 0, monthly: 0 };
                 const prevActual = prevActualMap.get(metric.key) ?? 0;
                 const prevAnnualTarget = targets[prevYear]?.items?.[metric.key]?.annual ?? 0;
-                const vsPrev = getPrevYearComparison(pair.annual, prevActual);
+                const vsPrev = getPrevYearComparison(pair.annual, prevAnnualTarget);
                 const kindLabel =
                   metric.kind === 'growth'
                     ? 'Tăng thêm trong kỳ'

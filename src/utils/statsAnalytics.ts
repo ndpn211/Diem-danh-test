@@ -425,8 +425,8 @@ function getPreviousMonth(year: number, month: number): { year: number; month: n
   return { year, month: month - 1 };
 }
 
-function mapTargetKey(key: AnalyticsMetricKey): MeetingKey | 'baptism' | null {
-  if (key === 'regular') return null;
+function mapTargetKey(key: AnalyticsMetricKey): MeetingKey | 'baptism' | 'totalMembers' | null {
+  if (key === 'regular') return 'totalMembers';
   return key;
 }
 

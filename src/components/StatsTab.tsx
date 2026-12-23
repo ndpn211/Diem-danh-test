@@ -79,7 +79,7 @@ const DeltaText: React.FC<{ delta: DeltaInfo; compact?: boolean }> = ({ delta, c
   if (delta.direction === 'up') {
     return (
       <span className="inline-flex items-center gap-1 font-semibold text-m3-primary tabular-nums whitespace-nowrap">
-        <span>▲ {formatSignedNumber(delta.diff)}</span>
+        <span>▲ {formatSignedNumber(Math.round(delta.diff))}</span>
         {!compact && <span>({formatSignedNumber(delta.percent)}%)</span>}
       </span>
     );
@@ -87,7 +87,7 @@ const DeltaText: React.FC<{ delta: DeltaInfo; compact?: boolean }> = ({ delta, c
   if (delta.direction === 'down') {
     return (
       <span className="inline-flex items-center gap-1 font-semibold text-m3-error tabular-nums whitespace-nowrap">
-        <span>▼ {formatSignedNumber(delta.diff)}</span>
+        <span>▼ {formatSignedNumber(Math.round(delta.diff))}</span>
         {!compact && <span>({formatSignedNumber(delta.percent)}%)</span>}
       </span>
     );
@@ -107,8 +107,10 @@ function round1(val: number): number {
 function getPrevComparisonBadge(currentVal: number, prevVal: number | null | undefined, palette: { up: string; down: string; subtle: string }) {
   const hasPrev = typeof prevVal === 'number' && prevVal > 0;
   if (!hasPrev) return { text: '—', color: palette.subtle };
-  const deltaPrev = round1(currentVal - prevVal);
-  const pctPrev = round1((deltaPrev / prevVal) * 100);
+  const curRounded = Math.round(currentVal);
+  const prevRounded = Math.round(prevVal);
+  const deltaPrev = curRounded - prevRounded;
+  const pctPrev = round1(((currentVal - prevVal) / prevVal) * 100);
   if (deltaPrev > 0) return { text: `▲ +${deltaPrev} (+${pctPrev}%)`, color: palette.up };
   if (deltaPrev < 0) return { text: `▼ ${deltaPrev} (${pctPrev}%)`, color: palette.down };
   return { text: '= 0 (0%)', color: palette.subtle };
@@ -123,7 +125,7 @@ function resolvePeriodTarget(params: {
 }): { label: string; value: number } {
   const { mode, annualTarget, monthlyTarget, weeklyTarget, weeksInMonth } = params;
   if (mode === 'year') {
-    return { label: 'MT năm', value: annualTarget > 0 ? round1(annualTarget) : 0 };
+    return { label: 'MT năm', value: annualTarget > 0 ? Math.round(annualTarget) : 0 };
   }
   if (mode === 'month') {
     const val =
@@ -132,10 +134,10 @@ function resolvePeriodTarget(params: {
         : annualTarget > 0
         ? annualTarget / 12
         : 0;
-    return { label: 'MT tháng', value: val > 0 ? round1(val) : 0 };
+    return { label: 'MT tháng', value: val > 0 ? Math.round(val) : 0 };
   }
   if (weeklyTarget && weeklyTarget > 0) {
-    return { label: 'MT tuần', value: round1(weeklyTarget) };
+    return { label: 'MT tuần', value: Math.round(weeklyTarget) };
   }
   const divisor = weeksInMonth > 0 ? weeksInMonth : 4;
   const val =
@@ -144,7 +146,7 @@ function resolvePeriodTarget(params: {
       : annualTarget > 0
       ? annualTarget / 52
       : 0;
-  return { label: 'MT tuần', value: val > 0 ? round1(val) : 0 };
+  return { label: 'MT tuần', value: val > 0 ? Math.round(val) : 0 };
 }
 
 const TargetComparisonCell: React.FC<{
@@ -172,7 +174,8 @@ const TargetComparisonCell: React.FC<{
     );
   }
 
-  const diff = round1(actual - targetVal);
+  const actualRounded = Math.round(actual);
+  const diff = actualRounded - targetVal;
   const pct = round1((actual / targetVal) * 100);
   const isUnder = diff < 0;
   const isOver = diff > 0;
@@ -727,7 +730,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                         padding: cellPad,
                       }}
                     >
-                      {row.cells[0] === null ? '—' : row.cells[0]}
+                      {row.cells[0] === null ? '—' : Math.round(row.cells[0])}
                     </td>
                     {showCompare && (
                       <>
@@ -742,7 +745,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                             padding: cellPad,
                           }}
                         >
-                          {row.cells[1] === null ? '—' : row.cells[1]}
+                          {row.cells[1] === null ? '—' : Math.round(row.cells[1])}
                         </td>
                         <td
                           className="tabular-nums"
@@ -773,7 +776,8 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                         const targetItems = targets[selectedYear]?.items as
                           | Record<string, { annual: number; monthly: number; weekly?: number } | undefined>
                           | undefined;
-                        const pair = targetItems?.[row.key];
+                        const targetKey = row.key === 'regular' ? 'totalMembers' : row.key;
+                        const pair = targetItems?.[targetKey];
                         return (
                           <TargetComparisonCell
                             mode="week"
@@ -804,7 +808,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                             padding: cellPad,
                           }}
                         >
-                          {val === null ? '—' : val}
+                          {val === null ? '—' : Math.round(val)}
                         </td>
                       ))}
                     <td
@@ -818,13 +822,13 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                         padding: cellPad,
                       }}
                     >
-                      {row.currentValue}
+                      {Math.round(row.currentValue)}
                     </td>
                     {showCompare && (() => {
                       const prevVal = row.previousValue;
                       const hasPrev = typeof prevVal === 'number' && prevVal > 0;
-                      const deltaPrev = hasPrev ? Math.round((row.currentValue - prevVal) * 10) / 10 : 0;
-                      const pctPrev = hasPrev ? Math.round((deltaPrev / prevVal) * 1000) / 10 : 0;
+                      const deltaPrev = hasPrev ? Math.round(row.currentValue) - Math.round(prevVal) : 0;
+                      const pctPrev = hasPrev ? Math.round(((row.currentValue - prevVal) / prevVal) * 1000) / 10 : 0;
                       const prevColor = !hasPrev ? p.subtle : deltaPrev > 0 ? p.up : deltaPrev < 0 ? p.down : p.subtle;
                       const prevBadgeText = !hasPrev
                         ? '—'
@@ -847,7 +851,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                               padding: cellPad,
                             }}
                           >
-                            {row.previousValue}
+                            {Math.round(row.previousValue)}
                           </td>
                           <td
                             className="tabular-nums"
@@ -879,7 +883,8 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                         const targetItems = targets[selectedYear]?.items as
                           | Record<string, { annual: number; monthly: number } | undefined>
                           | undefined;
-                        const pair = targetItems?.[row.key];
+                        const targetKey = row.key === 'regular' ? 'totalMembers' : row.key;
+                        const pair = targetItems?.[targetKey];
                         return (
                           <TargetComparisonCell
                             mode={mode}
@@ -1228,7 +1233,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
             {mode === 'week' ? 'Nhóm Bàn-Chúa' : 'TB Bàn-Chúa'}
           </div>
           <div className="text-2xl sm:text-[1.75rem] font-bold text-m3-primary tabular-nums leading-none">
-            {snapshot.kpi.lordsTableValue}
+            {Math.round(snapshot.kpi.lordsTableValue)}
           </div>
           <div className="text-[0.65rem] sm:text-[0.65rem] text-m3-on-variant flex items-center gap-1 flex-wrap">
             <DeltaText delta={snapshot.kpi.lordsTableDelta} />
@@ -1239,7 +1244,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
         <div className="bg-m3-surface-lowest dark:bg-m3-surface rounded-2xl p-4 flex flex-col justify-between gap-2 min-w-0 m3-transition">
           <div className="text-[0.65rem] sm:text-xs font-medium text-m3-on-variant truncate">Nhóm thường xuyên</div>
           <div className="text-2xl sm:text-[1.75rem] font-bold text-m3-secondary tabular-nums leading-none">
-            {snapshot.kpi.regularValue}
+            {Math.round(snapshot.kpi.regularValue)}
           </div>
           <div className="text-[0.65rem] sm:text-[0.65rem] text-m3-on-variant flex items-center gap-1 flex-wrap">
             <DeltaText delta={snapshot.kpi.regularDelta} />
@@ -1509,7 +1514,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 </div>
                 <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '8px', marginTop: '3px' }}>
                   <span style={{ fontSize: '20px', fontWeight: 700, color: '#1E3A5F', lineHeight: 1.15 }}>
-                    {snapshot.kpi.lordsTableValue}
+                    {Math.round(snapshot.kpi.lordsTableValue)}
                   </span>
                   <span
                     style={{
@@ -1525,9 +1530,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                     }}
                   >
                     {snapshot.kpi.lordsTableDelta.direction === 'up'
-                      ? `▲ +${snapshot.kpi.lordsTableDelta.diff} (+${snapshot.kpi.lordsTableDelta.percent}%)`
+                      ? `▲ +${Math.round(snapshot.kpi.lordsTableDelta.diff)} (+${snapshot.kpi.lordsTableDelta.percent}%)`
                       : snapshot.kpi.lordsTableDelta.direction === 'down'
-                      ? `▼ ${snapshot.kpi.lordsTableDelta.diff} (${snapshot.kpi.lordsTableDelta.percent}%)`
+                      ? `▼ ${Math.round(snapshot.kpi.lordsTableDelta.diff)} (${snapshot.kpi.lordsTableDelta.percent}%)`
                       : '— 0 (0%)'}
                   </span>
                 </div>
@@ -1545,7 +1550,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 600, whiteSpace: 'nowrap' }}>Nhóm thường xuyên</div>
                 <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '8px', marginTop: '3px' }}>
                   <span style={{ fontSize: '20px', fontWeight: 700, color: '#166534', lineHeight: 1.15 }}>
-                    {snapshot.kpi.regularValue}
+                    {Math.round(snapshot.kpi.regularValue)}
                   </span>
                   <span
                     style={{

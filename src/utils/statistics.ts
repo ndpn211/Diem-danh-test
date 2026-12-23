@@ -361,19 +361,10 @@ export function computeMonthlyTargetProgress(params: {
         if (avg !== null) monthlyVals.push(avg);
       });
       monthsSampled = monthlyVals.length;
-      if (monthlyVals.length >= 3) {
-        const sorted = [...monthlyVals].sort((a, b) => a - b);
-        const highest = sorted[sorted.length - 1];
-        const secondLowest = sorted[1];
-        actualMonthlyAvg = round1((highest + secondLowest) / 4);
-      } else if (monthlyVals.length === 2) {
-        const sorted = [...monthlyVals].sort((a, b) => a - b);
-        actualMonthlyAvg = round1((sorted[1] + sorted[0]) / 4);
-      } else if (monthlyVals.length === 1) {
-        actualMonthlyAvg = round1(monthlyVals[0]);
-      } else {
-        actualMonthlyAvg = 0;
-      }
+      actualMonthlyAvg =
+        monthlyVals.length > 0
+          ? round1(monthlyVals.reduce((s, v) => s + v, 0) / monthlyVals.length)
+          : 0;
       actualForAnnual = actualMonthlyAvg;
     }
 

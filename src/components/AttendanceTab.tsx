@@ -301,11 +301,11 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Toolbar: Mode Tuần/Tháng + Date picker + Group filter */}
+      {/* Toolbar: Mode Tuần/Tháng + Date picker */}
       <div className="bg-m3-surface-low rounded-2xl p-2.5 sm:p-3.5 space-y-2 sm:space-y-2.5 m3-transition">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
-          {/* Single compact row: Tuần/Tháng + Search + Group filter */}
-          <div className="flex items-center flex-wrap gap-1.5 w-full lg:w-auto min-w-0">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          {/* Tuần/Tháng toggle */}
+          <div className="flex items-center shrink-0">
             <div className="inline-flex items-center p-0.5 bg-m3-surface-high rounded-full shrink-0">
               <button
                 type="button"
@@ -332,31 +332,6 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 <span className="hidden sm:inline">Theo tháng</span>
               </button>
             </div>
-
-            <div className="relative flex-1 min-w-[110px] lg:w-48">
-              <Search className="w-3.5 h-3.5 text-m3-on-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm tên..."
-                className="w-full min-h-[34px] rounded-full bg-m3-surface-high pl-8 pr-2.5 text-[0.6875rem] text-m3-on-surface placeholder:text-m3-on-variant focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
-              />
-            </div>
-
-            <select
-              value={groupFilter}
-              onChange={(e) => setGroupFilter(e.target.value)}
-              aria-label="Lọc theo tổ"
-              className="max-w-full sm:w-auto min-h-[34px] shrink-0 rounded-full bg-m3-surface-high px-2.5 sm:px-3 text-[0.6875rem] font-medium text-m3-on-surface focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition truncate"
-            >
-              <option value="ALL">Tất cả tổ</option>
-              {sortedGroups.map((g) => (
-                <option key={g} value={g}>
-                  {g}
-                </option>
-              ))}
-            </select>
           </div>
 
           {/* Week / Month stepper */}

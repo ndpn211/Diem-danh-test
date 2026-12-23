@@ -227,8 +227,8 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
 
         {/* Body: Portrait = filters top + list bottom; Landscape/Desktop = list left + filters right */}
         <div className="flex-1 min-h-0 flex flex-col landscape:flex-row lg:flex-row overflow-hidden">
-          {/* Filter panel (Top in portrait, Right sidebar in landscape/desktop) */}
-          <aside className="order-first landscape:order-last lg:order-last shrink-0 landscape:w-64 xl:w-72 border-b landscape:border-b-0 lg:border-b-0 landscape:border-l lg:border-l border-m3-outline-variant/50 bg-m3-surface-low/60 px-3 sm:px-4 py-2.5 landscape:py-3 lg:py-3 space-y-2.5 landscape:space-y-3 overflow-y-auto">
+          {/* Filter panel (Top in portrait, Left sidebar in landscape/desktop) */}
+          <aside className="order-first shrink-0 landscape:w-64 xl:w-72 border-b landscape:border-b-0 lg:border-b-0 landscape:border-r lg:border-r border-m3-outline-variant/50 bg-m3-surface-low/60 px-3 sm:px-4 py-2.5 landscape:py-3 lg:py-3 space-y-2.5 landscape:space-y-3 overflow-y-auto">
             {/* Search box */}
             <div className="relative">
               <Search className="w-4 h-4 text-m3-on-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -348,11 +348,11 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
             )}
 
             <p className="hidden landscape:block lg:block text-[0.65rem] text-m3-on-variant/80 pt-1 leading-snug">
-              {weekLabel} · Chạm vào từng ô bên trái để tích Có mặt nhanh.
+              {weekLabel} · Chạm vào từng ô bên phải để tích Có mặt nhanh.
             </p>
           </aside>
 
-          {/* Scrollable member grid (always immediately visible on the left in landscape) */}
+          {/* Scrollable member grid (always immediately visible on the right in landscape) */}
           <div className="flex-1 min-w-0 min-h-0 overflow-y-auto px-2.5 sm:px-4 py-2.5">
             {filteredMembers.length === 0 ? (
               <div className="py-12 text-center text-sm text-m3-on-variant">

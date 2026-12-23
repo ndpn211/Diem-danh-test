@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calendar,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   FileDown,
@@ -240,12 +239,10 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const [nsvFilter, setNsvFilter] = useState<'ALL' | 'YES' | 'NO'>('ALL');
   const [meetingFilters, setMeetingFilters] = useState<Partial<Record<MeetingKey, 'YES' | 'NO'>>>({});
   const [advancedFilterOpen, setAdvancedFilterOpen] = useState(false);
-  const [groupMenuOpen, setGroupMenuOpen] = useState(false);
 
   useBackButton(modalOpen, () => setModalOpen(false));
   useBackButton(pdfModalOpen, () => setPdfModalOpen(false));
   useBackButton(advancedFilterOpen, () => setAdvancedFilterOpen(false));
-  useBackButton(groupMenuOpen, () => setGroupMenuOpen(false));
   const [pdfCategories, setPdfCategories] = useState<Set<string>>(new Set());
   const [pdfColumns, setPdfColumns] = useState<Set<MemberPdfColumnKey>>(
     () => new Set<MemberPdfColumnKey>(['group', 'category', 'baptism', 'status', 'phone', 'note'])
@@ -819,6 +816,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             {(() => {
               const badgeCount =
                 activeExtraFilterCount +
+                (groupFilter !== 'ALL' ? 1 : 0) +
                 (monthStatusFilter !== 'ALL' ? 1 : 0) +
                 (!isAllCategoriesSelected ? 1 : 0);
               return (
@@ -850,7 +848,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           </div>
         </div>
 
-        {/* Row 2: Search + Group Select + Nhà sinh viên (+ bulk delete when selecting) */}
+        {/* Row 2: Search (+ delete group / bulk delete when active) */}
         <div className="flex flex-row flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
           <div className="relative flex-1 min-w-[110px] sm:max-w-xs">
             <Search className="w-3.5 h-3.5 text-m3-on-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -862,24 +860,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               className="w-full min-h-[34px] rounded-full bg-m3-surface-high pl-8 pr-2.5 text-[0.6875rem] text-m3-on-surface placeholder:text-m3-on-variant focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
             />
           </div>
-
-          <button
-            type="button"
-            onClick={() => setGroupMenuOpen(true)}
-            aria-label="Phân loại"
-            aria-haspopup="listbox"
-            aria-expanded={groupMenuOpen}
-            className="max-w-full sm:w-auto min-h-[34px] shrink-0 inline-flex items-center gap-1 rounded-full bg-m3-surface-high hover:bg-m3-surface-highest px-2.5 sm:px-3 text-[0.6875rem] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
-          >
-            <span className="truncate">
-              {nsvFilter === 'YES' && groupFilter === 'ALL'
-                ? 'Nhà sinh viên'
-                : groupFilter === 'ALL'
-                ? 'Tất cả phân loại'
-                : groupFilter}
-            </span>
-            <ChevronDown className="w-3.5 h-3.5 text-m3-on-variant shrink-0" />
-          </button>
 
           {canEdit &&
             onDeleteGroup &&
@@ -1854,6 +1834,65 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             </div>
 
             <div className="flex-1 overflow-y-auto p-5 space-y-5">
+              {/* 0. Phân loại / Tổ */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-m3-on-surface">
+                    Phân loại / Tổ
+                  </span>
+                  {canEdit &&
+                    onDeleteGroup &&
+                    groupFilter !== 'ALL' &&
+                    groupFilter !== 'Chưa có tổ' &&
+                    groupFilter !== 'Chưa phân tổ' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAdvancedFilterOpen(false);
+                          setConfirmDeleteGroupOpen(true);
+                        }}
+                        className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-m3-error hover:underline"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        <span>Xóa {groupFilter}</span>
+                      </button>
+                    )}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { value: 'ALL', label: 'Tất cả phân loại' },
+                    { value: '__NSV__', label: 'Nhà sinh viên' },
+                    ...sortedGroups.map((g) => ({ value: g, label: g })),
+                  ].map((opt) => {
+                    const currentVal =
+                      nsvFilter === 'YES' && groupFilter === 'ALL' ? '__NSV__' : groupFilter;
+                    const selected = currentVal === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => {
+                          if (opt.value === '__NSV__') {
+                            setGroupFilter('ALL');
+                            setNsvFilter('YES');
+                          } else {
+                            setGroupFilter(opt.value);
+                            setNsvFilter('ALL');
+                          }
+                        }}
+                        className={`min-h-[32px] px-3 rounded-full text-xs font-medium m3-transition whitespace-nowrap ${
+                          selected
+                            ? 'bg-m3-primary text-m3-on-primary'
+                            : 'bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* 1. Trạng thái */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
@@ -2070,65 +2109,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             : undefined
         }
       />
-      {groupMenuOpen && (
-        <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4"
-          onClick={() => setGroupMenuOpen(false)}
-        >
-          <div
-            role="listbox"
-            aria-label="Chọn phân loại / tổ"
-            className="w-full max-w-xs max-h-[75dvh] overflow-y-auto rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-xl border border-m3-outline-variant/50 divide-y divide-m3-outline-variant/35"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {[
-              { value: 'ALL', label: 'Tất cả phân loại' },
-              { value: '__NSV__', label: 'Nhà sinh viên' },
-              ...sortedGroups.map((g) => ({ value: g, label: g })),
-            ].map((opt) => {
-              const currentVal =
-                nsvFilter === 'YES' && groupFilter === 'ALL' ? '__NSV__' : groupFilter;
-              const selected = currentVal === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  role="option"
-                  aria-selected={selected}
-                  onClick={() => {
-                    if (opt.value === '__NSV__') {
-                      setGroupFilter('ALL');
-                      setNsvFilter('YES');
-                    } else {
-                      setGroupFilter(opt.value);
-                      setNsvFilter('ALL');
-                    }
-                    setGroupMenuOpen(false);
-                  }}
-                  className={`w-full min-h-[48px] px-5 py-3 flex items-center justify-between gap-3 text-left text-sm m3-transition ${
-                    selected
-                      ? 'bg-m3-primary-container/70 text-m3-on-primary-container font-semibold'
-                      : 'text-m3-on-surface hover:bg-m3-surface-high/60 font-medium'
-                  }`}
-                >
-                  <span className="truncate">{opt.label}</span>
-                  <span
-                    className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 m3-transition ${
-                      selected
-                        ? 'border-m3-primary'
-                        : 'border-m3-outline-variant'
-                    }`}
-                  >
-                    {selected && (
-                      <span className="w-2.5 h-2.5 rounded-full bg-m3-primary" />
-                    )}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
     </div>
   );
 };

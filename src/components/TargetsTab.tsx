@@ -225,16 +225,20 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
       const nextItems = { ...prev.items };
       for (const m of TARGET_METRICS) {
         const annual = Math.round(nextItems[m.key]?.annual ?? 0);
-        const monthly =
-          m.kind === 'growth' ? Math.round(annual / 12) : annual;
+        const existingWeekly = Math.round(nextItems[m.key]?.weekly ?? 0);
+        const existingMonthly = Math.round(nextItems[m.key]?.monthly ?? 0);
         const weekly =
-          m.kind === 'growth'
+          existingWeekly > 0
+            ? existingWeekly
+            : m.kind === 'growth'
             ? Math.round(annual / 52)
-            : Math.round(monthly / 4);
+            : Math.round((existingMonthly > 0 ? existingMonthly : annual) / 4);
+        const monthly = weekly;
         nextItems[m.key] = { annual, monthly, weekly };
       }
       return { ...prev, items: nextItems };
     });
+    onToast?.('Đã phân bổ mục tiêu: Mục tiêu tháng bằng mục tiêu tuần.', 'success');
   };
 
   const handleSave = async () => {
@@ -405,7 +409,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
               className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-secondary-container px-3 sm:px-3.5 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-secondary-container hover:brightness-95 dark:hover:brightness-110 m3-transition whitespace-nowrap"
             >
               <Calculator className="w-3.5 h-3.5 shrink-0" />
-              <span>Đồng bộ tháng</span>
+              <span>Phân bổ mục tiêu</span>
             </button>
             <button
               type="button"

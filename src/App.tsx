@@ -868,12 +868,12 @@ function AppContent() {
         <button
           type="button"
           onClick={handleFabClick}
-          className="print-hidden fixed bottom-[82px] right-4 md:bottom-6 md:right-6 z-30 min-h-[56px] min-w-[56px] rounded-2xl bg-m3-primary-container text-m3-on-primary-container shadow-sm hover:brightness-95 active:scale-[0.96] inline-flex items-center justify-center gap-2 px-4 font-semibold text-sm m3-transition"
+          className="print-hidden fixed bottom-[82px] right-4 md:bottom-6 md:right-6 z-30 h-14 min-w-[56px] rounded-2xl bg-m3-primary-container text-m3-on-primary-container shadow-sm hover:brightness-95 active:scale-[0.96] inline-flex items-center justify-center gap-2 px-0 lg:px-4 font-semibold text-sm m3-transition"
           aria-label={fabLabel}
           title={fabLabel}
         >
           <Plus className="w-5 h-5 stroke-[2.3] shrink-0" />
-          <span className="hidden sm:inline whitespace-nowrap">{fabLabel}</span>
+          <span className="hidden lg:inline whitespace-nowrap">{fabLabel}</span>
         </button>
       )}
 

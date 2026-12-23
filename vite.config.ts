@@ -15,8 +15,8 @@ export default defineConfig(() => {
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
           id: '/',
-          name: 'Điểm Danh Tân Phú',
-          short_name: 'Tân Phú',
+          name: 'Điểm Danh PN',
+          short_name: 'Điểm Danh PN',
           description: 'Ứng dụng điểm danh sinh hoạt, quản lý thành viên, thống kê báo cáo PDF/Excel và chăm sóc.',
           theme_color: '#1E3A5F',
           background_color: '#F7F8FA',

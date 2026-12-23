@@ -3,6 +3,9 @@ import {
   ArrowLeftRight,
   Calendar,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
   FileDown,
   Loader2,
   Lock,
@@ -11,6 +14,8 @@ import {
   Search,
   Share2,
   Trash2,
+  UserCheck,
+  UserMinus,
   X,
 } from 'lucide-react';
 import {
@@ -27,6 +32,13 @@ import { formatDateVN, formatFullDateVN } from '../utils/dates';
 import { ConfirmModal } from './ConfirmModal';
 import { FloatingQuickSearch } from './FloatingQuickSearch';
 import { MonthlyTurnoverModal } from './MonthlyTurnoverModal';
+import {
+  buildAttendedMonthsByMember,
+  computeMonthlyTurnover,
+  getMemberActiveMonths,
+  makeMonthKey,
+  shiftMonthKey,
+} from '../utils/memberTurnover';
 import { DisplayPreferences } from '../hooks/useDisplayPrefs';
 import {
   compareGroupsNatural,
@@ -133,6 +145,11 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   // PDF Export Modal state
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
   const [turnoverModalOpen, setTurnoverModalOpen] = useState(false);
+  const [filterYear, setFilterYear] = useState<number>(() => new Date().getFullYear());
+  const [filterMonth, setFilterMonth] = useState<number>(() => new Date().getMonth() + 1);
+  const [monthStatusFilter, setMonthStatusFilter] = useState<'ALL' | 'ACTIVE' | 'JOINED' | 'LEFT'>('ALL');
+  const [togglingMonthId, setTogglingMonthId] = useState<string | null>(null);
+  const [copyingPrevMonth, setCopyingPrevMonth] = useState(false);
   const [pdfCategories, setPdfCategories] = useState<Set<string>>(new Set());
   const [pdfGroupBy, setPdfGroupBy] = useState<MemberPdfGroupBy>('group');
   const [pdfIncludeStats, setPdfIncludeStats] = useState(false);
@@ -204,14 +221,52 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     return map;
   }, [baseFilteredMembers]);
 
+  const attendedMap = useMemo(
+    () => buildAttendedMonthsByMember(attendance),
+    [attendance]
+  );
+
+  const filterMonthKey = makeMonthKey(filterYear, filterMonth);
+  const prevFilterMonth = shiftMonthKey(filterYear, filterMonth, -1);
+
+  const inlineTurnover = useMemo(
+    () =>
+      computeMonthlyTurnover({
+        members: baseFilteredMembers,
+        attendance,
+        year: filterYear,
+        month: filterMonth,
+        groupFilter: 'ALL',
+      }),
+    [baseFilteredMembers, attendance, filterYear, filterMonth]
+  );
+
+  const monthActiveIds = useMemo(
+    () => new Set(inlineTurnover.currentMembers.map((m) => m.id)),
+    [inlineTurnover.currentMembers]
+  );
+  const monthJoinedIds = useMemo(
+    () => new Set(inlineTurnover.joined.map((m) => m.id)),
+    [inlineTurnover.joined]
+  );
+  const monthLeftIds = useMemo(
+    () => new Set(inlineTurnover.left.map((m) => m.id)),
+    [inlineTurnover.left]
+  );
+
   const filteredMembers = useMemo(() => {
     return baseFilteredMembers
       .filter((m) => {
-        if (selectedCategories === null) return true;
-        return selectedCategories.has(getMemberCategoryKey(m));
+        if (selectedCategories !== null && !selectedCategories.has(getMemberCategoryKey(m))) {
+          return false;
+        }
+        if (monthStatusFilter === 'ACTIVE') return monthActiveIds.has(m.id);
+        if (monthStatusFilter === 'JOINED') return monthJoinedIds.has(m.id);
+        if (monthStatusFilter === 'LEFT') return monthLeftIds.has(m.id);
+        return true;
       })
       .sort(compareMembersByGroupThenNameAZ);
-  }, [baseFilteredMembers, selectedCategories]);
+  }, [baseFilteredMembers, selectedCategories, monthStatusFilter, monthActiveIds, monthJoinedIds, monthLeftIds]);
 
   const activeCategoryList = useMemo(() => {
     if (selectedCategories === null) return availableCategories;
@@ -480,6 +535,105 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     <div className="space-y-4">
       {/* Toolbar */}
       <div className="bg-m3-surface-low rounded-2xl p-2.5 sm:p-3.5 space-y-2 sm:space-y-2.5 m3-transition">
+        {/* Prominent Row 1: Inline Month Stepper + Status Filter Pills + Copy Previous Month */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 pb-2 border-b border-m3-outline-variant/50">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="inline-flex items-center rounded-full bg-m3-surface-high p-0.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = shiftMonthKey(filterYear, filterMonth, -1);
+                  setFilterYear(next.year);
+                  setFilterMonth(next.month);
+                }}
+                aria-label="Tháng trước"
+                className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <span className="min-w-[110px] text-center text-[0.6875rem] font-semibold tabular-nums text-m3-on-surface px-2 whitespace-nowrap">
+                Tháng {filterMonth} / {filterYear}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = shiftMonthKey(filterYear, filterMonth, 1);
+                  setFilterYear(next.year);
+                  setFilterMonth(next.month);
+                }}
+                aria-label="Tháng sau"
+                className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {canEdit && (
+              <button
+                type="button"
+                disabled={copyingPrevMonth}
+                onClick={async () => {
+                  if (copyingPrevMonth) return;
+                  setCopyingPrevMonth(true);
+                  try {
+                    const toUpdate = members.filter((m) => {
+                      const set = getMemberActiveMonths(m, attendedMap);
+                      return set.has(prevFilterMonth.monthKey) && !set.has(filterMonthKey);
+                    });
+                    for (const m of toUpdate) {
+                      const nextSet = getMemberActiveMonths(m, attendedMap);
+                      nextSet.add(filterMonthKey);
+                      await onSaveMember({ ...m, activeMonths: Array.from(nextSet).sort() }, false);
+                    }
+                    onToast?.(
+                      toUpdate.length > 0
+                        ? `Đã sao chép ${toUpdate.length} thành viên từ T${prevFilterMonth.month} sang T${filterMonth}.`
+                        : `Danh sách T${filterMonth} đã khớp với T${prevFilterMonth.month}.`,
+                      'success'
+                    );
+                  } finally {
+                    setCopyingPrevMonth(false);
+                  }
+                }}
+                className="min-h-[30px] inline-flex items-center gap-1 rounded-full bg-m3-secondary-container px-2.5 text-[0.65rem] font-semibold text-m3-on-secondary-container hover:brightness-95 disabled:opacity-60 m3-transition whitespace-nowrap shrink-0"
+              >
+                {copyingPrevMonth ? (
+                  <Loader2 className="w-3 h-3 animate-spin shrink-0" />
+                ) : (
+                  <Copy className="w-3 h-3 shrink-0" />
+                )}
+                <span>Sao chép T{prevFilterMonth.month}</span>
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            {(
+              [
+                { id: 'ALL', label: `Tất cả (${baseFilteredMembers.length})` },
+                { id: 'ACTIVE', label: `Đang sinh hoạt (${inlineTurnover.currentMembers.length})` },
+                { id: 'JOINED', label: `Mới vào (+${inlineTurnover.joined.length})` },
+                { id: 'LEFT', label: `Rời đi (-${inlineTurnover.left.length})` },
+              ] as const
+            ).map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => setMonthStatusFilter(pill.id)}
+                className={`min-h-[28px] px-2.5 rounded-full text-[0.65rem] font-medium whitespace-nowrap m3-transition shrink-0 ${
+                  monthStatusFilter === pill.id
+                    ? pill.id === 'LEFT'
+                      ? 'bg-m3-error text-white'
+                      : 'bg-m3-primary text-m3-on-primary'
+                    : 'bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface'
+                }`}
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-2.5">
           <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
             <div className="relative flex-1 min-w-0 sm:max-w-xs">
@@ -846,6 +1000,50 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                       )}
                     </div>
                   )}
+
+                  {canEdit && (() => {
+                    const isActiveInFilterMonth = monthActiveIds.has(m.id);
+                    const isBusyToggle = togglingMonthId === m.id;
+                    return (
+                      <div className="pt-1 flex justify-end">
+                        <button
+                          type="button"
+                          disabled={isBusyToggle}
+                          onClick={async (e) => {
+                            e.stopPropagation();
+                            if (togglingMonthId) return;
+                            setTogglingMonthId(m.id);
+                            try {
+                              const currentSet = getMemberActiveMonths(m, attendedMap);
+                              const nextSet = new Set(currentSet);
+                              if (currentSet.has(filterMonthKey)) nextSet.delete(filterMonthKey);
+                              else nextSet.add(filterMonthKey);
+                              await onSaveMember(
+                                { ...m, activeMonths: Array.from(nextSet).sort() },
+                                false
+                              );
+                            } finally {
+                              setTogglingMonthId(null);
+                            }
+                          }}
+                          className={`min-h-[26px] px-2 rounded-full inline-flex items-center gap-1 text-[0.6rem] font-semibold m3-transition whitespace-nowrap disabled:opacity-60 ${
+                            isActiveInFilterMonth
+                              ? 'bg-m3-primary-container/80 text-m3-on-primary-container hover:brightness-95'
+                              : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-error-container hover:text-m3-on-error-container'
+                          }`}
+                        >
+                          {isBusyToggle ? (
+                            <Loader2 className="w-2.5 h-2.5 animate-spin shrink-0" />
+                          ) : isActiveInFilterMonth ? (
+                            <UserCheck className="w-2.5 h-2.5 shrink-0" />
+                          ) : (
+                            <UserMinus className="w-2.5 h-2.5 shrink-0" />
+                          )}
+                          <span>{isActiveInFilterMonth ? `Đang sinh hoạt T${filterMonth}` : `Rời đi T${filterMonth}`}</span>
+                        </button>
+                      </div>
+                    );
+                  })()}
                 </div>
               );
             })}

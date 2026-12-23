@@ -595,21 +595,33 @@ function parseMonthlyMatrixWorkbook(
       continue;
     }
 
-    // 2. Detect year from rows above header (e.g. "Thống Kê Phòng Nhóm Tân Phú Năm 2026")
+    // 2. Detect year from rows above header, filename, or Excel serial dates (e.g. 46264 -> 2026)
     let sheetYear = new Date().getFullYear();
+    const fnYearMatch = fileName.match(/\b(202[0-9]|203[0-9])\b/);
+    if (fnYearMatch) sheetYear = Number(fnYearMatch[1]);
     for (let r = 0; r < headerRowIdx; r++) {
-      const text = (rawRows[r] || []).map((c) => String(c ?? '')).join(' ');
+      const row = rawRows[r] || [];
+      const text = row.map((c) => String(c ?? '')).join(' ');
       const yMatch = text.match(/\b(202[0-9]|203[0-9])\b/);
       if (yMatch) {
         sheetYear = Number(yMatch[1]);
         break;
+      }
+      for (const cell of row) {
+        if (typeof cell === 'number' && cell >= 43831 && cell <= 47848) {
+          const d = excelSerialToDate(cell);
+          if (d && d.getFullYear() >= 2020 && d.getFullYear() <= 2039) {
+            sheetYear = d.getFullYear();
+            break;
+          }
+        }
       }
     }
 
     // 3. Detect week blocks ("Tuần 1".."Tuần 6") and their start date ("26/1".."1/2")
     const headerRow = rawRows[headerRowIdx] || [];
     const maxCols = headerRow.length;
-    const weekMarkers: Array<{ col: number; label: string }> = [];
+    const weekMarkers: Array<{ col: number; weekNum: number; label: string }> = [];
 
     for (let r = 0; r < headerRowIdx; r++) {
       const row = rawRows[r] || [];
@@ -617,12 +629,18 @@ function parseMonthlyMatrixWorkbook(
         const norm = normalizeText(row[c]);
         const wm = norm.match(/^tuan\s*([1-6])$/);
         if (wm) {
-          weekMarkers.push({ col: c, label: `Tuần ${wm[1]}` });
+          weekMarkers.push({ col: c, weekNum: Number(wm[1]), label: `Tuần ${wm[1]}` });
         }
       }
       if (weekMarkers.length > 0) break;
     }
     weekMarkers.sort((a, b) => a.col - b.col);
+
+    // Build fallback Mondays for this (sheetYear, sheetEntry.month) in case Excel date cells are blank
+    const firstOfMonth = new Date(sheetYear, sheetEntry.month - 1, 1);
+    const firstDow = firstOfMonth.getDay(); // 0=Sun..6=Sat
+    const daysToMonday = firstDow === 0 ? -6 : 1 - firstDow;
+    const firstMonday = new Date(sheetYear, sheetEntry.month - 1, 1 + daysToMonday);
 
     interface WeekColumnGroup {
       weekKey: string;
@@ -633,7 +651,8 @@ function parseMonthlyMatrixWorkbook(
     const weekGroups: WeekColumnGroup[] = [];
 
     for (let wIdx = 0; wIdx < weekMarkers.length; wIdx++) {
-      const startCol = weekMarkers[wIdx].col;
+      const marker = weekMarkers[wIdx];
+      const startCol = marker.col;
       const endCol = wIdx + 1 < weekMarkers.length ? weekMarkers[wIdx + 1].col - 1 : Math.min(startCol + 9, maxCols - 1);
 
       // Find the first D/M date token inside this week span in rows above header
@@ -648,12 +667,17 @@ function parseMonthlyMatrixWorkbook(
           }
         }
       }
-      if (!startDM) continue;
 
-      let dateYear = sheetYear;
-      if (sheetEntry.month === 1 && startDM.month === 12) dateYear = sheetYear - 1;
-      if (sheetEntry.month === 12 && startDM.month === 1) dateYear = sheetYear + 1;
-      const info = getWeekInfoFromDate(new Date(dateYear, startDM.month - 1, startDM.day));
+      let weekDate: Date;
+      if (startDM) {
+        let dateYear = sheetYear;
+        if (sheetEntry.month === 1 && startDM.month === 12) dateYear = sheetYear - 1;
+        if (sheetEntry.month === 12 && startDM.month === 1) dateYear = sheetYear + 1;
+        weekDate = new Date(dateYear, startDM.month - 1, startDM.day);
+      } else {
+        weekDate = new Date(firstMonday.getFullYear(), firstMonday.getMonth(), firstMonday.getDate() + (marker.weekNum - 1) * 7);
+      }
+      const info = getWeekInfoFromDate(weekDate);
 
       const cols: WeekColumnGroup['cols'] = [];
       for (let c = startCol; c <= endCol; c++) {
@@ -807,12 +831,13 @@ export async function parseImportFile(
   const buffer = await file.arrayBuffer();
   const wb = XLSX.read(buffer, { type: 'array', cellDates: false });
 
-  // Auto-detect Google Sheets monthly summary workbooks: ONLY process sheets from Tháng 4..12
-  const MIN_IMPORT_MONTH = 4;
+  // Auto-detect Google Sheets monthly summary workbooks: ONLY process sheets from Tháng 6..11
+  const MIN_IMPORT_MONTH = 6;
+  const MAX_IMPORT_MONTH = 11;
   const monthSheets: Array<{ name: string; month: number }> = [];
   for (const sheetName of wb.SheetNames) {
     const monthNum = parseMonthSheetNumber(sheetName);
-    if (monthNum !== null && monthNum >= MIN_IMPORT_MONTH) {
+    if (monthNum !== null && monthNum >= MIN_IMPORT_MONTH && monthNum <= MAX_IMPORT_MONTH) {
       monthSheets.push({ name: sheetName, month: monthNum });
     }
   }

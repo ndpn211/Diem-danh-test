@@ -833,35 +833,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               </button>
             )}
           </div>
-
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-            {(
-              [
-                { id: 'ALL', label: `Tất cả (${baseFilteredMembers.length})` },
-                { id: 'ACTIVE', label: `Đang sinh hoạt (${statusCounts.active})` },
-                { id: 'JOINED', label: `Mới vào (+${statusCounts.joined})` },
-                { id: 'PAUSED', label: `Tạm ngưng (${statusCounts.paused})` },
-                { id: 'LEFT', label: `Rời đi (-${statusCounts.left})` },
-              ] as const
-            ).map((pill) => (
-              <button
-                key={pill.id}
-                type="button"
-                onClick={() => setMonthStatusFilter(pill.id)}
-                className={`min-h-[28px] px-2.5 rounded-full text-[0.65rem] font-medium whitespace-nowrap m3-transition shrink-0 ${
-                  monthStatusFilter === pill.id
-                    ? pill.id === 'LEFT'
-                      ? 'bg-m3-error text-white'
-                      : pill.id === 'PAUSED'
-                      ? 'bg-m3-tertiary text-white'
-                      : 'bg-m3-primary text-m3-on-primary'
-                    : 'bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface'
-                }`}
-              >
-                {pill.label}
-              </button>
-            ))}
-          </div>
         </div>
 
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-2.5">
@@ -873,138 +844,45 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm tên, SĐT, ghi chú..."
-                className="w-full min-h-[34px] rounded-full bg-m3-surface-high pl-8.5 pr-3 text-[0.6875rem] sm:text-[0.6875rem] text-m3-on-surface placeholder:text-m3-on-variant focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
+                className="w-full min-h-[34px] rounded-full bg-m3-surface-high pl-8.5 pr-3 text-[0.6875rem] text-m3-on-surface placeholder:text-m3-on-variant focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
               />
             </div>
 
-            <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
-              <select
-                value={groupFilter}
-                onChange={(e) => setGroupFilter(e.target.value)}
-                className="w-full sm:w-auto min-h-[34px] rounded-full bg-m3-surface-high px-3 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-surface focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
-              >
-                <option value="ALL">Tất cả các tổ</option>
-                {sortedGroups.map((g) => (
-                  <option key={g} value={g}>
-                    {g}
-                  </option>
-                ))}
-              </select>
-
-              <div ref={categoryPopoverRef} className="relative w-full sm:w-auto">
-                <button
-                  type="button"
-                  onClick={() => setCategoryPopoverOpen((v) => !v)}
-                  aria-expanded={categoryPopoverOpen}
-                  aria-haspopup="listbox"
-                  className={`w-full sm:w-auto min-h-[34px] inline-flex items-center justify-between gap-1.5 rounded-full px-3 text-[0.6875rem] sm:text-[0.6875rem] font-medium m3-transition whitespace-nowrap ${
-                    !isAllCategoriesSelected
-                      ? 'bg-m3-primary-container text-m3-on-primary-container'
-                      : 'bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest'
-                  }`}
-                >
-                  <span className="truncate max-w-[160px]">{categoryButtonLabel}</span>
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 shrink-0 transition-transform ${
-                      categoryPopoverOpen ? 'rotate-180' : ''
-                    }`}
-                  />
-                </button>
-
-                {categoryPopoverOpen && (
-                  <div
-                    role="listbox"
-                    aria-multiselectable="true"
-                    className="absolute right-0 sm:left-0 sm:right-auto mt-2 z-30 w-64 max-w-[calc(100vw-2rem)] rounded-2xl bg-m3-surface-lowest dark:bg-m3-surface-high shadow-lg border border-m3-outline-variant/50 overflow-hidden"
-                  >
-                    <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-m3-outline-variant/50 bg-m3-surface">
-                      <span className="text-[0.65rem] font-semibold text-m3-on-variant uppercase tracking-wide">
-                        Phân loại / Độ tuổi
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={selectAllCategories}
-                          className="text-[0.65rem] font-semibold text-m3-primary hover:underline"
-                        >
-                          Chọn tất cả
-                        </button>
-                        <span className="opacity-30">|</span>
-                        <button
-                          type="button"
-                          onClick={clearAllCategories}
-                          className="text-[0.65rem] font-semibold text-m3-on-variant hover:text-m3-error hover:underline"
-                        >
-                          Bỏ chọn
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="max-h-64 overflow-y-auto py-1">
-                      {availableCategories.map((cat) => {
-                        const checked =
-                          selectedCategories === null || selectedCategories.has(cat);
-                        const count = categoryCounts.get(cat) ?? 0;
-                        return (
-                          <label
-                            key={cat}
-                            className="flex items-center justify-between gap-2 px-3 py-1.5 text-[0.6875rem] text-m3-on-surface hover:bg-m3-surface-high cursor-pointer select-none m3-transition"
-                          >
-                            <span className="flex items-center gap-2 min-w-0">
-                              <input
-                                type="checkbox"
-                                checked={checked}
-                                onChange={() => toggleCategory(cat)}
-                                className="h-3.5 w-3.5 rounded accent-[#4F6D5A] shrink-0"
-                              />
-                              <span className="truncate font-medium">{cat}</span>
-                            </span>
-                            <span className="text-[0.65rem] font-mono tabular-nums text-m3-on-variant shrink-0">
-                              {count}
-                            </span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
+            <select
+              value={groupFilter}
+              onChange={(e) => setGroupFilter(e.target.value)}
+              className="w-full sm:w-auto min-h-[34px] rounded-full bg-m3-surface-high px-3 text-[0.6875rem] font-medium text-m3-on-surface focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
+            >
+              <option value="ALL">Tất cả các tổ</option>
+              {sortedGroups.map((g) => (
+                <option key={g} value={g}>
+                  {g}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-wrap w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={() => setTurnoverModalOpen(true)}
-              className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-surface-high px-3 sm:px-3.5 text-[0.6875rem] font-medium text-m3-on-surface hover:bg-m3-surface-highest m3-transition whitespace-nowrap"
-            >
-              <ArrowLeftRight className="w-3.5 h-3.5 shrink-0 text-m3-primary" />
-              <span>Biến động</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setAdvancedFilterOpen((v) => !v)}
-              className={`flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full px-3 sm:px-3.5 text-[0.6875rem] font-medium m3-transition whitespace-nowrap ${
-                advancedFilterOpen || activeExtraFilterCount > 0
-                  ? 'bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/40'
-                  : 'bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest'
-              }`}
-            >
-              <Filter className="w-3.5 h-3.5 shrink-0" />
-              <span>
-                Lọc hạng mục{activeExtraFilterCount > 0 ? ` (${activeExtraFilterCount})` : ''}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setBaptismModalOpen(true)}
-              className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-secondary-container px-3 sm:px-3.5 text-[0.6875rem] font-medium text-m3-on-secondary-container hover:brightness-95 m3-transition whitespace-nowrap"
-            >
-              <Calendar className="w-3.5 h-3.5 shrink-0" />
-              <span>Xuất Báp-têm năm</span>
-            </button>
+            {(() => {
+              const badgeCount =
+                activeExtraFilterCount +
+                (monthStatusFilter !== 'ALL' ? 1 : 0) +
+                (!isAllCategoriesSelected ? 1 : 0);
+              return (
+                <button
+                  type="button"
+                  onClick={() => setAdvancedFilterOpen(true)}
+                  className={`flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full px-3 sm:px-3.5 text-[0.6875rem] font-medium m3-transition whitespace-nowrap ${
+                    badgeCount > 0
+                      ? 'bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/40'
+                      : 'bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest'
+                  }`}
+                >
+                  <Filter className="w-3.5 h-3.5 shrink-0" />
+                  <span>Bộ lọc{badgeCount > 0 ? ` (${badgeCount})` : ''}</span>
+                </button>
+              );
+            })()}
 
             <button
               type="button"
@@ -1019,7 +897,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmDeleteOpen(true)}
-                className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-3 sm:px-3.5 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-white hover:brightness-95 m3-transition whitespace-nowrap"
+                className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-error px-3 sm:px-3.5 text-[0.6875rem] font-medium text-white hover:brightness-95 m3-transition whitespace-nowrap"
               >
                 <Trash2 className="w-3.5 h-3.5 shrink-0" />
                 <span>Xóa ({selectedIds.size})</span>
@@ -1030,7 +908,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               <button
                 type="button"
                 onClick={openAddModal}
-                className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-3.5 sm:px-4 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-primary hover:bg-m3-primary-hover m3-transition whitespace-nowrap"
+                className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-3.5 sm:px-4 text-[0.6875rem] font-medium text-m3-on-primary hover:bg-m3-primary-hover m3-transition whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5 shrink-0" />
                 <span>Thêm thành viên</span>
@@ -1038,76 +916,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             )}
           </div>
         </div>
-
-        {/* Collapsible combined column & meeting filters (Month-scoped) */}
-        {(advancedFilterOpen || activeExtraFilterCount > 0) && (
-          <div className="rounded-2xl bg-m3-surface p-3 space-y-2.5 border border-m3-outline-variant/50">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="text-[0.6875rem] font-semibold text-m3-on-surface">
-                Lọc kết hợp theo hạng mục (điểm danh Tháng {filterMonth}/{filterYear})
-              </div>
-              {hasAnyFilterActive && (
-                <button
-                  type="button"
-                  onClick={handleClearAllFilters}
-                  className="inline-flex items-center gap-1 rounded-full bg-m3-surface-high hover:bg-m3-error-container hover:text-m3-on-error-container px-2.5 py-1 text-[0.65rem] font-semibold text-m3-on-variant m3-transition"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  <span>Xóa bộ lọc</span>
-                </button>
-              )}
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <label className="space-y-1">
-                <span className="block text-[0.625rem] font-medium text-m3-on-variant">Báp-têm</span>
-                <select
-                  value={baptismFilter}
-                  onChange={(e) => setBaptismFilter(e.target.value as 'ALL' | 'HAS' | 'NONE')}
-                  className="w-full min-h-[34px] rounded-full bg-m3-surface-high px-2.5 text-[0.6875rem] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
-                >
-                  <option value="ALL">Tất cả</option>
-                  <option value="HAS">Đã có ngày BT</option>
-                  <option value="NONE">Chưa có ngày BT</option>
-                </select>
-              </label>
-
-              {MEETINGS.map((mt) => {
-                const val = meetingFilters[mt.key] ?? 'ALL';
-                return (
-                  <label key={mt.key} className="space-y-1">
-                    <span className="block text-[0.625rem] font-medium text-m3-on-variant truncate">
-                      {mt.shortLabel}
-                    </span>
-                    <select
-                      value={val}
-                      onChange={(e) => {
-                        const v = e.target.value as 'ALL' | 'YES' | 'NO';
-                        setMeetingFilters((prev) => {
-                          const next = { ...prev };
-                          if (v === 'ALL') delete next[mt.key];
-                          else next[mt.key] = v;
-                          return next;
-                        });
-                      }}
-                      className={`w-full min-h-[34px] rounded-full px-2.5 text-[0.6875rem] font-medium focus:outline-none focus:ring-2 focus:ring-m3-primary/40 ${
-                        val === 'YES'
-                          ? 'bg-m3-primary-container text-m3-on-primary-container'
-                          : val === 'NO'
-                          ? 'bg-m3-error-container text-m3-on-error-container'
-                          : 'bg-m3-surface-high text-m3-on-surface'
-                      }`}
-                    >
-                      <option value="ALL">Tất cả</option>
-                      <option value="YES">Đã {mt.shortLabel}</option>
-                      <option value="NO">Chưa {mt.shortLabel}</option>
-                    </select>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
-        )}
 
         {isSubsetCategorySelected && (
           <div className="flex flex-wrap items-center gap-1.5">
@@ -1655,6 +1463,17 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     Đã tự loại trừ {pdfExcludedInactiveCount} người ở Tổ 99 / 100 hoặc đã rời đi (Tháng {filterMonth}/{filterYear}).
                   </span>
                 )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPdfModalOpen(false);
+                    setBaptismModalOpen(true);
+                  }}
+                  className="ml-auto inline-flex items-center gap-1 rounded-full bg-m3-secondary-container px-2.5 py-1 text-[0.65rem] font-semibold text-m3-on-secondary-container hover:brightness-95 m3-transition whitespace-nowrap"
+                >
+                  <Calendar className="w-3 h-3 shrink-0" />
+                  <span>Xuất Báp-têm năm</span>
+                </button>
               </div>
 
               <div className="space-y-2">
@@ -1981,6 +1800,219 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         onSaveMember={onSaveMember}
         canEdit={canEdit}
       />
+      {/* Unified Bộ lọc Modal (Trạng thái, Phân loại, Báp-têm, 7 hạng mục) */}
+      {advancedFilterOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4"
+          onClick={() => setAdvancedFilterOpen(false)}
+        >
+          <div
+            className="w-full sm:max-w-lg max-h-[88dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3.5 border-b border-m3-outline-variant/50 flex items-center justify-between gap-3 bg-m3-surface shrink-0">
+              <div className="min-w-0">
+                <h2 className="text-sm sm:text-base font-bold text-m3-on-surface">
+                  Bộ lọc thành viên
+                </h2>
+                <p className="text-xs text-m3-on-variant mt-0.5">
+                  Đang xem Tháng {filterMonth}/{filterYear} · Kết hợp nhiều điều kiện
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAdvancedFilterOpen(false)}
+                className="w-9 h-9 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-high"
+                aria-label="Đóng"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-5">
+              {/* 1. Trạng thái */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-m3-on-surface">
+                    Trạng thái (Tháng {filterMonth}/{filterYear})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAdvancedFilterOpen(false);
+                      setTurnoverModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-m3-primary hover:underline"
+                  >
+                    <ArrowLeftRight className="w-3 h-3" />
+                    <span>Quản lý biến động</span>
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      { id: 'ALL', label: `Tất cả (${baseFilteredMembers.length})` },
+                      { id: 'ACTIVE', label: `Đang sinh hoạt (${statusCounts.active})` },
+                      { id: 'JOINED', label: `Mới vào (+${statusCounts.joined})` },
+                      { id: 'PAUSED', label: `Tạm ngưng (${statusCounts.paused})` },
+                      { id: 'LEFT', label: `Rời đi (-${statusCounts.left})` },
+                    ] as const
+                  ).map((pill) => (
+                    <button
+                      key={pill.id}
+                      type="button"
+                      onClick={() => setMonthStatusFilter(pill.id)}
+                      className={`min-h-[32px] px-3 rounded-full text-xs font-medium m3-transition whitespace-nowrap ${
+                        monthStatusFilter === pill.id
+                          ? pill.id === 'LEFT'
+                            ? 'bg-m3-error text-white'
+                            : pill.id === 'PAUSED'
+                            ? 'bg-m3-tertiary text-white'
+                            : 'bg-m3-primary text-m3-on-primary'
+                          : 'bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface'
+                      }`}
+                    >
+                      {pill.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* 2. Phân loại / Độ tuổi */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-m3-on-surface">
+                    Phân loại / Độ tuổi
+                  </span>
+                  <div className="flex items-center gap-2 text-xs">
+                    <button
+                      type="button"
+                      onClick={selectAllCategories}
+                      className="font-semibold text-m3-primary hover:underline"
+                    >
+                      Chọn tất cả
+                    </button>
+                    <span className="opacity-30">|</span>
+                    <button
+                      type="button"
+                      onClick={clearAllCategories}
+                      className="font-semibold text-m3-on-variant hover:text-m3-error hover:underline"
+                    >
+                      Bỏ chọn
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                  {availableCategories.map((cat) => {
+                    const checked =
+                      selectedCategories === null || selectedCategories.has(cat);
+                    const count = categoryCounts.get(cat) ?? 0;
+                    return (
+                      <label
+                        key={cat}
+                        className={`flex items-center justify-between gap-1.5 rounded-full px-3 py-1.5 text-xs cursor-pointer select-none m3-transition ${
+                          checked
+                            ? 'bg-m3-primary-container text-m3-on-primary-container font-medium'
+                            : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest'
+                        }`}
+                      >
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleCategory(cat)}
+                            className="h-3.5 w-3.5 rounded accent-[#4F6D5A] shrink-0"
+                          />
+                          <span className="truncate">{cat}</span>
+                        </span>
+                        <span className="font-mono text-[0.65rem] opacity-75 shrink-0">
+                          {count}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 3. Báp-têm & 7 hạng mục điểm danh */}
+              <div className="space-y-2">
+                <span className="block text-xs font-semibold text-m3-on-surface">
+                  Báp-têm &amp; Hạng mục sinh hoạt (T{filterMonth}/{filterYear})
+                </span>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <label className="space-y-1">
+                    <span className="block text-[0.6875rem] font-medium text-m3-on-variant">
+                      Báp-têm
+                    </span>
+                    <select
+                      value={baptismFilter}
+                      onChange={(e) => setBaptismFilter(e.target.value as 'ALL' | 'HAS' | 'NONE')}
+                      className="w-full min-h-[36px] rounded-full bg-m3-surface-high px-3 text-xs font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                    >
+                      <option value="ALL">Tất cả</option>
+                      <option value="HAS">Đã có Báp-têm</option>
+                      <option value="NONE">Chưa có Báp-têm</option>
+                    </select>
+                  </label>
+
+                  {MEETINGS.map((mt) => {
+                    const val = meetingFilters[mt.key] ?? 'ALL';
+                    return (
+                      <label key={mt.key} className="space-y-1">
+                        <span className="block text-[0.6875rem] font-medium text-m3-on-variant truncate">
+                          {mt.shortLabel}
+                        </span>
+                        <select
+                          value={val}
+                          onChange={(e) => {
+                            const v = e.target.value as 'ALL' | 'YES' | 'NO';
+                            setMeetingFilters((prev) => {
+                              const next = { ...prev };
+                              if (v === 'ALL') delete next[mt.key];
+                              else next[mt.key] = v;
+                              return next;
+                            });
+                          }}
+                          className={`w-full min-h-[36px] rounded-full px-3 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-m3-primary/40 ${
+                            val === 'YES'
+                              ? 'bg-m3-primary-container text-m3-on-primary-container'
+                              : val === 'NO'
+                              ? 'bg-m3-error-container text-m3-on-error-container'
+                              : 'bg-m3-surface-high text-m3-on-surface'
+                          }`}
+                        >
+                          <option value="ALL">Tất cả</option>
+                          <option value="YES">Đã {mt.shortLabel}</option>
+                          <option value="NO">Chưa {mt.shortLabel}</option>
+                        </select>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="px-5 py-3 border-t border-m3-outline-variant/50 bg-m3-surface flex items-center justify-between gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleClearAllFilters}
+                className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 rounded-full bg-m3-surface-high text-xs font-semibold text-m3-on-variant hover:bg-m3-error-container hover:text-m3-on-error-container m3-transition"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Xóa bộ lọc</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAdvancedFilterOpen(false)}
+                className="min-h-[38px] px-5 rounded-full bg-m3-primary text-xs sm:text-sm font-semibold text-m3-on-primary hover:bg-m3-primary-hover m3-transition"
+              >
+                Xem {filteredMembers.length} người
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <BaptismHistoryModal
         open={baptismModalOpen}
         onClose={() => setBaptismModalOpen(false)}

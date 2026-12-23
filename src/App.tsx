@@ -685,6 +685,7 @@ function AppContent() {
                   roleReady={!syncStatus.loading}
                   userKey={user?.email?.toLowerCase() ?? 'guest'}
                   canEditGroup={canEditGroup}
+                  onSaveMember={canEditStructure ? saveMember : undefined}
                 />
               )}
 

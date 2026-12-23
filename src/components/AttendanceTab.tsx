@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Droplets,
   Loader2,
   Lock,
   RotateCcw,
@@ -33,6 +34,7 @@ import {
   compareGroupsNatural,
   compareMembersByGroupThenNameAZ,
 } from '../utils/sort';
+import { BaptismCheckinModal } from './BaptismCheckinModal';
 import { FloatingQuickSearch } from './FloatingQuickSearch';
 import { MeetingCheckinModal } from './MeetingCheckinModal';
 import { getMemberStatusForMonth, makeMonthKey } from '../utils/memberTurnover';
@@ -60,6 +62,7 @@ interface AttendanceTabProps {
   roleReady?: boolean;
   userKey?: string;
   canEditGroup?: (group: string) => boolean;
+  onSaveMember?: (member: Member, isNew: boolean) => Promise<void>;
 }
 
 export const AttendanceTab: React.FC<AttendanceTabProps> = ({
@@ -85,6 +88,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   roleReady = true,
   userKey = 'guest',
   canEditGroup = () => true,
+  onSaveMember,
 }) => {
   const [viewMode, setViewMode] = useState<'week' | 'month'>('week');
   const [groupFilter, setGroupFilter] = useState<string>(() =>
@@ -93,6 +97,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   const [pendingChanges, setPendingChanges] = useState<Record<string, number>>({});
   const [committing, setCommitting] = useState(false);
   const [activeMeeting, setActiveMeeting] = useState<(typeof MEETINGS)[number] | null>(null);
+  const [baptismModalOpen, setBaptismModalOpen] = useState(false);
   const hasInitializedFilterRef = useRef<boolean>(roleReady);
   const lastUserKeyRef = useRef<string>(userKey);
 
@@ -557,6 +562,58 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               </button>
             );
           })}
+
+          {/* 8th Card: Báp-têm (auto-synced with MembersTab, StatsTab & TargetsTab) */}
+          {(() => {
+            const monthPrefix = `${weekInfo.year}-${String(weekInfo.month).padStart(2, '0')}`;
+            const bapCount = members.filter((m) => {
+              if (groupFilter !== 'ALL' && m.group !== groupFilter) return false;
+              return (m.baptismDate || '').startsWith(monthPrefix);
+            }).length;
+            const hasBap = bapCount > 0;
+            return (
+              <button
+                type="button"
+                onClick={() => setBaptismModalOpen(true)}
+                className={`group text-left rounded-2xl p-4 flex flex-col justify-between gap-3 m3-transition active:scale-[0.98] min-w-0 shadow-sm ${
+                  hasBap
+                    ? 'bg-sky-50/70 dark:bg-sky-950/25 ring-1 ring-sky-500/40 hover:ring-sky-500'
+                    : 'bg-m3-surface-lowest dark:bg-m3-surface ring-1 ring-m3-outline-variant/50 hover:ring-sky-500/50'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2 min-w-0">
+                  <h3 className="text-sm sm:text-base font-bold text-m3-on-surface leading-snug group-hover:text-sky-700 dark:group-hover:text-sky-300 m3-transition">
+                    Báp-têm
+                  </h3>
+                  <Droplets className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <div className="flex items-baseline gap-1">
+                      <span
+                        className={`text-2xl sm:text-3xl font-bold tabular-nums leading-none ${
+                          hasBap ? 'text-sky-700 dark:text-sky-300' : 'text-m3-on-variant/75'
+                        }`}
+                      >
+                        {bapCount}
+                      </span>
+                      <span className="text-xs text-m3-on-variant font-medium">
+                        người (T{weekInfo.month})
+                      </span>
+                    </div>
+                    <span className="text-xs font-semibold text-sky-700 dark:text-sky-300 inline-flex items-center gap-0.5 opacity-85 group-hover:translate-x-0.5 m3-transition whitespace-nowrap">
+                      {isViewer || !onSaveMember ? 'Xem' : 'Thêm / Xem'}
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+                  <div className="text-[0.65rem] text-m3-on-variant">
+                    Tự đồng bộ sang Thành viên &amp; Thống kê
+                  </div>
+                </div>
+              </button>
+            );
+          })()}
         </div>
       ) : (
         /* Month Overview Matrix (select any week to jump directly into editing) */
@@ -771,6 +828,18 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
             });
           }
         }}
+      />
+      <BaptismCheckinModal
+        open={baptismModalOpen}
+        onClose={() => setBaptismModalOpen(false)}
+        year={weekInfo.year}
+        month={weekInfo.month}
+        weekLabel={weekInfo.shortLabel}
+        members={members}
+        groups={sortedGroups}
+        initialGroupFilter={groupFilter}
+        isViewer={isViewer}
+        onSaveMember={onSaveMember}
       />
     </div>
   );

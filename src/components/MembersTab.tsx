@@ -1220,6 +1220,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                           {formatBaptismMonthYear(m.baptismDate) || formatFullDateVN(m.baptismDate)}
                         </span>
                       )}
+                      {inDorm && <NsvBadge />}
                       {m.phone && (
                         <span className="font-mono tabular-nums truncate max-w-full" title={m.phone}>
                           {m.phone}
@@ -1229,11 +1230,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                         <span className="font-medium truncate min-w-0 max-w-full" title={m.note}>
                           {m.note}
                         </span>
-                      )}
-                      {inDorm && (
-                        <div className="w-full">
-                          <NsvBadge />
-                        </div>
                       )}
                     </div>
                   )}

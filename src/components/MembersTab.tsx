@@ -138,6 +138,7 @@ interface MembersTabProps {
   attendance?: Record<string, AttendanceWeekDoc>;
   onSaveMember: (member: Member, isNew: boolean) => Promise<void>;
   onDeleteMembers: (ids: string[]) => Promise<void>;
+  onDeleteGroup?: (groupName: string) => Promise<void>;
   displayPrefs: DisplayPreferences;
   canEdit?: boolean;
   isLeader?: boolean;
@@ -167,6 +168,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   attendance = {},
   onSaveMember,
   onDeleteMembers,
+  onDeleteGroup,
   displayPrefs,
   canEdit = true,
   isLeader = false,
@@ -223,6 +225,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const [customGroup, setCustomGroup] = useState('');
   const [formError, setFormError] = useState('');
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [confirmDeleteGroupOpen, setConfirmDeleteGroupOpen] = useState(false);
   const [singleDeleteTarget, setSingleDeleteTarget] = useState<Member | null>(null);
 
   // PDF Export Modal state
@@ -848,18 +851,35 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               />
             </div>
 
-            <select
-              value={groupFilter}
-              onChange={(e) => setGroupFilter(e.target.value)}
-              className="w-full sm:w-auto min-h-[34px] rounded-full bg-m3-surface-high px-3 text-[0.6875rem] font-medium text-m3-on-surface focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
-            >
-              <option value="ALL">Tất cả các tổ</option>
-              {sortedGroups.map((g) => (
-                <option key={g} value={g}>
-                  {g}
-                </option>
-              ))}
-            </select>
+            <div className="flex items-center gap-1.5 w-full sm:w-auto">
+              <select
+                value={groupFilter}
+                onChange={(e) => setGroupFilter(e.target.value)}
+                className="flex-1 sm:flex-none sm:w-auto min-h-[34px] rounded-full bg-m3-surface-high px-3 text-[0.6875rem] font-medium text-m3-on-surface focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
+              >
+                <option value="ALL">Tất cả các tổ</option>
+                {sortedGroups.map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
+              </select>
+              {canEdit &&
+                onDeleteGroup &&
+                groupFilter !== 'ALL' &&
+                groupFilter !== 'Chưa có tổ' &&
+                groupFilter !== 'Chưa phân tổ' && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteGroupOpen(true)}
+                    title={`Xóa "${groupFilter}" (chuyển thành viên sang Chưa có tổ)`}
+                    aria-label={`Xóa ${groupFilter}`}
+                    className="min-h-[34px] min-w-[34px] shrink-0 inline-flex items-center justify-center rounded-full bg-m3-error-container text-m3-error hover:bg-m3-error hover:text-white m3-transition"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+            </div>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-wrap w-full sm:w-auto">
@@ -1779,6 +1799,30 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         danger
         onConfirm={() => void handleConfirmDelete()}
         onCancel={() => setConfirmDeleteOpen(false)}
+      />
+
+      <ConfirmModal
+        open={confirmDeleteGroupOpen}
+        title={`Xóa "${groupFilter}"?`}
+        description={(() => {
+          const count = members.filter((m) => m.group === groupFilter).length;
+          return count > 0
+            ? `${count} thành viên hiện thuộc "${groupFilter}" sẽ được chuyển sang "Chưa có tổ". Toàn bộ lịch sử điểm danh, báp-têm và ghi chú vẫn được giữ nguyên.`
+            : `Tổ "${groupFilter}" hiện chưa có thành viên nào và sẽ bị xóa khỏi danh sách tổ.`;
+        })()}
+        confirmLabel="Xóa tổ"
+        cancelLabel="Hủy"
+        danger
+        onConfirm={() => {
+          const target = groupFilter;
+          setConfirmDeleteGroupOpen(false);
+          if (onDeleteGroup && target && target !== 'ALL') {
+            void onDeleteGroup(target).then(() => {
+              setGroupFilter('ALL');
+            });
+          }
+        }}
+        onCancel={() => setConfirmDeleteGroupOpen(false)}
       />
 
       <ConfirmModal

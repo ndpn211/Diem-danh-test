@@ -18,6 +18,7 @@ import {
   DEFAULT_VIEWER_PASSWORD,
   deleteFollowUpCloud,
   deleteMembersCloud,
+  reassignMembersGroupCloud,
   deleteUserPermissionCloud,
   type ExcelImportMode,
   resolveUserAccess,
@@ -481,12 +482,34 @@ export function useAppData() {
     clearLegacyLocalStore();
   }, []);
 
+  const [deletedGroups, setDeletedGroups] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(`deleted_groups_${activeWorkspaceId}`);
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(`deleted_groups_${activeWorkspaceId}`);
+      setDeletedGroups(raw ? (JSON.parse(raw) as string[]) : []);
+    } catch {
+      setDeletedGroups([]);
+    }
+  }, [activeWorkspaceId]);
+
+  const deletedGroupSet = new Set(deletedGroups);
+  const memberGroups = store.members.map((m) => m.group).filter(Boolean);
+  const defaultCandidates = [...DEFAULT_GROUPS.slice(0, 4), 'Người mới'].filter(
+    (g) => !deletedGroupSet.has(g)
+  );
   const allGroups = Array.from(
     new Set([
-      ...DEFAULT_GROUPS.slice(0, 4),
-      ...store.members.map((m) => m.group).filter(Boolean),
-      'Người mới',
-      'Chưa phân tổ',
+      ...defaultCandidates,
+      ...memberGroups,
+      'Chưa có tổ',
     ])
   ).sort(compareGroupsNatural);
 
@@ -767,6 +790,56 @@ export function useAppData() {
       }
     },
     [passcodeViewerActive, user, workspace, syncStatus.mode, isAdmin, showToast, clearSyncError, reportWriteError]
+  );
+
+  const deleteGroup = useCallback(
+    async (groupName: string) => {
+      const target = groupName.trim();
+      if (!target || target === 'Chưa có tổ' || target === 'Chưa phân tổ') return;
+      if (passcodeViewerActive) {
+        showToast('Đang ở chế độ Chỉ xem, không thể xóa tổ.', 'error');
+        return;
+      }
+      if (!user || syncStatus.mode !== 'cloud' || !isAdmin || !workspace) {
+        showToast('Chỉ Quản trị viên đã đăng nhập mới được xóa tổ.', 'error');
+        return;
+      }
+      const affectedIds = store.members.filter((m) => m.group === target).map((m) => m.id);
+      try {
+        if (affectedIds.length > 0) {
+          await reassignMembersGroupCloud(workspace.id, user.uid, affectedIds, 'Chưa có tổ');
+        }
+        setDeletedGroups((prev) => {
+          const next = Array.from(new Set([...prev, target]));
+          try {
+            localStorage.setItem(`deleted_groups_${workspace.id}`, JSON.stringify(next));
+          } catch {
+            // ignore storage quota errors
+          }
+          return next;
+        });
+        clearSyncError();
+        showToast(
+          affectedIds.length > 0
+            ? `Đã xóa "${target}" và chuyển ${affectedIds.length} thành viên sang "Chưa có tổ".`
+            : `Đã xóa "${target}".`,
+          'success'
+        );
+      } catch (err) {
+        reportWriteError(err, `Xóa ${target}`);
+      }
+    },
+    [
+      passcodeViewerActive,
+      user,
+      workspace,
+      syncStatus.mode,
+      isAdmin,
+      store.members,
+      showToast,
+      clearSyncError,
+      reportWriteError,
+    ]
   );
 
   const buildGroupAttendanceDoc = useCallback(
@@ -1599,6 +1672,7 @@ export function useAppData() {
     saveWorkspaceName,
     saveMember,
     deleteMembers,
+    deleteGroup,
     toggleAttendance,
     bulkSetAttendance,
     commitPendingAttendance,

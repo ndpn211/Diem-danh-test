@@ -718,6 +718,34 @@ export async function deleteMembersCloud(workspaceId: string, ids: string[]): Pr
   }
 }
 
+export async function reassignMembersGroupCloud(
+  workspaceId: string,
+  uid: string,
+  ids: string[],
+  nextGroup: string
+): Promise<void> {
+  if (ids.length === 0) return;
+  const safeGroup = clip(nextGroup, 40) || 'Chưa có tổ';
+  const path = `workspaces/${workspaceId}/members`;
+  try {
+    const chunkSize = 400;
+    for (let i = 0; i < ids.length; i += chunkSize) {
+      const batch = writeBatch(db);
+      ids.slice(i, i + chunkSize).forEach((id) => {
+        batch.update(doc(db, 'workspaces', workspaceId, 'members', sanitizeId(id)), {
+          group: safeGroup,
+          updatedAt: serverTimestamp(),
+          updatedBy: uid,
+        });
+      });
+      await batch.commit();
+    }
+    void markAccessEditedOncePerSession();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
 export async function saveAttendanceWeekCloud(
   workspaceId: string,
   uid: string,

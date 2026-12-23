@@ -91,6 +91,7 @@ function AppContent() {
     saveWorkspaceName,
     saveMember,
     deleteMembers,
+    deleteGroup,
     toggleAttendance,
     bulkSetAttendance,
     commitPendingAttendance,
@@ -696,6 +697,7 @@ function AppContent() {
                   attendance={store.attendance}
                   onSaveMember={saveMember}
                   onDeleteMembers={deleteMembers}
+                  onDeleteGroup={canEditStructure ? deleteGroup : undefined}
                   displayPrefs={displayPrefs}
                   canEdit={canEditStructure}
                   isLeader={isLeader}

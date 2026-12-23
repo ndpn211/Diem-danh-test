@@ -9,7 +9,6 @@ import {
   Filter,
   Loader2,
   Lock,
-  Pencil,
   Plus,
   RotateCcw,
   Search,
@@ -685,19 +684,22 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     }
   };
 
-  const handleCardClick = (e: React.MouseEvent, id: string) => {
+  const handleCardClick = (e: React.MouseEvent, member: Member) => {
     if (!canEdit) return;
     if ((e.target as HTMLElement).closest('button, input, a, select, textarea')) return;
 
-    if (suppressClickIdRef.current === id) {
+    if (suppressClickIdRef.current === member.id) {
       suppressClickIdRef.current = null;
       return;
     }
 
     if (e.ctrlKey || e.metaKey || isSelectionMode) {
       e.preventDefault();
-      toggleSelectOne(id);
+      toggleSelectOne(member.id);
+      return;
     }
+
+    openEditModal(member);
   };
 
   const openAddModal = () => {
@@ -1161,7 +1163,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   onPointerUp={cancelLongPress}
                   onPointerCancel={cancelLongPress}
                   onPointerLeave={cancelLongPress}
-                  onClick={(e) => handleCardClick(e, m.id)}
+                  onClick={(e) => handleCardClick(e, m)}
                   className={`group rounded-2xl p-3 sm:p-4 flex flex-col h-full gap-2 sm:gap-2.5 m3-transition active:scale-[0.98] min-w-0 overflow-hidden select-none bg-transparent shadow-sm ${
                     canEdit ? 'cursor-pointer' : ''
                   } ${
@@ -1206,29 +1208,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                         {m.fullName}
                       </div>
                     </div>
-
-                    {canEdit && (
-                      <div className="flex items-center shrink-0 -mr-1 -mt-0.5">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(m)}
-                          className="h-6 w-6 sm:h-7 sm:w-7 flex items-center justify-center rounded-full text-m3-on-variant/80 hover:bg-m3-surface-high hover:text-m3-primary m3-transition"
-                          aria-label={`Sửa ${m.fullName}`}
-                          title="Sửa / Chuyển tổ"
-                        >
-                          <Pencil className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setSingleDeleteTarget(m)}
-                          className="h-6 w-6 sm:h-7 sm:w-7 flex items-center justify-center rounded-full text-m3-on-variant/80 hover:bg-m3-error-container hover:text-m3-on-error-container m3-transition"
-                          aria-label={`Xóa ${m.fullName}`}
-                          title="Xóa thành viên"
-                        >
-                          <Trash2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                        </button>
-                      </div>
-                    )}
                   </div>
 
                   {/* Aligned horizontal divider & metadata section */}
@@ -1472,20 +1451,36 @@ export const MembersTab: React.FC<MembersTabProps> = ({
 
               {formError && <p className="text-xs font-medium text-m3-error">{formError}</p>}
 
-              <div className="pt-2 flex items-center justify-end gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="min-h-[42px] px-5 rounded-full bg-m3-surface-high text-sm font-medium text-m3-on-surface hover:bg-m3-surface-highest m3-transition"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  className="min-h-[42px] px-6 rounded-full bg-m3-primary text-sm font-medium text-m3-on-primary hover:bg-m3-primary-hover m3-transition"
-                >
-                  {editingMember ? 'Lưu thay đổi' : 'Thêm thành viên'}
-                </button>
+              <div className={`pt-2 flex items-center gap-2.5 flex-wrap ${editingMember ? 'justify-between' : 'justify-end'}`}>
+                {editingMember && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = editingMember;
+                      setModalOpen(false);
+                      setSingleDeleteTarget(target);
+                    }}
+                    className="min-h-[42px] px-4 rounded-full bg-m3-error-container/80 text-m3-on-error-container hover:bg-m3-error-container text-sm font-medium inline-flex items-center gap-1.5 m3-transition"
+                  >
+                    <Trash2 className="w-4 h-4 shrink-0" />
+                    <span>Xóa</span>
+                  </button>
+                )}
+                <div className="flex items-center justify-end gap-2.5 ml-auto">
+                  <button
+                    type="button"
+                    onClick={() => setModalOpen(false)}
+                    className="min-h-[42px] px-5 rounded-full bg-m3-surface-high text-sm font-medium text-m3-on-surface hover:bg-m3-surface-highest m3-transition"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="submit"
+                    className="min-h-[42px] px-6 rounded-full bg-m3-primary text-sm font-medium text-m3-on-primary hover:bg-m3-primary-hover m3-transition"
+                  >
+                    {editingMember ? 'Lưu thay đổi' : 'Thêm thành viên'}
+                  </button>
+                </div>
               </div>
             </form>
           </div>

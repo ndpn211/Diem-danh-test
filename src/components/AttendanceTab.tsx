@@ -34,6 +34,7 @@ import {
   compareMembersByGroupThenNameAZ,
 } from '../utils/sort';
 import { FloatingQuickSearch } from './FloatingQuickSearch';
+import { MeetingCheckinModal } from './MeetingCheckinModal';
 import { getMemberStatusForMonth, makeMonthKey } from '../utils/memberTurnover';
 
 interface AttendanceTabProps {
@@ -91,6 +92,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   );
   const [pendingChanges, setPendingChanges] = useState<Record<string, number>>({});
   const [committing, setCommitting] = useState(false);
+  const [activeMeeting, setActiveMeeting] = useState<(typeof MEETINGS)[number] | null>(null);
   const hasInitializedFilterRef = useRef<boolean>(roleReady);
   const lastUserKeyRef = useRef<string>(userKey);
 
@@ -242,6 +244,12 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     viewMode === 'week'
       ? makeMonthKey(weekInfo.year, weekInfo.month)
       : makeMonthKey(selectedYear, selectedMonth);
+
+  const activeMonthMembers = useMemo(() => {
+    return members
+      .filter((m) => getMemberStatusForMonth(m, activeMonthKey) !== 'left')
+      .sort(compareMembersByGroupThenNameAZ);
+  }, [members, activeMonthKey]);
 
   const filteredMembers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -493,98 +501,72 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           </p>
         </div>
       ) : viewMode === 'week' ? (
-        <div className="attendance-card-grid grid grid-cols-1 landscape:grid-cols-2 lg:grid-cols-3 gap-2 lg:gap-3 min-w-0">
-          {filteredMembers.map((member, idx) => {
-            const savedMask = weekDoc?.records[member.id] ?? 0;
-            const hasPendingRow = pendingChanges[member.id] !== undefined;
-            const mask = hasPendingRow ? pendingChanges[member.id] : savedMask;
-            const attendedCount = countMeetings(mask);
-            const rowEditable = canEditGroup(member.group);
-            const isHighlighted = highlightedIds.has(member.id);
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 min-w-0">
+          {MEETINGS.map((mt) => {
+            const totalMembersCount = filteredMembers.length;
+            const checkedCount = meetingTotals[mt.key] ?? 0;
+            const isDone = checkedCount > 0;
+            const pct = totalMembersCount > 0 ? Math.min(100, Math.round((checkedCount / totalMembersCount) * 100)) : 0;
+
             return (
-              <div
-                key={member.id}
-                className={`rounded-2xl m3-transition min-w-0 overflow-hidden ${
-                  hasPendingRow
-                    ? 'bg-amber-500/10 ring-2 ring-amber-500/50'
-                    : isHighlighted
-                    ? 'bg-m3-primary-container/70 ring-2 ring-m3-primary/40'
-                    : rowEditable
-                    ? 'bg-m3-surface-lowest dark:bg-m3-surface hover:bg-m3-surface/60 dark:hover:bg-m3-surface-high/70'
-                    : 'bg-m3-surface-low/80 opacity-90'
-                } ${displayPrefs.compactMobile ? 'p-2.5 space-y-1.5' : 'p-3 sm:p-3.5 space-y-2'}`}
+              <button
+                key={mt.key}
+                type="button"
+                onClick={() => setActiveMeeting(mt)}
+                className={`group text-left rounded-2xl p-4 flex flex-col justify-between gap-3 m3-transition active:scale-[0.98] min-w-0 shadow-sm ${
+                  isDone
+                    ? 'bg-m3-surface-lowest dark:bg-m3-surface ring-1 ring-m3-primary/35 hover:ring-m3-primary'
+                    : 'bg-m3-surface-lowest dark:bg-m3-surface ring-1 ring-m3-outline-variant/50 hover:ring-m3-primary/50'
+                }`}
               >
                 <div className="flex items-start justify-between gap-2 min-w-0">
-                  <div className="min-w-0 flex-1">
-                    <div
-                      className="text-base font-semibold text-m3-on-surface leading-snug line-clamp-2 break-words"
-                      title={member.fullName}
-                    >
-                      <span className="text-m3-on-variant/75 font-mono text-xs mr-1.5 tabular-nums font-normal">
-                        {idx + 1}.
-                      </span>
-                      {member.fullName}
-                    </div>
-                    <div className="mt-0.5 text-xs text-m3-on-variant flex items-center gap-1.5 min-w-0">
-                      <span className="truncate">
-                        {member.group} · {member.category}
-                      </span>
-                      {!rowEditable && (
-                        <span className="inline-flex items-center gap-0.5 font-medium text-m3-tertiary shrink-0" title="Chỉ xem">
-                          <Lock className="w-3 h-3" />
-                          <span>Chỉ xem</span>
-                        </span>
-                      )}
-                    </div>
+                  <div className="min-w-0">
+                    <h3 className="text-sm sm:text-base font-bold text-m3-on-surface leading-snug group-hover:text-m3-primary m3-transition">
+                      {mt.label}
+                    </h3>
                   </div>
                   <span
-                    className={`shrink-0 font-mono text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${
-                      hasPendingRow
-                        ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300'
-                        : attendedCount > 0
+                    className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold whitespace-nowrap ${
+                      isDone
                         ? 'bg-m3-primary-container text-m3-on-primary-container'
                         : 'bg-m3-surface-high text-m3-on-variant'
                     }`}
                   >
-                    {attendedCount}/7
+                    {isDone && <Check className="w-3 h-3 stroke-[2.75]" />}
+                    {isDone ? 'Đã điểm danh' : 'Chưa điểm danh'}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-4 sm:grid-cols-3 gap-1">
-                  {MEETINGS.map((mt) => {
-                    const checked = isAttending(mask, mt.bit);
-                    const cellChanged = checked !== isAttending(savedMask, mt.bit);
-                    return (
-                      <button
-                        key={mt.key}
-                        type="button"
-                        disabled={!rowEditable || committing}
-                        onClick={() => handleToggleCell(member.id, mt.bit)}
-                        title={cellChanged ? `${mt.label} (chưa lưu — bấm Xác nhận)` : mt.label}
-                        aria-label={`${member.fullName} - ${mt.label}: ${checked ? 'Có mặt' : 'Vắng'}${!rowEditable ? ' (Chỉ xem)' : ''}`}
-                        aria-pressed={checked}
-                        className={`min-h-[34px] px-1 sm:px-2 py-0.5 sm:py-1 flex items-center justify-center sm:justify-between gap-0.5 sm:gap-1 rounded-full text-center sm:text-left text-[0.725rem] sm:text-[0.6875rem] font-medium m3-transition min-w-0 ${
-                          !rowEditable ? 'opacity-55 cursor-not-allowed' : 'active:scale-[0.96]'
-                        } ${
-                          checked
-                            ? 'bg-m3-primary text-m3-on-primary'
-                            : rowEditable
-                            ? 'bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest'
-                            : 'bg-m3-surface-high/60 text-m3-on-variant'
-                        } ${cellChanged ? 'ring-2 ring-amber-500/80 ring-offset-1 ring-offset-m3-surface-lowest' : ''}`}
+                <div className="space-y-2">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <div className="flex items-baseline gap-1">
+                      <span
+                        className={`text-2xl sm:text-3xl font-bold tabular-nums leading-none ${
+                          isDone ? 'text-m3-primary' : 'text-m3-on-variant/75'
+                        }`}
                       >
-                        <span className="leading-tight truncate">
-                          <span className="sm:hidden">{mt.shortLabel}</span>
-                          <span className="hidden sm:inline">
-                            {displayPrefs.shortMeetingLabels ? mt.shortLabel : mt.label}
-                          </span>
-                        </span>
-                        {checked && <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0 stroke-[2.75]" />}
-                      </button>
-                    );
-                  })}
+                        {checkedCount}
+                      </span>
+                      <span className="text-xs text-m3-on-variant font-medium tabular-nums">
+                        / {totalMembersCount} người
+                      </span>
+                    </div>
+                    <span className="text-xs font-semibold text-m3-primary inline-flex items-center gap-0.5 opacity-85 group-hover:translate-x-0.5 m3-transition whitespace-nowrap">
+                      {isViewer ? 'Xem' : 'Điểm danh'}
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+
+                  <div className="w-full h-1.5 rounded-full bg-m3-surface-high overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${
+                        isDone ? 'bg-m3-primary' : 'bg-m3-outline-variant/40'
+                      }`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -770,11 +752,37 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           </div>
         </div>
       )}
-      <FloatingQuickSearch
-        query={searchQuery}
-        onChangeQuery={setSearchQuery}
-        matchCount={filteredMembers.length}
-        placeholder="Tìm nhanh họ tên..."
+      {viewMode === 'month' && (
+        <FloatingQuickSearch
+          query={searchQuery}
+          onChangeQuery={setSearchQuery}
+          matchCount={filteredMembers.length}
+          placeholder="Tìm nhanh họ tên..."
+        />
+      )}
+      <MeetingCheckinModal
+        open={Boolean(activeMeeting)}
+        meeting={activeMeeting}
+        weekLabel={weekInfo.shortLabel}
+        members={activeMonthMembers}
+        groups={sortedGroups}
+        initialGroupFilter={groupFilter}
+        savedRecords={weekDoc?.records ?? {}}
+        canEditGroup={canEditGroup}
+        isViewer={isViewer}
+        onClose={() => setActiveMeeting(null)}
+        onSave={async (pendingRecords) => {
+          if (onCommitAttendance) {
+            await onCommitAttendance(selectedWeekKey, pendingRecords);
+          } else if (activeMeeting) {
+            Object.entries(pendingRecords).forEach(([mid, nextMask]) => {
+              const prevMask = weekDoc?.records[mid] ?? 0;
+              if (isAttending(prevMask, activeMeeting.bit) !== isAttending(nextMask, activeMeeting.bit)) {
+                onToggleAttendance(selectedWeekKey, mid, activeMeeting.bit);
+              }
+            });
+          }
+        }}
       />
     </div>
   );

@@ -1,0 +1,439 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Check,
+  Loader2,
+  Lock,
+  Search,
+  X,
+} from 'lucide-react';
+import {
+  isAttending,
+  MEETINGS,
+  Member,
+} from '../types';
+import {
+  compareGroupsNatural,
+  compareMembersByGroupThenNameAZ,
+} from '../utils/sort';
+
+type MeetingItem = (typeof MEETINGS)[number];
+
+function normalizeVN(str: string): string {
+  return str
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .trim();
+}
+
+interface MeetingCheckinModalProps {
+  open: boolean;
+  meeting: MeetingItem | null;
+  weekLabel: string;
+  members: Member[];
+  groups: string[];
+  initialGroupFilter: string;
+  savedRecords: Record<string, number>;
+  canEditGroup: (group: string) => boolean;
+  isViewer: boolean;
+  onClose: () => void;
+  onSave: (pendingRecords: Record<string, number>) => Promise<void>;
+}
+
+export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
+  open,
+  meeting,
+  weekLabel,
+  members,
+  groups,
+  initialGroupFilter,
+  savedRecords,
+  canEditGroup,
+  isViewer,
+  onClose,
+  onSave,
+}) => {
+  const [search, setSearch] = useState('');
+  const [groupFilter, setGroupFilter] = useState<string>('ALL');
+  const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
+  const [checkedIds, setCheckedIds] = useState<Set<string>>(() => new Set());
+  const [saving, setSaving] = useState(false);
+
+  // Initialize checked set whenever modal opens for a meeting
+  useEffect(() => {
+    if (!open || !meeting) return;
+    const initial = new Set<string>();
+    for (const m of members) {
+      if (isAttending(savedRecords[m.id] ?? 0, meeting.bit)) {
+        initial.add(m.id);
+      }
+    }
+    setCheckedIds(initial);
+    setSearch('');
+    setGroupFilter(initialGroupFilter || 'ALL');
+    setCategoryFilter('ALL');
+  }, [open, meeting, members, savedRecords, initialGroupFilter]);
+
+  const sortedGroups = useMemo(
+    () => [...groups].sort(compareGroupsNatural),
+    [groups]
+  );
+
+  const availableCategories = useMemo(() => {
+    const cats = new Set<string>();
+    let hasSv = false;
+    for (const m of members) {
+      if (/^SV[1-6]$/.test(m.category)) hasSv = true;
+      else if (m.category) cats.add(m.category);
+    }
+    const list: string[] = [];
+    if (hasSv) list.push('SV');
+    return [...list, ...Array.from(cats).sort((a, b) => a.localeCompare(b, 'vi'))];
+  }, [members]);
+
+  const filteredMembers = useMemo(() => {
+    const q = normalizeVN(search);
+    return members
+      .filter((m) => {
+        if (groupFilter !== 'ALL' && m.group !== groupFilter) return false;
+        if (categoryFilter === 'SV') {
+          if (!/^SV[1-6]$/.test(m.category)) return false;
+        } else if (categoryFilter !== 'ALL' && m.category !== categoryFilter) {
+          return false;
+        }
+        if (q) {
+          const hay = normalizeVN(`${m.fullName} ${m.group} ${m.category}`);
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort(compareMembersByGroupThenNameAZ);
+  }, [members, groupFilter, categoryFilter, search]);
+
+  const editableFilteredIds = useMemo(
+    () => (isViewer ? [] : filteredMembers.filter((m) => canEditGroup(m.group)).map((m) => m.id)),
+    [filteredMembers, canEditGroup, isViewer]
+  );
+
+  const hasAnyEditable = editableFilteredIds.length > 0;
+
+  if (!open || !meeting) return null;
+
+  const toggleMember = (id: string, editable: boolean) => {
+    if (!editable || isViewer || saving) return;
+    setCheckedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleSelectAllFiltered = () => {
+    if (!hasAnyEditable || saving) return;
+    setCheckedIds((prev) => {
+      const next = new Set(prev);
+      for (const id of editableFilteredIds) next.add(id);
+      return next;
+    });
+  };
+
+  const handleClearFiltered = () => {
+    if (!hasAnyEditable || saving) return;
+    setCheckedIds((prev) => {
+      const next = new Set(prev);
+      for (const id of editableFilteredIds) next.delete(id);
+      return next;
+    });
+  };
+
+  const handleSave = async () => {
+    if (isViewer || saving) return;
+    const pendingRecords: Record<string, number> = {};
+    for (const m of members) {
+      if (!canEditGroup(m.group)) continue;
+      const savedMask = savedRecords[m.id] ?? 0;
+      const wasChecked = isAttending(savedMask, meeting.bit);
+      const isNowChecked = checkedIds.has(m.id);
+      if (wasChecked !== isNowChecked) {
+        pendingRecords[m.id] = isNowChecked
+          ? savedMask | meeting.bit
+          : savedMask & ~meeting.bit;
+      }
+    }
+
+    if (Object.keys(pendingRecords).length === 0) {
+      onClose();
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await onSave(pendingRecords);
+      onClose();
+    } catch {
+      // Keep modal open so user can retry without losing selections
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Count how many members in this modal are currently checked
+  const checkedTotal = members.reduce(
+    (sum, m) => sum + (checkedIds.has(m.id) ? 1 : 0),
+    0
+  );
+  const changedCount = members.reduce((sum, m) => {
+    if (!canEditGroup(m.group)) return sum;
+    const was = isAttending(savedRecords[m.id] ?? 0, meeting.bit);
+    const now = checkedIds.has(m.id);
+    return sum + (was !== now ? 1 : 0);
+  }, 0);
+
+  return (
+    <div
+      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4"
+      onClick={() => !saving && onClose()}
+    >
+      <div
+        className="w-full sm:max-w-xl h-[88dvh] sm:h-auto sm:max-h-[86dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-m3-surface-lowest dark:bg-m3-surface text-m3-on-surface shadow-2xl overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="px-4 sm:px-5 pt-4 pb-3 border-b border-m3-outline-variant/50 bg-m3-surface-low/80 shrink-0 space-y-2.5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-base sm:text-lg font-bold text-m3-on-surface leading-tight">
+                  {meeting.label}
+                </h2>
+                <span className="inline-flex items-center rounded-full bg-m3-primary-container text-m3-on-primary-container px-2.5 py-0.5 text-xs font-bold tabular-nums">
+                  {checkedTotal}/{members.length}
+                </span>
+              </div>
+              <p className="text-xs text-m3-on-variant mt-0.5 truncate">
+                {weekLabel} · Chạm vào từng dòng để tích Có mặt
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={onClose}
+              aria-label="Đóng"
+              className="w-9 h-9 -mr-1 -mt-1 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-high shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Search box */}
+          <div className="relative">
+            <Search className="w-4 h-4 text-m3-on-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Tìm tên nhanh (gõ không dấu được)..."
+              className="w-full min-h-[40px] rounded-full bg-m3-surface-high pl-9 pr-9 text-sm text-m3-on-surface placeholder:text-m3-on-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                aria-label="Xóa tìm kiếm"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-highest"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* Quick filters: Tổ & Phân loại */}
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+              <button
+                type="button"
+                onClick={() => setGroupFilter('ALL')}
+                className={`min-h-[30px] px-3 rounded-full text-xs font-medium whitespace-nowrap shrink-0 m3-transition ${
+                  groupFilter === 'ALL'
+                    ? 'bg-m3-primary text-m3-on-primary'
+                    : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest'
+                }`}
+              >
+                Tất cả tổ
+              </button>
+              {sortedGroups.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => setGroupFilter(g)}
+                  className={`min-h-[30px] px-3 rounded-full text-xs font-medium whitespace-nowrap shrink-0 m3-transition ${
+                    groupFilter === g
+                      ? 'bg-m3-primary text-m3-on-primary'
+                      : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest'
+                  }`}
+                >
+                  {g}
+                </button>
+              ))}
+            </div>
+
+            {availableCategories.length > 1 && (
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+                <button
+                  type="button"
+                  onClick={() => setCategoryFilter('ALL')}
+                  className={`min-h-[28px] px-2.5 rounded-full text-[0.6875rem] font-medium whitespace-nowrap shrink-0 m3-transition ${
+                    categoryFilter === 'ALL'
+                      ? 'bg-m3-secondary-container text-m3-on-secondary-container font-semibold'
+                      : 'bg-m3-surface-high/70 text-m3-on-variant hover:bg-m3-surface-highest'
+                  }`}
+                >
+                  Tất cả
+                </button>
+                {availableCategories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategoryFilter(cat)}
+                    className={`min-h-[28px] px-2.5 rounded-full text-[0.6875rem] font-medium whitespace-nowrap shrink-0 m3-transition ${
+                      categoryFilter === cat
+                        ? 'bg-m3-secondary-container text-m3-on-secondary-container font-semibold'
+                        : 'bg-m3-surface-high/70 text-m3-on-variant hover:bg-m3-surface-highest'
+                    }`}
+                  >
+                    {cat === 'SV' ? 'Sinh viên' : cat}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Bulk actions for filtered rows */}
+          <div className="flex items-center justify-between gap-2 text-xs pt-0.5">
+            <span className="text-m3-on-variant tabular-nums">
+              Hiển thị <strong className="text-m3-on-surface">{filteredMembers.length}</strong> người
+            </span>
+            {!isViewer && hasAnyEditable && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleSelectAllFiltered}
+                  className="font-semibold text-m3-primary hover:underline"
+                >
+                  Chọn tất cả
+                </button>
+                <span className="opacity-30">|</span>
+                <button
+                  type="button"
+                  onClick={handleClearFiltered}
+                  className="font-semibold text-m3-on-variant hover:text-m3-error hover:underline"
+                >
+                  Bỏ chọn
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Scrollable member list */}
+        <div className="flex-1 overflow-y-auto px-3 sm:px-4 py-2.5 space-y-1.5">
+          {filteredMembers.length === 0 ? (
+            <div className="py-12 text-center text-sm text-m3-on-variant">
+              Không tìm thấy thành viên nào phù hợp.
+            </div>
+          ) : (
+            filteredMembers.map((m, idx) => {
+              const checked = checkedIds.has(m.id);
+              const editable = !isViewer && canEditGroup(m.group);
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  disabled={!editable || saving}
+                  onClick={() => toggleMember(m.id, editable)}
+                  className={`w-full text-left flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 m3-transition ${
+                    checked
+                      ? 'bg-m3-primary-container/75 ring-1 ring-m3-primary/40'
+                      : 'bg-m3-surface-low hover:bg-m3-surface-high/70'
+                  } ${!editable ? 'opacity-60 cursor-not-allowed' : 'active:scale-[0.99]'}`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold text-m3-on-surface truncate">
+                      <span className="font-mono text-xs font-normal text-m3-on-variant/75 mr-1.5 tabular-nums">
+                        {idx + 1}.
+                      </span>
+                      {m.fullName}
+                    </div>
+                    <div className="text-xs text-m3-on-variant flex items-center gap-1.5 mt-0.5 truncate">
+                      <span>{m.group}</span>
+                      <span>·</span>
+                      <span>{m.category}</span>
+                      {!editable && !isViewer && (
+                        <span className="inline-flex items-center gap-0.5 text-m3-tertiary font-medium">
+                          <Lock className="w-3 h-3" />
+                          Chỉ xem
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div
+                    className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 m3-transition ${
+                      checked
+                        ? 'bg-m3-primary text-m3-on-primary'
+                        : 'border-2 border-m3-outline-variant bg-m3-surface-lowest dark:bg-m3-surface'
+                    }`}
+                  >
+                    {checked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                  </div>
+                </button>
+              );
+            })
+          )}
+        </div>
+
+        {/* Sticky bottom bar */}
+        <div className="px-4 sm:px-5 py-3 border-t border-m3-outline-variant/50 bg-m3-surface-low flex items-center justify-between gap-2 shrink-0">
+          <div className="text-xs sm:text-sm min-w-0 truncate">
+            <span className="text-m3-on-variant">Đang chọn: </span>
+            <strong className="text-m3-primary font-bold tabular-nums">
+              {checkedTotal} người
+            </strong>
+            {changedCount > 0 && (
+              <span className="ml-1.5 text-[0.6875rem] text-amber-700 dark:text-amber-300 font-medium">
+                (đổi {changedCount})
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={onClose}
+              className="min-h-[40px] px-4 rounded-full bg-m3-surface-high text-xs sm:text-sm font-medium text-m3-on-surface hover:bg-m3-surface-highest"
+            >
+              {isViewer ? 'Đóng' : 'Hủy'}
+            </button>
+            {!isViewer && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void handleSave()}
+                className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-5 rounded-full bg-m3-primary hover:bg-m3-primary-hover text-xs sm:text-sm font-semibold text-m3-on-primary disabled:opacity-60 m3-transition whitespace-nowrap"
+              >
+                {saving ? (
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                ) : (
+                  <Check className="w-4 h-4 stroke-[2.75] shrink-0" />
+                )}
+                <span>{saving ? 'Đang lưu...' : 'Lưu điểm danh'}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

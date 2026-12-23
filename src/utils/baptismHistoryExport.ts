@@ -21,6 +21,12 @@ const STATUS_LABELS: Record<MembershipStatus, string> = {
   left: 'Rời đi / chuyển PN',
 };
 
+function formatMonthYearBT(dateIso: string): string {
+  const m = (dateIso || '').trim().match(/^(\d{4})-(\d{2})/);
+  if (!m) return formatFullDateVN(dateIso);
+  return `${m[2]}/${m[1]}`;
+}
+
 function getDisplayStatusLabel(m: Member, referenceMonthKey?: string): string {
   const status: MembershipStatus = referenceMonthKey
     ? getMemberStatusForMonth(m, referenceMonthKey)
@@ -133,7 +139,7 @@ export async function exportBaptismHistoryExcel(
   const headers = [
     'STT',
     'Họ và tên',
-    'Ngày báp-têm',
+    'Tháng/Năm BT',
     'Tháng',
     'Tổ',
     'Phân loại',
@@ -155,7 +161,7 @@ export async function exportBaptismHistoryExcel(
     const row = ws.addRow([
       idx + 1,
       m.fullName,
-      formatFullDateVN(item.dateIso),
+      formatMonthYearBT(item.dateIso),
       `T${item.month}`,
       m.group || 'Chưa phân tổ',
       m.category || '—',
@@ -302,16 +308,18 @@ export async function exportBaptismHistoryPDF(
     .map((item, idx) => {
       const m = item.member;
       const bg = idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF';
+      const cellBase =
+        'padding:6px 6px;border:1px solid #CBD5E1;vertical-align:middle;line-height:1.35;box-sizing:border-box;';
       return `<tr style="background:${bg};">
-        <td style="padding:5px 4px;border:1px solid #CBD5E1;text-align:center;color:#475569;">${idx + 1}</td>
-        <td style="padding:5px 7px;border:1px solid #CBD5E1;font-weight:600;color:#0F172A;">${esc(m.fullName)}</td>
-        <td style="padding:5px 5px;border:1px solid #CBD5E1;text-align:center;white-space:nowrap;">${esc(formatFullDateVN(item.dateIso))}</td>
-        <td style="padding:5px 4px;border:1px solid #CBD5E1;text-align:center;font-weight:600;">T${item.month}</td>
-        <td style="padding:5px 5px;border:1px solid #CBD5E1;text-align:center;">${esc(m.group || 'Chưa phân tổ')}</td>
-        <td style="padding:5px 5px;border:1px solid #CBD5E1;text-align:center;">${esc(m.category || '—')}</td>
-        <td style="padding:5px 5px;border:1px solid #CBD5E1;text-align:center;">${esc(getDisplayStatusLabel(m, referenceMonthKey))}</td>
-        <td style="padding:5px 5px;border:1px solid #CBD5E1;text-align:center;white-space:nowrap;">${esc(m.phone || '—')}</td>
-        <td style="padding:5px 7px;border:1px solid #CBD5E1;font-size:9.5px;color:#334155;">${esc(m.note || '')}</td>
+        <td style="${cellBase}text-align:center;color:#475569;white-space:nowrap;">${idx + 1}</td>
+        <td style="${cellBase}font-weight:600;color:#0F172A;word-break:break-word;">${esc(m.fullName)}</td>
+        <td style="${cellBase}text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;">${esc(formatMonthYearBT(item.dateIso))}</td>
+        <td style="${cellBase}text-align:center;font-weight:600;white-space:nowrap;">T${item.month}</td>
+        <td style="${cellBase}text-align:center;white-space:nowrap;">${esc(m.group || 'Chưa phân tổ')}</td>
+        <td style="${cellBase}text-align:center;white-space:nowrap;">${esc(m.category || '—')}</td>
+        <td style="${cellBase}text-align:center;white-space:nowrap;">${esc(getDisplayStatusLabel(m, referenceMonthKey))}</td>
+        <td style="${cellBase}text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;">${esc(m.phone || '—')}</td>
+        <td style="${cellBase}font-size:9.5px;color:#334155;word-break:break-word;">${esc(m.note || '')}</td>
       </tr>`;
     })
     .join('');
@@ -319,40 +327,54 @@ export async function exportBaptismHistoryPDF(
   const monthlyCellsHtml = monthlyCounts
     .map(
       (c, i) =>
-        `<td style="padding:4px;border:1px solid #CBD5E1;text-align:center;font-size:10px;">
-          <div style="color:#64748B;font-size:9px;">T${i + 1}</div>
-          <div style="font-weight:700;color:${c > 0 ? '#047857' : '#94A3B8'};">${c}</div>
+        `<td style="padding:5px 4px;border:1px solid #CBD5E1;text-align:center;font-size:10px;line-height:1.3;vertical-align:middle;">
+          <div style="color:#64748B;font-size:9px;white-space:nowrap;">T${i + 1}</div>
+          <div style="font-weight:700;color:${c > 0 ? '#047857' : '#94A3B8'};white-space:nowrap;">${c}</div>
         </td>`
     )
     .join('');
 
+  const thBase =
+    'padding:7px 6px;border:1px solid #CBD5E1;vertical-align:middle;line-height:1.3;white-space:nowrap;box-sizing:border-box;';
+
   container.innerHTML = `
     <div style="border-bottom:2px solid #4F6D5A;padding-bottom:10px;margin-bottom:12px;">
-      <div style="font-size:18px;font-weight:700;color:#1E3A5F;">LỊCH SỬ BÁP-TÊM NĂM ${year} – ${esc(workspaceLabel.toUpperCase())}</div>
-      <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:10.5px;color:#475569;">
-        <span>Phạm vi: <strong>${esc(groupLabel)}</strong> · Tổng cộng: <strong>${list.length} người</strong> (bao gồm cả người đã chuyển PN / rời đi)</span>
-        <span>Ngày xuất: ${esc(formatDateVN(new Date()))}</span>
+      <div style="font-size:18px;font-weight:700;color:#1E3A5F;line-height:1.35;">LỊCH SỬ BÁP-TÊM NĂM ${year} – ${esc(workspaceLabel.toUpperCase())}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:10.5px;color:#475569;line-height:1.35;">
+        <span style="white-space:nowrap;">Phạm vi: <strong>${esc(groupLabel)}</strong> · Tổng cộng: <strong>${list.length} người</strong> (bao gồm cả người đã chuyển PN / rời đi)</span>
+        <span style="white-space:nowrap;">Ngày xuất: ${esc(formatDateVN(new Date()))}</span>
       </div>
     </div>
-    <table style="width:100%;border-collapse:collapse;font-size:10px;margin-bottom:14px;">
+    <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px;margin-bottom:14px;">
+      <colgroup>
+        <col style="width:38px;" />
+        <col style="width:190px;" />
+        <col style="width:88px;" />
+        <col style="width:50px;" />
+        <col style="width:82px;" />
+        <col style="width:94px;" />
+        <col style="width:138px;" />
+        <col style="width:102px;" />
+        <col />
+      </colgroup>
       <thead>
         <tr style="background:#E2ECE5;color:#0F172A;">
-          <th style="width:36px;padding:6px 4px;border:1px solid #CBD5E1;">STT</th>
-          <th style="width:190px;padding:6px 7px;border:1px solid #CBD5E1;text-align:left;">Họ và tên</th>
-          <th style="width:92px;padding:6px 5px;border:1px solid #CBD5E1;">Ngày báp-têm</th>
-          <th style="width:52px;padding:6px 4px;border:1px solid #CBD5E1;">Tháng</th>
-          <th style="width:82px;padding:6px 5px;border:1px solid #CBD5E1;">Tổ</th>
-          <th style="width:92px;padding:6px 5px;border:1px solid #CBD5E1;">Phân loại</th>
-          <th style="width:128px;padding:6px 5px;border:1px solid #CBD5E1;">Trạng thái hiện tại</th>
-          <th style="width:98px;padding:6px 5px;border:1px solid #CBD5E1;">Điện thoại</th>
-          <th style="padding:6px 7px;border:1px solid #CBD5E1;text-align:left;">Ghi chú</th>
+          <th style="${thBase}text-align:center;">STT</th>
+          <th style="${thBase}text-align:left;">Họ và tên</th>
+          <th style="${thBase}text-align:center;">Tháng/Năm</th>
+          <th style="${thBase}text-align:center;">Tháng</th>
+          <th style="${thBase}text-align:center;">Tổ</th>
+          <th style="${thBase}text-align:center;">Phân loại</th>
+          <th style="${thBase}text-align:center;">Trạng thái hiện tại</th>
+          <th style="${thBase}text-align:center;">Điện thoại</th>
+          <th style="${thBase}text-align:left;">Ghi chú</th>
         </tr>
       </thead>
       <tbody>
-        ${rowsHtml || `<tr><td colspan="9" style="padding:18px;text-align:center;border:1px solid #CBD5E1;color:#64748B;">Không có thành viên nào có ngày báp-têm trong năm ${year}.</td></tr>`}
+        ${rowsHtml || `<tr><td colspan="9" style="padding:18px;text-align:center;border:1px solid #CBD5E1;color:#64748B;">Không có thành viên nào có báp-têm trong năm ${year}.</td></tr>`}
       </tbody>
     </table>
-    <div style="font-size:11px;font-weight:700;color:#047857;margin-bottom:6px;">
+    <div style="font-size:11px;font-weight:700;color:#047857;margin-bottom:6px;line-height:1.35;">
       Tổng kết năm ${year}: ${list.length} người báp-têm — Phân bổ theo tháng (T1 → T12)
     </div>
     <table style="width:100%;border-collapse:collapse;table-layout:fixed;">

@@ -60,6 +60,78 @@ function getMemberCategoryKey(m: Member): string {
   return (m.category || '').trim() || 'Khác';
 }
 
+function formatBaptismMonthYear(iso: string): string {
+  const m = (iso || '').trim().match(/^(\d{4})-(\d{2})/);
+  if (!m) return '';
+  return `${m[2]}/${m[1]}`;
+}
+
+function autoFormatMonthYearTyping(raw: string): string {
+  const cleaned = raw.replace(/[^\d/]/g, '');
+  if (cleaned.includes('/')) {
+    const [p1, ...rest] = cleaned.split('/');
+    return `${p1.slice(0, 2)}/${rest.join('').slice(0, 4)}`;
+  }
+  const digits = cleaned.slice(0, 6);
+  if (digits.length > 2) {
+    return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  }
+  return digits;
+}
+
+function parseBaptismMonthYearInput(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+
+  // Accept MM/YYYY or M/YYYY
+  const my = trimmed.match(/^(\d{1,2})\s*[/\-.]\s*(\d{4})$/);
+  if (my) {
+    const mo = Number(my[1]);
+    const yr = Number(my[2]);
+    if (mo >= 1 && mo <= 12 && yr >= 1900 && yr <= 2100) {
+      return `${yr}-${String(mo).padStart(2, '0')}-01`;
+    }
+    return null;
+  }
+
+  // Accept compact MMYYYY
+  const compact = trimmed.match(/^(\d{2})(\d{4})$/);
+  if (compact) {
+    const mo = Number(compact[1]);
+    const yr = Number(compact[2]);
+    if (mo >= 1 && mo <= 12 && yr >= 1900 && yr <= 2100) {
+      return `${yr}-${String(mo).padStart(2, '0')}-01`;
+    }
+    return null;
+  }
+
+  // Accept full DD/MM/YYYY if pasted
+  const dmy = trimmed.match(/^(\d{1,2})\s*[/\-.]\s*(\d{1,2})\s*[/\-.]\s*(\d{4})$/);
+  if (dmy) {
+    const d = Number(dmy[1]);
+    const mo = Number(dmy[2]);
+    const yr = Number(dmy[3]);
+    if (d >= 1 && d <= 31 && mo >= 1 && mo <= 12 && yr >= 1900 && yr <= 2100) {
+      return `${yr}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+    return null;
+  }
+
+  // Accept ISO YYYY-MM-DD or YYYY-MM
+  const iso = trimmed.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/);
+  if (iso) {
+    const yr = Number(iso[1]);
+    const mo = Number(iso[2]);
+    const d = iso[3] ? Number(iso[3]) : 1;
+    if (d >= 1 && d <= 31 && mo >= 1 && mo <= 12 && yr >= 1900 && yr <= 2100) {
+      return `${yr}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+    return null;
+  }
+
+  return null;
+}
+
 interface MembersTabProps {
   members: Member[];
   groups: string[];
@@ -147,6 +219,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const [modalOpen, setModalOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [baptismInput, setBaptismInput] = useState('');
   const [customGroup, setCustomGroup] = useState('');
   const [formError, setFormError] = useState('');
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -596,6 +669,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const openAddModal = () => {
     setEditingMember(null);
     setForm({ ...EMPTY_FORM, group: groups[0] || 'Tổ 1' });
+    setBaptismInput('');
     setCustomGroup('');
     setFormError('');
     setModalOpen(true);
@@ -622,6 +696,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       membershipStatus: getMemberStatusForMonth(m, filterMonthKey),
       isActive: m.isActive,
     });
+    setBaptismInput(formatBaptismMonthYear(m.baptismDate || ''));
     setCustomGroup('');
     setFormError('');
     setModalOpen(true);
@@ -634,6 +709,11 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       setFormError('Vui lòng nhập Họ và tên thành viên.');
       return;
     }
+    const parsedBaptism = parseBaptismMonthYearInput(baptismInput);
+    if (parsedBaptism === null) {
+      setFormError('Tháng/Năm báp-têm không hợp lệ (nhập dạng MM/YYYY, vd: 06/2026).');
+      return;
+    }
     const finalGroup = (form.group === '__CUSTOM__' ? customGroup : form.group).trim() || 'Chưa phân tổ';
     const nextMonthlyStatuses: Record<string, MembershipStatus> = {
       ...(editingMember?.monthlyStatuses ?? {}),
@@ -644,7 +724,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       fullName: name,
       group: finalGroup,
       category: form.category,
-      baptismDate: form.baptismDate.trim(),
+      baptismDate: parsedBaptism,
       phone: form.phone.trim(),
       note: form.note.trim(),
       membershipStatus: editingMember?.membershipStatus ?? form.membershipStatus,
@@ -1276,9 +1356,9 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   {hasMeta && (
                     <div className="pt-1.5 border-t border-m3-outline-variant/45 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-m3-on-surface/80 leading-snug min-w-0">
                       {m.baptismDate && (
-                        <span className="font-mono tabular-nums truncate max-w-full" title={`Báp-têm: ${formatFullDateVN(m.baptismDate)}`}>
+                        <span className="font-mono tabular-nums truncate max-w-full" title={`Báp-têm: ${formatBaptismMonthYear(m.baptismDate) || formatFullDateVN(m.baptismDate)}`}>
                           <span className="hidden sm:inline">Báp-têm: </span>
-                          {formatFullDateVN(m.baptismDate)}
+                          {formatBaptismMonthYear(m.baptismDate) || formatFullDateVN(m.baptismDate)}
                         </span>
                       )}
                       {m.phone && (
@@ -1425,32 +1505,37 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-m3-on-variant mb-1.5">
-                    Ngày báp-têm
+                    Tháng/Năm báp-têm
                   </label>
                   <div className="relative">
-                    <div className="w-full min-h-[44px] rounded-full bg-m3-surface-high px-4 text-sm flex items-center justify-between gap-2 focus-within:ring-2 focus-within:ring-m3-primary/40">
-                      <span className={form.baptismDate ? 'text-m3-on-surface tabular-nums' : 'text-m3-on-variant/70'}>
-                        {form.baptismDate ? formatDateVN(form.baptismDate) : 'dd/mm/yyyy'}
-                      </span>
-                      <Calendar className="w-4 h-4 text-m3-on-variant shrink-0" aria-hidden="true" />
-                    </div>
                     <input
-                      type="date"
-                      value={form.baptismDate}
-                      onChange={(e) => setForm({ ...form, baptismDate: e.target.value })}
-                      aria-label="Chọn ngày báp-têm (dd/mm/yyyy)"
-                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      type="text"
+                      inputMode="numeric"
+                      value={baptismInput}
+                      onChange={(e) => {
+                        const formatted = autoFormatMonthYearTyping(e.target.value);
+                        setBaptismInput(formatted);
+                        setFormError('');
+                      }}
+                      maxLength={10}
+                      placeholder="mm/yyyy (vd: 06/2026)"
+                      aria-label="Nhập tháng/năm báp-têm (MM/YYYY)"
+                      className="w-full min-h-[44px] rounded-full bg-m3-surface-high pl-4 pr-9 text-sm text-m3-on-surface tabular-nums placeholder:text-m3-on-variant/70 focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                     />
+                    {baptismInput && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBaptismInput('');
+                          setForm({ ...form, baptismDate: '' });
+                        }}
+                        aria-label="Xóa tháng/năm báp-têm"
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-highest hover:text-m3-error"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
-                  {form.baptismDate && (
-                    <button
-                      type="button"
-                      onClick={() => setForm({ ...form, baptismDate: '' })}
-                      className="mt-1 text-[0.65rem] text-m3-on-variant hover:text-m3-error px-2"
-                    >
-                      Xóa ngày
-                    </button>
-                  )}
                 </div>
 
                 <div>

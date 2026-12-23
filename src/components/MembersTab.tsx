@@ -1109,13 +1109,11 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   ? 'Rời đi'
                   : 'Đang sinh hoạt';
               const statusFrameClass =
-                status === 'left'
-                  ? 'ring-1 ring-m3-error/45 hover:ring-m3-error border-l-[3.5px] border-l-m3-error'
-                  : status === 'new_transfer'
-                  ? 'ring-1 ring-m3-primary/45 hover:ring-m3-primary border-l-[3.5px] border-l-m3-primary'
+                status === 'new_transfer'
+                  ? 'ring-1 ring-m3-primary/45 hover:ring-m3-primary'
                   : status === 'paused'
-                  ? 'ring-1 ring-m3-outline-variant/50 hover:ring-m3-outline border-l-[3.5px] border-l-slate-400 opacity-85 hover:opacity-100'
-                  : 'ring-1 ring-m3-outline-variant/50 hover:ring-m3-primary/50 border-l-[3.5px] border-l-amber-400 dark:border-l-amber-500';
+                  ? 'ring-1 ring-m3-outline-variant/50 hover:ring-m3-outline opacity-80 hover:opacity-100'
+                  : 'ring-1 ring-m3-outline-variant/50 hover:ring-m3-primary/50';
               const hasMeta = Boolean(m.baptismDate || m.phone || m.note);
 
               return (
@@ -1132,7 +1130,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     canEdit ? 'cursor-pointer' : ''
                   } ${
                     checked && canEdit
-                      ? 'ring-2 ring-m3-primary/60 border-l-[3.5px] border-l-m3-primary'
+                      ? 'ring-2 ring-m3-primary/60'
                       : statusFrameClass
                   }`}
                 >

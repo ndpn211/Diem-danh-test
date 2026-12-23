@@ -519,7 +519,7 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                     <div className="text-[0.6rem] font-medium text-m3-tertiary">
                       TB tháng trước
                     </div>
-                    <div className="text-xs font-bold text-m3-on-surface">{prevAvg}</div>
+                    <div className="text-xs font-bold text-m3-on-surface">{Math.round(prevAvg)}</div>
                   </div>
                 </div>
 
@@ -573,12 +573,12 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                               <div className="flex items-center justify-between gap-3">
                                 <span className="text-m3-on-variant">{m.label}:</span>
                                 <span className="font-bold" style={{ color: m.color }}>
-                                  {pt.hasData ? pt.value : 'Chưa điểm danh'}
+                                  {pt.hasData ? Math.round(pt.value) : 'Chưa điểm danh'}
                                 </span>
                               </div>
                               <div className="flex items-center justify-between gap-3">
                                 <span className="text-m3-tertiary">TB {coreCompare.prevMonthLabel}:</span>
-                                <span className="font-semibold text-m3-on-surface">{prevAvg}</span>
+                                <span className="font-semibold text-m3-on-surface">{Math.round(prevAvg)}</span>
                               </div>
                               {pt.hasData && (
                                 <div
@@ -587,7 +587,7 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                                 >
                                   <span>So với TB T.trước:</span>
                                   <span>
-                                    {dArrow} {formatSigned(delta.diff)} ({formatSigned(delta.percent)}%)
+                                    {dArrow} {formatSigned(Math.round(delta.diff))} ({formatSigned(delta.percent)}%)
                                   </span>
                                 </div>
                               )}
@@ -605,7 +605,7 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                         <LabelList
                           dataKey="value"
                           position="top"
-                          formatter={(val: unknown) => (Number(val) > 0 ? String(val) : '')}
+                          formatter={(val: unknown) => (Number(val) > 0 ? String(Math.round(Number(val))) : '')}
                           style={{ fill: m.color, fontSize: '9.5px', fontWeight: 700 }}
                         />
                       </Bar>
@@ -651,11 +651,11 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                               </div>
                             </td>
                             <td className="py-1.5 px-1 text-center font-bold text-m3-on-surface">
-                              {w.hasData && val !== null ? val : '—'}
+                              {w.hasData && val !== null ? Math.round(val) : '—'}
                             </td>
                             <td className={`py-1.5 px-1.5 text-right font-semibold whitespace-nowrap ${dColor}`}>
                               {delta ? (
-                                `${arrow} ${formatSigned(delta.diff)} (${delta.direction === 'flat' ? '0%' : `${formatSigned(delta.percent)}%`})`
+                                `${arrow} ${formatSigned(Math.round(delta.diff))} (${delta.direction === 'flat' ? '0%' : `${formatSigned(delta.percent)}%`})`
                               ) : (
                                 <span className="text-m3-on-variant/60 font-normal">Chưa có</span>
                               )}
@@ -670,10 +670,10 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                           TB tháng này
                         </td>
                         <td className="py-1.5 px-1 text-center font-bold" style={{ color: m.color }}>
-                          {curAvg}
+                          {Math.round(curAvg)}
                         </td>
                         <td className={`py-1.5 px-1.5 text-right font-bold whitespace-nowrap ${monthDeltaColor}`}>
-                          {`${monthArrow} ${formatSigned(monthDelta.diff)} (${monthDelta.direction === 'flat' ? '0%' : `${formatSigned(monthDelta.percent)}%`})`}
+                          {`${monthArrow} ${formatSigned(Math.round(monthDelta.diff))} (${monthDelta.direction === 'flat' ? '0%' : `${formatSigned(monthDelta.percent)}%`})`}
                         </td>
                       </tr>
                     </tfoot>

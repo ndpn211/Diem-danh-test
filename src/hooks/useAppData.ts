@@ -3,6 +3,7 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   auth,
   BOOTSTRAP_ADMIN_EMAIL,
+  consumeGoogleRedirectResult,
   formatFirestoreErrorForUser,
   SHARED_WORKSPACE_ID,
   signInAnonymouslyUser,
@@ -212,14 +213,26 @@ export function useAppData() {
     void testConnection();
   }, []);
 
-  // Auth listener
+  // Auth listener & handle redirect result (iOS standalone PWA / popup-blocked fallback)
   useEffect(() => {
+    void consumeGoogleRedirectResult()
+      .then((res) => {
+        if (res?.user) {
+          showToast('Đăng nhập Google thành công — đang kiểm tra quyền truy cập.', 'success');
+        }
+      })
+      .catch((err) => {
+        const code = (err as { code?: string } | null)?.code ?? '';
+        if (code && code !== 'auth/popup-closed-by-user') {
+          showToast('Không thể đăng nhập Google trên thiết bị này. Vui lòng mở bằng Safari.', 'error');
+        }
+      });
     const unsub = onAuthStateChanged(auth, (u) => {
       setUser(u);
       setAuthReady(true);
     });
     return unsub;
-  }, []);
+  }, [showToast]);
 
   // Bridge verified Google Cloud RBAC listeners vs unauthenticated / anonymous state
   useEffect(() => {
@@ -537,8 +550,10 @@ export function useAppData() {
   // ---------- Actions ----------
   const handleSignIn = useCallback(async () => {
     try {
-      await signInWithGoogle();
-      showToast('Đăng nhập Google thành công — đang kiểm tra quyền truy cập.', 'success');
+      const result = await signInWithGoogle();
+      if (result?.user) {
+        showToast('Đăng nhập Google thành công — đang kiểm tra quyền truy cập.', 'success');
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       if (!msg.includes('popup-closed-by-user')) {

@@ -1,9 +1,11 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   getAuth,
+  getRedirectResult,
   GoogleAuthProvider,
   signInAnonymously,
   signInWithPopup,
+  signInWithRedirect,
   signOut as firebaseSignOut,
 } from 'firebase/auth';
 import {
@@ -194,8 +196,42 @@ export async function testConnection(): Promise<boolean> {
   }
 }
 
+function isIOSStandalone(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  const isIOSDevice =
+    /iPad|iPhone|iPod/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!isIOSDevice) return false;
+  const navStandalone = (window.navigator as { standalone?: boolean }).standalone === true;
+  const mediaStandalone =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(display-mode: standalone)').matches;
+  return navStandalone || mediaStandalone;
+}
+
+export async function consumeGoogleRedirectResult() {
+  return getRedirectResult(auth);
+}
+
 export async function signInWithGoogle() {
-  return signInWithPopup(auth, googleProvider);
+  if (isIOSStandalone()) {
+    await signInWithRedirect(auth, googleProvider);
+    return null;
+  }
+  try {
+    return await signInWithPopup(auth, googleProvider);
+  } catch (err) {
+    const code = (err as { code?: string } | null)?.code ?? '';
+    if (
+      code === 'auth/popup-blocked' ||
+      code === 'auth/operation-not-supported-in-this-environment'
+    ) {
+      await signInWithRedirect(auth, googleProvider);
+      return null;
+    }
+    throw err;
+  }
 }
 
 export async function signInAnonymouslyUser() {

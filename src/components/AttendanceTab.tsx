@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -12,6 +13,7 @@ import {
   Undo2,
   Users,
   X,
+  XCircle,
 } from 'lucide-react';
 import {
   AttendanceWeekDoc,
@@ -29,6 +31,7 @@ import {
   shiftWeekKey,
 } from '../utils/dates';
 import { DisplayPreferences } from '../hooks/useDisplayPrefs';
+import { useBackButton } from '../hooks/useBackButton';
 import type { AttendanceHistoryEntry } from '../hooks/useAppData';
 import {
   compareGroupsNatural,
@@ -38,6 +41,24 @@ import { BaptismCheckinModal } from './BaptismCheckinModal';
 import { FloatingQuickSearch } from './FloatingQuickSearch';
 import { MeetingCheckinModal } from './MeetingCheckinModal';
 import { getMemberStatusForMonth, makeMonthKey } from '../utils/memberTurnover';
+
+/** 5 core meetings shown in the monthly member detail popup (excludes NTT & NCSS). */
+const CORE_FIVE_MEETING_SPECS: { key: MeetingKey; label: string; bit: number }[] = [
+  { key: 'gospel', label: 'Phúc âm', bit: 2 },
+  { key: 'prayer', label: 'Cầu nguyện', bit: 1 },
+  { key: 'homeMeeting', label: 'Tư gia', bit: 4 },
+  { key: 'smallGroup', label: 'Tổ nhỏ', bit: 8 },
+  { key: 'lordsTable', label: 'Bàn Chúa', bit: 16 },
+];
+
+function countCoreFiveMeetings(mask: number | undefined): number {
+  const m = mask ?? 0;
+  let count = 0;
+  for (const item of CORE_FIVE_MEETING_SPECS) {
+    if (isAttending(m, item.bit)) count += 1;
+  }
+  return count;
+}
 
 interface AttendanceTabProps {
   members: Member[];
@@ -98,6 +119,8 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   const [committing, setCommitting] = useState(false);
   const [activeMeeting, setActiveMeeting] = useState<(typeof MEETINGS)[number] | null>(null);
   const [baptismModalOpen, setBaptismModalOpen] = useState(false);
+  const [detailModal, setDetailModal] = useState<{ member: Member; weekKey: string } | null>(null);
+  useBackButton(Boolean(detailModal), () => setDetailModal(null));
   const hasInitializedFilterRef = useRef<boolean>(roleReady);
   const lastUserKeyRef = useRef<string>(userKey);
 
@@ -613,7 +636,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               Tổng hợp điểm danh {formatMonthYearLabel(selectedYear, selectedMonth)}
             </h3>
             <span className="text-[0.65rem] sm:text-xs text-m3-on-variant">
-              Nhấn vào tên tuần để điểm danh chi tiết
+              Nhấn vào tên hoặc ô tuần để xem chi tiết 5 buổi
             </span>
           </div>
           <div className="w-full overflow-x-auto scroll-smooth-x">
@@ -664,6 +687,10 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               <tbody className="divide-y divide-m3-outline-variant/40">
                 {filteredMembers.map((member) => {
                   let monthTotal = 0;
+                  const defaultWeekKey =
+                    monthWeeks.find((w) => w.weekKey === selectedWeekKey)?.weekKey ??
+                    monthWeeks[0]?.weekKey ??
+                    selectedWeekKey;
                   return (
                     <tr key={member.id} className="hover:bg-m3-surface/60 m3-transition">
                       <td
@@ -672,40 +699,52 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                             ? 'sticky left-0 z-10'
                             : ''
                         } bg-m3-surface-low ${
-                          displayPrefs.compactMobile ? 'px-3 py-2' : 'px-4 py-2.5'
+                          displayPrefs.compactMobile ? 'px-2 py-1.5' : 'px-3 py-2'
                         } border-r border-m3-outline-variant/40`}
                       >
-                        <div className="font-medium text-m3-on-surface whitespace-nowrap">
-                          {member.fullName}
-                        </div>
-                        <div className="text-[0.65rem] sm:text-xs text-m3-on-variant">
-                          {member.group} · {member.category}
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setDetailModal({ member, weekKey: defaultWeekKey })}
+                          className="w-full text-left rounded-xl px-1.5 py-1 hover:bg-m3-primary-container/45 active:scale-[0.99] m3-transition"
+                          title={`Xem chi tiết điểm danh của ${member.fullName}`}
+                        >
+                          <div className="font-medium text-m3-on-surface whitespace-nowrap">
+                            {member.fullName}
+                          </div>
+                          <div className="text-[0.65rem] sm:text-xs text-m3-on-variant">
+                            {member.group} · {member.category}
+                          </div>
+                        </button>
                       </td>
                       {monthWeeks.map((w) => {
-                        const cnt = countMeetings(attendance[w.weekKey]?.records[member.id]);
+                        const cnt = countCoreFiveMeetings(attendance[w.weekKey]?.records[member.id]);
                         monthTotal += cnt;
                         return (
                           <td
                             key={w.weekKey}
-                            className="text-center px-2 py-2.5 border-r border-m3-outline-variant/40 font-mono text-xs tabular-nums"
+                            className="text-center px-1 py-1.5 border-r border-m3-outline-variant/40"
                           >
-                            <span
-                              className={
-                                cnt >= 5
-                                  ? 'font-semibold text-m3-primary'
+                            <button
+                              type="button"
+                              onClick={() => setDetailModal({ member, weekKey: w.weekKey })}
+                              className={`min-h-[34px] min-w-[52px] px-2.5 rounded-full font-mono text-xs tabular-nums m3-transition active:scale-95 ${
+                                cnt === 5
+                                  ? 'font-bold bg-m3-primary-container/75 text-m3-on-primary-container hover:bg-m3-primary-container'
+                                  : cnt >= 3
+                                  ? 'font-semibold text-m3-on-surface hover:bg-m3-surface-high'
                                   : cnt === 0
-                                  ? 'text-m3-on-variant/40'
-                                  : 'text-m3-on-surface'
-                              }
+                                  ? 'text-m3-on-variant/45 hover:bg-m3-surface-high hover:text-m3-on-surface'
+                                  : 'text-m3-on-surface hover:bg-m3-surface-high'
+                              }`}
+                              title={`Xem chi tiết ${member.fullName} · ${formatDateVN(w.startDate)}–${formatDateVN(w.endDate)}`}
                             >
-                              {cnt}/7
-                            </span>
+                              {cnt}/5
+                            </button>
                           </td>
                         );
                       })}
                       <td className="text-center px-3 py-2.5 font-mono text-xs font-semibold tabular-nums text-m3-primary">
-                        {monthTotal}/{monthWeeks.length * 7}
+                        {monthTotal}/{monthWeeks.length * 5}
                       </td>
                     </tr>
                   );
@@ -835,6 +874,163 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
         isViewer={isViewer}
         onSaveMember={onSaveMember}
       />
+
+      {detailModal && (() => {
+        const { member, weekKey } = detailModal;
+        const activeWeek =
+          monthWeeks.find((w) => w.weekKey === weekKey) ??
+          getWeekInfoFromKey(weekKey);
+        const mask = attendance[weekKey]?.records[member.id] ?? 0;
+        const achievedCount = countCoreFiveMeetings(mask);
+        const pct = Math.round((achievedCount / 5) * 100);
+
+        return (
+          <div
+            className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4"
+            onClick={() => setDetailModal(null)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Chi tiết điểm danh ${member.fullName}`}
+              className="w-full sm:max-w-md max-h-[88dvh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-2xl border border-m3-outline-variant/50"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Header: Member Info */}
+              <div className="shrink-0 flex items-start justify-between gap-3 bg-m3-surface border-b border-m3-outline-variant/50 px-5 py-4">
+                <div className="min-w-0">
+                  <h2 className="text-base font-bold text-m3-on-surface leading-snug truncate">
+                    {member.fullName}
+                  </h2>
+                  <p className="text-xs text-m3-on-variant mt-0.5 truncate">
+                    {member.group} · {member.category}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDetailModal(null)}
+                  className="w-9 h-9 -mr-1.5 -mt-0.5 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-high m3-transition shrink-0"
+                  aria-label="Đóng"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                {/* Week Filter Pills (Tuần 1..N of current month) */}
+                <div className="space-y-1.5">
+                  <div className="text-[0.6875rem] font-semibold text-m3-on-variant">
+                    Chọn tuần · {formatMonthYearLabel(selectedYear, selectedMonth)}
+                  </div>
+                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    {monthWeeks.map((w, idx) => {
+                      const isSelected = w.weekKey === weekKey;
+                      const wCount = countCoreFiveMeetings(attendance[w.weekKey]?.records[member.id]);
+                      return (
+                        <button
+                          key={w.weekKey}
+                          type="button"
+                          onClick={() => setDetailModal({ member, weekKey: w.weekKey })}
+                          className={`shrink-0 min-h-[36px] px-3 py-1 rounded-full text-xs font-semibold m3-transition whitespace-nowrap inline-flex items-center gap-1.5 ${
+                            isSelected
+                              ? 'bg-m3-primary text-m3-on-primary shadow-sm'
+                              : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest hover:text-m3-on-surface'
+                          }`}
+                        >
+                          <span>Tuần {idx + 1}</span>
+                          <span
+                            className={`text-[0.65rem] tabular-nums ${
+                              isSelected ? 'opacity-90' : 'opacity-70'
+                            }`}
+                          >
+                            {wCount}/5
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Quick Summary */}
+                <div
+                  className={`rounded-2xl p-3.5 space-y-2 m3-transition ${
+                    achievedCount === 5
+                      ? 'bg-m3-primary-container text-m3-on-primary-container'
+                      : 'bg-m3-surface text-m3-on-surface border border-m3-outline-variant/45'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <div className="text-sm font-bold tabular-nums">
+                        Đạt {achievedCount}/5 buổi
+                      </div>
+                      <div
+                        className={`text-[0.6875rem] tabular-nums mt-0.5 ${
+                          achievedCount === 5 ? 'opacity-85' : 'text-m3-on-variant'
+                        }`}
+                      >
+                        {formatDateVN(activeWeek.startDate)} – {formatDateVN(activeWeek.endDate)}
+                      </div>
+                    </div>
+                    <span
+                      className={`text-sm font-bold tabular-nums px-2.5 py-1 rounded-full ${
+                        achievedCount === 5
+                          ? 'bg-m3-primary text-m3-on-primary'
+                          : 'bg-m3-surface-high text-m3-on-surface'
+                      }`}
+                    >
+                      {pct}%
+                    </span>
+                  </div>
+                  <div
+                    className={`h-2 w-full rounded-full overflow-hidden ${
+                      achievedCount === 5 ? 'bg-black/10 dark:bg-white/15' : 'bg-m3-surface-high'
+                    }`}
+                  >
+                    <div
+                      className="h-full rounded-full bg-m3-primary m3-transition"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+
+                {/* 5 Core Meetings List (Phúc âm, Cầu nguyện, Tư gia, Tổ nhỏ, Bàn Chúa) */}
+                <div className="space-y-2">
+                  <div className="text-[0.6875rem] font-semibold text-m3-on-variant">
+                    Chi tiết 5 hạng mục trong tuần
+                  </div>
+                  <div className="rounded-2xl bg-m3-surface border border-m3-outline-variant/45 divide-y divide-m3-outline-variant/35 overflow-hidden">
+                    {CORE_FIVE_MEETING_SPECS.map((item) => {
+                      const attended = isAttending(mask, item.bit);
+                      return (
+                        <div
+                          key={item.key}
+                          className="flex items-center justify-between gap-3 px-4 py-3"
+                        >
+                          <span className="text-sm font-medium text-m3-on-surface">
+                            {item.label}
+                          </span>
+                          {attended ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-m3-primary-container text-m3-on-primary-container px-2.5 py-1 text-xs font-semibold whitespace-nowrap">
+                              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                              <span>Đã tham gia</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-m3-error-container/75 text-m3-on-error-container px-2.5 py-1 text-xs font-semibold whitespace-nowrap">
+                              <XCircle className="w-3.5 h-3.5 shrink-0" />
+                              <span>Vắng</span>
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

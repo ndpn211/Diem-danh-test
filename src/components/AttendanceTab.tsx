@@ -51,6 +51,14 @@ const CORE_FIVE_MEETING_SPECS: { key: MeetingKey; label: string; bit: number }[]
   { key: 'lordsTable', label: 'Bàn Chúa', bit: 16 },
 ];
 
+const MEETING_ABBR: Partial<Record<MeetingKey, string>> = {
+  gospel: 'PA',
+  prayer: 'CN',
+  homeMeeting: 'TG',
+  smallGroup: 'TN',
+  lordsTable: 'BC',
+};
+
 function countCoreFiveMeetings(mask: number | undefined): number {
   const m = mask ?? 0;
   let count = 0;
@@ -117,6 +125,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   );
   const [pendingChanges, setPendingChanges] = useState<Record<string, number>>({});
   const [committing, setCommitting] = useState(false);
+  const [showMonthDetail, setShowMonthDetail] = useState(false);
   const [activeMeeting, setActiveMeeting] = useState<(typeof MEETINGS)[number] | null>(null);
   const [baptismModalOpen, setBaptismModalOpen] = useState(false);
   const [detailModal, setDetailModal] = useState<{ member: Member; weekKey: string } | null>(null);
@@ -635,9 +644,26 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
             <h3 className="text-sm font-semibold text-m3-on-surface">
               Tổng hợp điểm danh {formatMonthYearLabel(selectedYear, selectedMonth)}
             </h3>
-            <span className="text-[0.65rem] sm:text-xs text-m3-on-variant">
-              Nhấn vào tên hoặc ô tuần để xem chi tiết 5 buổi
-            </span>
+            <div className="flex items-center justify-between sm:justify-end gap-2">
+              <span className="text-[0.65rem] sm:text-xs text-m3-on-variant">
+                {showMonthDetail
+                  ? 'PA · CN · TG · TN · BC (xanh = tham gia)'
+                  : 'Nhấn vào tên hoặc ô tuần để xem chi tiết 5 buổi'}
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowMonthDetail((v) => !v)}
+                aria-pressed={showMonthDetail}
+                className={`shrink-0 inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full text-xs font-semibold m3-transition active:scale-95 ${
+                  showMonthDetail
+                    ? 'bg-m3-primary-container text-m3-on-primary-container'
+                    : 'bg-m3-surface-high text-m3-on-surface hover:bg-m3-primary-container/60'
+                }`}
+              >
+                <ListChecks className="w-4 h-4" />
+                {showMonthDetail ? 'Thu gọn' : 'Hiện chi tiết'}
+              </button>
+            </div>
           </div>
           <div className="w-full overflow-x-auto scroll-smooth-x">
             <table className="w-full border-collapse text-xs sm:text-sm">
@@ -657,7 +683,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                   {monthWeeks.map((w, idx) => (
                     <th
                       key={w.weekKey}
-                      className="text-center px-1.5 sm:px-2 py-2 min-w-[108px] sm:min-w-[132px] border-r border-m3-outline-variant/40"
+                      className={`text-center px-1.5 sm:px-2 py-2 border-r border-m3-outline-variant/40 ${showMonthDetail ? 'min-w-[150px] sm:min-w-[160px]' : 'min-w-[108px] sm:min-w-[132px]'}`}
                     >
                       <button
                         type="button"
@@ -724,6 +750,39 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                             key={w.weekKey}
                             className="text-center px-1 py-1.5 border-r border-m3-outline-variant/40"
                           >
+                            {showMonthDetail ? (
+                              <button
+                                type="button"
+                                onClick={() => setDetailModal({ member, weekKey: w.weekKey })}
+                                className="w-full rounded-2xl px-1 py-1 hover:bg-m3-surface-high m3-transition active:scale-95"
+                                title={`Xem chi tiết ${member.fullName} · ${formatDateVN(w.startDate)}–${formatDateVN(w.endDate)}`}
+                              >
+                                <div className="flex items-center justify-center gap-0.5">
+                                  {CORE_FIVE_MEETING_SPECS.map((item) => {
+                                    const on = isAttending(
+                                      attendance[w.weekKey]?.records[member.id] ?? 0,
+                                      item.bit,
+                                    );
+                                    return (
+                                      <span
+                                        key={item.key}
+                                        title={`${item.label}: ${on ? 'Đã tham gia' : 'Vắng'}`}
+                                        className={`inline-flex items-center justify-center rounded-md px-1 py-0.5 text-[0.6rem] font-bold leading-none ${
+                                          on
+                                            ? 'bg-emerald-500/25 text-emerald-700 dark:text-emerald-300'
+                                            : 'bg-m3-error-container/40 text-m3-on-surface/40 line-through'
+                                        }`}
+                                      >
+                                        {MEETING_ABBR[item.key]}
+                                      </span>
+                                    );
+                                  })}
+                                </div>
+                                <div className="mt-0.5 font-mono text-[0.6rem] tabular-nums text-m3-on-variant">
+                                  {cnt}/5
+                                </div>
+                              </button>
+                            ) : (
                             <button
                               type="button"
                               onClick={() => setDetailModal({ member, weekKey: w.weekKey })}
@@ -740,6 +799,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                             >
                               {cnt}/5
                             </button>
+                            )}
                           </td>
                         );
                       })}

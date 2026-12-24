@@ -23,15 +23,7 @@ export const SHARED_WORKSPACE_ID = 'tan-phu';
 export const BOOTSTRAP_ADMIN_EMAIL = 'ndpn211@gmail.com';
 export const MAX_LEADERS = 10;
 
-const resolvedFirebaseConfig = {
-  ...firebaseConfig,
-  authDomain:
-    typeof window !== 'undefined' && window.location.hostname === 'diem-danh-test.vercel.app'
-      ? window.location.hostname
-      : firebaseConfig.authDomain,
-};
-
-const app = getApps().length > 0 ? getApp() : initializeApp(resolvedFirebaseConfig);
+const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
 let firestoreInstance: Firestore;
 try {

@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Copy,
   Droplets,
+  ListChecks,
   Loader2,
   Lock,
   RotateCcw,

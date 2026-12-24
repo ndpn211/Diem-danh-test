@@ -400,6 +400,34 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                   </div>
                 </div>
 
+                {/* Preview: valid members vs excluded "*" (Ấu nhi / Thiếu nhi) */}
+                {parsed.excludedMembers !== undefined && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="rounded-2xl bg-m3-primary-container text-m3-on-primary-container p-3">
+                      <div className="text-[0.7rem] font-semibold opacity-80">Thành viên hợp lệ (tính vào tổng)</div>
+                      <div className="text-xl font-bold tabular-nums">{parsed.members.length}</div>
+                    </div>
+                    <div className="rounded-2xl bg-m3-surface-high text-m3-on-surface p-3">
+                      <div className="text-[0.7rem] font-semibold text-m3-on-variant">Ấu nhi / Thiếu nhi "*" (đã loại trừ)</div>
+                      <div className="text-xl font-bold tabular-nums">{parsed.excludedMembers.length}</div>
+                    </div>
+                  </div>
+                )}
+                {parsed.excludedMembers && parsed.excludedMembers.length > 0 && (
+                  <details className="rounded-2xl bg-m3-surface-low p-3 text-xs text-m3-on-surface">
+                    <summary className="cursor-pointer font-semibold">
+                      Xem {parsed.excludedMembers.length} mục "*" bị loại khỏi tổng
+                    </summary>
+                    <ul className="mt-2 max-h-32 overflow-y-auto space-y-0.5 pl-4 list-disc">
+                      {parsed.excludedMembers.slice(0, 100).map((x, i) => (
+                        <li key={i}>
+                          [{x.sheet}] dòng {x.rowNumber}: {x.fullName} · {x.reason}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+
                 {/* Validation Errors & Warnings */}
                 {errorIssues.length > 0 && (
                   <div className="rounded-2xl bg-m3-error-container/80 p-3.5 space-y-1.5 text-m3-on-error-container">

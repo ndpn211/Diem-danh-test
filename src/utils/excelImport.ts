@@ -58,6 +58,13 @@ export interface ParsedTargetRow {
   monthly: number;
 }
 
+export interface ExcludedStarMember {
+  sheet: string;
+  rowNumber: number;
+  fullName: string;
+  reason: string;
+}
+
 export interface ParsedImportResult {
   fileName: string;
   detectedSheets: ImportSheetType[];
@@ -69,6 +76,8 @@ export interface ParsedImportResult {
   issues: ImportIssue[];
   totalValidRows: number;
   hasBlockingErrors: boolean;
+  /** Ấu nhi / Thiếu nhi ("*") — kept out of totals and attendance rates. */
+  excludedMembers?: ExcludedStarMember[];
 }
 
 // ---------- Normalization Helpers ----------
@@ -104,8 +113,18 @@ function parseBoolCell(val: unknown): boolean | null {
   if (['0', 'khong', 'k', 'false', 'no', 'n', 'vang', 'o'].includes(s)) {
     return false;
   }
-  if (String(val).includes('✓') || String(val).includes('✔') || String(val).trim() === '*') return true;
+  if (String(val).includes('✓') || String(val).includes('✔') || String(val).trim() === '*') return null; // "*" = Ấu nhi/Thiếu nhi marker, never counts as attended
   return null;
+}
+
+function isStarCell(val: unknown): boolean {
+  return String(val ?? '').trim() === '*';
+}
+
+function isChildGroupLabel(val: unknown): boolean {
+  const n = normalizeText(val);
+  if (!n) return false;
+  return n === 'nhi' || n === 'au' || n.includes('au nhi') || n.includes('thieu nhi');
 }
 
 function parseNumberCell(val: unknown): number | null {
@@ -519,6 +538,7 @@ function parseMonthlyMatrixWorkbook(
   const existingByName = new Map<string, Member>();
   existingMembers.forEach((m) => existingByName.set(normalizePersonName(m.fullName), m));
 
+  const excludedMembers: ExcludedStarMember[] = [];
   const memberMap = new Map<string, ParsedMemberRow>();
   const weekMap = new Map<string, AttendanceWeekDoc>();
   const attendanceRows: ParsedAttendanceRow[] = [];
@@ -549,6 +569,7 @@ function parseMonthlyMatrixWorkbook(
     let categoryCol = -1;
 
     const maxScan = Math.min(20, rawRows.length);
+    let sttCol = -1;
     for (let r = 0; r < maxScan; r++) {
       const row = rawRows[r] || [];
       let meetingHits = 0;
@@ -559,10 +580,12 @@ function parseMonthlyMatrixWorkbook(
       let tmpBirth = -1;
       let tmpGender = -1;
       let tmpCat = -1;
+      let tmpStt = -1;
 
       for (let c = 0; c < row.length; c++) {
         const norm = normalizeText(row[c]);
         if (!norm) continue;
+        if (norm === 'stt' && tmpStt === -1) tmpStt = c;
         if (norm === 'ho' && tmpHo === -1) tmpHo = c;
         else if (norm === 'ten' && tmpTen === -1) tmpTen = c;
         else if ((norm === 'ho ten' || norm === 'ho va ten') && tmpFull === -1) tmpFull = c;
@@ -573,7 +596,9 @@ function parseMonthlyMatrixWorkbook(
         if (matchMeetingHeaderKey(row[c])) meetingHits++;
       }
 
-      if (meetingHits >= 4 && ((tmpHo !== -1 && tmpTen !== -1) || tmpFull !== -1)) {
+      const hasHoTen = (tmpHo !== -1 && tmpTen !== -1) || tmpFull !== -1;
+      if ((meetingHits >= 4 && hasHoTen) || (tmpStt !== -1 && tmpHo !== -1 && tmpTen !== -1 && r < 15)) {
+        sttCol = tmpStt;
         headerRowIdx = r;
         hoCol = tmpHo;
         tenCol = tmpTen;
@@ -719,6 +744,23 @@ function parseMonthlyMatrixWorkbook(
       // Ignore pure numbers/symbols in name column
       if (!/[a-zA-ZÀ-ỹ]/.test(fullName)) continue;
 
+      // "*" rule: Ấu nhi / Thiếu nhi are never counted in totals or attendance rates
+      {
+        const rawCatCell = categoryCol !== -1 ? row[categoryCol] : '';
+        const rawGroupCell = groupCol !== -1 ? row[groupCol] : '';
+        const hasStar =
+          row.some((cell, ci) => ci !== hoCol && ci !== tenCol && ci !== fullNameCol && isStarCell(cell));
+        if (hasStar || isChildGroupLabel(rawCatCell) || isChildGroupLabel(rawGroupCell)) {
+          excludedMembers.push({
+            sheet: sheetEntry.name,
+            rowNumber: r + 1,
+            fullName,
+            reason: 'Ấu nhi / Thiếu nhi - *',
+          });
+          continue;
+        }
+      }
+
       const normName = normalizePersonName(fullName);
       const existing = existingByName.get(normName) || null;
       const prevParsed = memberMap.get(normName);
@@ -820,6 +862,7 @@ function parseMonthlyMatrixWorkbook(
     issues,
     totalValidRows,
     hasBlockingErrors: validMonthSheetCount === 0 || totalValidRows === 0,
+    excludedMembers,
   };
 }
 

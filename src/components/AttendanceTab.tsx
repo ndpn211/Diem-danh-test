@@ -770,7 +770,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                                         title={`${item.label}: ${on ? 'Đã tham gia' : 'Vắng'}`}
                                         className={`inline-flex items-center justify-center rounded-md px-1 py-0.5 text-[0.6rem] font-bold leading-none ${
                                           on
-                                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/25 dark:text-emerald-200'
+                                            ? 'bg-emerald-500 text-white ring-1 ring-emerald-400/70 shadow-sm'
                                             : 'bg-red-100 text-red-800 dark:bg-red-500/25 dark:text-red-200'
                                         }`}
                                       >
@@ -1050,12 +1050,12 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                               return (
                                 <td key={w.weekKey} className="px-1.5 py-1.5 text-center">
                                   {on ? (
-                                    <span className="inline-flex items-center justify-center gap-1 w-full rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-500/25 dark:text-emerald-200 px-2 py-1.5 text-xs font-semibold whitespace-nowrap">
+                                    <span className="inline-flex items-center justify-center gap-1 w-full rounded-lg bg-emerald-500 text-white dark:bg-emerald-500 dark:text-white ring-2 ring-emerald-400/60 shadow-sm px-2 py-1.5 text-xs font-bold whitespace-nowrap">
                                       <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                                       Có
                                     </span>
                                   ) : (
-                                    <span className="inline-flex items-center justify-center gap-1 w-full rounded-lg bg-red-100 text-red-800 dark:bg-red-500/25 dark:text-red-200 px-2 py-1.5 text-xs font-semibold whitespace-nowrap">
+                                    <span className="inline-flex items-center justify-center gap-1 w-full rounded-lg bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-200 px-2 py-1.5 text-xs font-medium whitespace-nowrap">
                                       <XCircle className="w-3.5 h-3.5 shrink-0" />
                                       Vắng
                                     </span>

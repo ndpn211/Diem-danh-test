@@ -770,8 +770,8 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                                         title={`${item.label}: ${on ? 'Đã tham gia' : 'Vắng'}`}
                                         className={`inline-flex items-center justify-center rounded-md px-1 py-0.5 text-[0.6rem] font-bold leading-none ${
                                           on
-                                            ? 'bg-emerald-500/25 text-emerald-700 dark:text-emerald-300'
-                                            : 'bg-m3-error-container/40 text-m3-on-surface/40 line-through'
+                                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/25 dark:text-emerald-200'
+                                            : 'bg-red-100 text-red-800 dark:bg-red-500/25 dark:text-red-200'
                                         }`}
                                       >
                                         {MEETING_ABBR[item.key]}
@@ -944,77 +944,46 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
         const mask = attendance[weekKey]?.records[member.id] ?? 0;
         const achievedCount = countCoreFiveMeetings(mask);
         const pct = Math.round((achievedCount / 5) * 100);
+        const monthAchieved = monthWeeks.reduce(
+          (sum, w) => sum + countCoreFiveMeetings(attendance[w.weekKey]?.records[member.id]),
+          0,
+        );
 
         return (
           <div
-            className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4"
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-2 sm:p-3"
             onClick={() => setDetailModal(null)}
           >
             <div
               role="dialog"
               aria-modal="true"
               aria-label={`Chi tiết điểm danh ${member.fullName}`}
-              className="w-full sm:max-w-md max-h-[88dvh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-2xl border border-m3-outline-variant/50"
+              className="w-[95vw] max-w-5xl h-[92dvh] flex flex-col overflow-hidden rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-2xl border border-m3-outline-variant/50"
               onClick={(e) => e.stopPropagation()}
             >
-              {/* Header: Member Info */}
               <div className="shrink-0 flex items-start justify-between gap-3 bg-m3-surface border-b border-m3-outline-variant/50 px-5 py-4">
                 <div className="min-w-0">
                   <h2 className="text-base font-bold text-m3-on-surface leading-snug truncate">
                     {member.fullName}
                   </h2>
                   <p className="text-xs text-m3-on-variant mt-0.5 truncate">
-                    {member.group} · {member.category}
+                    {member.group} · {member.category} · {formatMonthYearLabel(selectedYear, selectedMonth)}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setDetailModal(null)}
-                  className="w-9 h-9 -mr-1.5 -mt-0.5 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-high m3-transition shrink-0"
+                  className="w-10 h-10 -mr-2 -mt-1 flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
                   aria-label="Đóng"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-                {/* Week Filter Pills (Tuần 1..N of current month) */}
-                <div className="space-y-1.5">
-                  <div className="text-[0.6875rem] font-semibold text-m3-on-variant">
-                    Chọn tuần · {formatMonthYearLabel(selectedYear, selectedMonth)}
-                  </div>
-                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                    {monthWeeks.map((w, idx) => {
-                      const isSelected = w.weekKey === weekKey;
-                      const wCount = countCoreFiveMeetings(attendance[w.weekKey]?.records[member.id]);
-                      return (
-                        <button
-                          key={w.weekKey}
-                          type="button"
-                          onClick={() => setDetailModal({ member, weekKey: w.weekKey })}
-                          className={`shrink-0 min-h-[36px] px-3 py-1 rounded-full text-xs font-semibold m3-transition whitespace-nowrap inline-flex items-center gap-1.5 ${
-                            isSelected
-                              ? 'bg-m3-primary text-m3-on-primary shadow-sm'
-                              : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest hover:text-m3-on-surface'
-                          }`}
-                        >
-                          <span>Tuần {idx + 1}</span>
-                          <span
-                            className={`text-[0.65rem] tabular-nums ${
-                              isSelected ? 'opacity-90' : 'opacity-70'
-                            }`}
-                          >
-                            {wCount}/5
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Quick Summary */}
+              <div className="flex-1 overflow-y-auto px-3 sm:px-5 py-4 space-y-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                {/* Quick summary of selected week */}
                 <div
-                  className={`rounded-2xl p-3.5 space-y-2 m3-transition ${
+                  className={`rounded-2xl p-3.5 space-y-2 ${
                     achievedCount === 5
                       ? 'bg-m3-primary-container text-m3-on-primary-container'
                       : 'bg-m3-surface text-m3-on-surface border border-m3-outline-variant/45'
@@ -1023,68 +992,91 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <div className="text-sm font-bold tabular-nums">
-                        Đạt {achievedCount}/5 buổi
+                        Tuần đang chọn: Đạt {achievedCount}/5 buổi
                       </div>
-                      <div
-                        className={`text-[0.6875rem] tabular-nums mt-0.5 ${
-                          achievedCount === 5 ? 'opacity-85' : 'text-m3-on-variant'
-                        }`}
-                      >
-                        {formatDateVN(activeWeek.startDate)} – {formatDateVN(activeWeek.endDate)}
+                      <div className="text-[0.6875rem] tabular-nums mt-0.5 opacity-80">
+                        {formatDateVN(activeWeek.startDate)} – {formatDateVN(activeWeek.endDate)} · Cả tháng {monthAchieved}/{monthWeeks.length * 5}
                       </div>
                     </div>
-                    <span
-                      className={`text-sm font-bold tabular-nums px-2.5 py-1 rounded-full ${
-                        achievedCount === 5
-                          ? 'bg-m3-primary text-m3-on-primary'
-                          : 'bg-m3-surface-high text-m3-on-surface'
-                      }`}
-                    >
+                    <span className="text-sm font-bold tabular-nums px-2.5 py-1 rounded-full bg-m3-primary text-m3-on-primary">
                       {pct}%
                     </span>
                   </div>
-                  <div
-                    className={`h-2 w-full rounded-full overflow-hidden ${
-                      achievedCount === 5 ? 'bg-black/10 dark:bg-white/15' : 'bg-m3-surface-high'
-                    }`}
-                  >
-                    <div
-                      className="h-full rounded-full bg-m3-primary m3-transition"
-                      style={{ width: `${pct}%` }}
-                    />
+                  <div className="h-2 w-full rounded-full overflow-hidden bg-black/10 dark:bg-white/15">
+                    <div className="h-full rounded-full bg-m3-primary m3-transition" style={{ width: `${pct}%` }} />
                   </div>
                 </div>
 
-                {/* 5 Core Meetings List (Phúc âm, Cầu nguyện, Tư gia, Tổ nhỏ, Bàn Chúa) */}
-                <div className="space-y-2">
-                  <div className="text-[0.6875rem] font-semibold text-m3-on-variant">
-                    Chi tiết 5 hạng mục trong tuần
-                  </div>
-                  <div className="rounded-2xl bg-m3-surface border border-m3-outline-variant/45 divide-y divide-m3-outline-variant/35 overflow-hidden">
-                    {CORE_FIVE_MEETING_SPECS.map((item) => {
-                      const attended = isAttending(mask, item.bit);
-                      return (
-                        <div
-                          key={item.key}
-                          className="flex items-center justify-between gap-3 px-4 py-3"
-                        >
-                          <span className="text-sm font-medium text-m3-on-surface">
-                            {item.label}
-                          </span>
-                          {attended ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-m3-primary-container text-m3-on-primary-container px-2.5 py-1 text-xs font-semibold whitespace-nowrap">
-                              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                              <span>Đã tham gia</span>
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-m3-error-container/75 text-m3-on-error-container px-2.5 py-1 text-xs font-semibold whitespace-nowrap">
-                              <XCircle className="w-3.5 h-3.5 shrink-0" />
-                              <span>Vắng</span>
-                            </span>
-                          )}
-                        </div>
-                      );
-                    })}
+                {/* Matrix: 5 meetings (rows, sticky left) x weeks (columns) */}
+                <div className="rounded-2xl bg-m3-surface border border-m3-outline-variant/45 overflow-hidden">
+                  <div className="overflow-x-auto scroll-smooth-x">
+                    <table className="w-full border-collapse text-xs sm:text-sm">
+                      <thead>
+                        <tr className="border-b border-m3-outline-variant/50">
+                          <th className="sticky left-0 z-10 bg-m3-surface text-left font-semibold px-3 py-2.5 min-w-[110px] border-r border-m3-outline-variant/50">
+                            Hạng mục
+                          </th>
+                          {monthWeeks.map((w, idx) => {
+                            const isSel = w.weekKey === weekKey;
+                            return (
+                              <th key={w.weekKey} className="px-1.5 py-2 min-w-[96px] text-center">
+                                <button
+                                  type="button"
+                                  onClick={() => setDetailModal({ member, weekKey: w.weekKey })}
+                                  className={`w-full rounded-xl px-2 py-1.5 m3-transition ${
+                                    isSel
+                                      ? 'bg-m3-primary text-m3-on-primary shadow-sm'
+                                      : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest'
+                                  }`}
+                                >
+                                  <div className="text-xs font-semibold whitespace-nowrap">Tuần {idx + 1}</div>
+                                  <div className="text-[0.6rem] font-mono tabular-nums opacity-80 whitespace-nowrap">
+                                    {formatDateVN(w.startDate)}
+                                  </div>
+                                </button>
+                              </th>
+                            );
+                          })}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-m3-outline-variant/35">
+                        {CORE_FIVE_MEETING_SPECS.map((item) => (
+                          <tr key={item.key}>
+                            <td className="sticky left-0 z-10 bg-m3-surface px-3 py-2.5 font-medium whitespace-nowrap border-r border-m3-outline-variant/50">
+                              {item.label}
+                            </td>
+                            {monthWeeks.map((w) => {
+                              const on = isAttending(attendance[w.weekKey]?.records[member.id] ?? 0, item.bit);
+                              return (
+                                <td key={w.weekKey} className="px-1.5 py-1.5 text-center">
+                                  {on ? (
+                                    <span className="inline-flex items-center justify-center gap-1 w-full rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-500/25 dark:text-emerald-200 px-2 py-1.5 text-xs font-semibold whitespace-nowrap">
+                                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                      Có
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center justify-center gap-1 w-full rounded-lg bg-red-100 text-red-800 dark:bg-red-500/25 dark:text-red-200 px-2 py-1.5 text-xs font-semibold whitespace-nowrap">
+                                      <XCircle className="w-3.5 h-3.5 shrink-0" />
+                                      Vắng
+                                    </span>
+                                  )}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                        <tr className="bg-m3-surface-low">
+                          <td className="sticky left-0 z-10 bg-m3-surface-low px-3 py-2.5 font-bold border-r border-m3-outline-variant/50">
+                            Tổng
+                          </td>
+                          {monthWeeks.map((w) => (
+                            <td key={w.weekKey} className="px-1.5 py-2.5 text-center font-mono font-bold tabular-nums text-m3-primary">
+                              {countCoreFiveMeetings(attendance[w.weekKey]?.records[member.id])}/5
+                            </td>
+                          ))}
+                        </tr>
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               </div>

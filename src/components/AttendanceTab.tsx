@@ -951,17 +951,17 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
 
         return (
           <div
-            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-2 sm:p-3"
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-3"
             onClick={() => setDetailModal(null)}
           >
             <div
               role="dialog"
               aria-modal="true"
               aria-label={`Chi tiết điểm danh ${member.fullName}`}
-              className="w-[95vw] max-w-5xl h-[92dvh] flex flex-col overflow-hidden rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-2xl border border-m3-outline-variant/50"
+              className="w-full h-full sm:w-[95vw] sm:max-w-5xl sm:h-[92dvh] flex flex-col overflow-hidden rounded-none sm:rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-2xl border border-m3-outline-variant/50"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="shrink-0 flex items-start justify-between gap-3 bg-m3-surface border-b border-m3-outline-variant/50 px-5 py-4">
+              <div className="shrink-0 flex items-start justify-between gap-3 bg-m3-surface border-b border-m3-outline-variant/50 px-3 sm:px-5 py-2.5 sm:py-4 pt-[max(0.625rem,env(safe-area-inset-top))]">
                 <div className="min-w-0">
                   <h2 className="text-base font-bold text-m3-on-surface leading-snug truncate">
                     {member.fullName}
@@ -973,17 +973,17 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setDetailModal(null)}
-                  className="w-10 h-10 -mr-2 -mt-1 flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
+                  className="w-10 h-10 -mr-1 flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
                   aria-label="Đóng"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto px-3 sm:px-5 py-4 space-y-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+              <div className="flex-1 overflow-y-auto px-2 sm:px-5 py-2.5 sm:py-4 space-y-2.5 sm:space-y-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 {/* Quick summary of selected week */}
                 <div
-                  className={`rounded-2xl p-3.5 space-y-2 ${
+                  className={`rounded-2xl p-2.5 sm:p-3.5 space-y-1.5 sm:space-y-2 ${
                     achievedCount === 5
                       ? 'bg-m3-primary-container text-m3-on-primary-container'
                       : 'bg-m3-surface text-m3-on-surface border border-m3-outline-variant/45'
@@ -1013,17 +1013,17 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                     <table className="w-full border-collapse text-xs sm:text-sm">
                       <thead>
                         <tr className="border-b border-m3-outline-variant/50">
-                          <th className="sticky left-0 z-10 bg-m3-surface text-left font-semibold px-3 py-2.5 min-w-[110px] border-r border-m3-outline-variant/50">
+                          <th className="sticky left-0 z-10 bg-m3-surface text-left font-semibold px-2 sm:px-3 py-2 sm:py-2.5 min-w-[84px] sm:min-w-[110px] border-r border-m3-outline-variant/50">
                             Hạng mục
                           </th>
                           {monthWeeks.map((w, idx) => {
                             const isSel = w.weekKey === weekKey;
                             return (
-                              <th key={w.weekKey} className="px-1.5 py-2 min-w-[96px] text-center">
+                              <th key={w.weekKey} className="px-1 py-1.5 min-w-[72px] sm:min-w-[96px] text-center">
                                 <button
                                   type="button"
                                   onClick={() => setDetailModal({ member, weekKey: w.weekKey })}
-                                  className={`w-full rounded-xl px-2 py-1.5 m3-transition ${
+                                  className={`w-full rounded-xl px-1 sm:px-2 py-1 sm:py-1.5 m3-transition ${
                                     isSel
                                       ? 'bg-m3-primary text-m3-on-primary shadow-sm'
                                       : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest'
@@ -1042,13 +1042,13 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                       <tbody className="divide-y divide-m3-outline-variant/35">
                         {CORE_FIVE_MEETING_SPECS.map((item) => (
                           <tr key={item.key}>
-                            <td className="sticky left-0 z-10 bg-m3-surface px-3 py-2.5 font-medium whitespace-nowrap border-r border-m3-outline-variant/50">
+                            <td className="sticky left-0 z-10 bg-m3-surface px-2 sm:px-3 py-2 sm:py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap border-r border-m3-outline-variant/50">
                               {item.label}
                             </td>
                             {monthWeeks.map((w) => {
                               const on = isAttending(attendance[w.weekKey]?.records[member.id] ?? 0, item.bit);
                               return (
-                                <td key={w.weekKey} className="px-1.5 py-1.5 text-center">
+                                <td key={w.weekKey} className="px-1 py-1 sm:px-1.5 sm:py-1.5 text-center">
                                   {on ? (
                                     <span className="inline-flex items-center justify-center gap-1 w-full rounded-lg bg-emerald-500 text-white dark:bg-emerald-500 dark:text-white ring-2 ring-emerald-400/60 shadow-sm px-2 py-1.5 text-xs font-bold whitespace-nowrap">
                                       <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />

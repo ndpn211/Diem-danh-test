@@ -961,7 +961,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               className="w-full h-full sm:w-[95vw] sm:max-w-5xl sm:h-[92dvh] [@media(max-height:500px)]:!w-full [@media(max-height:500px)]:!max-w-none [@media(max-height:500px)]:!h-full flex flex-col overflow-hidden rounded-none sm:rounded-3xl [@media(max-height:500px)]:!rounded-none bg-m3-surface-low text-m3-on-surface shadow-2xl border border-m3-outline-variant/50"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="shrink-0 flex items-start justify-between gap-3 bg-m3-surface border-b border-m3-outline-variant/50 px-3 sm:px-5 py-2.5 sm:py-4 pt-[max(0.625rem,env(safe-area-inset-top))] [@media(max-height:500px)]:!py-1.5 [@media(max-height:500px)]:!pt-1.5 [@media(max-height:500px)]:pl-[max(0.75rem,env(safe-area-inset-left))]">
+              <div className="shrink-0 flex items-start justify-between gap-3 [@media(max-height:500px)]:hidden bg-m3-surface border-b border-m3-outline-variant/50 px-3 sm:px-5 py-2.5 sm:py-4 pt-[max(0.625rem,env(safe-area-inset-top))] [@media(max-height:500px)]:!py-1.5 [@media(max-height:500px)]:!pt-1.5 [@media(max-height:500px)]:pl-[max(0.75rem,env(safe-area-inset-left))]">
                 <div className="min-w-0">
                   <h2 className="text-base font-bold text-m3-on-surface leading-snug truncate">
                     {member.fullName}
@@ -989,7 +989,8 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                       : 'bg-m3-surface text-m3-on-surface border border-m3-outline-variant/45'
                   }`}
                 >
-                  <div className="hidden [@media(max-height:500px)]:block">
+                  <div className="hidden [@media(max-height:500px)]:block relative pr-8">
+                    <button type="button" onClick={() => setDetailModal(null)} aria-label="Đóng" className="absolute -top-1 -right-1 w-8 h-8 flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface"><X className="w-4 h-4" /></button>
                     <div className="text-sm font-bold leading-tight">{member.fullName}</div>
                     <div className="text-[0.65rem] opacity-80">{member.group} · {member.category}</div>
                   </div>
@@ -1017,7 +1018,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                     <table className="w-full border-collapse text-xs sm:text-sm [@media(max-height:500px)]:text-[0.65rem] [@media(max-height:500px)]:table-fixed">
                       <thead>
                         <tr className="border-b border-m3-outline-variant/50">
-                          <th className="sticky left-0 z-10 bg-m3-surface text-left font-semibold px-2 sm:px-3 py-2 sm:py-2.5 min-w-[84px] sm:min-w-[110px] [@media(max-height:500px)]:!min-w-0 [@media(max-height:500px)]:!w-[84px] border-r border-m3-outline-variant/50">
+                          <th className="sticky left-0 z-10 bg-m3-surface text-left font-semibold px-2 sm:px-3 py-2 sm:py-2.5 min-w-[84px] sm:min-w-[110px] [@media(max-height:500px)]:!min-w-0 [@media(max-height:500px)]:!w-[96px] [@media(max-height:500px)]:!px-1 border-r border-m3-outline-variant/50">
                             Hạng mục
                           </th>
                           {monthWeeks.map((w, idx) => {
@@ -1046,7 +1047,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                       <tbody className="divide-y divide-m3-outline-variant/35">
                         {CORE_FIVE_MEETING_SPECS.map((item) => (
                           <tr key={item.key}>
-                            <td className="sticky left-0 z-10 bg-m3-surface px-2 sm:px-3 py-2 sm:py-2.5 [@media(max-height:500px)]:!py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap border-r border-m3-outline-variant/50">
+                            <td className="sticky left-0 z-10 bg-m3-surface px-2 sm:px-3 py-2 sm:py-2.5 [@media(max-height:500px)]:!px-1 [@media(max-height:500px)]:!text-[0.6rem] [@media(max-height:500px)]:!whitespace-normal [@media(max-height:500px)]:!leading-tight [@media(max-height:500px)]:!py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap border-r border-m3-outline-variant/50">
                               {item.label}
                             </td>
                             {monthWeeks.map((w) => {

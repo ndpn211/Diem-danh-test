@@ -33,6 +33,12 @@ import {
 import { formatDateVN, formatFullDateVN } from '../utils/dates';
 import { BaptismHistoryModal } from './BaptismHistoryModal';
 import { ConfirmModal } from './ConfirmModal';
+import {
+  buildDuplicateIndex,
+  describeDuplicate,
+  findNameMatches,
+  type DupSource,
+} from '../utils/duplicates';
 import { FloatingQuickSearch } from './FloatingQuickSearch';
 import { NsvBadge } from './NsvBadge';
 import {
@@ -135,6 +141,10 @@ interface MembersTabProps {
   attendance?: Record<string, AttendanceWeekDoc>;
   onSaveMember: (member: Member, isNew: boolean) => Promise<void>;
   onDeleteMembers: (ids: string[]) => Promise<void>;
+  /** Only Super Admin may delete members. */
+  canDelete?: boolean;
+  /** Members of the other phòng nhóm, used for cross-room duplicate warnings. */
+  otherWorkspaces?: DupSource[];
   onDeleteGroup?: (groupName: string) => Promise<void>;
   displayPrefs: DisplayPreferences;
   canEdit?: boolean;
@@ -168,6 +178,8 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   attendance = {},
   onSaveMember,
   onDeleteMembers,
+  canDelete = false,
+  otherWorkspaces = [],
   onDeleteGroup,
   displayPrefs,
   canEdit = true,
@@ -238,6 +250,8 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const [monthStatusFilter, setMonthStatusFilter] = useState<'ALL' | 'ACTIVE' | 'JOINED' | 'LEFT'>('ALL');
   const [baptismFilter, setBaptismFilter] = useState<'ALL' | 'HAS' | 'NONE'>('ALL');
   const [nsvFilter, setNsvFilter] = useState<'ALL' | 'YES' | 'NO'>('ALL');
+  const [dupOnly, setDupOnly] = useState(false);
+  const [dupAckKey, setDupAckKey] = useState('');
   const [meetingFilters, setMeetingFilters] = useState<Partial<Record<MeetingKey, 'YES' | 'NO'>>>({});
   const [advancedFilterOpen, setAdvancedFilterOpen] = useState(false);
   const [birthYear, setBirthYear] = useState('');
@@ -365,6 +379,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const activeExtraFilterCount =
     (baptismFilter !== 'ALL' ? 1 : 0) +
     (nsvFilter !== 'ALL' ? 1 : 0) +
+    (dupOnly ? 1 : 0) +
     activeMeetingFilterCount;
 
   const hasAnyFilterActive =
@@ -381,6 +396,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     setSearchQuery('');
     setBaptismFilter('ALL');
     setNsvFilter('ALL');
+    setDupOnly(false);
     setMeetingFilters({});
   };
 
@@ -392,6 +408,11 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       return next;
     });
   };
+
+  const duplicateIndex = useMemo(
+    () => buildDuplicateIndex(members, workspaceLabel, otherWorkspaces),
+    [members, workspaceLabel, otherWorkspaces]
+  );
 
   const filteredMembers = useMemo(() => {
     return baseFilteredMembers
@@ -409,6 +430,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
 
         if (nsvFilter === 'YES' && !isInStudentDorm(m)) return false;
         if (nsvFilter === 'NO' && isInStudentDorm(m)) return false;
+        if (dupOnly && !duplicateIndex.has(m.id)) return false;
 
         if (activeMeetingFilterCount > 0) {
           const mask = memberMeetingMaskInMonth.get(m.id) ?? 0;
@@ -430,6 +452,8 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     filterMonthKey,
     baptismFilter,
     nsvFilter,
+    dupOnly,
+    duplicateIndex,
     meetingFilters,
     activeMeetingFilterCount,
     memberMeetingMaskInMonth,
@@ -781,6 +805,27 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       inStudentDorm: form.inStudentDorm,
       ...(editingMember?.activeMonths ? { activeMonths: editingMember.activeMonths } : {}),
     };
+    const matches = findNameMatches(
+      name,
+      editingMember?.id,
+      members,
+      workspaceLabel,
+      otherWorkspaces,
+      cleanBirthYear,
+      gender
+    );
+    if (matches.length > 0) {
+      const key = `${name}|${cleanBirthYear}|${gender}|${matches.length}`;
+      if (dupAckKey !== key) {
+        const where = Array.from(new Set(matches.map((x) => x.workspace))).join(', ');
+        const strong = matches.some((x) => x.strong);
+        setFormError(
+          `⚠ ${strong ? 'TRÙNG CẢ Họ tên + Năm sinh + Giới tính' : 'Trùng tên'} với thành viên đã có tại: ${where}. Bấm lưu lần nữa nếu vẫn muốn lưu.`
+        );
+        setDupAckKey(key);
+        return;
+      }
+    }
     await onSaveMember(member, !editingMember);
     setModalOpen(false);
   };
@@ -788,6 +833,10 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const handleConfirmDelete = async () => {
     const ids = Array.from(selectedIds);
     setConfirmDeleteOpen(false);
+    if (!canDelete) {
+      onToast?.('Chỉ Super Admin mới có quyền xóa danh sách', 'error');
+      return;
+    }
     try {
       await onDeleteMembers(ids);
     } catch (err) {
@@ -800,6 +849,10 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     if (!singleDeleteTarget) return;
     const id = singleDeleteTarget.id;
     setSingleDeleteTarget(null);
+    if (!canDelete) {
+      onToast?.('Chỉ Super Admin mới có quyền xóa danh sách', 'error');
+      return;
+    }
     try {
       await onDeleteMembers([id]);
     } catch (err) {
@@ -900,6 +953,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           </div>
 
           {canEdit &&
+            canDelete &&
             onDeleteGroup &&
             groupFilter !== 'ALL' &&
             groupFilter !== 'Chưa có tổ' &&
@@ -915,7 +969,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               </button>
             )}
 
-          {canEdit && selectedIds.size > 0 && (
+          {canEdit && canDelete && selectedIds.size > 0 && (
             <button
               type="button"
               onClick={() => setConfirmDeleteOpen(true)}
@@ -972,6 +1026,18 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 (-{statusCounts.left} rời đi · hồ sơ gốc: <strong className="tabular-nums text-m3-on-surface">{baseFilteredMembers.length}</strong> để xem/chỉnh lại)
               </span>
             )}
+            {duplicateIndex.size > 0 && (
+              <button
+                type="button"
+                onClick={() => setDupOnly((v) => !v)}
+                className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-bold m3-transition ${
+                  dupOnly ? 'bg-red-600 text-white' : 'bg-red-100 text-red-700 dark:bg-red-500/25 dark:text-red-200'
+                }`}
+                title="Bấm để lọc chỉ người trùng tên"
+              >
+                ⚠ {duplicateIndex.size} trường hợp trùng tên
+              </button>
+            )}
             {(monthStatusFilter !== 'ALL' || filteredMembers.length !== baseFilteredMembers.length) && (
               <span className="text-[0.65rem] text-m3-on-variant">
                 · Đang hiển thị <strong className="text-m3-on-surface tabular-nums">{filteredMembers.length}</strong>
@@ -1005,6 +1071,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               >
                 {allVisibleSelected ? 'Bỏ chọn hết' : `Chọn tất cả (${filteredMembers.length})`}
               </button>
+              {canDelete && (
               <button
                 type="button"
                 onClick={() => setConfirmDeleteOpen(true)}
@@ -1013,6 +1080,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 <Trash2 className="w-3 h-3 shrink-0" />
                 <span>Xóa ({selectedIds.size})</span>
               </button>
+              )}
               <button
                 type="button"
                 onClick={() => setSelectedIds(new Set())}
@@ -1058,6 +1126,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   ? 'ring-1 ring-m3-primary/45 hover:ring-m3-primary'
                   : 'ring-1 ring-m3-outline-variant/50 hover:ring-m3-primary/50';
               const hasMeta = Boolean(m.baptismDate || m.phone || m.note);
+              const dup = duplicateIndex.get(m.id);
 
               return (
                 <div
@@ -1069,10 +1138,14 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   onPointerCancel={cancelLongPress}
                   onPointerLeave={cancelLongPress}
                   onClick={(e) => handleCardClick(e, m)}
-                  className={`group rounded-xl p-2 sm:p-2.5 flex flex-col h-full gap-1 sm:gap-1.5 m3-transition active:scale-[0.98] min-w-0 overflow-hidden select-none bg-transparent shadow-sm ${
+                  className={`group rounded-xl p-2 sm:p-2.5 flex flex-col h-full gap-1 sm:gap-1.5 m3-transition active:scale-[0.98] min-w-0 overflow-hidden select-none shadow-sm ${
+                    dup ? 'bg-red-50 dark:bg-red-950/40 border-2 border-red-500' : 'bg-transparent'
+                  } ${
                     canEdit ? 'cursor-pointer' : ''
                   } ${
-                    checked && canEdit
+                    dup
+                      ? ''
+                      : checked && canEdit
                       ? 'ring-2 ring-m3-primary/60'
                       : statusFrameClass
                   }`}
@@ -1124,6 +1197,11 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                       <span className="truncate">{m.group} · {m.category}</span>
                       {inDorm && <NsvBadge />}
                     </div>
+                    {dup && (
+                      <div className="text-[0.65rem] font-bold leading-tight text-red-600 dark:text-red-400 break-words">
+                        ⚠ {describeDuplicate(dup)}
+                      </div>
+                    )}
 
                     {hasMeta && (
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-m3-on-surface/80 font-normal min-w-0 tabular-nums">
@@ -1400,14 +1478,14 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               </label>
 
               {formError && (
-                <p className="text-xs font-medium text-m3-error landscape:col-span-3">
+                <p className={`text-xs font-semibold landscape:col-span-3 ${formError.startsWith('⚠') ? 'rounded-xl border-2 border-red-500 bg-red-50 px-3 py-2 text-red-700 dark:bg-red-950/40 dark:text-red-300' : 'text-m3-error'}`}>
                   {formError}
                 </p>
               )}
             </form>
 
-            <div className={`shrink-0 flex items-center gap-2 border-t border-m3-outline-variant/50 bg-m3-surface-low pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-6 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] landscape:py-2 lg:landscape:py-3.5 ${editingMember ? 'justify-between' : 'justify-end'}`}>
-              {editingMember && (
+            <div className={`shrink-0 flex items-center gap-2 border-t border-m3-outline-variant/50 bg-m3-surface-low pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-6 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] landscape:py-2 lg:landscape:py-3.5 ${editingMember && canDelete ? 'justify-between' : 'justify-end'}`}>
+              {editingMember && canDelete && (
                 <button
                   type="button"
                   onClick={() => {
@@ -2081,6 +2159,18 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                       <option value="YES">Đang ở Nhà SV (NSV)</option>
                       <option value="NO">Không ở Nhà SV</option>
                     </select>
+                  </label>
+
+                  <label className="col-span-full flex items-center justify-between gap-3 rounded-2xl bg-red-50 dark:bg-red-950/30 px-3 py-2.5 cursor-pointer">
+                    <span className="text-xs font-semibold text-red-700 dark:text-red-300">
+                      Chỉ hiện người trùng tên / trùng lặp ({duplicateIndex.size})
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={dupOnly}
+                      onChange={(e) => setDupOnly(e.target.checked)}
+                      className="h-5 w-5 rounded accent-red-600 shrink-0"
+                    />
                   </label>
 
                   {MEETINGS.map((mt) => {

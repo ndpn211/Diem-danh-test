@@ -24,12 +24,15 @@ import {
 } from '../services/dataService';
 import { SyncErrorInfo } from '../services/firebase';
 import { ConfirmModal } from './ConfirmModal';
+import { analyzeImportDuplicates, type DupSource } from '../utils/duplicates';
 import { useBackButton } from '../hooks/useBackButton';
 
 interface ExcelImportModalProps {
   open: boolean;
   onClose: () => void;
   existingMembers: Member[];
+  workspaceLabel?: string;
+  otherWorkspaces?: DupSource[];
   existingAttendanceCount: number;
   existingTargetsCount: number;
   onRunImport: (
@@ -46,6 +49,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
   open,
   onClose,
   existingMembers,
+  otherWorkspaces = [],
   existingAttendanceCount,
   existingTargetsCount,
   onRunImport,
@@ -68,6 +72,11 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
   useBackButton(open, () => {
     if (!importing) onClose();
   });
+
+  const importDup = useMemo(
+    () => (parsed ? analyzeImportDuplicates(parsed.members, otherWorkspaces) : null),
+    [parsed, otherWorkspaces]
+  );
 
   const errorIssues = useMemo(
     () => (parsed ? parsed.issues.filter((i) => i.severity === 'error') : []),
@@ -400,6 +409,15 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                   </div>
                 </div>
 
+                {importDup && (importDup.crossRoomCount > 0 || importDup.inFileCount > 0) && (
+                  <div className="rounded-2xl border-2 border-red-500 bg-red-50 dark:bg-red-950/40 p-3 text-xs text-red-700 dark:text-red-300 space-y-0.5">
+                    <div className="font-bold">
+                      ⚠ Trùng lặp giữa các phòng nhóm: {importDup.crossRoomCount} · Trùng trong file: {importDup.inFileCount}
+                    </div>
+                    <div>Các dòng trùng được bôi đỏ trong bảng xem trước. Kiểm tra trước khi xác nhận nhập.</div>
+                  </div>
+                )}
+
                 {/* Preview: valid members vs excluded "*" (Ấu nhi / Thiếu nhi) */}
                 {parsed.excludedMembers !== undefined && (
                   <div className="grid grid-cols-2 gap-2">
@@ -536,12 +554,24 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                                 </tr>
                               ) : (
                                 parsed.members.slice(0, MAX_PREVIEW_ROWS).map((m) => (
-                                  <tr key={m.id} className="hover:bg-m3-surface-high/60">
+                                  <tr
+                                    key={m.id}
+                                    className={
+                                      importDup?.byMember.has(m.id)
+                                        ? 'bg-red-50 dark:bg-red-950/40 outline outline-2 -outline-offset-2 outline-red-500'
+                                        : 'hover:bg-m3-surface-high/60'
+                                    }
+                                  >
                                     <td className="px-3 py-2 font-mono tabular-nums text-m3-on-surface-variant">
                                       {m.rowNumber}
                                     </td>
                                     <td className="px-3 py-2 font-medium text-m3-on-surface whitespace-nowrap">
                                       {m.fullName}
+                                      {importDup?.byMember.get(m.id)?.map((lb) => (
+                                        <div key={lb} className="text-[0.65rem] font-bold text-red-600 dark:text-red-400">
+                                          ⚠ {lb}
+                                        </div>
+                                      ))}
                                     </td>
                                     <td className="px-3 py-2 text-m3-on-surface-variant whitespace-nowrap">
                                       {m.group}

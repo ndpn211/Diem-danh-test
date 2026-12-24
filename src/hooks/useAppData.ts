@@ -536,7 +536,11 @@ export function useAppData() {
   const isViewer = isCloudViewer || isPasscodeViewer;
   const isUnauthorized = !passcodeViewerActive && userRole === 'unauthorized';
   const canEditStructure = !passcodeViewerActive && isAdmin;
-
+  const isSuperAdmin =
+    !passcodeViewerActive &&
+    !!user &&
+    !user.isAnonymous &&
+    user.email?.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL;
   const canEditGroup = useCallback(
     (group: string): boolean => {
       if (passcodeViewerActive) return false;
@@ -792,6 +796,10 @@ export function useAppData() {
         return;
       }
       if (ids.length === 0) return;
+      if (!isSuperAdmin) {
+        showToast('Chỉ Super Admin mới có quyền xóa danh sách', 'error');
+        return;
+      }
       if (!user || syncStatus.mode !== 'cloud' || !isAdmin || !workspace) {
         showToast('Chỉ Quản trị viên đã đăng nhập mới được xóa thành viên.', 'error');
         return;
@@ -804,7 +812,7 @@ export function useAppData() {
         reportWriteError(err, 'Xóa thành viên');
       }
     },
-    [passcodeViewerActive, user, workspace, syncStatus.mode, isAdmin, showToast, clearSyncError, reportWriteError]
+    [passcodeViewerActive, user, workspace, syncStatus.mode, isAdmin, isSuperAdmin, showToast, clearSyncError, reportWriteError]
   );
 
   const deleteGroup = useCallback(
@@ -1632,11 +1640,6 @@ export function useAppData() {
     ]
   );
 
-  const isSuperAdmin =
-    !passcodeViewerActive &&
-    !!user &&
-    !user.isAnonymous &&
-    user.email?.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL;
   const activeWsConfig = getWorkspaceConfig(activeWorkspaceId);
   const activeWorkspaceName =
     workspaceNames[activeWorkspaceId] || workspace?.name || activeWsConfig.defaultName;

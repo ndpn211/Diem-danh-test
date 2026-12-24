@@ -2074,3 +2074,39 @@ export async function fetchWestRegionData(params: {
 }
 
 
+
+/**
+ * Lightweight on-demand fetch of members from the OTHER workspaces (phòng nhóm)
+ * for cross-room duplicate detection. Failures (no permission) yield an empty list.
+ */
+export async function fetchOtherWorkspaceMembers(params: {
+  activeWorkspaceId: WorkspaceId;
+  workspaceNames: Record<WorkspaceId, string>;
+}): Promise<Array<{ workspaceId: WorkspaceId; workspaceLabel: string; members: Member[] }>> {
+  const { activeWorkspaceId, workspaceNames } = params;
+  const targets = VALID_WORKSPACE_IDS.filter((id) => id !== activeWorkspaceId);
+  return Promise.all(
+    targets.map(async (wsId) => {
+      const label = workspaceNames[wsId] || DEFAULT_WORKSPACE_NAMES[wsId];
+      try {
+        const snap = await getDocs(query(collection(db, 'workspaces', wsId, 'members'), limit(450)));
+        const members: Member[] = snap.docs.map((d) => {
+          const v = d.data();
+          return {
+            id: d.id,
+            fullName: String(v.fullName || ''),
+            group: String(v.group || 'Chưa phân tổ'),
+            category: sanitizeCategory(String(v.category || 'Mới')),
+            baptismDate: String(v.baptismDate || ''),
+            phone: String(v.phone || ''),
+            note: String(v.note || ''),
+            isActive: v.isActive !== false,
+          };
+        });
+        return { workspaceId: wsId, workspaceLabel: label, members };
+      } catch {
+        return { workspaceId: wsId, workspaceLabel: label, members: [] as Member[] };
+      }
+    })
+  );
+}

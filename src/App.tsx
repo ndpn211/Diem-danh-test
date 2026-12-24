@@ -23,6 +23,8 @@ import {
 } from 'lucide-react';
 import { TabId, WORKSPACE_LIST, WorkspaceId } from './types';
 import { BOOTSTRAP_ADMIN_EMAIL } from './services/firebase';
+import { fetchOtherWorkspaceMembers } from './services/dataService';
+import type { DupSource } from './utils/duplicates';
 import { getWeekInfoFromKey } from './utils/dates';
 import { DEFAULT_DEC_2026_WEEK_KEY } from './data/seedData';
 import { useAppData } from './hooks/useAppData';
@@ -54,6 +56,7 @@ const NAV_TABS: { id: TabId; label: string; shortLabel: string; icon: React.Comp
 ];
 
 function AppContent() {
+  const [otherWorkspaces, setOtherWorkspaces] = useState<DupSource[]>([]);
   const {
     user,
     workspace,
@@ -124,6 +127,7 @@ function AppContent() {
   const initialInfo = getWeekInfoFromKey(DEFAULT_DEC_2026_WEEK_KEY);
 
   const [activeTab, setActiveTab] = useState<TabId>('attendance');
+
   const scrollPositionsRef = useRef<Partial<Record<TabId, number>>>({});
   const prevTabRef = useRef<TabId>(activeTab);
 
@@ -157,6 +161,31 @@ function AppContent() {
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [displayModalOpen, setDisplayModalOpen] = useState(false);
   const [excelModalOpen, setExcelModalOpen] = useState(false);
+
+  // Load members of the other phòng nhóm (read-only) for cross-room duplicate warnings.
+  useEffect(() => {
+    if ((activeTab !== 'members' && !excelModalOpen) || !user || syncStatus.mode !== 'cloud') return;
+    let cancelled = false;
+    void fetchOtherWorkspaceMembers({
+      activeWorkspaceId: activeWorkspaceId as WorkspaceId,
+      workspaceNames,
+    })
+      .then((list) => {
+        if (cancelled) return;
+        setOtherWorkspaces(
+          list
+            .filter((x) => x.members.length > 0)
+            .map((x) => ({ workspaceLabel: x.workspaceLabel, members: x.members }))
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setOtherWorkspaces([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, excelModalOpen, activeWorkspaceId, user?.uid, syncStatus.mode]);
   const [driveBackupModalOpen, setDriveBackupModalOpen] = useState(false);
   const [westRegionModalOpen, setWestRegionModalOpen] = useState(false);
   const [accessModalOpen, setAccessModalOpen] = useState(false);
@@ -759,6 +788,8 @@ function AppContent() {
                   attendance={store.attendance}
                   onSaveMember={saveMember}
                   onDeleteMembers={deleteMembers}
+                  canDelete={isSuperAdmin}
+                  otherWorkspaces={otherWorkspaces}
                   onDeleteGroup={canEditStructure ? deleteGroup : undefined}
                   displayPrefs={displayPrefs}
                   canEdit={canEditStructure}
@@ -967,6 +998,8 @@ function AppContent() {
           open={excelModalOpen}
           onClose={() => setExcelModalOpen(false)}
           existingMembers={store.members}
+          workspaceLabel={activeWorkspaceName}
+          otherWorkspaces={otherWorkspaces}
           existingAttendanceCount={Object.keys(store.attendance).length}
           existingTargetsCount={Object.keys(store.targets).length}
           onRunImport={importExcelData}

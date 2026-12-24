@@ -980,15 +980,19 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 </button>
               </div>
 
-              <div className="flex-1 min-h-0 overflow-y-auto px-2 sm:px-5 py-2.5 sm:py-4 space-y-2.5 sm:space-y-4 [@media(max-height:500px)]:flex [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:space-y-0 [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:!py-1.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <div className="flex-1 min-h-0 overflow-y-auto px-2 sm:px-5 py-2.5 sm:py-4 space-y-2.5 sm:space-y-4 [@media(max-height:500px)]:flex [@media(max-height:500px)]:flex-row-reverse [@media(max-height:500px)]:space-y-0 [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:!py-1.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 {/* Quick summary of selected week */}
                 <div
-                  className={`rounded-2xl p-2.5 sm:p-3.5 space-y-1.5 sm:space-y-2 [@media(max-height:500px)]:w-[190px] [@media(max-height:500px)]:shrink-0 [@media(max-height:500px)]:self-start ${
+                  className={`rounded-2xl p-2.5 sm:p-3.5 space-y-1.5 sm:space-y-2 [@media(max-height:500px)]:w-[170px] [@media(max-height:500px)]:shrink-0 [@media(max-height:500px)]:self-start [@media(max-height:500px)]:sticky [@media(max-height:500px)]:top-0 ${
                     achievedCount === 5
                       ? 'bg-m3-primary-container text-m3-on-primary-container'
                       : 'bg-m3-surface text-m3-on-surface border border-m3-outline-variant/45'
                   }`}
                 >
+                  <div className="hidden [@media(max-height:500px)]:block">
+                    <div className="text-sm font-bold leading-tight">{member.fullName}</div>
+                    <div className="text-[0.65rem] opacity-80">{member.group} · {member.category}</div>
+                  </div>
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <div className="text-sm font-bold tabular-nums">
@@ -1010,16 +1014,16 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 {/* Matrix: 5 meetings (rows, sticky left) x weeks (columns) */}
                 <div className="rounded-2xl bg-m3-surface border border-m3-outline-variant/45 overflow-hidden [@media(max-height:500px)]:flex-1 [@media(max-height:500px)]:min-w-0 [@media(max-height:500px)]:self-start">
                   <div className="overflow-x-auto scroll-smooth-x">
-                    <table className="w-full border-collapse text-xs sm:text-sm">
+                    <table className="w-full border-collapse text-xs sm:text-sm [@media(max-height:500px)]:text-[0.65rem] [@media(max-height:500px)]:table-fixed">
                       <thead>
                         <tr className="border-b border-m3-outline-variant/50">
-                          <th className="sticky left-0 z-10 bg-m3-surface text-left font-semibold px-2 sm:px-3 py-2 sm:py-2.5 min-w-[84px] sm:min-w-[110px] border-r border-m3-outline-variant/50">
+                          <th className="sticky left-0 z-10 bg-m3-surface text-left font-semibold px-2 sm:px-3 py-2 sm:py-2.5 min-w-[84px] sm:min-w-[110px] [@media(max-height:500px)]:!min-w-0 [@media(max-height:500px)]:!w-[84px] border-r border-m3-outline-variant/50">
                             Hạng mục
                           </th>
                           {monthWeeks.map((w, idx) => {
                             const isSel = w.weekKey === weekKey;
                             return (
-                              <th key={w.weekKey} className="px-1 py-1.5 min-w-[72px] sm:min-w-[96px] text-center">
+                              <th key={w.weekKey} className="px-1 py-1.5 min-w-[72px] sm:min-w-[96px] [@media(max-height:500px)]:!min-w-0 [@media(max-height:500px)]:!px-0.5 text-center">
                                 <button
                                   type="button"
                                   onClick={() => setDetailModal({ member, weekKey: w.weekKey })}
@@ -1050,12 +1054,12 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                               return (
                                 <td key={w.weekKey} className="px-1 py-1 sm:px-1.5 sm:py-1.5 text-center">
                                   {on ? (
-                                    <span className="inline-flex items-center justify-center gap-1 w-full rounded-lg bg-emerald-500 text-white dark:bg-emerald-500 dark:text-white ring-2 ring-emerald-400/60 shadow-sm px-2 py-1.5 text-xs font-bold whitespace-nowrap">
+                                    <span className="inline-flex items-center justify-center gap-1 [@media(max-height:500px)]:!gap-0.5 w-full rounded-lg bg-emerald-500 text-white dark:bg-emerald-500 dark:text-white ring-2 ring-emerald-400/60 shadow-sm px-2 py-1.5 [@media(max-height:500px)]:!px-0.5 [@media(max-height:500px)]:!py-1 [@media(max-height:500px)]:!text-[0.6rem] text-xs font-bold whitespace-nowrap">
                                       <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                                       Có
                                     </span>
                                   ) : (
-                                    <span className="inline-flex items-center justify-center gap-1 w-full rounded-lg bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-200 px-2 py-1.5 text-xs font-medium whitespace-nowrap">
+                                    <span className="inline-flex items-center justify-center gap-1 w-full rounded-lg bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-200 px-2 py-1.5 [@media(max-height:500px)]:!px-0.5 [@media(max-height:500px)]:!py-1 [@media(max-height:500px)]:!text-[0.6rem] text-xs font-medium whitespace-nowrap">
                                       <XCircle className="w-3.5 h-3.5 shrink-0" />
                                       Vắng
                                     </span>

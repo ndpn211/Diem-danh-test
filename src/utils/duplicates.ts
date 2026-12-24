@@ -25,11 +25,21 @@ export function parseGenderFromNote(note: string | undefined): '' | 'Nam' | 'N�
 }
 
 export interface DupSource {
+  workspaceId?: string;
   workspaceLabel: string;
   members: Member[];
 }
 
+export interface DupMatch {
+  workspaceId?: string;
+  workspaceLabel: string;
+  isLocal: boolean;
+  member: Member;
+}
+
 export interface DuplicateInfo {
+  /** Every other record sharing this name (same list + other phòng nhóm). */
+  matches: DupMatch[];
   /** Duplicate with another person inside the same list. */
   inSameList: boolean;
   /** Names of other workspaces (phòng nhóm) holding the same name. */
@@ -39,6 +49,8 @@ export interface DuplicateInfo {
 }
 
 interface Entry {
+  member: Member;
+  wsId?: string;
   id: string;
   workspace: string;
   isLocal: boolean;
@@ -48,8 +60,10 @@ interface Entry {
   gender: string;
 }
 
-function toEntry(m: Member, workspace: string, isLocal: boolean): Entry {
+function toEntry(m: Member, workspace: string, isLocal: boolean, wsId?: string): Entry {
   return {
+    member: m,
+    wsId,
     id: m.id,
     workspace,
     isLocal,
@@ -77,16 +91,19 @@ export function buildDuplicateIndex(
     else byPlain.set(e.plain, [e]);
   };
   localMembers.forEach((m) => push(toEntry(m, localLabel, true)));
-  others.forEach((src) => src.members.forEach((m) => push(toEntry(m, src.workspaceLabel, false))));
+  others.forEach((src) =>
+    src.members.forEach((m) => push(toEntry(m, src.workspaceLabel, false, src.workspaceId)))
+  );
 
   const result = new Map<string, DuplicateInfo>();
   for (const group of byPlain.values()) {
     if (group.length < 2) continue;
     for (const e of group) {
       if (!e.isLocal) continue;
-      const info: DuplicateInfo = { inSameList: false, otherWorkspaces: [], strong: false };
+      const info: DuplicateInfo = { matches: [], inSameList: false, otherWorkspaces: [], strong: false };
       for (const o of group) {
         if (o === e) continue;
+        info.matches.push({ workspaceId: o.wsId, workspaceLabel: o.workspace, isLocal: o.isLocal, member: o.member });
         if (o.isLocal) info.inSameList = true;
         else if (!info.otherWorkspaces.includes(o.workspace)) info.otherWorkspaces.push(o.workspace);
         if (isStrong(e, o)) info.strong = true;

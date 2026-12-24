@@ -34,10 +34,13 @@ import { formatDateVN, formatFullDateVN } from '../utils/dates';
 import { BaptismHistoryModal } from './BaptismHistoryModal';
 import { ConfirmModal } from './ConfirmModal';
 import {
+  parseBirthYearFromNote,
+  parseGenderFromNote,
   buildDuplicateIndex,
   describeDuplicate,
   findNameMatches,
   type DupSource,
+  type DuplicateInfo,
 } from '../utils/duplicates';
 import { FloatingQuickSearch } from './FloatingQuickSearch';
 import { NsvBadge } from './NsvBadge';
@@ -143,6 +146,10 @@ interface MembersTabProps {
   onDeleteMembers: (ids: string[]) => Promise<void>;
   /** Only Super Admin may delete members. */
   canDelete?: boolean;
+  /** Super Admin + Admin of the 3 phòng nhóm may review duplicates. */
+  canReviewDuplicates?: boolean;
+  activeWorkspaceId?: string;
+  onDeleteDuplicates?: (targets: { workspaceId: string; ids: string[] }[]) => Promise<boolean>;
   /** Members of the other phòng nhóm, used for cross-room duplicate warnings. */
   otherWorkspaces?: DupSource[];
   onDeleteGroup?: (groupName: string) => Promise<void>;
@@ -179,6 +186,9 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   onSaveMember,
   onDeleteMembers,
   canDelete = false,
+  canReviewDuplicates = false,
+  activeWorkspaceId,
+  onDeleteDuplicates,
   otherWorkspaces = [],
   onDeleteGroup,
   displayPrefs,
@@ -251,6 +261,8 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const [baptismFilter, setBaptismFilter] = useState<'ALL' | 'HAS' | 'NONE'>('ALL');
   const [nsvFilter, setNsvFilter] = useState<'ALL' | 'YES' | 'NO'>('ALL');
   const [dupOnly, setDupOnly] = useState(false);
+  const [dupModalMemberId, setDupModalMemberId] = useState<string | null>(null);
+  const [dupResolving, setDupResolving] = useState(false);
   const [dupAckKey, setDupAckKey] = useState('');
   const [meetingFilters, setMeetingFilters] = useState<Partial<Record<MeetingKey, 'YES' | 'NO'>>>({});
   const [advancedFilterOpen, setAdvancedFilterOpen] = useState(false);
@@ -410,9 +422,13 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   };
 
   const duplicateIndex = useMemo(
-    () => buildDuplicateIndex(members, workspaceLabel, otherWorkspaces),
-    [members, workspaceLabel, otherWorkspaces]
+    () =>
+      canReviewDuplicates
+        ? buildDuplicateIndex(members, workspaceLabel, otherWorkspaces)
+        : new Map<string, DuplicateInfo>(),
+    [canReviewDuplicates, members, workspaceLabel, otherWorkspaces]
   );
+  useBackButton(dupModalMemberId !== null, () => setDupModalMemberId(null));
 
   const filteredMembers = useMemo(() => {
     return baseFilteredMembers
@@ -693,6 +709,15 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   };
 
   const handleCardClick = (e: React.MouseEvent, member: Member) => {
+    if (canReviewDuplicates && duplicateIndex.has(member.id) && !isSelectionMode && !e.ctrlKey && !e.metaKey) {
+      if ((e.target as HTMLElement).closest('button, input, a, select, textarea')) return;
+      if (suppressClickIdRef.current === member.id) {
+        suppressClickIdRef.current = null;
+        return;
+      }
+      setDupModalMemberId(member.id);
+      return;
+    }
     if (!canEdit) return;
     if ((e.target as HTMLElement).closest('button, input, a, select, textarea')) return;
 
@@ -1141,7 +1166,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   className={`group rounded-xl p-2 sm:p-2.5 flex flex-col h-full gap-1 sm:gap-1.5 m3-transition active:scale-[0.98] min-w-0 overflow-hidden select-none shadow-sm ${
                     dup ? 'bg-red-50 dark:bg-red-950/40 border-2 border-red-500' : 'bg-transparent'
                   } ${
-                    canEdit ? 'cursor-pointer' : ''
+                    canEdit || dup ? 'cursor-pointer' : ''
                   } ${
                     dup
                       ? ''
@@ -1940,6 +1965,132 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         onConfirm={() => void handleConfirmSingleDelete()}
         onCancel={() => setSingleDeleteTarget(null)}
       />
+      {/* Xử lý trùng tên: đối chiếu giữa các phòng nhóm */}
+      {dupModalMemberId && (() => {
+        const base = members.find((x) => x.id === dupModalMemberId);
+        const info = duplicateIndex.get(dupModalMemberId);
+        if (!base || !info) return null;
+        const entries = [
+          { workspaceId: activeWorkspaceId, workspaceLabel, isLocal: true, member: base },
+          ...info.matches.map((x) => ({ workspaceId: x.workspaceId ?? undefined, workspaceLabel: x.workspaceLabel, isLocal: x.isLocal, member: x.member })),
+        ];
+        const labels = Array.from(new Set(entries.map((x) => x.workspaceLabel)));
+        const fmt = (m: Member) => ({
+          birth: parseBirthYearFromNote(m.note) || '—',
+          gender: parseGenderFromNote(m.note) || '—',
+        });
+        const keepAt = async (keepLabel: string) => {
+          if (!canDelete || !onDeleteDuplicates) {
+            onToast?.('Chỉ Super Admin mới có quyền xóa bản ghi trùng', 'error');
+            return;
+          }
+          const byWs = new Map<string, string[]>();
+          for (const en of entries) {
+            if (en.workspaceLabel === keepLabel) continue;
+            const wsId = en.isLocal ? activeWorkspaceId : en.workspaceId;
+            if (!wsId) continue;
+            byWs.set(wsId, [...(byWs.get(wsId) ?? []), en.member.id]);
+          }
+          const targets = Array.from(byWs.entries()).map(([workspaceId, ids]) => ({ workspaceId, ids }));
+          if (targets.length === 0) return;
+          setDupResolving(true);
+          try {
+            const ok = await onDeleteDuplicates(targets);
+            if (ok) setDupModalMemberId(null);
+          } catch (err) {
+            console.error('Resolve duplicate failed', err);
+            onToast?.('Không xử lý được bản ghi trùng. Vui lòng thử lại.', 'error');
+          } finally {
+            setDupResolving(false);
+          }
+        };
+        return (
+          <div
+            className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4"
+            onClick={() => !dupResolving && setDupModalMemberId(null)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              className="w-full sm:max-w-2xl max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-2xl overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-m3-outline-variant/50 bg-red-50 dark:bg-red-950/40">
+                <div className="min-w-0">
+                  <h3 className="text-base font-bold text-red-700 dark:text-red-300">Xử lý trùng tên</h3>
+                  <p className="text-xs text-m3-on-variant mt-0.5 truncate">{base.fullName}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDupModalMemberId(null)}
+                  className="w-9 h-9 flex items-center justify-center rounded-full bg-m3-surface-high hover:bg-m3-surface-highest shrink-0"
+                  aria-label="Đóng"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {entries.map((en, i) => {
+                    const f = fmt(en.member);
+                    return (
+                      <div key={`${en.workspaceLabel}-${en.member.id}-${i}`} className="rounded-2xl border-2 border-red-500/70 bg-m3-surface p-3 text-xs space-y-1">
+                        <div className="text-sm font-bold text-m3-primary">{en.workspaceLabel}{en.isLocal && en.member.id === base.id ? ' (đang xem)' : ''}</div>
+                        <div><span className="text-m3-on-variant">Họ tên: </span><strong>{en.member.fullName}</strong></div>
+                        <div><span className="text-m3-on-variant">Tổ: </span>{en.member.group}</div>
+                        <div><span className="text-m3-on-variant">Nhóm: </span>{en.member.category}</div>
+                        <div><span className="text-m3-on-variant">Năm sinh: </span>{f.birth} · <span className="text-m3-on-variant">Giới tính: </span>{f.gender}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+                {canDelete ? (
+                  <div className="space-y-2">
+                    <div className="text-[0.6875rem] font-semibold text-m3-on-variant">
+                      Chọn phòng nhóm giữ lại — bản ghi ở các phòng nhóm còn lại sẽ bị xóa:
+                    </div>
+                    {labels.map((lb) => (
+                      <button
+                        key={lb}
+                        type="button"
+                        disabled={dupResolving}
+                        onClick={() => void keepAt(lb)}
+                        className="w-full min-h-[44px] rounded-full bg-m3-primary text-m3-on-primary text-sm font-semibold hover:bg-m3-primary-hover disabled:opacity-60 m3-transition"
+                      >
+                        {dupResolving ? 'Đang xử lý...' : `Giữ lại ở ${lb}`}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-m3-on-variant">Chỉ Super Admin mới có quyền xóa bản ghi trùng.</p>
+                )}
+              </div>
+              <div className="px-4 py-3 border-t border-m3-outline-variant/50 flex justify-end gap-2">
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDupModalMemberId(null);
+                      openEditModal(base);
+                    }}
+                    className="min-h-[40px] px-4 rounded-full bg-m3-surface-high text-sm font-medium hover:bg-m3-surface-highest"
+                  >
+                    Sửa thông tin
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setDupModalMemberId(null)}
+                  className="min-h-[40px] px-5 rounded-full bg-m3-surface-high text-sm font-medium hover:bg-m3-surface-highest"
+                >
+                  Đóng
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Unified Bộ lọc Modal (Trạng thái, Phân loại, Báp-têm, 7 hạng mục) */}
       {advancedFilterOpen && (
         <div
@@ -2161,6 +2312,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     </select>
                   </label>
 
+                  {canReviewDuplicates && (
                   <label className="col-span-full flex items-center justify-between gap-3 rounded-2xl bg-red-50 dark:bg-red-950/30 px-3 py-2.5 cursor-pointer">
                     <span className="text-xs font-semibold text-red-700 dark:text-red-300">
                       Chỉ hiện người trùng tên / trùng lặp ({duplicateIndex.size})
@@ -2172,6 +2324,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                       className="h-5 w-5 rounded accent-red-600 shrink-0"
                     />
                   </label>
+                  )}
 
                   {MEETINGS.map((mt) => {
                     const val = meetingFilters[mt.key] ?? 'ALL';

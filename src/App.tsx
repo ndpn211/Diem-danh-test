@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { TabId, WORKSPACE_LIST, WorkspaceId } from './types';
 import { BOOTSTRAP_ADMIN_EMAIL } from './services/firebase';
-import { fetchOtherWorkspaceMembers } from './services/dataService';
+import { deleteMembersCloud, fetchOtherWorkspaceMembers } from './services/dataService';
 import type { DupSource } from './utils/duplicates';
 import { getWeekInfoFromKey } from './utils/dates';
 import { DEFAULT_DEC_2026_WEEK_KEY } from './data/seedData';
@@ -175,7 +175,7 @@ function AppContent() {
         setOtherWorkspaces(
           list
             .filter((x) => x.members.length > 0)
-            .map((x) => ({ workspaceLabel: x.workspaceLabel, members: x.members }))
+            .map((x) => ({ workspaceId: x.workspaceId, workspaceLabel: x.workspaceLabel, members: x.members }))
         );
       })
       .catch(() => {
@@ -789,6 +789,35 @@ function AppContent() {
                   onSaveMember={saveMember}
                   onDeleteMembers={deleteMembers}
                   canDelete={isSuperAdmin}
+                  canReviewDuplicates={isAdmin || isSuperAdmin}
+                  activeWorkspaceId={activeWorkspaceId}
+                  onDeleteDuplicates={async (targets) => {
+                    if (!isSuperAdmin) {
+                      showToast('Chỉ Super Admin mới có quyền xóa bản ghi trùng', 'error');
+                      return false;
+                    }
+                    try {
+                      for (const t of targets) {
+                        await deleteMembersCloud(t.workspaceId, t.ids);
+                      }
+                      const removed = new Map(targets.map((t) => [t.workspaceId, new Set(t.ids)]));
+                      setOtherWorkspaces((prev) =>
+                        prev.map((src) => {
+                          const ids = src.workspaceId ? removed.get(src.workspaceId) : undefined;
+                          return ids ? { ...src, members: src.members.filter((m) => !ids.has(m.id)) } : src;
+                        })
+                      );
+                      showToast('Đã xóa bản ghi trùng và giữ lại phòng nhóm đã chọn.');
+                      return true;
+                    } catch (err) {
+                      console.error('Delete duplicates failed', err);
+                      showToast(
+                        'Không xóa được bản ghi trùng (có thể thiếu quyền Firestore ở phòng nhóm kia). Vui lòng thử lại.',
+                        'error'
+                      );
+                      return false;
+                    }
+                  }}
                   otherWorkspaces={otherWorkspaces}
                   onDeleteGroup={canEditStructure ? deleteGroup : undefined}
                   displayPrefs={displayPrefs}

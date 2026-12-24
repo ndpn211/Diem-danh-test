@@ -951,17 +951,17 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
 
         return (
           <div
-            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-3"
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-3 [@media(max-height:500px)]:p-0"
             onClick={() => setDetailModal(null)}
           >
             <div
               role="dialog"
               aria-modal="true"
               aria-label={`Chi tiết điểm danh ${member.fullName}`}
-              className="w-full h-full sm:w-[95vw] sm:max-w-5xl sm:h-[92dvh] flex flex-col overflow-hidden rounded-none sm:rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-2xl border border-m3-outline-variant/50"
+              className="w-full h-full sm:w-[95vw] sm:max-w-5xl sm:h-[92dvh] [@media(max-height:500px)]:!w-full [@media(max-height:500px)]:!max-w-none [@media(max-height:500px)]:!h-full flex flex-col overflow-hidden rounded-none sm:rounded-3xl [@media(max-height:500px)]:!rounded-none bg-m3-surface-low text-m3-on-surface shadow-2xl border border-m3-outline-variant/50"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="shrink-0 flex items-start justify-between gap-3 bg-m3-surface border-b border-m3-outline-variant/50 px-3 sm:px-5 py-2.5 sm:py-4 pt-[max(0.625rem,env(safe-area-inset-top))]">
+              <div className="shrink-0 flex items-start justify-between gap-3 bg-m3-surface border-b border-m3-outline-variant/50 px-3 sm:px-5 py-2.5 sm:py-4 pt-[max(0.625rem,env(safe-area-inset-top))] [@media(max-height:500px)]:!py-1.5 [@media(max-height:500px)]:!pt-1.5 [@media(max-height:500px)]:pl-[max(0.75rem,env(safe-area-inset-left))]">
                 <div className="min-w-0">
                   <h2 className="text-base font-bold text-m3-on-surface leading-snug truncate">
                     {member.fullName}
@@ -980,10 +980,10 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto px-2 sm:px-5 py-2.5 sm:py-4 space-y-2.5 sm:space-y-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <div className="flex-1 min-h-0 overflow-y-auto px-2 sm:px-5 py-2.5 sm:py-4 space-y-2.5 sm:space-y-4 [@media(max-height:500px)]:flex [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:space-y-0 [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:!py-1.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 {/* Quick summary of selected week */}
                 <div
-                  className={`rounded-2xl p-2.5 sm:p-3.5 space-y-1.5 sm:space-y-2 ${
+                  className={`rounded-2xl p-2.5 sm:p-3.5 space-y-1.5 sm:space-y-2 [@media(max-height:500px)]:w-[190px] [@media(max-height:500px)]:shrink-0 [@media(max-height:500px)]:self-start ${
                     achievedCount === 5
                       ? 'bg-m3-primary-container text-m3-on-primary-container'
                       : 'bg-m3-surface text-m3-on-surface border border-m3-outline-variant/45'
@@ -1008,7 +1008,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 </div>
 
                 {/* Matrix: 5 meetings (rows, sticky left) x weeks (columns) */}
-                <div className="rounded-2xl bg-m3-surface border border-m3-outline-variant/45 overflow-hidden">
+                <div className="rounded-2xl bg-m3-surface border border-m3-outline-variant/45 overflow-hidden [@media(max-height:500px)]:flex-1 [@media(max-height:500px)]:min-w-0 [@media(max-height:500px)]:self-start">
                   <div className="overflow-x-auto scroll-smooth-x">
                     <table className="w-full border-collapse text-xs sm:text-sm">
                       <thead>
@@ -1042,7 +1042,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                       <tbody className="divide-y divide-m3-outline-variant/35">
                         {CORE_FIVE_MEETING_SPECS.map((item) => (
                           <tr key={item.key}>
-                            <td className="sticky left-0 z-10 bg-m3-surface px-2 sm:px-3 py-2 sm:py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap border-r border-m3-outline-variant/50">
+                            <td className="sticky left-0 z-10 bg-m3-surface px-2 sm:px-3 py-2 sm:py-2.5 [@media(max-height:500px)]:!py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap border-r border-m3-outline-variant/50">
                               {item.label}
                             </td>
                             {monthWeeks.map((w) => {

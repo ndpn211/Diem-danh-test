@@ -100,7 +100,21 @@ export function useBackButton(isOpen: boolean, onClose: () => void): void {
       if (idx !== -1) {
         // Closed via UI (X / Hủy / Save / backdrop) — remove virtual entry cleanly
         backStack.splice(idx, 1);
-        safeHistoryBack();
+        // Only pop the virtual entry if it is still the current one. When one modal
+        // closes while another opens in the same tick (e.g. edit modal -> confirm delete),
+        // calling history.back() would pop the NEW modal's entry and later navigate out of
+        // the app (closing the tab on desktop Chrome).
+        let isCurrentEntry = false;
+        try {
+          isCurrentEntry = window.history.state?.__appBackId === id;
+        } catch {
+          isCurrentEntry = false;
+        }
+        if (isCurrentEntry) {
+          safeHistoryBack();
+        } else {
+          cleanupGlobalListenerIfIdle();
+        }
       } else {
         cleanupGlobalListenerIfIdle();
       }

@@ -788,7 +788,11 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const handleConfirmDelete = async () => {
     const ids = Array.from(selectedIds);
     setConfirmDeleteOpen(false);
-    await onDeleteMembers(ids);
+    try {
+      await onDeleteMembers(ids);
+    } catch (err) {
+      console.error('Delete members failed', err);
+    }
     setSelectedIds(new Set());
   };
 
@@ -796,7 +800,11 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     if (!singleDeleteTarget) return;
     const id = singleDeleteTarget.id;
     setSingleDeleteTarget(null);
-    await onDeleteMembers([id]);
+    try {
+      await onDeleteMembers([id]);
+    } catch (err) {
+      console.error('Delete member failed', err);
+    }
     setSelectedIds((prev) => {
       if (!prev.has(id)) return prev;
       const next = new Set(prev);

@@ -14,7 +14,6 @@ import {
 } from '../services/firebase';
 import {
   batchImportToCloud,
-  clearOldBaptismFieldsCloud,
   type BatchImportProgress,
   type BatchImportSummary,
   DEFAULT_VIEWER_PASSWORD,
@@ -1555,11 +1554,7 @@ export function useAppData() {
         return { ok: false, error: denied };
       }
 
-      const baptismYears = (parsed.baptismRows ?? [])
-        .map((r) => String(r.baptismDate ?? '').match(/\b((?:19|20)\d{2})\b/)?.[1] ?? '')
-        .filter(Boolean);
-      const isOnly2026Baptism =
-        baptismYears.length > 0 && baptismYears.every((y) => y === '2026');
+      const hasBaptismInFile = (parsed.baptismRows?.length ?? 0) > 0;
 
       setSyncStatus((prev) => ({ ...prev, syncing: true }));
       try {
@@ -1574,7 +1569,7 @@ export function useAppData() {
           targetRowCount: parsed.targetRows.length,
           existingAttendance: store.attendance,
           existingTargets: store.targets,
-          clearUnmatchedBaptism: mode === 'overwrite' && isOnly2026Baptism,
+          clearUnmatchedBaptism: mode === 'overwrite' && hasBaptismInFile,
           onProgress,
         });
         clearSyncError();
@@ -1592,48 +1587,6 @@ export function useAppData() {
       }
     },
     [isAdmin, user, workspace, store.attendance, store.targets, clearSyncError, showToast]
-  );
-
-  const clearOldBaptismRecords = useCallback(
-    async (
-      keepMemberIds: string[]
-    ): Promise<{ ok: true; cleared: number } | { ok: false; error: SyncErrorInfo }> => {
-      if (!isAdmin || !user || !workspace) {
-        const denied: SyncErrorInfo = {
-          action: 'Xóa dữ liệu BT cũ',
-          summary: 'Chỉ Quản trị viên mới có quyền xóa dữ liệu BT cũ',
-          detail: `Vui lòng đăng nhập tài khoản Quản trị viên (${BOOTSTRAP_ADMIN_EMAIL}) để thực hiện thao tác này.`,
-          isPermissionDenied: true,
-        };
-        setSyncStatus((prev) => ({ ...prev, error: denied }));
-        showToast(denied.summary, 'error');
-        return { ok: false, error: denied };
-      }
-
-      setSyncStatus((prev) => ({ ...prev, syncing: true }));
-      try {
-        const cleared = await clearOldBaptismFieldsCloud({
-          workspaceId: workspace.id,
-          uid: user.uid,
-          keepMemberIds,
-        });
-        clearSyncError();
-        showToast(
-          cleared > 0
-            ? `Đã xóa thông tin BT cũ của ${cleared} thành viên (giữ nguyên hồ sơ & điểm danh).`
-            : 'Không có bản ghi BT cũ nào cần xóa.'
-        );
-        return { ok: true, cleared };
-      } catch (err) {
-        const info = formatFirestoreErrorForUser(err, 'Xóa dữ liệu BT cũ');
-        setSyncStatus((prev) => ({ ...prev, error: info }));
-        showToast(`${info.summary} — ${info.detail}`, 'error');
-        return { ok: false, error: info };
-      } finally {
-        setSyncStatus((prev) => ({ ...prev, syncing: false }));
-      }
-    },
-    [isAdmin, user, workspace, clearSyncError, showToast]
   );
 
   const restoreFromBackup = useCallback(
@@ -1748,7 +1701,6 @@ export function useAppData() {
     deleteUserPermission,
     saveLeaders,
     importExcelData,
-    clearOldBaptismRecords,
     restoreFromBackup,
   };
 }

@@ -40,9 +40,6 @@ interface ExcelImportModalProps {
     mode: ExcelImportMode,
     onProgress: (p: BatchImportProgress) => void
   ) => Promise<{ ok: true; summary: BatchImportSummary } | { ok: false; error: SyncErrorInfo }>;
-  onClearOldBaptism?: (
-    keepMemberIds: string[]
-  ) => Promise<{ ok: true; cleared: number } | { ok: false; error: SyncErrorInfo }>;
   onToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }
 
@@ -56,7 +53,6 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
   existingAttendanceCount,
   existingTargetsCount,
   onRunImport,
-  onClearOldBaptism,
   onToast,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -68,8 +64,6 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
   const [importMode, setImportMode] = useState<ExcelImportMode>('merge');
 
   const [confirmOverwriteOpen, setConfirmOverwriteOpen] = useState(false);
-  const [confirmClearOldBtOpen, setConfirmClearOldBtOpen] = useState(false);
-  const [clearingOldBt, setClearingOldBt] = useState(false);
   const [importing, setImporting] = useState(false);
   const [progress, setProgress] = useState<BatchImportProgress | null>(null);
   const [resultSummary, setResultSummary] = useState<BatchImportSummary | null>(null);
@@ -185,29 +179,6 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
     }
   };
 
-  const baptismYearsInFile = (parsed?.baptismRows ?? [])
-    .map((r) => String(r.baptismDate ?? '').match(/\b((?:19|20)\d{2})\b/)?.[1] ?? '')
-    .filter(Boolean);
-  const isOnly2026Baptism =
-    baptismYearsInFile.length > 0 && baptismYearsInFile.every((y) => y === '2026');
-  const keep2026MemberIds = (parsed?.members ?? [])
-    .filter((m) => String(m.baptismDate ?? '').startsWith('2026-'))
-    .map((m) => m.id);
-
-  const handleClearOldBaptism = async () => {
-    if (!onClearOldBaptism || clearingOldBt) return;
-    setConfirmClearOldBtOpen(false);
-    setClearingOldBt(true);
-    try {
-      const outcome = await onClearOldBaptism(keep2026MemberIds);
-      if (!outcome.ok) {
-        setImportError(outcome.error);
-      }
-    } finally {
-      setClearingOldBt(false);
-    }
-  };
-
   const overwriteDescription = (() => {
     if (!parsed) return '';
     const parts: string[] = [];
@@ -226,9 +197,17 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
         `xóa toàn bộ ${existingTargetsCount} năm mục tiêu cũ và thay bằng ${parsed.targetYears.length} năm từ file`
       );
     }
-    if (isOnly2026Baptism) {
+    if ((parsed.baptismRows?.length ?? 0) > 0) {
+      const years = Array.from(
+        new Set(
+          (parsed.baptismRows ?? [])
+            .map((r) => String(r.baptismDate ?? '').match(/\b((?:19|20)\d{2})\b/)?.[1] ?? '')
+            .filter(Boolean)
+        )
+      ).sort();
+      const yearLabel = years.length > 0 ? ` (năm ${years.join(', ')})` : '';
       parts.push(
-        `dọn dữ liệu BT cũ (2023–2025) để chỉ giữ ${keep2026MemberIds.length} bản ghi BT năm 2026`
+        `đồng bộ dữ liệu BT theo đúng file mới${yearLabel} và xóa thông tin BT của các thành viên không nằm trong danh sách BT mới`
       );
     }
     return `Chế độ "Ghi đè toàn bộ" sẽ ${parts.join('; ')} trên Firebase Firestore. Hành động này không thể hoàn tác. Bạn có chắc muốn tiếp tục?`;
@@ -722,22 +701,8 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
 
                         {previewTab === 'baptism' && (
                           <div className="space-y-2.5 p-3">
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl bg-m3-primary-container/50 px-3.5 py-2.5 text-xs text-m3-on-primary-container">
-                              <span>
-                                Dữ liệu báp-têm sẽ <strong>tự động khớp và cập nhật vào danh sách Thành viên</strong> theo (Họ tên + Năm sinh + Giới tính, dự phòng Họ tên + Năm sinh) — không ghi đè Tổ, Nhóm hay lịch sử điểm danh cũ.
-                              </span>
-                              {onClearOldBaptism && isOnly2026Baptism && (
-                                <button
-                                  type="button"
-                                  disabled={clearingOldBt || importing}
-                                  onClick={() => setConfirmClearOldBtOpen(true)}
-                                  className="shrink-0 min-h-[34px] px-3.5 rounded-full bg-m3-error text-white text-xs font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity whitespace-nowrap"
-                                >
-                                  {clearingOldBt
-                                    ? 'Đang xóa BT cũ...'
-                                    : `Xóa BT cũ, chỉ giữ 2026 (${keep2026MemberIds.length})`}
-                                </button>
-                              )}
+                            <div className="rounded-xl bg-m3-primary-container/50 px-3.5 py-2.5 text-xs text-m3-on-primary-container">
+                              Dữ liệu báp-têm sẽ <strong>tự động khớp và cập nhật vào danh sách Thành viên</strong> theo (Họ tên + Năm sinh + Giới tính, dự phòng Họ tên + Năm sinh) — không ghi đè Tổ, Nhóm hay lịch sử điểm danh cũ. Khi chọn <strong>Ghi đè toàn bộ</strong>, chỉ các bản ghi BT có trong file mới được giữ lại.
                             </div>
                             <table className="w-full border-collapse text-xs">
                               <thead className="sticky top-0 bg-m3-surface-high text-m3-on-surface-variant">
@@ -905,18 +870,6 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
         danger
         onConfirm={() => void executeImport()}
         onCancel={() => setConfirmOverwriteOpen(false)}
-      />
-
-      {/* Confirmation Dialog for Clearing Old BT Fields (2023-2025) */}
-      <ConfirmModal
-        open={confirmClearOldBtOpen}
-        title="Xóa dữ liệu BT cũ, chỉ giữ 2026?"
-        description={`Thao tác này chỉ xóa các trường báp-têm (baptismDate, baptismYear, isBaptized) của những thành viên KHÔNG nằm trong ${keep2026MemberIds.length} người báp-têm năm 2026 của file. Hồ sơ thành viên và lịch sử điểm danh vẫn được giữ nguyên.`}
-        confirmLabel="Xóa BT cũ"
-        cancelLabel="Hủy"
-        danger
-        onConfirm={() => void handleClearOldBaptism()}
-        onCancel={() => setConfirmClearOldBtOpen(false)}
       />
     </>
   );

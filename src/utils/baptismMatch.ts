@@ -1,0 +1,124 @@
+import type { Member } from '../types';
+import type { ParsedBaptismRow } from './excelImport';
+import {
+  normalizeNamePlain,
+  parseBirthYearFromNote,
+  parseGenderFromNote,
+} from './duplicates';
+
+export interface BaptismBadgeInfo {
+  /** Compact card label, e.g. "Báp-têm 2026". */
+  label: string;
+  /** Full tooltip text, e.g. "Báp-têm: 29/11/2026". */
+  title: string;
+}
+
+/**
+ * Formats a baptism date string (YYYY-MM-DD, DD/MM/YYYY, MM/YYYY, or YYYY)
+ * into a compact badge label ("Báp-têm YYYY") plus a detailed tooltip.
+ */
+export function formatBaptismBadge(baptismDate: string | undefined): BaptismBadgeInfo | null {
+  const raw = String(baptismDate ?? '').trim();
+  if (!raw) return null;
+
+  // YYYY-MM-DD
+  const isoFull = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (isoFull) {
+    const [, y, m, d] = isoFull;
+    const dd = d.padStart(2, '0');
+    const mm = m.padStart(2, '0');
+    return {
+      label: `Báp-têm ${y}`,
+      title: `Báp-têm: ${dd}/${mm}/${y}`,
+    };
+  }
+
+  // DD/MM/YYYY
+  const vnFull = raw.match(/^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})$/);
+  if (vnFull) {
+    const [, d, m, y] = vnFull;
+    const dd = d.padStart(2, '0');
+    const mm = m.padStart(2, '0');
+    return {
+      label: `Báp-têm ${y}`,
+      title: `Báp-têm: ${dd}/${mm}/${y}`,
+    };
+  }
+
+  // YYYY-MM
+  const isoMonth = raw.match(/^(\d{4})-(\d{1,2})$/);
+  if (isoMonth) {
+    const [, y, m] = isoMonth;
+    const mm = m.padStart(2, '0');
+    return {
+      label: `Báp-têm ${y}`,
+      title: `Báp-têm: ${mm}/${y}`,
+    };
+  }
+
+  // MM/YYYY
+  const vnMonth = raw.match(/^(\d{1,2})[/\-.](\d{4})$/);
+  if (vnMonth) {
+    const [, m, y] = vnMonth;
+    const mm = m.padStart(2, '0');
+    return {
+      label: `Báp-têm ${y}`,
+      title: `Báp-têm: ${mm}/${y}`,
+    };
+  }
+
+  // Year fallback (e.g. "2026")
+  const yearMatch = raw.match(/\b((?:19|20)\d{2})\b/);
+  if (yearMatch) {
+    const y = yearMatch[1];
+    return {
+      label: `Báp-têm ${y}`,
+      title: `Báp-têm: ${raw}`,
+    };
+  }
+
+  return {
+    label: `Báp-têm ${raw}`,
+    title: `Báp-têm: ${raw}`,
+  };
+}
+
+/**
+ * Matches a member against staged ParsedBaptismRow entries without mutating member data.
+ * Priority 1: (fullName + birthYear + gender).
+ * Priority 2 (fallback): (fullName + birthYear).
+ */
+export function matchBaptismRowForMember(
+  member: Member,
+  baptismRows: ParsedBaptismRow[]
+): ParsedBaptismRow | null {
+  if (!baptismRows || baptismRows.length === 0) return null;
+  const targetName = normalizeNamePlain(member.fullName);
+  if (!targetName) return null;
+
+  const targetBirth = parseBirthYearFromNote(member.note);
+  const targetGender = parseGenderFromNote(member.note);
+
+  let birthOnlyMatch: ParsedBaptismRow | null = null;
+
+  for (const row of baptismRows) {
+    if (!row.baptismDate) continue;
+    if (normalizeNamePlain(row.fullName) !== targetName) continue;
+
+    const rowBirth = String(row.birthYear ?? '').trim();
+    const rowGender = String(row.gender ?? '').trim().toLowerCase();
+    const sameBirth = Boolean(targetBirth && rowBirth && targetBirth === rowBirth);
+    const sameGender = Boolean(
+      targetGender && rowGender && targetGender.toLowerCase() === rowGender
+    );
+
+    if (sameBirth && sameGender) {
+      return row;
+    }
+    if (sameBirth && !birthOnlyMatch) {
+      birthOnlyMatch = row;
+    }
+  }
+
+  return birthOnlyMatch;
+}

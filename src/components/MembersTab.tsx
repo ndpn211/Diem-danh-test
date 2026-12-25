@@ -42,6 +42,8 @@ import {
   type DupSource,
   type DuplicateInfo,
 } from '../utils/duplicates';
+import { formatBaptismBadge, matchBaptismRowForMember } from '../utils/baptismMatch';
+import type { ParsedBaptismRow } from '../utils/excelImport';
 import { FloatingQuickSearch } from './FloatingQuickSearch';
 import { NsvBadge } from './NsvBadge';
 import {
@@ -152,6 +154,8 @@ interface MembersTabProps {
   onDeleteDuplicates?: (targets: { workspaceId: string; ids: string[] }[]) => Promise<boolean>;
   /** Members of the other phòng nhóm, used for cross-room duplicate warnings. */
   otherWorkspaces?: DupSource[];
+  /** Optional staged rows from Baptism Excel sheets (display-only badge, never auto-overwrites). */
+  baptismPreviewRows?: ParsedBaptismRow[];
   onDeleteGroup?: (groupName: string) => Promise<void>;
   displayPrefs: DisplayPreferences;
   canEdit?: boolean;
@@ -190,6 +194,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   activeWorkspaceId,
   onDeleteDuplicates,
   otherWorkspaces = [],
+  baptismPreviewRows = [],
   onDeleteGroup,
   displayPrefs,
   canEdit = true,
@@ -1150,7 +1155,13 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 status === 'new_transfer'
                   ? 'ring-1 ring-m3-primary/45 hover:ring-m3-primary'
                   : 'ring-1 ring-m3-outline-variant/50 hover:ring-m3-primary/50';
-              const hasMeta = Boolean(m.baptismDate || m.phone || m.note);
+              const matchedBaptismPreview = !m.baptismDate
+                ? matchBaptismRowForMember(m, baptismPreviewRows)
+                : null;
+              const baptismBadge = formatBaptismBadge(
+                m.baptismDate || matchedBaptismPreview?.baptismDate
+              );
+              const hasMeta = Boolean(baptismBadge || m.phone || m.note);
               const dup = duplicateIndex.get(m.id);
 
               return (
@@ -1230,13 +1241,16 @@ export const MembersTab: React.FC<MembersTabProps> = ({
 
                     {hasMeta && (
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-m3-on-surface/80 font-normal min-w-0 tabular-nums">
-                        {m.baptismDate && (
+                        {baptismBadge && (
                           <span
-                            className="truncate max-w-full"
-                            title={`Báp-têm: ${formatBaptismMonthYear(m.baptismDate) || formatFullDateVN(m.baptismDate)}`}
+                            className="inline-flex items-center rounded-full bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 px-1.5 py-0.5 text-[0.65rem] sm:text-xs font-medium text-sky-800 dark:text-sky-200 leading-none whitespace-nowrap max-w-full truncate"
+                            title={
+                              matchedBaptismPreview
+                                ? `${baptismBadge.title} (từ ${matchedBaptismPreview.sheet} — chưa cập nhật gốc)`
+                                : baptismBadge.title
+                            }
                           >
-                            <span className="hidden sm:inline">Báp-têm: </span>
-                            {formatBaptismMonthYear(m.baptismDate) || formatFullDateVN(m.baptismDate)}
+                            {baptismBadge.label}
                           </span>
                         )}
                         {m.phone && (

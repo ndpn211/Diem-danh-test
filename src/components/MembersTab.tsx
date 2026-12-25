@@ -23,6 +23,7 @@ import {
   isAttending,
   isExcludedInactiveGroup,
   isInStudentDorm,
+  isStarAuxiliaryMember,
   MeetingKey,
   MEETINGS,
   Member,
@@ -267,7 +268,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const [filterYear, setFilterYear] = useState<number>(() => new Date().getFullYear());
   const [filterMonth, setFilterMonth] = useState<number>(() => new Date().getMonth() + 1);
   const [monthStatusFilter, setMonthStatusFilter] = useState<'ALL' | 'ACTIVE' | 'JOINED' | 'LEFT'>('ALL');
-  const [showAllMonths, setShowAllMonths] = useState(false);
+  const [listScope, setListScope] = useState<'official' | 'star' | 'all'>('official');
   const [baptismFilter, setBaptismFilter] = useState<string>('ALL');
   const [nsvFilter, setNsvFilter] = useState<'ALL' | 'YES' | 'NO'>('ALL');
   const [dupOnly, setDupOnly] = useState(false);
@@ -388,32 +389,27 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     return map;
   }, [attendance, filterYear, filterMonth]);
 
-  const monthMembers = useMemo(() => {
-    if (showAllMonths) return baseFilteredMembers;
-    return baseFilteredMembers.filter((m) => {
-      const inActiveMonths =
-        Array.isArray(m.activeMonths) && m.activeMonths.includes(filterMonthKey);
-      const hasAttendance = (memberMeetingMaskInMonth.get(m.id) ?? 0) > 0;
-      const hasMonthlyStatus = Boolean(
-        m.monthlyStatuses &&
-          Object.prototype.hasOwnProperty.call(m.monthlyStatuses, filterMonthKey)
-      );
-      const baptizedThisMonth = baptismInfoByMember.get(m.id)?.monthKey === filterMonthKey;
-      return inActiveMonths || hasAttendance || hasMonthlyStatus || baptizedThisMonth;
-    });
-  }, [
-    showAllMonths,
-    baseFilteredMembers,
-    filterMonthKey,
-    memberMeetingMaskInMonth,
-    baptismInfoByMember,
-  ]);
+  const { officialMembers, starMembers, scopedMembers } = useMemo(() => {
+    const official: Member[] = [];
+    const star: Member[] = [];
+    for (const m of baseFilteredMembers) {
+      if (isStarAuxiliaryMember(m)) star.push(m);
+      else official.push(m);
+    }
+    const scoped =
+      listScope === 'official'
+        ? official
+        : listScope === 'star'
+        ? star
+        : baseFilteredMembers;
+    return { officialMembers: official, starMembers: star, scopedMembers: scoped };
+  }, [baseFilteredMembers, listScope]);
 
   const statusCounts = useMemo(() => {
     let active = 0;
     let joined = 0;
     let left = 0;
-    for (const m of monthMembers) {
+    for (const m of scopedMembers) {
       const st = getMemberStatusForMonth(m, filterMonthKey);
       const baptizedThisMonth = baptismInfoByMember.get(m.id)?.monthKey === filterMonthKey;
       if (st === 'new_transfer') {
@@ -427,7 +423,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       }
     }
     return { active, joined, left };
-  }, [monthMembers, filterMonthKey, baptismInfoByMember]);
+  }, [scopedMembers, filterMonthKey, baptismInfoByMember]);
 
   const activeMeetingFilterCount = useMemo(
     () => Object.values(meetingFilters).filter(Boolean).length,
@@ -444,7 +440,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     groupFilter !== 'ALL' ||
     selectedCategories !== null ||
     monthStatusFilter !== 'ALL' ||
-    showAllMonths ||
+    listScope !== 'official' ||
     searchQuery.trim() !== '' ||
     activeExtraFilterCount > 0;
 
@@ -452,7 +448,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     setGroupFilter('ALL');
     setSelectedCategories(null);
     setMonthStatusFilter('ALL');
-    setShowAllMonths(false);
+    setListScope('official');
     setSearchQuery('');
     setBaptismFilter('ALL');
     setNsvFilter('ALL');
@@ -483,7 +479,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     let none = 0;
     let inCurrentMonth = 0;
     const yearMap = new Map<string, number>();
-    for (const m of monthMembers) {
+    for (const m of scopedMembers) {
       const info = baptismInfoByMember.get(m.id);
       if (info?.isBaptized) {
         has += 1;
@@ -499,10 +495,10 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     }
     const byYear = Array.from(yearMap.entries()).sort((a, b) => b[0].localeCompare(a[0]));
     return { has, none, inCurrentMonth, byYear };
-  }, [monthMembers, baptismInfoByMember, filterMonthKey]);
+  }, [scopedMembers, baptismInfoByMember, filterMonthKey]);
 
   const filteredMembers = useMemo(() => {
-    return monthMembers
+    return scopedMembers
       .filter((m) => {
         if (selectedCategories !== null && !selectedCategories.has(getMemberCategoryKey(m))) {
           return false;
@@ -542,7 +538,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       })
       .sort(compareMembersByGroupThenNameAZ);
   }, [
-    monthMembers,
+    scopedMembers,
     selectedCategories,
     monthStatusFilter,
     filterMonthKey,
@@ -1132,20 +1128,44 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 (-{statusCounts.left} rời đi · hồ sơ gốc: <strong className="tabular-nums text-m3-on-surface">{baseFilteredMembers.length}</strong> để xem/chỉnh lại)
               </span>
             )}
-            <button
-              type="button"
-              onClick={() => setShowAllMonths((v) => !v)}
-              className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition ${
-                showAllMonths
-                  ? 'bg-m3-primary text-m3-on-primary'
-                  : 'bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface'
-              }`}
-              title="Bật để xem toàn bộ hồ sơ thành viên không giới hạn theo tháng"
-            >
-              {showAllMonths
-                ? `Đang hiện tất cả (${baseFilteredMembers.length})`
-                : `Tất cả hồ sơ (${baseFilteredMembers.length})`}
-            </button>
+            <div className="inline-flex items-center p-0.5 rounded-full bg-m3-surface-high gap-0.5 shrink-0 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setListScope('official')}
+                className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition whitespace-nowrap ${
+                  listScope === 'official'
+                    ? 'bg-m3-primary-container text-m3-on-primary-container'
+                    : 'text-m3-on-variant hover:text-m3-on-surface'
+                }`}
+                title="Danh sách chính thức (1/0) — mẫu số duy nhất cho điểm danh & thống kê"
+              >
+                Danh sách ({officialMembers.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setListScope('star')}
+                className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition whitespace-nowrap ${
+                  listScope === 'star'
+                    ? 'bg-m3-primary-container text-m3-on-primary-container'
+                    : 'text-m3-on-variant hover:text-m3-on-surface'
+                }`}
+                title="Thiếu nhi, ấu nhi, thiếu niên chưa báp-têm (đánh dấu *)"
+              >
+                Danh sách phụ * ({starMembers.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setListScope('all')}
+                className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition whitespace-nowrap ${
+                  listScope === 'all'
+                    ? 'bg-m3-primary-container text-m3-on-primary-container'
+                    : 'text-m3-on-variant hover:text-m3-on-surface'
+                }`}
+                title="Toàn bộ hồ sơ trong workspace (gồm cả 1/0 lẫn *)"
+              >
+                Tất cả hồ sơ ({baseFilteredMembers.length})
+              </button>
+            </div>
             <button
               type="button"
               onClick={() => setBaptismFilter((prev) => (prev === 'HAS' ? 'ALL' : 'HAS'))}
@@ -1243,21 +1263,12 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             <p className="text-sm text-m3-on-variant">
               {selectedCategories !== null && selectedCategories.size === 0
                 ? 'Chưa chọn phân loại độ tuổi nào.'
-                : !showAllMonths && monthMembers.length === 0 && baseFilteredMembers.length > 0
-                ? `Tháng ${filterMonth}/${filterYear} chưa có thành viên nào (chưa có điểm danh, activeMonths, trạng thái tháng hoặc báp-têm trong tháng này).`
+                : listScope === 'star' && starMembers.length === 0
+                ? 'Chưa có thành viên nào trong Danh sách phụ * (thiếu nhi, ấu nhi, thiếu niên chưa báp-têm).'
                 : baptismFilter !== 'ALL' && baptismCounts.has === 0
                 ? 'Chưa có dữ liệu báp-têm trên hồ sơ thành viên. Vui lòng mở "Nhập dữ liệu từ Excel" (tab Báp-têm) để đồng bộ tự động vào Thành viên.'
                 : 'Không tìm thấy thành viên phù hợp.'}
             </p>
-            {!showAllMonths && monthMembers.length === 0 && baseFilteredMembers.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setShowAllMonths(true)}
-                className="inline-flex items-center justify-center min-h-[40px] px-5 rounded-full bg-m3-primary text-xs font-medium text-m3-on-primary hover:bg-m3-primary-hover m3-transition"
-              >
-                Hiện tất cả hồ sơ ({baseFilteredMembers.length})
-              </button>
-            )}
             {baptismFilter !== 'ALL' && baptismCounts.has === 0 && (
               <button
                 type="button"
@@ -1367,6 +1378,14 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     >
                       <span className="truncate">{m.group} · {m.category}</span>
                       {inDorm && <NsvBadge />}
+                      {(listScope === 'all' || listScope === 'star') && isStarAuxiliaryMember(m) && (
+                        <span
+                          title="Danh sách phụ (*) — không tính vào mẫu số điểm danh chính thức"
+                          className="inline-flex items-center align-middle rounded-full bg-m3-surface-high text-m3-on-variant border border-m3-outline-variant/60 px-1.5 py-[1px] text-[10px] font-semibold leading-none tracking-tight whitespace-nowrap shrink-0"
+                        >
+                          * Phụ
+                        </span>
+                      )}
                     </div>
                     {dup && (
                       <div className="text-[0.65rem] font-bold leading-tight text-red-600 dark:text-red-400 break-words">

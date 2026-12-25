@@ -35,6 +35,8 @@ export interface ParsedMemberRow {
   phone: string;
   note: string;
   isActive: boolean;
+  /** True when marked "*" (Ấu nhi / Thiếu nhi / Thiếu niên chưa BT). */
+  isStarUnlisted?: boolean;
 }
 
 export interface ParsedAttendanceRow {

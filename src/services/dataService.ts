@@ -506,6 +506,7 @@ export function subscribeWorkspace(
               note: String(v.note || ''),
               isActive: v.isActive !== false,
               ...(typeof v.inStudentDorm === 'boolean' ? { inStudentDorm: v.inStudentDorm } : {}),
+              ...(typeof v.isStarUnlisted === 'boolean' ? { isStarUnlisted: v.isStarUnlisted } : {}),
               ...(membershipStatus ? { membershipStatus } : {}),
               ...(monthlyStatuses !== undefined ? { monthlyStatuses } : {}),
               ...(activeMonths !== undefined ? { activeMonths } : {}),

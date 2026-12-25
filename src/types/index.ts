@@ -108,8 +108,39 @@ export interface Member {
   isActive: boolean;
   /** Independent flag indicating whether the member currently lives in Nhà Sinh Viên (NSV). */
   inStudentDorm?: boolean;
+  /** True when the member belongs to the auxiliary "*" list (Ấu nhi / Thiếu nhi / Thiếu niên chưa BT). */
+  isStarUnlisted?: boolean;
   createdAt?: string;
   updatedAt?: string;
+}
+
+/**
+ * Returns true if the member belongs to the auxiliary "*" list (excluded from official 1/0 totals).
+ */
+export function isStarAuxiliaryMember(
+  m: Pick<Member, 'isStarUnlisted' | 'group' | 'category' | 'baptismDate' | 'note'>
+): boolean {
+  if (m.isStarUnlisted === true) return true;
+  const normGroup = String(m.group ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'd')
+    .toLowerCase()
+    .trim();
+  if (
+    normGroup === 'nhi' ||
+    normGroup === 'au' ||
+    normGroup.includes('au nhi') ||
+    normGroup.includes('thieu nhi')
+  ) {
+    return true;
+  }
+  const note = String(m.note ?? '').trim();
+  if (note && (/(?:^|[\s·\-/,])\*+(?:$|[\s·\-/,])/.test(note) || /\*\s*(?:phụ|phu|chưa bt|chua bt)/i.test(note))) {
+    return true;
+  }
+  return false;
 }
 
 /**

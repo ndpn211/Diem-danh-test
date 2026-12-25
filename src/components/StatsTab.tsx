@@ -456,6 +456,18 @@ export const StatsTab: React.FC<StatsTabProps> = ({
     const firstCellPad = isForExport ? '4px 9px' : compact ? '6px 10px' : '9px 14px';
 
     const showPeriodCols = mode !== 'week';
+    const visibleColumnIndices = snapshot.columns
+      .map((col, idx) => {
+        if (mode === 'month' && /tuần\s*5/i.test(col.label)) {
+          const hasAnyData = snapshot.rows.some((r) => {
+            const v = r.cells[idx];
+            return typeof v === 'number' && v > 0;
+          });
+          if (!hasAnyData) return -1;
+        }
+        return idx;
+      })
+      .filter((i) => i >= 0);
     const avgColTitle =
       mode === 'month' ? 'TB Tháng này' : 'TB Năm nay';
     const prevColTitle =
@@ -618,7 +630,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
             ) : (
               <>
                 {showPeriodCols &&
-                  snapshot.columns.map((col) => (
+                  visibleColumnIndices.map((cIdx) => {
+                    const col = snapshot.columns[cIdx];
+                    return (
                     <th
                       key={col.id}
                       style={{
@@ -663,7 +677,8 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                         </div>
                       )}
                     </th>
-                  ))}
+                    );
+                  })}
                 <th
                   style={{
                     border: `1px solid ${p.border}`,
@@ -841,7 +856,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 ) : (
                   <>
                     {showPeriodCols &&
-                      row.cells.map((val, cIdx) => (
+                      visibleColumnIndices.map((cIdx) => {
+                        const val = row.cells[cIdx];
+                        return (
                         <td
                           key={cIdx}
                           className="tabular-nums"
@@ -856,7 +873,8 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                         >
                           {val === null ? '—' : Math.round(val)}
                         </td>
-                      ))}
+                        );
+                      })}
                     <td
                       className="tabular-nums"
                       style={{

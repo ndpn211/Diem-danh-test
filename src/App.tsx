@@ -25,8 +25,7 @@ import { TabId, WORKSPACE_LIST, WorkspaceId } from './types';
 import { BOOTSTRAP_ADMIN_EMAIL } from './services/firebase';
 import { deleteMembersCloud, fetchOtherWorkspaceMembers } from './services/dataService';
 import type { DupSource } from './utils/duplicates';
-import { getWeekInfoFromKey } from './utils/dates';
-import { DEFAULT_DEC_2026_WEEK_KEY } from './data/seedData';
+import { getTodayWeekKey, getWeekInfoFromKey } from './utils/dates';
 import { useAppData } from './hooks/useAppData';
 import { useDisplayPrefs } from './hooks/useDisplayPrefs';
 import { useTheme } from './hooks/useTheme';
@@ -124,7 +123,15 @@ function AppContent() {
 
   const { isDark, toggleTheme } = useTheme();
 
-  const initialInfo = getWeekInfoFromKey(DEFAULT_DEC_2026_WEEK_KEY);
+  const initialWeekKey = (() => {
+    if (typeof window !== 'undefined') {
+      const p = new URLSearchParams(window.location.search);
+      const urlWeek = p.get('week') ?? p.get('wk');
+      if (urlWeek && /^\d{4}-W\d{2}$/.test(urlWeek)) return urlWeek;
+    }
+    return getTodayWeekKey();
+  })();
+  const initialInfo = getWeekInfoFromKey(initialWeekKey);
 
   const [activeTab, setActiveTab] = useState<TabId>('attendance');
 
@@ -155,9 +162,21 @@ function AppContent() {
     });
     return () => window.cancelAnimationFrame(rafId);
   }, [activeTab]);
-  const [selectedWeekKey, setSelectedWeekKey] = useState<string>(DEFAULT_DEC_2026_WEEK_KEY);
-  const [selectedYear, setSelectedYear] = useState<number>(initialInfo.year);
-  const [selectedMonth, setSelectedMonth] = useState<number>(initialInfo.month);
+  const [selectedWeekKey, setSelectedWeekKey] = useState<string>(initialWeekKey);
+  const [selectedYear, setSelectedYear] = useState<number>(() => {
+    if (typeof window !== 'undefined') {
+      const raw = Number(new URLSearchParams(window.location.search).get('my'));
+      if (Number.isInteger(raw) && raw >= 2020 && raw <= 2100) return raw;
+    }
+    return initialInfo.year;
+  });
+  const [selectedMonth, setSelectedMonth] = useState<number>(() => {
+    if (typeof window !== 'undefined') {
+      const raw = Number(new URLSearchParams(window.location.search).get('mm'));
+      if (Number.isInteger(raw) && raw >= 1 && raw <= 12) return raw;
+    }
+    return initialInfo.month;
+  });
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [displayModalOpen, setDisplayModalOpen] = useState(false);
   const [excelModalOpen, setExcelModalOpen] = useState(false);

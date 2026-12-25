@@ -389,33 +389,31 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   return (
     <div className="space-y-2.5 sm:space-y-4 min-w-0 max-w-full overflow-x-clip">
       {/* Toolbar: Mode Tuần/Tháng + Date picker */}
-      <div className="bg-m3-surface-low rounded-xl sm:rounded-2xl p-2 sm:p-4 space-y-2 sm:space-y-3 border border-m3-outline-variant/40 m3-transition min-w-0 overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 sm:pb-2.5 border-b border-m3-outline-variant/40 min-w-0 max-w-full">
-          {/* Tuần/Tháng toggle */}
-          <div className="inline-flex flex-row flex-nowrap items-center p-1 bg-m3-surface-high rounded-full gap-0.5 shrink-0 w-fit max-w-full overflow-x-auto">
+      <div className="bg-m3-surface-low rounded-xl sm:rounded-2xl p-2 sm:p-4 space-y-2 sm:space-y-3 border border-m3-outline-variant/40 m3-transition min-w-0 max-w-full overflow-x-clip">
+        <div className="flex flex-wrap items-center justify-between gap-2 w-full min-w-0 max-w-full overflow-x-clip pb-2 sm:pb-2.5 border-b border-m3-outline-variant/40">
+          {/* Separated view mode pills */}
+          <div className="flex flex-row flex-nowrap items-center gap-2 max-w-full overflow-x-auto no-scrollbar">
             <button
               type="button"
               onClick={() => setViewMode('week')}
-              className={`whitespace-nowrap shrink-0 min-h-[32px] px-3 md:px-3.5 py-1.5 text-sm font-medium rounded-full m3-transition ${
+              className={`whitespace-nowrap shrink-0 min-h-[34px] px-3 sm:px-3.5 py-1.5 text-xs sm:text-sm rounded-full m3-transition tabular-nums ${
                 viewMode === 'week'
-                  ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
-                  : 'text-m3-on-variant hover:text-m3-on-surface'
+                  ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold ring-1 ring-m3-primary/30'
+                  : 'bg-m3-surface-high text-m3-on-variant font-medium hover:text-m3-on-surface'
               }`}
             >
-              <span className="sm:hidden">Tuần</span>
-              <span className="hidden sm:inline">Theo tuần</span>
+              Theo tuần
             </button>
             <button
               type="button"
               onClick={() => setViewMode('month')}
-              className={`whitespace-nowrap shrink-0 min-h-[32px] px-3 md:px-3.5 py-1.5 text-sm font-medium rounded-full m3-transition ${
+              className={`whitespace-nowrap shrink-0 min-h-[34px] px-3 sm:px-3.5 py-1.5 text-xs sm:text-sm rounded-full m3-transition tabular-nums ${
                 viewMode === 'month'
-                  ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
-                  : 'text-m3-on-variant hover:text-m3-on-surface'
+                  ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold ring-1 ring-m3-primary/30'
+                  : 'bg-m3-surface-high text-m3-on-variant font-medium hover:text-m3-on-surface'
               }`}
             >
-              <span className="sm:hidden">Tháng</span>
-              <span className="hidden sm:inline">Theo tháng</span>
+              Tổng hợp điểm danh tháng
             </button>
           </div>
 
@@ -434,12 +432,12 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                       onSelectWeekKey(monthWeeks[0].weekKey);
                     }
                   }}
-                  className="h-6 w-6 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
                   aria-label="Tháng trước"
                 >
-                  <ChevronLeft className="w-3 h-3" />
+                  <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <span className="px-1.5 text-[0.6875rem] font-semibold text-m3-on-surface tabular-nums whitespace-nowrap select-none">
+                <span className="px-2 sm:px-3 py-1 text-xs sm:text-sm font-semibold text-m3-on-surface tabular-nums whitespace-nowrap shrink-0 select-none">
                   T{weekInfo.month}/{weekInfo.year}
                 </span>
                 <button
@@ -453,14 +451,14 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                       onSelectWeekKey(monthWeeks[0].weekKey);
                     }
                   }}
-                  className="h-6 w-6 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
                   aria-label="Tháng sau"
                 >
-                  <ChevronRight className="w-3 h-3" />
+                  <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              <div className="flex items-center gap-1 min-w-0 flex-1 lg:flex-none">
+              <div className="flex items-center gap-1 min-w-0 max-w-full">
                 <button
                   type="button"
                   onClick={() => onSelectWeekKey(shiftWeekKey(selectedWeekKey, -1))}
@@ -469,7 +467,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <div className="min-h-[28px] flex-1 min-w-0 lg:flex-none flex items-center justify-center px-2 py-0.5 rounded-2xl sm:rounded-full bg-m3-surface text-[clamp(0.65rem,2.6vw,0.75rem)] font-medium text-m3-on-surface tabular-nums text-center leading-tight break-words sm:whitespace-nowrap">
+                <div className="min-h-[30px] flex items-center justify-center px-3 sm:px-3.5 py-1.5 rounded-full bg-m3-surface text-xs sm:text-sm font-medium text-m3-on-surface tabular-nums whitespace-nowrap shrink-0">
                   {(() => {
                     const fmt = (d: Date) =>
                       `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(-2)}`;
@@ -487,22 +485,22 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               </div>
             </div>
           ) : (
-            <div className="flex items-center gap-1.5 min-w-0 w-full lg:w-auto">
+            <div className="flex items-center gap-1.5 min-w-0 max-w-full">
               <button
                 type="button"
                 onClick={() => onSelectMonth(selectedMonth === 1 ? 12 : selectedMonth - 1)}
-                className="min-h-[30px] min-w-[30px] sm:min-h-[32px] sm:min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
+                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
                 aria-label="Tháng trước"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
-              <div className="min-h-[30px] sm:min-h-[32px] flex-1 min-w-0 lg:flex-none flex items-center justify-center px-2.5 py-0.5 rounded-2xl sm:rounded-full bg-m3-surface text-[clamp(0.65rem,2.6vw,0.75rem)] font-medium text-m3-on-surface tabular-nums text-center leading-tight break-words sm:whitespace-nowrap select-none">
+              <div className="min-h-[32px] flex items-center justify-center px-3 sm:px-3.5 py-1.5 rounded-full bg-m3-surface text-xs sm:text-sm font-medium text-m3-on-surface tabular-nums whitespace-nowrap shrink-0 select-none">
                 {formatMonthYearLabel(selectedYear, selectedMonth)}
               </div>
               <button
                 type="button"
                 onClick={() => onSelectMonth(selectedMonth === 12 ? 1 : selectedMonth + 1)}
-                className="min-h-[30px] min-w-[30px] sm:min-h-[32px] sm:min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
+                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
                 aria-label="Tháng sau"
               >
                 <ChevronRight className="w-3.5 h-3.5" />

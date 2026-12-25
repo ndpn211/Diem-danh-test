@@ -1993,6 +1993,119 @@ export const StatsTab: React.FC<StatsTabProps> = ({
         </div>
       )}
 
+      {/* Themed M3 Time Picker Modal (replaces dark native mobile <select> popups) */}
+      {timePicker && (
+        <div
+          className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4"
+          onClick={() => setTimePicker(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={
+              timePicker === 'week'
+                ? 'Chọn tuần'
+                : timePicker === 'month'
+                ? 'Chọn tháng'
+                : 'Chọn năm'
+            }
+            className="w-full sm:max-w-sm max-h-[75dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-2xl border border-m3-outline-variant/50 overflow-hidden m3-transition"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="shrink-0 flex items-center justify-between gap-3 px-5 py-3.5 border-b border-m3-outline-variant/50 bg-m3-surface">
+              <h3 className="text-sm sm:text-base font-semibold text-m3-on-surface">
+                {timePicker === 'week'
+                  ? `Chọn tuần · Năm ${selectedYear}`
+                  : timePicker === 'month'
+                  ? 'Chọn tháng'
+                  : 'Chọn năm'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setTimePicker(null)}
+                aria-label="Đóng"
+                className="w-9 h-9 -mr-1.5 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-high m3-transition shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-3 sm:p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              {timePicker === 'month' ? (
+                <div className="grid grid-cols-3 gap-2">
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => {
+                    const active = m === selectedMonth;
+                    return (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => {
+                          onSelectMonth(m);
+                          setTimePicker(null);
+                        }}
+                        className={`min-h-[44px] rounded-2xl text-xs sm:text-sm tabular-nums m3-transition ${
+                          active
+                            ? 'bg-m3-primary-container text-m3-on-primary-container font-bold ring-1 ring-m3-primary/40'
+                            : 'bg-m3-surface text-m3-on-surface hover:bg-m3-surface-high font-medium'
+                        }`}
+                      >
+                        Tháng {m}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : timePicker === 'year' ? (
+                <div className="grid grid-cols-2 gap-2">
+                  {[2024, 2025, 2026, 2027, 2028].map((y) => {
+                    const active = y === selectedYear;
+                    return (
+                      <button
+                        key={y}
+                        type="button"
+                        onClick={() => {
+                          onSelectYear(y);
+                          setTimePicker(null);
+                        }}
+                        className={`min-h-[44px] rounded-2xl text-xs sm:text-sm tabular-nums m3-transition ${
+                          active
+                            ? 'bg-m3-primary-container text-m3-on-primary-container font-bold ring-1 ring-m3-primary/40'
+                            : 'bg-m3-surface text-m3-on-surface hover:bg-m3-surface-high font-medium'
+                        }`}
+                      >
+                        Năm {y}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  {yearWeekOptions.map((w) => {
+                    const active = w.weekKey === selectedWeekKey;
+                    return (
+                      <button
+                        key={w.weekKey}
+                        type="button"
+                        onClick={() => {
+                          handleSelectWeekOption(w.weekKey);
+                          setTimePicker(null);
+                        }}
+                        className={`w-full min-h-[42px] px-4 rounded-2xl text-left text-xs sm:text-sm tabular-nums m3-transition ${
+                          active
+                            ? 'bg-m3-primary-container text-m3-on-primary-container font-bold ring-1 ring-m3-primary/40'
+                            : 'bg-m3-surface text-m3-on-surface hover:bg-m3-surface-high font-medium'
+                        }`}
+                      >
+                        {w.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 };

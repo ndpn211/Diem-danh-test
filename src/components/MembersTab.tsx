@@ -1365,31 +1365,11 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 {monthLedger.closingCount}
               </strong>
             </span>
-            <span className="inline-flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs font-normal text-m3-on-variant/80 min-w-0">
-              <span>(Ghi chú:</span>
-              <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
-                Đầu tháng <strong className="tabular-nums font-medium text-m3-on-surface">{monthLedger.openingCount}</strong>
-              </span>
-              <span className="inline-flex items-baseline gap-1 whitespace-nowrap text-sky-700/90 dark:text-sky-300/90">
-                <span className="text-m3-on-variant/80">+</span>
-                BT mới <strong className="tabular-nums font-medium">{monthLedger.newBaptisms}</strong>
-              </span>
-              <span className="inline-flex items-baseline gap-1 whitespace-nowrap text-rose-700/90 dark:text-rose-300/90">
-                <span className="text-m3-on-variant/80">−</span>
-                rời đi <strong className="tabular-nums font-medium">{monthLedger.transfersOut}</strong>
-              </span>
-              <span className="inline-flex items-baseline gap-1 whitespace-nowrap text-emerald-700/90 dark:text-emerald-300/90">
-                <span className="text-m3-on-variant/80">+</span>
-                thêm vào <strong className="tabular-nums font-medium">{monthLedger.transfersIn}</strong>
-              </span>
-              <span className="inline-flex items-baseline gap-1 whitespace-nowrap text-m3-primary font-medium">
-                <span className="text-m3-on-variant/80 font-normal">=</span>
-                Cuối tháng <strong className="tabular-nums font-semibold">{monthLedger.closingCount}</strong>
-              </span>
-              <span>)</span>
+            <span className="text-[0.65rem] italic font-normal text-m3-on-variant/75 tabular-nums break-words min-w-0">
+              (Đầu tháng {monthLedger.openingCount} + BT mới {monthLedger.newBaptisms} − rời đi {monthLedger.transfersOut} + thêm vào {monthLedger.transfersIn} = Cuối tháng {monthLedger.closingCount})
             </span>
             {monthLedger.existingBaptized > 0 && (
-              <span className="text-xs text-m3-on-variant/75 break-words min-w-0">
+              <span className="text-[0.65rem] italic font-normal text-m3-on-variant/75 break-words min-w-0">
                 (+{monthLedger.existingBaptized} BT có sẵn, không cộng trùng)
               </span>
             )}

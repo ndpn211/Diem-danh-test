@@ -417,10 +417,10 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
       {/* Toolbar: Mode Tuần/Tháng + Date picker */}
       <div className="bg-m3-surface-low rounded-xl sm:rounded-2xl p-2 sm:p-4 space-y-2 sm:space-y-3 border border-m3-outline-variant/40 m3-transition min-w-0 max-w-full overflow-x-clip">
         <div
-          className={`w-full min-w-0 max-w-full pb-2 sm:pb-2.5 border-b border-m3-outline-variant/40 ${
+          className={`w-full min-w-0 max-w-full ${
             viewMode === 'week'
-              ? 'grid grid-cols-[minmax(0,41%)_minmax(0,1fr)] gap-1.5 sm:flex sm:flex-row sm:items-center sm:justify-between sm:gap-2'
-              : 'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2'
+              ? 'grid grid-cols-[minmax(0,41%)_minmax(0,1fr)] gap-1.5 sm:gap-2 xl:flex xl:flex-row xl:items-center xl:justify-between'
+              : 'flex flex-col xl:flex-row xl:items-center xl:justify-between gap-1.5 sm:gap-2'
           }`}
         >
           {/* Separated view mode pills */}
@@ -429,7 +429,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               <button
                 type="button"
                 onClick={() => setViewMode('week')}
-                className="w-full sm:w-auto h-8 px-2 sm:px-3 rounded-full inline-flex items-center justify-center text-[0.6875rem] sm:text-xs font-semibold tabular-nums whitespace-nowrap m3-transition bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/30"
+                className="w-full xl:w-auto h-8 px-2 sm:px-3 rounded-full inline-flex items-center justify-center text-[0.6875rem] sm:text-xs font-semibold tabular-nums whitespace-nowrap m3-transition bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/30"
               >
                 Theo tuần
               </button>
@@ -445,17 +445,17 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                     onSelectMonth(info.month);
                   }
                 }}
-                className="w-full sm:w-auto h-8 px-2 sm:px-3 rounded-full inline-flex items-center justify-center text-[0.6875rem] sm:text-xs font-semibold tabular-nums whitespace-nowrap m3-transition bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface sm:mr-auto"
+                className="w-full xl:w-auto h-8 px-2 sm:px-3 rounded-full inline-flex items-center justify-center text-[0.6875rem] sm:text-xs font-semibold tabular-nums whitespace-nowrap m3-transition bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface xl:mr-auto"
               >
                 Tổng hợp điểm danh tháng
               </button>
             </>
           ) : (
-            <div className="grid grid-cols-[minmax(0,41%)_minmax(0,1fr)] gap-1.5 sm:flex sm:flex-row sm:items-center sm:gap-2 w-full sm:w-auto">
+            <div className="grid grid-cols-[minmax(0,41%)_minmax(0,1fr)] gap-1.5 sm:gap-2 xl:flex xl:flex-row xl:items-center w-full xl:w-auto">
               <button
                 type="button"
                 onClick={() => setViewMode('week')}
-                className="w-full sm:w-auto h-8 px-2 sm:px-3 rounded-full inline-flex items-center justify-center text-[0.6875rem] sm:text-xs font-semibold tabular-nums whitespace-nowrap m3-transition bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface"
+                className="w-full xl:w-auto h-8 px-2 sm:px-3 rounded-full inline-flex items-center justify-center text-[0.6875rem] sm:text-xs font-semibold tabular-nums whitespace-nowrap m3-transition bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface"
               >
                 Theo tuần
               </button>
@@ -471,7 +471,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                     onSelectMonth(info.month);
                   }
                 }}
-                className="w-full sm:w-auto h-8 px-2 sm:px-3 rounded-full inline-flex items-center justify-center text-[0.6875rem] sm:text-xs font-semibold tabular-nums whitespace-nowrap m3-transition bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/30"
+                className="w-full xl:w-auto h-8 px-2 sm:px-3 rounded-full inline-flex items-center justify-center text-[0.6875rem] sm:text-xs font-semibold tabular-nums whitespace-nowrap m3-transition bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/30"
               >
                 Tổng hợp điểm danh tháng
               </button>
@@ -481,7 +481,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           {/* Week / Month stepper */}
           {viewMode === 'week' ? (
             <>
-              <div className="w-full sm:w-auto inline-flex items-center justify-between rounded-full bg-m3-surface-high p-0.5 h-8 min-w-0 shrink-0">
+              <div className="w-full xl:w-auto inline-flex items-center justify-between rounded-full bg-m3-surface-high p-0.5 h-8 min-w-0 shrink-0">
                 <button
                   type="button"
                   disabled={weekInfo.year <= MIN_YEAR && weekInfo.month <= 1}
@@ -523,7 +523,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 </button>
               </div>
 
-              <div className="w-full sm:w-auto inline-flex items-center justify-between rounded-full bg-m3-surface-high p-0.5 h-8 min-w-0 shrink-0">
+              <div className="w-full xl:w-auto inline-flex items-center justify-between rounded-full bg-m3-surface-high p-0.5 h-8 min-w-0 shrink-0">
                 <button
                   type="button"
                   disabled={getWeekInfoFromKey(shiftWeekKey(selectedWeekKey, -1)).year < MIN_YEAR}
@@ -566,7 +566,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               </div>
             </>
           ) : (
-            <div className="inline-flex items-center justify-between rounded-full bg-m3-surface-high p-0.5 h-8 w-full sm:w-auto min-w-0 max-w-full">
+            <div className="inline-flex items-center justify-between rounded-full bg-m3-surface-high p-0.5 h-8 w-full xl:w-auto min-w-0 max-w-full">
               <button
                 type="button"
                 disabled={selectedYear <= MIN_YEAR && selectedMonth <= 1}

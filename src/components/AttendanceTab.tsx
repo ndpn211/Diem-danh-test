@@ -40,7 +40,7 @@ import {
 import { BaptismCheckinModal } from './BaptismCheckinModal';
 import { FloatingQuickSearch } from './FloatingQuickSearch';
 import { MeetingCheckinModal } from './MeetingCheckinModal';
-import { computeMonthRosterLedger, computeYearRosterLedger, getMemberStatusForMonth, makeMonthKey } from '../utils/memberTurnover';
+import { computeYearRosterLedger, getMemberStatusForMonth, makeMonthKey } from '../utils/memberTurnover';
 import { extractBaptismYear } from '../utils/baptismMatch';
 
 /** 5 core meetings shown in the monthly member detail popup (excludes NTT & NCSS). */
@@ -361,20 +361,6 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     });
   }, [members, groupFilter, searchQuery]);
 
-  const monthLedgerYear = viewMode === 'week' ? weekInfo.year : selectedYear;
-  const monthLedgerMonth = viewMode === 'week' ? weekInfo.month : selectedMonth;
-
-  const monthLedger = useMemo(
-    () =>
-      computeMonthRosterLedger({
-        members: ledgerScopedMembers,
-        attendance,
-        year: monthLedgerYear,
-        month: monthLedgerMonth,
-      }),
-    [ledgerScopedMembers, attendance, monthLedgerYear, monthLedgerMonth]
-  );
-
   const yearLedger = useMemo(
     () =>
       computeYearRosterLedger({
@@ -638,41 +624,6 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           </div>
         )}
       </div>
-
-      {(viewMode === 'week' || viewMode === 'month') && (
-        <div
-          className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-2xl bg-m3-surface-low border border-m3-outline-variant/40 px-3.5 py-2 text-xs text-m3-on-variant"
-          title={`Công thức sổ cái T${monthLedger.month}/${monthLedger.year}: Cuối tháng = Đầu tháng + BT mới + Chuyển vào − Rời đi (Đầu tháng = Cuối tháng trước; riêng T1/2026 tính ngược mốc đầu năm 2026, T1/2027 kế thừa cuối T12/2026). Người đã có sẵn trong Danh sách chính thức khi cập nhật BT chỉ tăng chỉ số BT, không cộng trùng vào tổng Danh sách.`}
-        >
-          <span className="font-semibold text-m3-on-surface">
-            Danh sách T{monthLedger.month}/{monthLedger.year}:
-          </span>
-          <span>
-            Đầu tháng <strong className="tabular-nums text-m3-on-surface">{monthLedger.openingCount}</strong>
-          </span>
-          <span>+</span>
-          <span className="text-sky-700 dark:text-sky-300">
-            BT mới <strong className="tabular-nums">{monthLedger.newBaptisms}</strong>
-          </span>
-          {monthLedger.existingBaptized > 0 && (
-            <span className="text-[0.7rem] text-m3-on-variant/80">
-              (+{monthLedger.existingBaptized} BT có sẵn, không cộng trùng)
-            </span>
-          )}
-          <span>+</span>
-          <span className="text-emerald-700 dark:text-emerald-300">
-            Chuyển vào <strong className="tabular-nums">{monthLedger.transfersIn}</strong>
-          </span>
-          <span>−</span>
-          <span className="text-rose-700 dark:text-rose-300">
-            Rời đi <strong className="tabular-nums">{monthLedger.transfersOut}</strong>
-          </span>
-          <span>=</span>
-          <span className="font-semibold text-m3-primary">
-            Cuối tháng <strong className="tabular-nums">{monthLedger.closingCount}</strong>
-          </span>
-        </div>
-      )}
 
       {/* Empty state */}
       {filteredMembers.length === 0 ? (

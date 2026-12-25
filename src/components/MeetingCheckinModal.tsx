@@ -84,6 +84,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
   const [checkedIds, setCheckedIds] = useState<Set<string>>(() => new Set());
   const [saving, setSaving] = useState(false);
   const [isFilterHidden, setIsFilterHidden] = useState(false);
+  const [quickSearchOpen, setQuickSearchOpen] = useState(false);
   const hasActiveFilter =
     groupFilter !== 'ALL' ||
     categoryFilter !== 'ALL' ||
@@ -109,6 +110,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
     setCategoryFilter('ALL');
     setKindFilter(initialKindFilter || 'all');
     setIsFilterHidden(false);
+    setQuickSearchOpen(false);
   }, [open, meeting, members, savedRecords, initialGroupFilter, initialKindFilter]);
 
   const sortedGroups = useMemo(
@@ -264,9 +266,36 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
             </span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
+            {isFilterHidden && (
+              <button
+                type="button"
+                onClick={() => setQuickSearchOpen((v) => !v)}
+                aria-label={quickSearchOpen ? 'Ẩn ô tìm kiếm' : 'Tìm kiếm nhanh'}
+                aria-pressed={quickSearchOpen}
+                className={`relative w-7 h-7 sm:w-8 sm:h-8 rounded-full inline-flex items-center justify-center shrink-0 m3-transition active:scale-95 ${
+                  quickSearchOpen || search.trim().length > 0
+                    ? 'bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/35'
+                    : 'bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface hover:bg-m3-surface-highest'
+                }`}
+              >
+                <Search className="w-3.5 h-3.5" />
+                {search.trim().length > 0 && !quickSearchOpen && (
+                  <span
+                    className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-m3-primary"
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => setIsFilterHidden((v) => !v)}
+              onClick={() => {
+                setIsFilterHidden((prev) => {
+                  const next = !prev;
+                  if (!next) setQuickSearchOpen(false);
+                  return next;
+                });
+              }}
               aria-expanded={!isFilterHidden}
               aria-label={isFilterHidden ? 'Hiện khu vực lọc và chọn tổ' : 'Ẩn khu vực lọc và chọn tổ'}
               className={`relative text-xs px-2.5 py-1 rounded-full shrink-0 whitespace-nowrap inline-flex items-center gap-1 font-semibold m3-transition active:scale-95 ${
@@ -306,6 +335,40 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Slim Quick Search Bar (shown only when filter is hidden and search button is tapped) */}
+        {isFilterHidden && quickSearchOpen && (
+          <div className="px-3 sm:px-4 py-2 border-b border-m3-outline-variant/50 bg-m3-surface-low/80 shrink-0 flex items-center gap-2">
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-3.5 h-3.5 text-m3-on-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                autoFocus
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Tìm tên nhanh..."
+                className="w-full min-h-[34px] rounded-full bg-m3-surface-high pl-8 pr-8 text-xs sm:text-sm text-m3-on-surface placeholder:text-m3-on-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  aria-label="Xóa tìm kiếm"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-highest"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setQuickSearchOpen(false)}
+              className="text-xs font-medium text-m3-on-variant hover:text-m3-on-surface px-2 py-1 rounded-full shrink-0"
+            >
+              Đóng
+            </button>
+          </div>
+        )}
 
         {/* Body: Portrait = filters top + list bottom; Landscape/Desktop = filters left + list right */}
         <div className="flex-1 min-h-0 flex flex-col landscape:flex-row lg:flex-row overflow-hidden">

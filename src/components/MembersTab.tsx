@@ -177,6 +177,15 @@ interface MembersTabProps {
   onExportPdfTriggerHandled?: () => void;
 }
 
+function readMembersUrlParams() {
+  if (typeof window === 'undefined') return null;
+  try {
+    return new URLSearchParams(window.location.search);
+  } catch {
+    return null;
+  }
+}
+
 const EMPTY_FORM = {
   fullName: '',
   group: 'Tổ 1',
@@ -223,11 +232,14 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   );
 
   const [groupFilter, setGroupFilter] = useState<string>(() => {
+    const p = readMembersUrlParams();
+    const g = p?.get('grp');
+    if (g) return g;
     if (!roleReady) return 'ALL';
     if (isLeader && assignedGroups.length > 0) return assignedGroups[0];
     return 'ALL';
   });
-  const hasInitializedFilterRef = useRef<boolean>(roleReady);
+  const hasInitializedFilterRef = useRef<boolean>(roleReady || Boolean(readMembersUrlParams()?.get('grp')));
   const lastUserKeyRef = useRef<string>(userKey);
 
   useEffect(() => {
@@ -267,13 +279,34 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   // PDF Export Modal state
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
   const [baptismModalOpen, setBaptismModalOpen] = useState(false);
-  const [filterYear, setFilterYear] = useState<number>(() => new Date().getFullYear());
-  const [filterMonth, setFilterMonth] = useState<number>(() => new Date().getMonth() + 1);
-  const [monthStatusFilter, setMonthStatusFilter] = useState<'ALL' | 'ACTIVE' | 'JOINED' | 'LEFT'>('ALL');
-  const [listScope, setListScope] = useState<'official' | 'star' | 'all'>('official');
-  const [baptismFilter, setBaptismFilter] = useState<string>('ALL');
-  const [nsvFilter, setNsvFilter] = useState<'ALL' | 'YES' | 'NO'>('ALL');
-  const [dupOnly, setDupOnly] = useState(false);
+  const [filterYear, setFilterYear] = useState<number>(() => {
+    const raw = Number(readMembersUrlParams()?.get('my'));
+    return Number.isInteger(raw) && raw >= 2020 && raw <= 2100 ? raw : new Date().getFullYear();
+  });
+  const [filterMonth, setFilterMonth] = useState<number>(() => {
+    const raw = Number(readMembersUrlParams()?.get('mm'));
+    return Number.isInteger(raw) && raw >= 1 && raw <= 12 ? raw : new Date().getMonth() + 1;
+  });
+  const [monthStatusFilter, setMonthStatusFilter] = useState<'ALL' | 'ACTIVE' | 'JOINED' | 'LEFT'>(() => {
+    const raw = readMembersUrlParams()?.get('mst');
+    return raw === 'ACTIVE' || raw === 'JOINED' || raw === 'LEFT' ? raw : 'ALL';
+  });
+  const [listScope, setListScope] = useState<'official' | 'star' | 'all'>(() => {
+    const raw = readMembersUrlParams()?.get('scope');
+    return raw === 'star' || raw === 'all' ? raw : 'official';
+  });
+  const [baptismFilter, setBaptismFilter] = useState<string>(() => {
+    const raw = readMembersUrlParams()?.get('bt');
+    if (raw === 'HAS' || raw === 'NONE' || raw === 'MONTH' || (raw && /^YEAR:\d{4}$/.test(raw))) {
+      return raw;
+    }
+    return 'ALL';
+  });
+  const [nsvFilter, setNsvFilter] = useState<'ALL' | 'YES' | 'NO'>(() => {
+    const raw = readMembersUrlParams()?.get('nsv');
+    return raw === 'YES' || raw === 'NO' ? raw : 'ALL';
+  });
+  const [dupOnly, setDupOnly] = useState<boolean>(() => readMembersUrlParams()?.get('dup') === '1');
   const [dupModalMemberId, setDupModalMemberId] = useState<string | null>(null);
   const [dupResolving, setDupResolving] = useState(false);
   const [dupAckKey, setDupAckKey] = useState('');
@@ -486,6 +519,103 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     [canReviewDuplicates, members, workspaceLabel, otherWorkspaces]
   );
   useBackButton(dupModalMemberId !== null, () => setDupModalMemberId(null));
+
+  // Keep selectedIds free of deleted members
+  useEffect(() => {
+    setSelectedIds((prev) => {
+      if (prev.size === 0) return prev;
+      const alive = new Set(members.map((m) => m.id));
+      let changed = false;
+      const next = new Set<string>();
+      for (const id of prev) {
+        if (alive.has(id)) next.add(id);
+        else changed = true;
+      }
+      return changed ? next : prev;
+    });
+  }, [members]);
+
+  // Avoid getting stuck on an empty screen after resolving the last duplicate
+  useEffect(() => {
+    if (dupOnly && duplicateIndex.size === 0) {
+      setDupOnly(false);
+    }
+  }, [dupOnly, duplicateIndex.size]);
+
+  // Sync active filter state & month/year/workspace to URL without clobbering useBackButton state
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      params.set('ws', workspaceSlug);
+      params.set('my', String(filterYear));
+      params.set('mm', String(filterMonth));
+      if (listScope !== 'official') params.set('scope', listScope);
+      else params.delete('scope');
+      if (monthStatusFilter !== 'ALL') params.set('mst', monthStatusFilter);
+      else params.delete('mst');
+      if (baptismFilter !== 'ALL') params.set('bt', baptismFilter);
+      else params.delete('bt');
+      if (nsvFilter !== 'ALL') params.set('nsv', nsvFilter);
+      else params.delete('nsv');
+      if (dupOnly) params.set('dup', '1');
+      else params.delete('dup');
+      if (groupFilter !== 'ALL') params.set('grp', groupFilter);
+      else params.delete('grp');
+
+      const qs = params.toString();
+      const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+      const curUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (nextUrl !== curUrl) {
+        window.history.replaceState(window.history.state, '', nextUrl);
+      }
+    } catch {
+      // Ignore history API restrictions
+    }
+  }, [
+    workspaceSlug,
+    filterYear,
+    filterMonth,
+    listScope,
+    monthStatusFilter,
+    baptismFilter,
+    nsvFilter,
+    dupOnly,
+    groupFilter,
+  ]);
+
+  const activeFilterLabels = useMemo(() => {
+    const labels: string[] = [];
+    if (listScope === 'star') labels.push('Thành viên phụ');
+    else if (listScope === 'all') labels.push('Tất cả');
+    if (groupFilter !== 'ALL') labels.push(groupFilter);
+    if (selectedCategories !== null) labels.push(`${selectedCategories.size} nhóm tuổi`);
+    if (monthStatusFilter === 'ACTIVE') labels.push('Đang sinh hoạt');
+    else if (monthStatusFilter === 'JOINED') labels.push('Mới vào');
+    else if (monthStatusFilter === 'LEFT') labels.push('Rời đi');
+    if (baptismFilter === 'HAS') labels.push('Đã báp-têm');
+    else if (baptismFilter === 'NONE') labels.push('Chưa báp-têm');
+    else if (baptismFilter === 'MONTH') labels.push(`BT T${filterMonth}/${filterYear}`);
+    else if (baptismFilter.startsWith('YEAR:')) labels.push(`BT ${baptismFilter.slice(5)}`);
+    if (nsvFilter === 'YES') labels.push('Đang ở NSV');
+    else if (nsvFilter === 'NO') labels.push('Không ở NSV');
+    if (dupOnly) labels.push('Trùng tên');
+    if (activeMeetingFilterCount > 0) labels.push(`${activeMeetingFilterCount} hạng mục sinh hoạt`);
+    if (searchQuery.trim()) labels.push(`“${searchQuery.trim()}”`);
+    return labels;
+  }, [
+    listScope,
+    groupFilter,
+    selectedCategories,
+    monthStatusFilter,
+    baptismFilter,
+    filterMonth,
+    filterYear,
+    nsvFilter,
+    dupOnly,
+    activeMeetingFilterCount,
+    searchQuery,
+  ]);
 
   const baptismCounts = useMemo(() => {
     let has = 0;
@@ -1180,13 +1310,17 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             </div>
             <button
               type="button"
-              onClick={() => setBaptismFilter((prev) => (prev === 'HAS' ? 'ALL' : 'HAS'))}
+              onClick={() =>
+                setBaptismFilter((prev) =>
+                  prev === 'HAS' || prev.startsWith('YEAR:') ? 'ALL' : 'HAS'
+                )
+              }
               className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition whitespace-nowrap shrink-0 ${
                 baptismFilter === 'HAS' || baptismFilter.startsWith('YEAR:')
                   ? 'bg-sky-600 text-white'
                   : 'bg-sky-50 text-sky-800 border border-sky-200 dark:bg-sky-950/40 dark:text-sky-200 dark:border-sky-800/70'
               }`}
-              title="Bấm để lọc thành viên đã báp-têm"
+              title="Bấm để lọc thành viên đã báp-têm (bấm lại để bỏ lọc)"
             >
               BT ({baptismCounts.has})
             </button>
@@ -1232,6 +1366,27 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             </button>
           )}
         </div>
+        {hasAnyFilterActive && activeFilterLabels.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 min-w-0 max-w-full rounded-xl bg-m3-primary-container/35 border border-m3-primary/20 px-2.5 py-1 text-[0.65rem] text-m3-on-surface">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0 break-words">
+              <span className="text-m3-on-variant font-medium shrink-0">Đang lọc:</span>
+              <span className="font-semibold text-m3-on-surface break-words [overflow-wrap:anywhere]">
+                {activeFilterLabels.join(' · ')}
+              </span>
+              <span className="text-m3-on-variant tabular-nums shrink-0">
+                ({filteredMembers.length} người)
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleClearAllFilters}
+              className="inline-flex items-center gap-1 rounded-full bg-m3-surface-lowest/90 hover:bg-m3-surface-lowest px-2 py-0.5 text-[0.65rem] font-semibold text-m3-primary border border-m3-primary/25 whitespace-nowrap shrink-0 m3-transition"
+            >
+              <X className="w-3 h-3 shrink-0" />
+              <span>Xóa lọc</span>
+            </button>
+          </div>
+        )}
         {listScope === 'official' && (
           <div className="min-w-0 max-w-full overflow-hidden flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-xl bg-m3-surface-low border border-m3-outline-variant/60 px-2.5 py-1.5 text-[0.65rem] text-m3-on-variant">
             <span className="font-semibold text-m3-on-surface whitespace-nowrap">

@@ -9,13 +9,16 @@ import {
 export interface BaptismBadgeInfo {
   /** Compact card label, e.g. "Báp-têm 2026". */
   label: string;
+  /** Month-detailed label for Baptism filter mode, e.g. "Báp-têm T11/2026". */
+  monthLabel?: string;
   /** Full tooltip text, e.g. "Báp-têm: 29/11/2026". */
   title: string;
 }
 
 /**
  * Formats a baptism date string (YYYY-MM-DD, DD/MM/YYYY, MM/YYYY, or YYYY)
- * into a compact badge label ("Báp-têm YYYY") plus a detailed tooltip.
+ * into a compact badge label ("Báp-têm YYYY"), monthLabel ("Báp-têm TMM/YYYY"),
+ * and a detailed tooltip.
  */
 export function formatBaptismBadge(baptismDate: string | undefined): BaptismBadgeInfo | null {
   const raw = String(baptismDate ?? '').trim();
@@ -29,6 +32,7 @@ export function formatBaptismBadge(baptismDate: string | undefined): BaptismBadg
     const mm = m.padStart(2, '0');
     return {
       label: `Báp-têm ${y}`,
+      monthLabel: `Báp-têm T${mm}/${y}`,
       title: `Báp-têm: ${dd}/${mm}/${y}`,
     };
   }
@@ -41,6 +45,7 @@ export function formatBaptismBadge(baptismDate: string | undefined): BaptismBadg
     const mm = m.padStart(2, '0');
     return {
       label: `Báp-têm ${y}`,
+      monthLabel: `Báp-têm T${mm}/${y}`,
       title: `Báp-têm: ${dd}/${mm}/${y}`,
     };
   }
@@ -52,6 +57,7 @@ export function formatBaptismBadge(baptismDate: string | undefined): BaptismBadg
     const mm = m.padStart(2, '0');
     return {
       label: `Báp-têm ${y}`,
+      monthLabel: `Báp-têm T${mm}/${y}`,
       title: `Báp-têm: ${mm}/${y}`,
     };
   }
@@ -63,6 +69,7 @@ export function formatBaptismBadge(baptismDate: string | undefined): BaptismBadg
     const mm = m.padStart(2, '0');
     return {
       label: `Báp-têm ${y}`,
+      monthLabel: `Báp-têm T${mm}/${y}`,
       title: `Báp-têm: ${mm}/${y}`,
     };
   }
@@ -135,6 +142,8 @@ export interface ResolvedMemberBaptism {
   isBaptized: boolean;
   /** 4-digit year if known, e.g. '2026', or ''. */
   year: string;
+  /** 'YYYY-MM' if month is known, e.g. '2026-11', or ''. */
+  monthKey: string;
   badge: BaptismBadgeInfo | null;
   matchedPreview: ParsedBaptismRow | null;
 }
@@ -153,13 +162,15 @@ export function resolveMemberBaptism(
 
   const matchedPreview = !savedDate ? matchBaptismRowForMember(member, baptismRows) : null;
   const effectiveDate = savedDate || matchedPreview?.baptismDate || savedYearRaw;
+  const parts = normalizeBaptismDateToIso(effectiveDate);
   const isBaptized = Boolean(effectiveDate) || extra.isBaptized === true;
-  const year = extractBaptismYear(effectiveDate) || extractBaptismYear(savedYearRaw);
+  const year = parts.year || extractBaptismYear(savedYearRaw);
   const badge = formatBaptismBadge(effectiveDate);
 
   return {
     isBaptized,
     year,
+    monthKey: parts.monthKey,
     badge,
     matchedPreview,
   };

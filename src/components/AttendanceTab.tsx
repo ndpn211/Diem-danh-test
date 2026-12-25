@@ -41,7 +41,7 @@ import {
 import { BaptismCheckinModal } from './BaptismCheckinModal';
 import { FloatingQuickSearch } from './FloatingQuickSearch';
 import { MeetingCheckinModal } from './MeetingCheckinModal';
-import { getMemberStatusForMonth, makeMonthKey } from '../utils/memberTurnover';
+import { computeYearRosterLedger, getMemberStatusForMonth, makeMonthKey } from '../utils/memberTurnover';
 import { extractBaptismYear } from '../utils/baptismMatch';
 
 /** 5 core meetings shown in the monthly member detail popup (excludes NTT & NCSS). */
@@ -350,6 +350,16 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     });
     return Array.from(yrs).sort((a, b) => a - b);
   }, [attendance, members, selectedYear, viewYear]);
+
+  const yearLedger = useMemo(
+    () =>
+      computeYearRosterLedger({
+        members: filteredMembers,
+        attendance,
+        year: viewYear,
+      }),
+    [filteredMembers, attendance, viewYear]
+  );
 
   const yearSummary = useMemo(() => {
     const yrStr = String(viewYear);
@@ -964,6 +974,39 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 {yearSummary.baptizedInYear.length}
               </div>
             </div>
+          </div>
+
+          <div
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl bg-m3-surface-low border border-m3-outline-variant/40 px-3.5 py-2 text-xs text-m3-on-variant"
+            title={`Công thức sổ cái năm ${viewYear}: Cuối kỳ = Đầu năm + BT mới + Chuyển vào − Rời đi. Người đã có sẵn trong Danh sách chính thức khi cập nhật BT chỉ tăng chỉ số BT, không cộng trùng vào tổng Danh sách.`}
+          >
+            <span className="font-semibold text-m3-on-surface">
+              Biến động sổ cái {yearLedger.year}:
+            </span>
+            <span>
+              Đầu năm <strong className="tabular-nums text-m3-on-surface">{yearLedger.openingCount}</strong>
+            </span>
+            <span>+</span>
+            <span className="text-sky-700 dark:text-sky-300">
+              BT mới <strong className="tabular-nums">{yearLedger.newBaptisms}</strong>
+            </span>
+            {yearLedger.existingBaptized > 0 && (
+              <span className="text-[0.7rem] text-m3-on-variant/80">
+                (+{yearLedger.existingBaptized} BT có sẵn, không cộng trùng)
+              </span>
+            )}
+            <span>+</span>
+            <span className="text-emerald-700 dark:text-emerald-300">
+              Chuyển vào <strong className="tabular-nums">{yearLedger.transferredIn}</strong>
+            </span>
+            <span>−</span>
+            <span className="text-rose-700 dark:text-rose-300">
+              Rời đi <strong className="tabular-nums">{yearLedger.leftCount}</strong>
+            </span>
+            <span>=</span>
+            <span className="font-semibold text-m3-primary">
+              Cuối kỳ <strong className="tabular-nums">{yearLedger.closingCount}</strong>
+            </span>
           </div>
 
           <div className="bg-m3-surface-low rounded-2xl border border-m3-outline-variant/40 overflow-hidden">

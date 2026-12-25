@@ -52,6 +52,7 @@ import type { ParsedBaptismRow } from '../utils/excelImport';
 import { FloatingQuickSearch } from './FloatingQuickSearch';
 import { NsvBadge } from './NsvBadge';
 import {
+  computeYearRosterLedger,
   getMemberStatusForMonth,
   makeMonthKey,
   shiftMonthKey,
@@ -424,6 +425,16 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     }
     return { active, joined, left };
   }, [scopedMembers, filterMonthKey, baptismInfoByMember]);
+
+  const yearLedger = useMemo(
+    () =>
+      computeYearRosterLedger({
+        members: baseFilteredMembers,
+        attendance,
+        year: filterYear,
+      }),
+    [baseFilteredMembers, attendance, filterYear]
+  );
 
   const activeMeetingFilterCount = useMemo(
     () => Object.values(meetingFilters).filter(Boolean).length,
@@ -1221,6 +1232,40 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             </button>
           )}
         </div>
+        {listScope === 'official' && (
+          <div
+            className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-xl bg-m3-surface-low border border-m3-outline-variant/60 px-2.5 py-1.5 text-[0.65rem] text-m3-on-variant"
+            title={`Công thức sổ cái năm ${filterYear}: Cuối kỳ = Đầu năm + BT mới + Chuyển vào − Rời đi. Người đã có sẵn trong Danh sách chính thức khi cập nhật BT chỉ tăng chỉ số BT, không cộng trùng vào tổng Danh sách.`}
+          >
+            <span className="font-semibold text-m3-on-surface">
+              Sổ cái {yearLedger.year}:
+            </span>
+            <span>
+              Đầu năm <strong className="tabular-nums text-m3-on-surface">{yearLedger.openingCount}</strong>
+            </span>
+            <span>+</span>
+            <span className="text-sky-700 dark:text-sky-300">
+              BT mới <strong className="tabular-nums">{yearLedger.newBaptisms}</strong>
+            </span>
+            {yearLedger.existingBaptized > 0 && (
+              <span className="text-m3-on-variant/80">
+                (+{yearLedger.existingBaptized} BT có sẵn, không cộng trùng)
+              </span>
+            )}
+            <span>+</span>
+            <span className="text-emerald-700 dark:text-emerald-300">
+              Chuyển vào <strong className="tabular-nums">{yearLedger.transferredIn}</strong>
+            </span>
+            <span>−</span>
+            <span className="text-rose-700 dark:text-rose-300">
+              Rời đi <strong className="tabular-nums">{yearLedger.leftCount}</strong>
+            </span>
+            <span>=</span>
+            <span className="font-semibold text-m3-primary">
+              Cuối kỳ <strong className="tabular-nums">{yearLedger.closingCount}</strong>
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Responsive Member Cards: 3 cols portrait mobile, 4 cols landscape mobile & desktop */}

@@ -1,4 +1,5 @@
-import { AttendanceWeekDoc, countMeetings, Member, MembershipStatus } from '../types';
+import { AttendanceWeekDoc, countMeetings, isStarAuxiliaryMember, Member, MembershipStatus } from '../types';
+import { normalizeBaptismDateToIso } from './baptismMatch';
 
 function normalizeStatusValue(val: unknown): MembershipStatus | undefined {
   if (val === 'active' || val === 'new_transfer' || val === 'left') return val;
@@ -172,5 +173,126 @@ export function computeMonthlyTurnover(params: {
     left,
     retained,
     net: joined.length - left.length,
+  };
+}
+
+export interface RosterLedgerSummary {
+  year: number;
+  /** Official members at start of year (2027 inherits end of 2026; 2026 back-calculated). */
+  openingCount: number;
+  /** Genuinely new baptized members (or promoted from *) — adds +1 to official total. */
+  newBaptisms: number;
+  /** Existing official members who received BT in this year — BT +1 ONLY (no double-count). */
+  existingBaptized: number;
+  /** Total BT in this year (newBaptisms + existingBaptized). */
+  totalBaptized: number;
+  /** New transfers into the official list during this year. */
+  transferredIn: number;
+  /** Official members who left during this year. */
+  leftCount: number;
+  /** Exact ledger closing count: opening + newBaptisms + transferredIn - leftCount. */
+  closingCount: number;
+}
+
+/**
+ * Computes the yearly official-roster ledger using the standard formula:
+ *   Closing = Opening + New Baptisms + Transfers In - Left
+ * Excludes auxiliary "*" members (`isStarAuxiliaryMember`).
+ * Members already in the official list before their baptism month increment ONLY `BT`
+ * (counted in `existingBaptized`), never double-counting into `closingCount`.
+ */
+export function computeYearRosterLedger(params: {
+  members: Member[];
+  attendance: Record<string, AttendanceWeekDoc>;
+  year: number;
+}): RosterLedgerSummary {
+  const { members, attendance, year } = params;
+  const yearStart = `${year}-01`;
+  const yearEnd = `${year}-12`;
+  const attendedMap = buildAttendedMonthsByMember(attendance);
+
+  const official = members.filter((m) => !isStarAuxiliaryMember(m));
+
+  let openingCount = 0;
+  let newBaptisms = 0;
+  let existingBaptized = 0;
+  let transferredIn = 0;
+  let leftCount = 0;
+
+  for (const m of official) {
+    const btParts = normalizeBaptismDateToIso(m.baptismDate);
+    const btMonthKey = btParts.monthKey || (btParts.year ? `${btParts.year}-01` : '');
+    const btInYear = btParts.year === String(year);
+
+    const statusKeys = Object.keys(m.monthlyStatuses ?? {})
+      .filter((k) => /^\d{4}-\d{2}$/.test(k))
+      .sort();
+
+    let firstTransferKey = '';
+    let firstLeftKey = '';
+    for (const k of statusKeys) {
+      const st = normalizeStatusValue(m.monthlyStatuses?.[k]);
+      if (st === 'new_transfer' && !firstTransferKey) firstTransferKey = k;
+      if (st === 'left' && !firstLeftKey) firstLeftKey = k;
+    }
+
+    const activeMonths = getMemberActiveMonths(m, attendedMap);
+    const hasPriorPresenceBefore = (cutoffKey: string): boolean => {
+      for (const mk of activeMonths) {
+        if (mk < cutoffKey) return true;
+      }
+      for (const k of statusKeys) {
+        if (k < cutoffKey) {
+          const st = normalizeStatusValue(m.monthlyStatuses?.[k]);
+          if (st === 'active' || st === 'new_transfer') return true;
+        }
+      }
+      return false;
+    };
+
+    const isNewBtInYear = btInYear && !hasPriorPresenceBefore(btMonthKey || yearStart);
+    const isExistingBtInYear = btInYear && !isNewBtInYear;
+    const isNewBtAtOrAfterStart =
+      Boolean(btMonthKey) && btMonthKey >= yearStart && !hasPriorPresenceBefore(btMonthKey);
+
+    const isTransferInYear =
+      Boolean(firstTransferKey) &&
+      firstTransferKey >= yearStart &&
+      firstTransferKey <= yearEnd &&
+      !isNewBtInYear &&
+      !hasPriorPresenceBefore(firstTransferKey);
+    const isTransferAtOrAfterStart =
+      Boolean(firstTransferKey) &&
+      firstTransferKey >= yearStart &&
+      !hasPriorPresenceBefore(firstTransferKey);
+
+    const leftBeforeYear = Boolean(firstLeftKey) && firstLeftKey < yearStart;
+    const leftInYear =
+      Boolean(firstLeftKey) && firstLeftKey >= yearStart && firstLeftKey <= yearEnd;
+
+    // Opening balance: exclude genuinely new joiners/baptisms at or after yearStart,
+    // exclude those who left before yearStart, and include those who left during/after yearStart.
+    const inOpening =
+      !leftBeforeYear &&
+      !isNewBtAtOrAfterStart &&
+      !isTransferAtOrAfterStart &&
+      (m.isActive !== false || leftInYear || Boolean(firstLeftKey && firstLeftKey > yearEnd));
+
+    if (inOpening) openingCount += 1;
+    if (isNewBtInYear) newBaptisms += 1;
+    if (isExistingBtInYear) existingBaptized += 1;
+    if (isTransferInYear) transferredIn += 1;
+    if (leftInYear && (inOpening || isNewBtInYear || isTransferInYear)) leftCount += 1;
+  }
+
+  return {
+    year,
+    openingCount,
+    newBaptisms,
+    existingBaptized,
+    totalBaptized: newBaptisms + existingBaptized,
+    transferredIn,
+    leftCount,
+    closingCount: openingCount + newBaptisms + transferredIn - leftCount,
   };
 }

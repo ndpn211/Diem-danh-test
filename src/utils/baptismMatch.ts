@@ -90,6 +90,51 @@ export function formatBaptismBadge(baptismDate: string | undefined): BaptismBadg
   };
 }
 
+function dateSpecificityScore(raw: string): number {
+  const s = String(raw ?? '').trim();
+  if (!s) return 0;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s) || /^\d{1,2}[/\-.]\d{1,2}[/\-.]\d{4}$/.test(s)) return 3;
+  if (/^\d{4}-\d{2}$/.test(s) || /^\d{1,2}[/\-.]\d{4}$/.test(s)) return 2;
+  if (/\b(?:19|20)\d{2}\b/.test(s)) return 1;
+  return 0;
+}
+
+/**
+ * Normalizes a matching key for baptism records:
+ * (fullName + birthYear + gender), falling back to (fullName + birthYear).
+ */
+export function buildBaptismMatchKey(
+  fullName: string,
+  birthYear?: string,
+  gender?: string
+): string {
+  const name = normalizeNamePlain(fullName);
+  const birth = String(birthYear ?? '').trim();
+  const gen = String(gender ?? '').trim().toLowerCase();
+  if (!name) return '';
+  if (birth && gen) return `${name}|${birth}|${gen}`;
+  if (birth) return `${name}|${birth}`;
+  return name;
+}
+
+/**
+ * Deduplicates staged baptism rows by normalized key, preferring the most specific date
+ * (full date > month/year > year-only) when multiple rows collide.
+ */
+export function dedupeBaptismRows(rows: ParsedBaptismRow[]): ParsedBaptismRow[] {
+  if (!rows || rows.length <= 1) return rows ?? [];
+  const map = new Map<string, ParsedBaptismRow>();
+  for (const row of rows) {
+    const key = buildBaptismMatchKey(row.fullName, row.birthYear, row.gender);
+    if (!key) continue;
+    const prev = map.get(key);
+    if (!prev || dateSpecificityScore(row.baptismDate) > dateSpecificityScore(prev.baptismDate)) {
+      map.set(key, row);
+    }
+  }
+  return Array.from(map.values());
+}
+
 /**
  * Matches a member against staged ParsedBaptismRow entries without mutating member data.
  * Priority 1: (fullName + birthYear + gender).

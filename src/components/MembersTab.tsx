@@ -43,6 +43,7 @@ import {
   type DuplicateInfo,
 } from '../utils/duplicates';
 import {
+  dedupeBaptismRows,
   resolveMemberBaptism,
   type ResolvedMemberBaptism,
 } from '../utils/baptismMatch';
@@ -360,13 +361,18 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const getEffectiveStatus = (m: Member): MembershipStatus =>
     getMemberStatusForMonth(m, filterMonthKey);
 
+  const dedupedBaptismPreviewRows = useMemo(
+    () => dedupeBaptismRows(baptismPreviewRows),
+    [baptismPreviewRows]
+  );
+
   const baptismInfoByMember = useMemo(() => {
     const map = new Map<string, ResolvedMemberBaptism>();
     for (const m of members) {
-      map.set(m.id, resolveMemberBaptism(m, baptismPreviewRows));
+      map.set(m.id, resolveMemberBaptism(m, dedupedBaptismPreviewRows));
     }
     return map;
-  }, [members, baptismPreviewRows]);
+  }, [members, dedupedBaptismPreviewRows]);
 
   const statusCounts = useMemo(() => {
     let active = 0;

@@ -489,37 +489,45 @@ export function subscribeWorkspace(
     onSnapshot(
       query(collection(db, membersPath), limit(450)),
       (snap) => {
-        const list: Member[] = snap.docs.map((d) => {
-          const v = d.data();
-          const membershipStatus = sanitizeMembershipStatus(v.membershipStatus);
-          const monthlyStatuses = sanitizeMonthlyStatuses(v.monthlyStatuses);
-          const activeMonths = sanitizeActiveMonths(v.activeMonths);
-          return {
-            id: d.id,
-            fullName: String(v.fullName || ''),
-            group: String(v.group || 'Chưa phân tổ'),
-            category: sanitizeCategory(String(v.category || 'Mới')),
-            baptismDate: String(v.baptismDate || ''),
-            phone: String(v.phone || ''),
-            note: String(v.note || ''),
-            isActive: v.isActive !== false,
-            ...(typeof v.inStudentDorm === 'boolean' ? { inStudentDorm: v.inStudentDorm } : {}),
-            ...(membershipStatus ? { membershipStatus } : {}),
-            ...(monthlyStatuses !== undefined ? { monthlyStatuses } : {}),
-            ...(activeMonths !== undefined ? { activeMonths } : {}),
-          };
-        });
-        list.sort((a, b) => {
-          const ma = a.id.match(/^tp_(\d+)$/);
-          const mb = b.id.match(/^tp_(\d+)$/);
-          if (ma && mb) return Number(ma[1]) - Number(mb[1]);
-          if (ma) return -1;
-          if (mb) return 1;
-          return a.fullName.localeCompare(b.fullName, 'vi');
-        });
-        latestMembers = list;
-        onMembers(list);
-        if (latestGroupDocs.length > 0) emitMergedAttendance();
+        try {
+          const list: Member[] = snap.docs.map((d) => {
+            const v = d.data();
+            const membershipStatus = sanitizeMembershipStatus(v.membershipStatus);
+            const monthlyStatuses = sanitizeMonthlyStatuses(v.monthlyStatuses);
+            const activeMonths = sanitizeActiveMonths(v.activeMonths);
+            return {
+              id: d.id,
+              fullName: String(v.fullName || ''),
+              group: String(v.group || 'Chưa phân tổ'),
+              category: sanitizeCategory(String(v.category || 'Mới')),
+              baptismDate: String(v.baptismDate || ''),
+              phone: String(v.phone || ''),
+              note: String(v.note || ''),
+              isActive: v.isActive !== false,
+              ...(typeof v.inStudentDorm === 'boolean' ? { inStudentDorm: v.inStudentDorm } : {}),
+              ...(membershipStatus ? { membershipStatus } : {}),
+              ...(monthlyStatuses !== undefined ? { monthlyStatuses } : {}),
+              ...(activeMonths !== undefined ? { activeMonths } : {}),
+              ...(typeof v.isBaptized === 'boolean' ? { isBaptized: v.isBaptized } : {}),
+              ...(v.baptismYear !== undefined && v.baptismYear !== null && String(v.baptismYear).trim() !== ''
+                ? { baptismYear: String(v.baptismYear).trim() }
+                : {}),
+            } as Member;
+          });
+          list.sort((a, b) => {
+            const ma = a.id.match(/^tp_(\d+)$/);
+            const mb = b.id.match(/^tp_(\d+)$/);
+            if (ma && mb) return Number(ma[1]) - Number(mb[1]);
+            if (ma) return -1;
+            if (mb) return 1;
+            return a.fullName.localeCompare(b.fullName, 'vi');
+          });
+          latestMembers = list;
+          onMembers(list);
+          if (latestGroupDocs.length > 0) emitMergedAttendance();
+        } catch (err) {
+          console.error('Failed to process members snapshot', err);
+        }
       },
       handleErr(OperationType.LIST, membersPath)
     )

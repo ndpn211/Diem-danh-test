@@ -295,7 +295,7 @@ function AppContent() {
   const fabLabel = 'Thêm thành viên';
 
   return (
-    <div className="min-h-dvh w-full max-w-full bg-m3-bg text-m3-on-surface flex m3-transition">
+    <div className="min-h-dvh w-full max-w-full overflow-x-clip bg-m3-bg text-m3-on-surface flex m3-transition">
       {/* M3 Desktop & Landscape Navigation Rail (Fixed left sidebar on md+) */}
       {canAccessTabs && (
         <aside
@@ -407,7 +407,7 @@ function AppContent() {
                       value={activeWorkspaceId}
                       onChange={(e) => selectWorkspace(e.target.value as WorkspaceId)}
                       aria-label="Chọn phòng nhóm"
-                      className="w-full md:w-auto min-h-[36px] max-w-[190px] sm:max-w-[200px] rounded-full bg-m3-primary-container/75 hover:bg-m3-primary-container pl-7 pr-6 text-[0.725rem] sm:text-xs font-semibold text-m3-on-primary-container focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition truncate"
+                      className="min-w-0 w-full md:w-auto min-h-[36px] max-w-[190px] sm:max-w-[200px] rounded-full bg-m3-primary-container/75 hover:bg-m3-primary-container pl-7 pr-6 text-[0.725rem] sm:text-xs font-semibold text-m3-on-primary-container focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition truncate"
                     >
                       {WORKSPACE_LIST.filter((ws) => allowedWorkspaces.includes(ws.id)).map((ws) => (
                         <option key={ws.id} value={ws.id}>

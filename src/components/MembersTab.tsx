@@ -986,9 +986,9 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 min-w-0 max-w-full overflow-x-clip">
       {/* Toolbar */}
-      <div className="bg-m3-surface-low rounded-2xl p-2.5 sm:p-3.5 space-y-2 sm:space-y-2.5 m3-transition">
+      <div className="bg-m3-surface-low rounded-2xl p-2.5 sm:p-3.5 space-y-2 sm:space-y-2.5 m3-transition min-w-0 overflow-hidden">
         {/* Row 1: Month Stepper + Bộ lọc (+ desktop Add) */}
         <div className="flex items-center flex-wrap gap-1.5 sm:gap-2 pb-2 border-b border-m3-outline-variant/50">
           <div className="order-1 inline-flex items-center rounded-full bg-m3-surface-high p-0.5 shrink-0">
@@ -1133,18 +1133,18 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-2 text-xs text-m3-on-variant flex-wrap">
-          <div className="flex items-center gap-x-2 gap-y-0.5 flex-wrap">
+        <div className="flex items-center justify-between gap-2 text-xs text-m3-on-variant flex-wrap min-w-0 max-w-full">
+          <div className="flex items-center gap-1.5 flex-wrap min-w-0 max-w-full">
             {statusCounts.left > 0 && (
-              <span className="text-[0.65rem] text-m3-on-variant/90">
+              <span className="text-[0.65rem] text-m3-on-variant/90 min-w-0 break-words">
                 (-{statusCounts.left} rời đi · hồ sơ gốc: <strong className="tabular-nums text-m3-on-surface">{baseFilteredMembers.length}</strong> để xem/chỉnh lại)
               </span>
             )}
-            <div className="inline-flex items-center p-0.5 rounded-full bg-m3-surface-high gap-0.5 shrink-0 flex-wrap">
+            <div className="flex items-center p-1 rounded-2xl sm:rounded-full bg-m3-surface-high gap-1 flex-wrap min-w-0 max-w-full">
               <button
                 type="button"
                 onClick={() => setListScope('official')}
-                className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition whitespace-nowrap ${
+                className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition whitespace-nowrap shrink-0 ${
                   listScope === 'official'
                     ? 'bg-m3-primary-container text-m3-on-primary-container'
                     : 'text-m3-on-variant hover:text-m3-on-surface'
@@ -1156,7 +1156,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               <button
                 type="button"
                 onClick={() => setListScope('star')}
-                className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition whitespace-nowrap ${
+                className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition whitespace-nowrap shrink-0 ${
                   listScope === 'star'
                     ? 'bg-m3-primary-container text-m3-on-primary-container'
                     : 'text-m3-on-variant hover:text-m3-on-surface'
@@ -1168,7 +1168,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               <button
                 type="button"
                 onClick={() => setListScope('all')}
-                className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition whitespace-nowrap ${
+                className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition whitespace-nowrap shrink-0 ${
                   listScope === 'all'
                     ? 'bg-m3-primary-container text-m3-on-primary-container'
                     : 'text-m3-on-variant hover:text-m3-on-surface'
@@ -1181,7 +1181,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             <button
               type="button"
               onClick={() => setBaptismFilter((prev) => (prev === 'HAS' ? 'ALL' : 'HAS'))}
-              className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition ${
+              className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition whitespace-nowrap shrink-0 ${
                 baptismFilter === 'HAS' || baptismFilter.startsWith('YEAR:')
                   ? 'bg-sky-600 text-white'
                   : 'bg-sky-50 text-sky-800 border border-sky-200 dark:bg-sky-950/40 dark:text-sky-200 dark:border-sky-800/70'
@@ -1194,7 +1194,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               <button
                 type="button"
                 onClick={() => setBaptismFilter((prev) => (prev === 'MONTH' ? 'ALL' : 'MONTH'))}
-                className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition ${
+                className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition whitespace-nowrap shrink-0 ${
                   baptismFilter === 'MONTH'
                     ? 'bg-sky-600 text-white'
                     : 'bg-sky-50 text-sky-800 border border-sky-200 dark:bg-sky-950/40 dark:text-sky-200 dark:border-sky-800/70'
@@ -1208,7 +1208,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               <button
                 type="button"
                 onClick={() => setDupOnly((v) => !v)}
-                className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-bold m3-transition ${
+                className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-bold m3-transition max-w-full whitespace-nowrap shrink-0 ${
                   dupOnly ? 'bg-red-600 text-white' : 'bg-red-100 text-red-700 dark:bg-red-500/25 dark:text-red-200'
                 }`}
                 title="Bấm để lọc chỉ người trùng tên"
@@ -1217,7 +1217,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               </button>
             )}
             {(monthStatusFilter !== 'ALL' || filteredMembers.length !== baseFilteredMembers.length) && (
-              <span className="text-[0.65rem] text-m3-on-variant">
+              <span className="text-[0.65rem] text-m3-on-variant whitespace-nowrap shrink-0">
                 · Đang hiển thị <strong className="text-m3-on-surface tabular-nums">{filteredMembers.length}</strong>
               </span>
             )}
@@ -1226,39 +1226,39 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             <button
               type="button"
               onClick={() => setSelectedIds(new Set())}
-              className="text-m3-primary font-medium hover:underline"
+              className="text-m3-primary font-medium hover:underline whitespace-nowrap shrink-0"
             >
               Bỏ chọn tất cả
             </button>
           )}
         </div>
         {listScope === 'official' && (
-          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-xl bg-m3-surface-low border border-m3-outline-variant/60 px-2.5 py-1.5 text-[0.65rem] text-m3-on-variant">
-            <span className="font-semibold text-m3-on-surface">
+          <div className="min-w-0 max-w-full overflow-hidden flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-xl bg-m3-surface-low border border-m3-outline-variant/60 px-2.5 py-1.5 text-[0.65rem] text-m3-on-variant">
+            <span className="font-semibold text-m3-on-surface whitespace-nowrap">
               Danh sách T{monthLedger.month}/{monthLedger.year}:
             </span>
-            <span>
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
               Đầu tháng <strong className="tabular-nums text-m3-on-surface">{monthLedger.openingCount}</strong>
             </span>
-            <span>+</span>
-            <span className="text-sky-700 dark:text-sky-300">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap text-sky-700 dark:text-sky-300">
+              <span className="text-m3-on-variant">+</span>
               BT mới <strong className="tabular-nums">{monthLedger.newBaptisms}</strong>
             </span>
             {monthLedger.existingBaptized > 0 && (
-              <span className="text-m3-on-variant/80">
+              <span className="text-m3-on-variant/80 break-words min-w-0">
                 (+{monthLedger.existingBaptized} BT có sẵn, không cộng trùng)
               </span>
             )}
-            <span>+</span>
-            <span className="text-emerald-700 dark:text-emerald-300">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap text-emerald-700 dark:text-emerald-300">
+              <span className="text-m3-on-variant">+</span>
               Chuyển vào <strong className="tabular-nums">{monthLedger.transfersIn}</strong>
             </span>
-            <span>−</span>
-            <span className="text-rose-700 dark:text-rose-300">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap text-rose-700 dark:text-rose-300">
+              <span className="text-m3-on-variant">−</span>
               Rời đi <strong className="tabular-nums">{monthLedger.transfersOut}</strong>
             </span>
-            <span>=</span>
-            <span className="font-semibold text-m3-primary">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap font-semibold text-m3-primary">
+              <span className="text-m3-on-variant font-normal">=</span>
               Cuối tháng <strong className="tabular-nums">{monthLedger.closingCount}</strong>
             </span>
           </div>
@@ -1431,7 +1431,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                       )}
                     </div>
                     {dup && (
-                      <div className="text-[0.65rem] font-bold leading-tight text-red-600 dark:text-red-400 break-words">
+                      <div className="min-w-0 text-[0.65rem] font-bold leading-tight text-red-600 dark:text-red-400 break-words">
                         ⚠ {describeDuplicate(dup)}
                       </div>
                     )}

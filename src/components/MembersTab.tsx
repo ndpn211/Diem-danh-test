@@ -2495,6 +2495,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           onClick={() => setAdvancedFilterOpen(false)}
         >
           <div
+            style={{ colorScheme: 'inherit' }}
             className="w-full sm:max-w-lg max-h-[88dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
@@ -2510,7 +2511,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               <button
                 type="button"
                 onClick={() => setAdvancedFilterOpen(false)}
-                className="w-9 h-9 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-high"
+                className="w-9 h-9 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-high active:bg-m3-surface-highest touch-manipulation m3-transition"
                 aria-label="Đóng"
               >
                 <X className="w-5 h-5" />
@@ -2564,10 +2565,10 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                             setNsvFilter('ALL');
                           }
                         }}
-                        className={`min-h-[32px] px-3 rounded-full text-xs font-medium m3-transition whitespace-nowrap ${
+                        className={`min-h-[32px] px-3 rounded-full text-xs m3-transition whitespace-nowrap touch-manipulation active:scale-[0.98] ${
                           selected
-                            ? 'bg-m3-primary text-m3-on-primary'
-                            : 'bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface'
+                            ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold ring-1 ring-m3-primary/35'
+                            : 'bg-m3-surface-high text-m3-on-variant font-medium hover:text-m3-on-surface active:bg-m3-surface-highest'
                         }`}
                       >
                         {opt.label}
@@ -2597,12 +2598,12 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                       key={pill.id}
                       type="button"
                       onClick={() => setMonthStatusFilter(pill.id)}
-                      className={`min-h-[32px] px-3 rounded-full text-xs font-medium m3-transition whitespace-nowrap ${
+                      className={`min-h-[32px] px-3 rounded-full text-xs m3-transition whitespace-nowrap touch-manipulation active:scale-[0.98] ${
                         monthStatusFilter === pill.id
                           ? pill.id === 'LEFT'
-                            ? 'bg-m3-error text-white'
-                            : 'bg-m3-primary text-m3-on-primary'
-                          : 'bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface'
+                            ? 'bg-m3-error-container text-m3-on-error-container font-semibold ring-1 ring-m3-error/35'
+                            : 'bg-m3-primary-container text-m3-on-primary-container font-semibold ring-1 ring-m3-primary/35'
+                          : 'bg-m3-surface-high text-m3-on-variant font-medium hover:text-m3-on-surface active:bg-m3-surface-highest'
                       }`}
                     >
                       {pill.label}
@@ -2621,7 +2622,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     <button
                       type="button"
                       onClick={selectAllCategories}
-                      className="font-semibold text-m3-primary hover:underline"
+                      className="font-semibold text-m3-primary hover:underline touch-manipulation"
                     >
                       Chọn tất cả
                     </button>
@@ -2629,7 +2630,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     <button
                       type="button"
                       onClick={clearAllCategories}
-                      className="font-semibold text-m3-on-variant hover:text-m3-error hover:underline"
+                      className="font-semibold text-m3-on-variant hover:text-m3-error hover:underline touch-manipulation"
                     >
                       Bỏ chọn
                     </button>
@@ -2643,9 +2644,9 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     return (
                       <label
                         key={cat}
-                        className={`flex items-center justify-between gap-1.5 rounded-full px-3 py-1.5 text-xs cursor-pointer select-none m3-transition ${
+                        className={`flex items-center justify-between gap-1.5 rounded-full px-3 py-1.5 text-xs cursor-pointer select-none m3-transition touch-manipulation active:scale-[0.98] ${
                           checked
-                            ? 'bg-m3-primary-container text-m3-on-primary-container font-medium'
+                            ? 'bg-m3-primary-container text-m3-on-primary-container font-medium ring-1 ring-m3-primary/25'
                             : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest'
                         }`}
                       >
@@ -2680,24 +2681,31 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     <select
                       value={baptismFilter}
                       onChange={(e) => setBaptismFilter(e.target.value)}
-                      className={`w-full min-h-[36px] rounded-full px-3 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-m3-primary/40 ${
+                      style={{ colorScheme: 'inherit' }}
+                      className={`w-full min-h-[36px] rounded-full px-3 text-xs font-medium border focus:outline-none focus:ring-2 focus:ring-m3-primary/40 touch-manipulation ${
                         baptismFilter === 'HAS' || baptismFilter === 'MONTH' || baptismFilter.startsWith('YEAR:')
-                          ? 'bg-sky-50 text-sky-900 border border-sky-200 dark:bg-sky-950/40 dark:text-sky-200 font-semibold'
+                          ? 'bg-sky-50 text-sky-900 border-sky-200 dark:bg-sky-950/40 dark:text-sky-200 dark:border-sky-800/70 font-semibold'
                           : baptismFilter === 'NONE'
-                          ? 'bg-m3-error-container text-m3-on-error-container'
-                          : 'bg-m3-surface-high text-m3-on-surface'
+                          ? 'bg-m3-error-container text-m3-on-error-container border-m3-error/30'
+                          : 'bg-m3-surface-high text-m3-on-surface border-m3-outline-variant/40'
                       }`}
                     >
-                      <option value="ALL">Tất cả ({baseFilteredMembers.length})</option>
-                      <option value="HAS">Đã báp-têm ({baptismCounts.has})</option>
-                      <option value="NONE">Chưa báp-têm ({baptismCounts.none})</option>
+                      <option value="ALL" className="bg-m3-surface-low text-m3-on-surface">
+                        Tất cả ({baseFilteredMembers.length})
+                      </option>
+                      <option value="HAS" className="bg-m3-surface-low text-m3-on-surface">
+                        Đã báp-têm ({baptismCounts.has})
+                      </option>
+                      <option value="NONE" className="bg-m3-surface-low text-m3-on-surface">
+                        Chưa báp-têm ({baptismCounts.none})
+                      </option>
                       {(baptismCounts.inCurrentMonth > 0 || baptismFilter === 'MONTH') && (
-                        <option value="MONTH">
+                        <option value="MONTH" className="bg-m3-surface-low text-m3-on-surface">
                           BT T{filterMonth}/{filterYear} ({baptismCounts.inCurrentMonth})
                         </option>
                       )}
                       {baptismCounts.byYear.map(([yr, cnt]) => (
-                        <option key={yr} value={`YEAR:${yr}`}>
+                        <option key={yr} value={`YEAR:${yr}`} className="bg-m3-surface-low text-m3-on-surface">
                           BT {yr} ({cnt})
                         </option>
                       ))}
@@ -2711,32 +2719,39 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     <select
                       value={nsvFilter}
                       onChange={(e) => setNsvFilter(e.target.value as 'ALL' | 'YES' | 'NO')}
-                      className={`w-full min-h-[36px] rounded-full px-3 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-m3-primary/40 ${
+                      style={{ colorScheme: 'inherit' }}
+                      className={`w-full min-h-[36px] rounded-full px-3 text-xs font-medium border focus:outline-none focus:ring-2 focus:ring-m3-primary/40 touch-manipulation ${
                         nsvFilter === 'YES'
-                          ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 font-semibold'
+                          ? 'bg-amber-500/20 text-amber-900 border-amber-500/35 dark:text-amber-200 font-semibold'
                           : nsvFilter === 'NO'
-                          ? 'bg-m3-error-container text-m3-on-error-container'
-                          : 'bg-m3-surface-high text-m3-on-surface'
+                          ? 'bg-m3-error-container text-m3-on-error-container border-m3-error/30'
+                          : 'bg-m3-surface-high text-m3-on-surface border-m3-outline-variant/40'
                       }`}
                     >
-                      <option value="ALL">Tất cả</option>
-                      <option value="YES">Đang ở Nhà SV (NSV)</option>
-                      <option value="NO">Không ở Nhà SV</option>
+                      <option value="ALL" className="bg-m3-surface-low text-m3-on-surface">
+                        Tất cả
+                      </option>
+                      <option value="YES" className="bg-m3-surface-low text-m3-on-surface">
+                        Đang ở Nhà SV (NSV)
+                      </option>
+                      <option value="NO" className="bg-m3-surface-low text-m3-on-surface">
+                        Không ở Nhà SV
+                      </option>
                     </select>
                   </label>
 
                   {canReviewDuplicates && (
-                  <label className="col-span-full flex items-center justify-between gap-3 rounded-2xl bg-red-50 dark:bg-red-950/30 px-3 py-2.5 cursor-pointer">
-                    <span className="text-xs font-semibold text-red-700 dark:text-red-300">
-                      Chỉ hiện người trùng tên / trùng lặp ({duplicateIndex.size})
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={dupOnly}
-                      onChange={(e) => setDupOnly(e.target.checked)}
-                      className="h-5 w-5 rounded accent-red-600 shrink-0"
-                    />
-                  </label>
+                    <label className="col-span-full flex items-center justify-between gap-3 rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-200/70 dark:border-red-800/50 px-3 py-2.5 cursor-pointer touch-manipulation active:scale-[0.99] m3-transition">
+                      <span className="text-xs font-semibold text-red-700 dark:text-red-300">
+                        Chỉ hiện người trùng tên / trùng lặp ({duplicateIndex.size})
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={dupOnly}
+                        onChange={(e) => setDupOnly(e.target.checked)}
+                        className="h-5 w-5 rounded accent-red-600 shrink-0"
+                      />
+                    </label>
                   )}
 
                   {MEETINGS.map((mt) => {
@@ -2757,17 +2772,24 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                               return next;
                             });
                           }}
-                          className={`w-full min-h-[36px] rounded-full px-3 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-m3-primary/40 ${
+                          style={{ colorScheme: 'inherit' }}
+                          className={`w-full min-h-[36px] rounded-full px-3 text-xs font-medium border focus:outline-none focus:ring-2 focus:ring-m3-primary/40 touch-manipulation ${
                             val === 'YES'
-                              ? 'bg-m3-primary-container text-m3-on-primary-container'
+                              ? 'bg-m3-primary-container text-m3-on-primary-container border-m3-primary/30 font-semibold'
                               : val === 'NO'
-                              ? 'bg-m3-error-container text-m3-on-error-container'
-                              : 'bg-m3-surface-high text-m3-on-surface'
+                              ? 'bg-m3-error-container text-m3-on-error-container border-m3-error/30 font-semibold'
+                              : 'bg-m3-surface-high text-m3-on-surface border-m3-outline-variant/40'
                           }`}
                         >
-                          <option value="ALL">Tất cả</option>
-                          <option value="YES">Đã {mt.shortLabel}</option>
-                          <option value="NO">Chưa {mt.shortLabel}</option>
+                          <option value="ALL" className="bg-m3-surface-low text-m3-on-surface">
+                            Tất cả
+                          </option>
+                          <option value="YES" className="bg-m3-surface-low text-m3-on-surface">
+                            Đã {mt.shortLabel}
+                          </option>
+                          <option value="NO" className="bg-m3-surface-low text-m3-on-surface">
+                            Chưa {mt.shortLabel}
+                          </option>
                         </select>
                       </label>
                     );
@@ -2780,7 +2802,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               <button
                 type="button"
                 onClick={handleClearAllFilters}
-                className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 rounded-full bg-m3-surface-high text-xs font-semibold text-m3-on-variant hover:bg-m3-error-container hover:text-m3-on-error-container m3-transition"
+                className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 rounded-full bg-m3-surface-high text-xs font-semibold text-m3-on-variant hover:bg-m3-error-container hover:text-m3-on-error-container active:scale-[0.98] touch-manipulation m3-transition"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Xóa bộ lọc</span>
@@ -2788,7 +2810,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               <button
                 type="button"
                 onClick={() => setAdvancedFilterOpen(false)}
-                className="min-h-[38px] px-5 rounded-full bg-m3-primary text-xs sm:text-sm font-semibold text-m3-on-primary hover:bg-m3-primary-hover m3-transition"
+                className="min-h-[38px] px-5 rounded-full bg-m3-primary-container text-xs sm:text-sm font-semibold text-m3-on-primary-container ring-1 ring-m3-primary/30 hover:brightness-95 active:scale-[0.98] touch-manipulation m3-transition"
               >
                 Xem {filteredMembers.length} người
               </button>

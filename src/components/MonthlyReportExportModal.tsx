@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { FileSpreadsheet, Loader2, X, Calendar, Users } from 'lucide-react';
+import { FileSpreadsheet, Loader2, X, Calendar, Users, ChevronLeft, ChevronRight } from 'lucide-react';
 import { AttendanceWeekDoc, Member } from '../types';
 import {
   computeMonthlyReportSummary,
   exportMonthlyReportExcel,
 } from '../utils/monthlyReportExcel';
 import { useBackButton } from '../hooks/useBackButton';
-import { getAvailableYears } from '../utils/year';
+import { getAvailableYears, MIN_YEAR } from '../utils/year';
 
 interface MonthlyReportExportModalProps {
   open: boolean;
@@ -71,6 +71,43 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
   }, [open, year, month, summary.currentActiveMembers, summary.baptizedMembers.length, summary.regularAttendeesCount]);
 
   if (!open) return null;
+
+  const availableYears = getAvailableYears();
+  const maxYear = availableYears[availableYears.length - 1] ?? MIN_YEAR;
+  const canPrevMonth = year > MIN_YEAR || month > 1;
+  const canNextMonth = year < maxYear || month < 12;
+  const canPrevYear = year > MIN_YEAR;
+  const canNextYear = year < maxYear;
+
+  const handlePrevMonth = () => {
+    if (!canPrevMonth) return;
+    if (month === 1) {
+      setYear(year - 1);
+      setMonth(12);
+    } else {
+      setMonth(month - 1);
+    }
+  };
+
+  const handleNextMonth = () => {
+    if (!canNextMonth) return;
+    if (month === 12) {
+      setYear(year + 1);
+      setMonth(1);
+    } else {
+      setMonth(month + 1);
+    }
+  };
+
+  const handlePrevYear = () => {
+    if (!canPrevYear) return;
+    setYear(year - 1);
+  };
+
+  const handleNextYear = () => {
+    if (!canNextYear) return;
+    setYear(year + 1);
+  };
 
   const currentTotalCalc = previousTotal + addedCount - removedCount;
   const prophesyingZeroWeeks = summary.weeklyCounts.prophesying.filter((v) => v === 0).length;
@@ -147,40 +184,84 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
         {/* Body */}
         <div className="px-5 sm:px-6 py-4 overflow-y-auto space-y-4">
           {/* Month / Year selector */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="flex items-center gap-1.5 text-xs font-semibold text-m3-on-surface-variant mb-1.5">
                 <Calendar className="w-3.5 h-3.5 text-m3-on-surface-variant" />
                 <span>Tháng báo cáo</span>
               </label>
-              <select
-                value={month}
-                onChange={(e) => setMonth(Number(e.target.value))}
-                className="w-full min-h-[42px] rounded-full bg-m3-surface-high px-4 text-sm font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
-              >
-                {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-                  <option key={m} value={m}>
-                    Tháng {m}
-                  </option>
-                ))}
-              </select>
+              <div className="flex items-center gap-1 rounded-full bg-m3-surface-high p-1 min-h-[42px]">
+                <button
+                  type="button"
+                  onClick={handlePrevMonth}
+                  disabled={!canPrevMonth}
+                  aria-label="Tháng trước"
+                  title="Tháng trước"
+                  className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-all"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <select
+                  value={month}
+                  onChange={(e) => setMonth(Number(e.target.value))}
+                  className="flex-1 min-w-0 bg-transparent px-1 py-1 text-sm font-semibold text-m3-on-surface text-center focus:outline-none focus:ring-2 focus:ring-m3-primary/40 rounded-full tabular-nums"
+                >
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                    <option key={m} value={m} className="bg-m3-surface-low text-m3-on-surface">
+                      Tháng {m}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={handleNextMonth}
+                  disabled={!canNextMonth}
+                  aria-label="Tháng sau"
+                  title="Tháng sau"
+                  className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-all"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-m3-on-surface-variant mb-1.5">
                 Năm
               </label>
-              <select
-                value={year}
-                onChange={(e) => setYear(Number(e.target.value))}
-                className="w-full min-h-[42px] rounded-full bg-m3-surface-high px-4 text-sm font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
-              >
-                {getAvailableYears().map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
+              <div className="flex items-center gap-1 rounded-full bg-m3-surface-high p-1 min-h-[42px]">
+                <button
+                  type="button"
+                  onClick={handlePrevYear}
+                  disabled={!canPrevYear}
+                  aria-label="Năm trước"
+                  title="Năm trước"
+                  className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-all"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <select
+                  value={year}
+                  onChange={(e) => setYear(Number(e.target.value))}
+                  className="flex-1 min-w-0 bg-transparent px-1 py-1 text-sm font-semibold text-m3-on-surface text-center focus:outline-none focus:ring-2 focus:ring-m3-primary/40 rounded-full tabular-nums"
+                >
+                  {availableYears.map((y) => (
+                    <option key={y} value={y} className="bg-m3-surface-low text-m3-on-surface">
+                      {y}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={handleNextYear}
+                  disabled={!canNextYear}
+                  aria-label="Năm sau"
+                  title="Năm sau"
+                  className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-all"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           </div>
 

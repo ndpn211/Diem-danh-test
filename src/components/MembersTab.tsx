@@ -859,6 +859,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     setGender(parsedGender);
     setCustomGroup('');
     setFormError('');
+    setDupAckKey('');
     setSelectPicker(null);
     setModalOpen(true);
   };

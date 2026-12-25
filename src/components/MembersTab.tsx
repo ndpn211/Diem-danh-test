@@ -291,9 +291,9 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     const raw = readMembersUrlParams()?.get('mst');
     return raw === 'ACTIVE' || raw === 'JOINED' || raw === 'LEFT' ? raw : 'ALL';
   });
-  const [listScope, setListScope] = useState<'official' | 'star' | 'all'>(() => {
+  const [listScope, setListScope] = useState<'official' | 'star' | 'baptism2026' | 'all'>(() => {
     const raw = readMembersUrlParams()?.get('scope');
-    return raw === 'star' || raw === 'all' ? raw : 'official';
+    return raw === 'star' || raw === 'baptism2026' || raw === 'all' ? raw : 'official';
   });
   const [baptismFilter, setBaptismFilter] = useState<string>(() => {
     const raw = readMembersUrlParams()?.get('bt');
@@ -429,21 +429,34 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     return map;
   }, [attendance, filterYear, filterMonth]);
 
-  const { officialMembers, starMembers, scopedMembers } = useMemo(() => {
+  const { officialMembers, starMembers, baptismYearMembers, scopedMembers } = useMemo(() => {
     const official: Member[] = [];
     const star: Member[] = [];
+    const btYear: Member[] = [];
+    const targetYearStr = String(filterYear);
     for (const m of baseFilteredMembers) {
       if (isStarAuxiliaryMember(m)) star.push(m);
       else official.push(m);
+      const info = baptismInfoByMember.get(m.id);
+      if (info?.isBaptized && info.year === targetYearStr) {
+        btYear.push(m);
+      }
     }
     const scoped =
       listScope === 'official'
         ? official
         : listScope === 'star'
         ? star
+        : listScope === 'baptism2026'
+        ? btYear
         : baseFilteredMembers;
-    return { officialMembers: official, starMembers: star, scopedMembers: scoped };
-  }, [baseFilteredMembers, listScope]);
+    return {
+      officialMembers: official,
+      starMembers: star,
+      baptismYearMembers: btYear,
+      scopedMembers: scoped,
+    };
+  }, [baseFilteredMembers, listScope, baptismInfoByMember, filterYear]);
 
   const statusCounts = useMemo(() => {
     let active = 0;
@@ -592,6 +605,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const activeFilterLabels = useMemo(() => {
     const labels: string[] = [];
     if (listScope === 'star') labels.push('Thành viên phụ');
+    else if (listScope === 'baptism2026') labels.push(`Báp-tem ${filterYear}`);
     else if (listScope === 'all') labels.push('Tất cả');
     if (groupFilter !== 'ALL') labels.push(groupFilter);
     if (selectedCategories !== null) labels.push(`${selectedCategories.size} nhóm tuổi`);
@@ -1217,15 +1231,22 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           </div>
         </div>
 
-        {/* Row 2: 3 scope tabs strictly on 1 horizontal row */}
-        <div className="flex flex-row flex-nowrap items-center gap-1 p-1 rounded-full bg-m3-surface-high overflow-x-auto no-scrollbar w-full sm:w-fit">
+        {/* Row 2: 4 scope tabs strictly on 1 scrollable horizontal row */}
+        <div
+          role="tablist"
+          aria-label="Phân loại thành viên"
+          className="flex w-full sm:w-fit max-w-full flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain scroll-smooth rounded-full bg-m3-surface-high p-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          style={{ WebkitOverflowScrolling: 'touch' }}
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={listScope === 'official'}
             onClick={() => setListScope('official')}
-            className={`whitespace-nowrap shrink-0 flex-1 sm:flex-none text-center px-2 sm:px-3 py-1 text-xs font-semibold rounded-full m3-transition ${
+            className={`inline-flex min-h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 sm:px-3.5 text-xs sm:text-[13px] font-semibold leading-none m3-transition select-none ${
               listScope === 'official'
                 ? 'bg-m3-primary-container text-m3-on-primary-container'
-                : 'text-m3-on-variant hover:text-m3-on-surface'
+                : 'bg-transparent text-m3-on-variant hover:text-m3-on-surface hover:bg-black/5 dark:hover:bg-white/5'
             }`}
             title="Thành viên chính thức (1/0) — mẫu số duy nhất cho điểm danh & thống kê"
           >
@@ -1233,11 +1254,13 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={listScope === 'star'}
             onClick={() => setListScope('star')}
-            className={`whitespace-nowrap shrink-0 flex-1 sm:flex-none text-center px-2 sm:px-3 py-1 text-xs font-semibold rounded-full m3-transition ${
+            className={`inline-flex min-h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 sm:px-3.5 text-xs sm:text-[13px] font-semibold leading-none m3-transition select-none ${
               listScope === 'star'
                 ? 'bg-m3-primary-container text-m3-on-primary-container'
-                : 'text-m3-on-variant hover:text-m3-on-surface'
+                : 'bg-transparent text-m3-on-variant hover:text-m3-on-surface hover:bg-black/5 dark:hover:bg-white/5'
             }`}
             title="Thiếu nhi, ấu nhi, thiếu niên chưa báp-têm (đánh dấu *)"
           >
@@ -1245,11 +1268,27 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={listScope === 'baptism2026'}
+            onClick={() => setListScope('baptism2026')}
+            className={`inline-flex min-h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 sm:px-3.5 text-xs sm:text-[13px] font-semibold leading-none m3-transition select-none ${
+              listScope === 'baptism2026'
+                ? 'bg-m3-primary-container text-m3-on-primary-container'
+                : 'bg-transparent text-m3-on-variant hover:text-m3-on-surface hover:bg-black/5 dark:hover:bg-white/5'
+            }`}
+            title={`Thành viên báp-têm năm ${filterYear}`}
+          >
+            Báp-tem {filterYear} ({baptismYearMembers.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={listScope === 'all'}
             onClick={() => setListScope('all')}
-            className={`whitespace-nowrap shrink-0 flex-1 sm:flex-none text-center px-2 sm:px-3 py-1 text-xs font-semibold rounded-full m3-transition ${
+            className={`inline-flex min-h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 sm:px-3.5 text-xs sm:text-[13px] font-semibold leading-none m3-transition select-none ${
               listScope === 'all'
                 ? 'bg-m3-primary-container text-m3-on-primary-container'
-                : 'text-m3-on-variant hover:text-m3-on-surface'
+                : 'bg-transparent text-m3-on-variant hover:text-m3-on-surface hover:bg-black/5 dark:hover:bg-white/5'
             }`}
             title="Toàn bộ thành viên trong workspace (gồm cả 1/0 lẫn *)"
           >

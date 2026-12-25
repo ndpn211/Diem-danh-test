@@ -593,7 +593,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     if (monthStatusFilter === 'ACTIVE') labels.push('Đang sinh hoạt');
     else if (monthStatusFilter === 'JOINED') labels.push('Mới vào');
     else if (monthStatusFilter === 'LEFT') labels.push('Rời đi');
-    if (baptismFilter === 'HAS') labels.push('Đã báp-têm');
+    if (baptismFilter === 'HAS') labels.push('Mới báp-têm');
     else if (baptismFilter === 'NONE') labels.push('Chưa báp-têm');
     else if (baptismFilter === 'MONTH') labels.push(`BT T${filterMonth}/${filterYear}`);
     else if (baptismFilter.startsWith('YEAR:')) labels.push(`BT ${baptismFilter.slice(5)}`);
@@ -2668,92 +2668,45 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 </div>
               </div>
 
-              {/* 3. Báp-têm & 7 hạng mục điểm danh */}
+              {/* 3. Hạng mục sinh hoạt, NSV & Báp-têm */}
               <div className="space-y-3.5">
                 <span className="block text-xs font-semibold text-m3-on-surface">
-                  Báp-têm &amp; Hạng mục sinh hoạt (T{filterMonth}/{filterYear})
+                  Hạng mục sinh hoạt &amp; Báp-têm (T{filterMonth}/{filterYear})
                 </span>
 
-                {/* Báp-têm & Nhà Sinh Viên (NSV): 2 columns on desktop */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 md:items-start min-w-0">
-                  {/* Báp-têm pills (replaces native <select> so Android never shows dark popup) */}
-                  <div className="space-y-1.5 min-w-0">
-                    <span className="block text-[0.6875rem] font-medium text-m3-on-variant">
-                      Báp-têm
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {(
-                        [
-                          { value: 'ALL', label: `Tất cả (${baseFilteredMembers.length})`, tone: 'primary' as const },
-                          { value: 'HAS', label: `Đã báp-têm (${baptismCounts.has})`, tone: 'sky' as const },
-                          { value: 'NONE', label: `Chưa báp-têm (${baptismCounts.none})`, tone: 'error' as const },
-                          ...(baptismCounts.inCurrentMonth > 0 || baptismFilter === 'MONTH'
-                            ? [{ value: 'MONTH', label: `BT T${filterMonth}/${filterYear} (${baptismCounts.inCurrentMonth})`, tone: 'sky' as const }]
-                            : []),
-                          ...baptismCounts.byYear.map(([yr, cnt]) => ({
-                            value: `YEAR:${yr}`,
-                            label: `BT ${yr} (${cnt})`,
-                            tone: 'sky' as const,
-                          })),
-                        ]
-                      ).map((opt) => {
-                        const active = baptismFilter === opt.value;
-                        return (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => setBaptismFilter(opt.value)}
-                            className={`min-h-[32px] px-3 rounded-full text-xs whitespace-nowrap touch-manipulation active:scale-[0.98] m3-transition ${
-                              active
-                                ? opt.tone === 'sky'
-                                  ? 'bg-sky-50 text-sky-900 border border-sky-300 dark:bg-sky-950/50 dark:text-sky-200 dark:border-sky-700 font-semibold'
-                                  : opt.tone === 'error'
-                                  ? 'bg-m3-error-container text-m3-on-error-container ring-1 ring-m3-error/35 font-semibold'
-                                  : 'bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/35 font-semibold'
-                                : 'bg-m3-surface-high text-m3-on-variant font-medium hover:text-m3-on-surface active:bg-m3-surface-highest'
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Nhà Sinh Viên (NSV) segmented buttons */}
-                  <div className="space-y-1.5 min-w-0">
-                    <span className="block text-[0.6875rem] font-medium text-m3-on-variant">
-                      Nhà Sinh Viên (NSV)
-                    </span>
-                    <div className="inline-flex flex-wrap items-center p-1 rounded-2xl sm:rounded-full bg-m3-surface-high gap-1 max-w-full">
-                      {(
-                        [
-                          { value: 'ALL' as const, label: 'Tất cả' },
-                          { value: 'YES' as const, label: 'Đang ở NSV' },
-                          { value: 'NO' as const, label: 'Không ở NSV' },
-                        ]
-                      ).map((opt) => {
-                        const active = nsvFilter === opt.value;
-                        return (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => setNsvFilter(opt.value)}
-                            className={`min-h-[30px] px-3 rounded-full text-xs whitespace-nowrap touch-manipulation active:scale-[0.98] m3-transition ${
-                              active
-                                ? opt.value === 'YES'
-                                  ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 ring-1 ring-amber-500/40 font-semibold'
-                                  : opt.value === 'NO'
-                                  ? 'bg-m3-error-container text-m3-on-error-container ring-1 ring-m3-error/35 font-semibold'
-                                  : 'bg-m3-surface-lowest text-m3-on-surface shadow-sm font-semibold'
-                                : 'text-m3-on-variant font-medium hover:text-m3-on-surface'
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        );
-                      })}
-                    </div>
+                {/* Nhà Sinh Viên (NSV) segmented buttons */}
+                <div className="space-y-1.5 min-w-0">
+                  <span className="block text-[0.6875rem] font-medium text-m3-on-variant">
+                    Nhà Sinh Viên (NSV)
+                  </span>
+                  <div className="inline-flex flex-wrap items-center p-1 rounded-2xl sm:rounded-full bg-m3-surface-high gap-1 max-w-full">
+                    {(
+                      [
+                        { value: 'ALL' as const, label: 'Tất cả' },
+                        { value: 'YES' as const, label: 'Đang ở NSV' },
+                        { value: 'NO' as const, label: 'Không ở NSV' },
+                      ]
+                    ).map((opt) => {
+                      const active = nsvFilter === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => setNsvFilter(opt.value)}
+                          className={`min-h-[30px] px-3 rounded-full text-xs whitespace-nowrap touch-manipulation active:scale-[0.98] m3-transition ${
+                            active
+                              ? opt.value === 'YES'
+                                ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 ring-1 ring-amber-500/40 font-semibold'
+                                : opt.value === 'NO'
+                                ? 'bg-m3-error-container text-m3-on-error-container ring-1 ring-m3-error/35 font-semibold'
+                                : 'bg-m3-surface-lowest text-m3-on-surface shadow-sm font-semibold'
+                              : 'text-m3-on-variant font-medium hover:text-m3-on-surface'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -2822,6 +2775,47 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                       </div>
                     );
                   })}
+                </div>
+
+                {/* Báp-têm pills (bottom of modal; excludes "Chưa báp-têm") */}
+                <div className="space-y-1.5 min-w-0 pt-1">
+                  <span className="block text-[0.6875rem] font-medium text-m3-on-variant">
+                    Báp-têm
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        { value: 'ALL', label: `Tất cả (${baseFilteredMembers.length})`, tone: 'primary' as const },
+                        { value: 'HAS', label: `Mới báp-têm (${baptismCounts.has})`, tone: 'sky' as const },
+                        ...(baptismCounts.inCurrentMonth > 0 || baptismFilter === 'MONTH'
+                          ? [{ value: 'MONTH', label: `BT T${filterMonth}/${filterYear} (${baptismCounts.inCurrentMonth})`, tone: 'sky' as const }]
+                          : []),
+                        ...baptismCounts.byYear.map(([yr, cnt]) => ({
+                          value: `YEAR:${yr}`,
+                          label: `BT ${yr} (${cnt})`,
+                          tone: 'sky' as const,
+                        })),
+                      ]
+                    ).map((opt) => {
+                      const active = baptismFilter === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => setBaptismFilter(opt.value)}
+                          className={`min-h-[32px] px-3 rounded-full text-xs whitespace-nowrap touch-manipulation active:scale-[0.98] m3-transition ${
+                            active
+                              ? opt.tone === 'sky'
+                                ? 'bg-sky-50 text-sky-900 border border-sky-300 dark:bg-sky-950/50 dark:text-sky-200 dark:border-sky-700 font-semibold'
+                                : 'bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/35 font-semibold'
+                              : 'bg-m3-surface-high text-m3-on-variant font-medium hover:text-m3-on-surface active:bg-m3-surface-highest'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </div>

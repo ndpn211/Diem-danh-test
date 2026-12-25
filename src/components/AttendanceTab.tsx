@@ -12,7 +12,6 @@ import {
   RotateCcw,
   Search,
   Undo2,
-  Users,
   X,
   XCircle,
 } from 'lucide-react';
@@ -638,32 +637,6 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
             </span>
           </div>
         )}
-
-        {/* Group filter quick summary */}
-        <div className="flex items-center gap-x-2 gap-y-0.5 text-[0.65rem] text-m3-on-variant flex-wrap leading-snug">
-          <span className="inline-flex items-center gap-1">
-            <Users className="w-3 h-3 opacity-75 shrink-0" />
-            <strong className="tabular-nums font-semibold text-m3-on-surface">
-              {filteredMembers.length} thành viên
-            </strong>
-          </span>
-          {viewMode === 'week' &&
-            MEETINGS.map((mt) => (
-              <span key={mt.key} className="whitespace-nowrap">
-                <span aria-hidden="true" className="mr-2 opacity-40">
-                  ·
-                </span>
-                {mt.shortLabel}:{' '}
-                <strong
-                  className={`tabular-nums ${
-                    mt.key === 'lordsTable' ? 'text-m3-primary font-bold' : 'text-m3-on-surface'
-                  }`}
-                >
-                  {meetingTotals[mt.key]}/{filteredMembers.length}
-                </strong>
-              </span>
-            ))}
-        </div>
       </div>
 
       {(viewMode === 'week' || viewMode === 'month') && (
@@ -672,7 +645,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           title={`Công thức sổ cái T${monthLedger.month}/${monthLedger.year}: Cuối tháng = Đầu tháng + BT mới + Chuyển vào − Rời đi (Đầu tháng = Cuối tháng trước; riêng T1/2026 tính ngược mốc đầu năm 2026, T1/2027 kế thừa cuối T12/2026). Người đã có sẵn trong Danh sách chính thức khi cập nhật BT chỉ tăng chỉ số BT, không cộng trùng vào tổng Danh sách.`}
         >
           <span className="font-semibold text-m3-on-surface">
-            Sổ cái T{monthLedger.month}/{monthLedger.year}:
+            Danh sách T{monthLedger.month}/{monthLedger.year}:
           </span>
           <span>
             Đầu tháng <strong className="tabular-nums text-m3-on-surface">{monthLedger.openingCount}</strong>

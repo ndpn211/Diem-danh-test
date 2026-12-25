@@ -1145,9 +1145,9 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     ? 'bg-m3-primary-container text-m3-on-primary-container'
                     : 'text-m3-on-variant hover:text-m3-on-surface'
                 }`}
-                title="Danh sách chính thức (1/0) — mẫu số duy nhất cho điểm danh & thống kê"
+                title="Thành viên chính thức (1/0) — mẫu số duy nhất cho điểm danh & thống kê"
               >
-                Danh sách ({officialMembers.length})
+                Thành viên chính ({officialMembers.length})
               </button>
               <button
                 type="button"
@@ -1159,7 +1159,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 }`}
                 title="Thiếu nhi, ấu nhi, thiếu niên chưa báp-têm (đánh dấu *)"
               >
-                Danh sách phụ * ({starMembers.length})
+                Thành viên phụ ({starMembers.length})
               </button>
               <button
                 type="button"
@@ -1169,9 +1169,9 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     ? 'bg-m3-primary-container text-m3-on-primary-container'
                     : 'text-m3-on-variant hover:text-m3-on-surface'
                 }`}
-                title="Toàn bộ hồ sơ trong workspace (gồm cả 1/0 lẫn *)"
+                title="Toàn bộ thành viên trong workspace (gồm cả 1/0 lẫn *)"
               >
-                Tất cả hồ sơ ({baseFilteredMembers.length})
+                Tất cả thành viên ({baseFilteredMembers.length})
               </button>
             </div>
             <button
@@ -1234,7 +1234,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             title={`Công thức sổ cái T${monthLedger.month}/${monthLedger.year}: Cuối tháng = Đầu tháng + BT mới + Chuyển vào − Rời đi (Đầu tháng = Cuối tháng trước; riêng T1/2026 tính ngược mốc đầu năm 2026, T1/2027 kế thừa cuối T12/2026). Người đã có sẵn trong Danh sách chính thức khi cập nhật BT chỉ tăng chỉ số BT, không cộng trùng vào tổng Danh sách.`}
           >
             <span className="font-semibold text-m3-on-surface">
-              Sổ cái T{monthLedger.month}/{monthLedger.year}:
+              Danh sách T{monthLedger.month}/{monthLedger.year}:
             </span>
             <span>
               Đầu tháng <strong className="tabular-nums text-m3-on-surface">{monthLedger.openingCount}</strong>

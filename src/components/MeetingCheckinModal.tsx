@@ -320,10 +320,10 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
           >
             <div className="overflow-hidden min-h-0 min-w-0 flex flex-col">
               <aside
-                className={`flex-1 min-h-0 max-h-[45vh] landscape:max-h-none lg:max-h-none landscape:w-64 xl:w-72 border-b landscape:border-b-0 lg:border-b-0 landscape:border-r lg:border-r border-m3-outline-variant/50 bg-m3-surface-low/60 px-2.5 sm:px-3 lg:px-4 py-1.5 lg:py-3 space-y-1.5 lg:space-y-3 overflow-y-auto transform-gpu transition-transform duration-200 ease-out ${
+                className={`flex-1 min-h-0 max-h-[45vh] landscape:max-h-none lg:max-h-none border-b landscape:border-b-0 lg:border-b-0 landscape:border-r lg:border-r border-m3-outline-variant/50 bg-m3-surface-low/60 overflow-y-auto transform-gpu transition-transform duration-200 ease-out ${
                   isFilterHidden
-                    ? '-translate-y-2 landscape:translate-y-0 lg:translate-y-0 landscape:-translate-x-2 lg:-translate-x-2'
-                    : 'translate-y-0 translate-x-0'
+                    ? 'landscape:w-0 lg:w-0 xl:w-0 px-0 py-0 border-0 -translate-y-2 landscape:translate-y-0 lg:translate-y-0 landscape:-translate-x-2 lg:-translate-x-2'
+                    : 'landscape:w-64 xl:w-72 px-2.5 sm:px-3 lg:px-4 py-1.5 lg:py-3 space-y-1.5 lg:space-y-3 translate-y-0 translate-x-0'
                 }`}
               >
             {/* Search box */}
@@ -532,15 +532,17 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
           </div>
 
           {/* Scrollable member grid (always immediately visible on the right in landscape) */}
-          <div className="flex-1 min-w-0 min-h-0 overflow-y-auto px-2.5 sm:px-4 py-2.5">
+          <div className="w-full flex-1 min-w-0 min-h-0 overflow-y-auto px-2.5 sm:px-4 py-2.5">
             {filteredMembers.length === 0 ? (
               <div className="py-12 text-center text-sm text-m3-on-variant">
                 Không tìm thấy thành viên nào phù hợp.
               </div>
             ) : (
               <div
-                className={`grid grid-cols-2 landscape:grid-cols-3 gap-1.5 sm:gap-2 ${
-                  isFilterHidden ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
+                className={`w-full grid grid-cols-2 gap-1.5 sm:gap-2 ${
+                  isFilterHidden
+                    ? 'md:grid-cols-4 landscape:grid-cols-4'
+                    : 'landscape:grid-cols-3 lg:grid-cols-3'
                 }`}
               >
                 {filteredMembers.map((m, idx) => {

@@ -269,7 +269,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const [filterYear, setFilterYear] = useState<number>(() => new Date().getFullYear());
   const [filterMonth, setFilterMonth] = useState<number>(() => new Date().getMonth() + 1);
   const [monthStatusFilter, setMonthStatusFilter] = useState<'ALL' | 'ACTIVE' | 'JOINED' | 'LEFT'>('ALL');
-  const [listScope, setListScope] = useState<'official' | 'star' | 'nsv' | 'all'>('official');
+  const [listScope, setListScope] = useState<'official' | 'star' | 'all'>('official');
   const [baptismFilter, setBaptismFilter] = useState<string>('ALL');
   const [nsvFilter, setNsvFilter] = useState<'ALL' | 'YES' | 'NO'>('ALL');
   const [dupOnly, setDupOnly] = useState(false);
@@ -390,29 +390,20 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     return map;
   }, [attendance, filterYear, filterMonth]);
 
-  const { officialMembers, starMembers, nsvMembers, scopedMembers } = useMemo(() => {
+  const { officialMembers, starMembers, scopedMembers } = useMemo(() => {
     const official: Member[] = [];
     const star: Member[] = [];
-    const nsv: Member[] = [];
     for (const m of baseFilteredMembers) {
       if (isStarAuxiliaryMember(m)) star.push(m);
       else official.push(m);
-      if (isInStudentDorm(m)) nsv.push(m);
     }
     const scoped =
       listScope === 'official'
         ? official
         : listScope === 'star'
         ? star
-        : listScope === 'nsv'
-        ? nsv
         : baseFilteredMembers;
-    return {
-      officialMembers: official,
-      starMembers: star,
-      nsvMembers: nsv,
-      scopedMembers: scoped,
-    };
+    return { officialMembers: official, starMembers: star, scopedMembers: scoped };
   }, [baseFilteredMembers, listScope]);
 
   const statusCounts = useMemo(() => {
@@ -1172,18 +1163,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setListScope('nsv')}
-                className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition whitespace-nowrap ${
-                  listScope === 'nsv'
-                    ? 'bg-m3-primary-container text-m3-on-primary-container'
-                    : 'text-m3-on-variant hover:text-m3-on-surface'
-                }`}
-                title="Các thành viên đang ở nhà sinh viên (NSV)"
-              >
-                Nhà sinh viên ({nsvMembers.length})
-              </button>
-              <button
-                type="button"
                 onClick={() => setListScope('all')}
                 className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition whitespace-nowrap ${
                   listScope === 'all'
@@ -1332,9 +1311,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               {selectedCategories !== null && selectedCategories.size === 0
                 ? 'Chưa chọn phân loại độ tuổi nào.'
                 : listScope === 'star' && starMembers.length === 0
-                ? 'Chưa có thành viên nào trong Thành viên phụ (thiếu nhi, ấu nhi, thiếu niên chưa báp-têm).'
-                : listScope === 'nsv' && nsvMembers.length === 0
-                ? 'Chưa có thành viên nào đang ở Nhà sinh viên (NSV).'
+                ? 'Chưa có thành viên nào trong Danh sách phụ * (thiếu nhi, ấu nhi, thiếu niên chưa báp-têm).'
                 : baptismFilter !== 'ALL' && baptismCounts.has === 0
                 ? 'Chưa có dữ liệu báp-têm trên hồ sơ thành viên. Vui lòng mở "Nhập dữ liệu từ Excel" (tab Báp-têm) để đồng bộ tự động vào Thành viên.'
                 : 'Không tìm thấy thành viên phù hợp.'}

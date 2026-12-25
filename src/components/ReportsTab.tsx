@@ -341,7 +341,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
     {
       stt: 4,
       title: 'Báo cáo Thống kê',
-      description: 'Chọn kỳ Tuần / Tháng / Năm và các mục số liệu tổng hợp (KPI, bảng so sánh).',
+      description: 'Xuất file Excel gồm 3 sheet: Thống kê tuần, Thống kê tháng và Thống kê năm (KPI, bảng so sánh).',
       icon: FileText,
       iconWrapClass: 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
       onClick: () => void handleItemExcelExport(4),

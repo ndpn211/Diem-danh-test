@@ -188,7 +188,7 @@ export async function exportMembersListExcel(params: {
   return downloadWorkbook(wb, `DanhSachThanhVien_${workspaceSlug}_${year}-${mm}.xlsx`);
 }
 
-/** Mục 4 — Xuất Excel Báo cáo Thống kê (KPI + bảng so sánh kỳ đang chọn). */
+/** Mục 4 — Xuất Excel Báo cáo Thống kê gồm 3 sheet: Tuần, Tháng, Năm (KPI + bảng so sánh). */
 export async function exportStatsSnapshotExcel(params: {
   members: Member[];
   attendance: Record<string, AttendanceWeekDoc>;
@@ -202,95 +202,109 @@ export async function exportStatsSnapshotExcel(params: {
   const { members, attendance, targets, selectedWeekKey, year, month, workspaceLabel, workspaceSlug } =
     params;
   const official = getChurchReportMembers(members);
-  const snapshot = buildAnalyticsSnapshot({
-    mode: 'month',
-    selectedWeekKey,
-    selectedYear: year,
-    selectedMonth: month,
-    yearGranularity: 'quarter',
-    categoryFilter: 'ALL',
-    groupFilter: 'ALL',
-    members: official,
-    attendance,
-    targets,
-  });
-
   const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet('Thống kê tháng');
-  const cols = [
-    'STT',
-    'Hạng mục',
-    ...snapshot.columns.map((c) => c.label),
-    'TB tháng này',
-    `TB ${snapshot.prevPeriodLabel}`,
-    'Chênh lệch',
-    'Tỷ lệ (%)',
+
+  const sheetConfigs: Array<{
+    mode: 'week' | 'month' | 'year';
+    sheetName: string;
+    currentColLabel: string;
+    yearGranularity: 'month' | 'quarter';
+  }> = [
+    { mode: 'week', sheetName: 'Thống kê tuần', currentColLabel: 'Tuần này', yearGranularity: 'quarter' },
+    { mode: 'month', sheetName: 'Thống kê tháng', currentColLabel: 'TB tháng này', yearGranularity: 'quarter' },
+    { mode: 'year', sheetName: 'Thống kê năm', currentColLabel: 'TB năm nay', yearGranularity: 'month' },
   ];
 
-  styleTitleRow(
-    ws,
-    `BÁO CÁO THỐNG KÊ — ${workspaceLabel.toUpperCase()}`,
-    `Kỳ: ${snapshot.periodLabel} (so với ${snapshot.prevPeriodLabel}) · Thành viên: ${snapshot.kpi.totalMembers} · Tuần có số liệu: ${snapshot.recordedWeeksCount} · Ngày xuất: ${formatDateVN(new Date())}`,
-    cols.length
-  );
-
-  // KPI summary band
-  const kpiRow = ws.getRow(4);
-  kpiRow.values = [
-    'KPI',
-    'Tổng thành viên',
-    snapshot.kpi.totalMembers,
-    'Đi nhóm TB/tuần',
-    snapshot.kpi.regularValue,
-    'Báp-têm mới',
-    snapshot.kpi.baptismsInPeriod,
-    'Bàn-Chúa TB',
-    snapshot.kpi.lordsTableValue,
-  ];
-  kpiRow.height = 24;
-  kpiRow.eachCell((cell) => {
-    cell.fill = SUBHEADER_FILL;
-    cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF1C1F1C' } };
-    cell.border = THIN_BORDER;
-    cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-  });
-
-  const headerRow = ws.getRow(6);
-  headerRow.values = cols;
-  styleHeaderRow(headerRow);
-
-  snapshot.rows.forEach((r, idx) => {
-    const row = ws.addRow([
-      idx + 1,
-      r.label,
-      ...r.cells.map((v) => (v === null ? '' : v)),
-      r.currentValue,
-      r.previousValue,
-      r.delta.diff,
-      `${r.delta.percent}%`,
-    ]);
-    row.eachCell((cell, colNumber) => {
-      cell.font = { name: 'Arial', size: 10, bold: colNumber === 2 };
-      cell.border = THIN_BORDER;
-      cell.alignment = {
-        vertical: 'middle',
-        horizontal: colNumber === 2 ? 'left' : 'center',
-        wrapText: true,
-      };
-      if (idx % 2 === 1) cell.fill = ALT_FILL;
+  sheetConfigs.forEach(({ mode, sheetName, currentColLabel, yearGranularity }) => {
+    const snapshot = buildAnalyticsSnapshot({
+      mode,
+      selectedWeekKey,
+      selectedYear: year,
+      selectedMonth: month,
+      yearGranularity,
+      categoryFilter: 'ALL',
+      groupFilter: 'ALL',
+      members: official,
+      attendance,
+      targets,
     });
-  });
 
-  ws.columns = [
-    { width: 7 },
-    { width: 24 },
-    ...snapshot.columns.map(() => ({ width: 13 })),
-    { width: 14 },
-    { width: 16 },
-    { width: 12 },
-    { width: 12 },
-  ];
-  ws.views = [{ state: 'frozen', ySplit: 6 }];
+    const ws = wb.addWorksheet(sheetName);
+    const cols = [
+      'STT',
+      'Hạng mục',
+      ...snapshot.columns.map((c) => c.label),
+      currentColLabel,
+      `So với ${snapshot.prevPeriodLabel}`,
+      'Chênh lệch',
+      'Tỷ lệ (%)',
+    ];
+
+    styleTitleRow(
+      ws,
+      `BÁO CÁO ${sheetName.toUpperCase()} — ${workspaceLabel.toUpperCase()}`,
+      `Kỳ: ${snapshot.periodLabel} (so với ${snapshot.prevPeriodLabel}) · Thành viên: ${snapshot.kpi.totalMembers} · Tuần có số liệu: ${snapshot.recordedWeeksCount} · Ngày xuất: ${formatDateVN(new Date())}`,
+      cols.length
+    );
+
+    // KPI summary band
+    const kpiRow = ws.getRow(4);
+    kpiRow.values = [
+      'KPI',
+      'Tổng thành viên',
+      snapshot.kpi.totalMembers,
+      'Đi nhóm TB/tuần',
+      snapshot.kpi.regularValue,
+      'Báp-têm mới',
+      snapshot.kpi.baptismsInPeriod,
+      'Bàn-Chúa TB',
+      snapshot.kpi.lordsTableValue,
+    ];
+    kpiRow.height = 24;
+    kpiRow.eachCell((cell) => {
+      cell.fill = SUBHEADER_FILL;
+      cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF1C1F1C' } };
+      cell.border = THIN_BORDER;
+      cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+    });
+
+    const headerRow = ws.getRow(6);
+    headerRow.values = cols;
+    styleHeaderRow(headerRow);
+
+    snapshot.rows.forEach((r, idx) => {
+      const row = ws.addRow([
+        idx + 1,
+        r.label,
+        ...r.cells.map((v) => (v === null ? '' : v)),
+        r.currentValue,
+        r.previousValue,
+        r.delta.diff,
+        `${r.delta.percent}%`,
+      ]);
+      row.eachCell((cell, colNumber) => {
+        cell.font = { name: 'Arial', size: 10, bold: colNumber === 2 };
+        cell.border = THIN_BORDER;
+        cell.alignment = {
+          vertical: 'middle',
+          horizontal: colNumber === 2 ? 'left' : 'center',
+          wrapText: true,
+        };
+        if (idx % 2 === 1) cell.fill = ALT_FILL;
+      });
+    });
+
+    ws.columns = [
+      { width: 7 },
+      { width: 24 },
+      ...snapshot.columns.map(() => ({ width: 12 })),
+      { width: 14 },
+      { width: 18 },
+      { width: 12 },
+      { width: 12 },
+    ];
+    ws.views = [{ state: 'frozen', ySplit: 6 }];
+  });
 
   const mm = String(month).padStart(2, '0');
   return downloadWorkbook(wb, `BaoCaoThongKe_${workspaceSlug}_${year}-${mm}.xlsx`);

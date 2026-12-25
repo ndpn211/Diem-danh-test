@@ -458,17 +458,17 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
 
       {/* Section 2: West Region 3-Room Combined Reports (STT 8 → 10) */}
       <section className="bg-m3-surface-low rounded-2xl overflow-hidden m3-transition">
-        <div className="px-3.5 sm:px-5 py-3 border-b border-m3-outline-variant/50 flex items-center justify-between gap-2.5">
+        <div className="px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-m3-outline-variant/50 flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-9 h-9 rounded-2xl bg-m3-primary-container text-m3-on-primary-container flex items-center justify-center shrink-0">
-              <Building2 className="w-4.5 h-4.5" />
+            <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl sm:rounded-2xl bg-m3-primary-container text-m3-on-primary-container flex items-center justify-center shrink-0">
+              <Building2 className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
             </span>
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-bold text-m3-on-surface leading-tight truncate">
                 Báo cáo 3 Phòng Nhóm
               </h2>
-              <p className="text-[0.6875rem] text-m3-on-variant mt-0.5 truncate">
-                Tân Phú · Phú Thạnh · Tân Vĩnh Lộc (8 → 10)
+              <p className="text-[0.6875rem] text-m3-on-variant mt-0.5 leading-snug">
+                Tân Phú · Phú Thạnh · Tân Vĩnh Lộc
               </p>
             </div>
           </div>
@@ -478,7 +478,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
               type="button"
               disabled={loading}
               onClick={() => void loadData()}
-              className="min-h-[32px] inline-flex items-center gap-1.5 rounded-full bg-m3-surface-high hover:bg-m3-surface-highest px-3 text-[0.6875rem] font-semibold text-m3-on-surface disabled:opacity-60 m3-transition whitespace-nowrap shrink-0"
+              className="min-h-[30px] sm:min-h-[32px] inline-flex items-center gap-1.5 rounded-full bg-m3-surface-high hover:bg-m3-surface-highest px-2.5 sm:px-3 text-[0.6875rem] font-semibold text-m3-on-surface disabled:opacity-60 m3-transition whitespace-nowrap shrink-0"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>Tải lại</span>
@@ -495,9 +495,9 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
           </div>
         ) : (
           <div className="p-3 sm:p-5 space-y-3">
-            {/* Period Selector */}
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <div className="inline-flex p-0.5 rounded-full bg-m3-surface gap-0.5 shrink-0">
+            {/* Period Selector: 2 balanced rows on mobile, 1 row on sm+ */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div className="flex w-full sm:w-fit p-0.5 rounded-full bg-m3-surface gap-0.5 shrink-0">
                 {(
                   [
                     { id: 'month', label: 'Tháng' },
@@ -509,9 +509,9 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                     key={item.id}
                     type="button"
                     onClick={() => setMode(item.id)}
-                    className={`min-h-[30px] rounded-full px-2.5 sm:px-3.5 text-[0.6875rem] sm:text-xs font-semibold transition-colors whitespace-nowrap ${
+                    className={`flex-1 sm:flex-none min-h-[30px] rounded-full px-3 sm:px-3.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                       mode === item.id
-                        ? 'bg-m3-primary text-m3-on-primary'
+                        ? 'bg-m3-primary text-m3-on-primary shadow-sm'
                         : 'text-m3-on-surface-variant hover:text-m3-on-surface'
                     }`}
                   >
@@ -520,80 +520,82 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                 ))}
               </div>
 
-              {mode === 'month' && (
-                <div className="inline-flex items-center gap-0.5 p-0.5 min-h-[32px] shrink-0 rounded-full bg-m3-surface-high">
+              <div className="flex items-center gap-2 w-full sm:w-auto sm:justify-end">
+                {mode === 'month' && (
+                  <div className="flex-1 sm:flex-none inline-flex items-center justify-between gap-1 p-0.5 min-h-[34px] rounded-full bg-m3-surface-high">
+                    <button
+                      type="button"
+                      onClick={handlePrevMonth}
+                      disabled={!canPrevMonth}
+                      aria-label="Tháng trước"
+                      className="w-7 h-7 rounded-full inline-flex items-center justify-center text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed transition-all shrink-0"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                    </button>
+                    <span className="min-w-[2.75rem] px-1 text-center text-xs font-semibold text-m3-on-surface tabular-nums whitespace-nowrap">
+                      Tháng {month}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleNextMonth}
+                      disabled={!canNextMonth}
+                      aria-label="Tháng sau"
+                      className="w-7 h-7 rounded-full inline-flex items-center justify-center text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed transition-all shrink-0"
+                    >
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                {mode === 'quarter' && (
+                  <div className="flex-1 sm:flex-none inline-flex items-center justify-between gap-1 p-0.5 min-h-[34px] rounded-full bg-m3-surface-high">
+                    <button
+                      type="button"
+                      onClick={handlePrevQuarter}
+                      disabled={!canPrevQuarter}
+                      aria-label="Quý trước"
+                      className="w-7 h-7 rounded-full inline-flex items-center justify-center text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed transition-all shrink-0"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                    </button>
+                    <span className="min-w-[2.75rem] px-1 text-center text-xs font-semibold text-m3-on-surface tabular-nums whitespace-nowrap">
+                      Quý {quarter}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleNextQuarter}
+                      disabled={!canNextQuarter}
+                      aria-label="Quý sau"
+                      className="w-7 h-7 rounded-full inline-flex items-center justify-center text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed transition-all shrink-0"
+                    >
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                <div className="flex-1 sm:flex-none inline-flex items-center justify-between gap-1 p-0.5 min-h-[34px] rounded-full bg-m3-surface-high">
                   <button
                     type="button"
-                    onClick={handlePrevMonth}
-                    disabled={!canPrevMonth}
-                    aria-label="Tháng trước"
-                    className="w-7 h-7 rounded-full inline-flex items-center justify-center text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed transition-all"
+                    onClick={handlePrevYear}
+                    disabled={!canPrevYear}
+                    aria-label="Năm trước"
+                    className="w-7 h-7 rounded-full inline-flex items-center justify-center text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed transition-all shrink-0"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                   </button>
-                  <span className="min-w-[2.2rem] px-1 text-center text-[0.6875rem] sm:text-xs font-semibold text-m3-on-surface tabular-nums whitespace-nowrap">
-                    T{month}
+                  <span className="min-w-[3rem] px-1 text-center text-xs font-semibold text-m3-on-surface tabular-nums whitespace-nowrap">
+                    {year}
                   </span>
                   <button
                     type="button"
-                    onClick={handleNextMonth}
-                    disabled={!canNextMonth}
-                    aria-label="Tháng sau"
-                    className="w-7 h-7 rounded-full inline-flex items-center justify-center text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed transition-all"
+                    onClick={handleNextYear}
+                    disabled={!canNextYear}
+                    aria-label="Năm sau"
+                    className="w-7 h-7 rounded-full inline-flex items-center justify-center text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed transition-all shrink-0"
                   >
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
-              )}
-
-              {mode === 'quarter' && (
-                <div className="inline-flex items-center gap-0.5 p-0.5 min-h-[32px] shrink-0 rounded-full bg-m3-surface-high">
-                  <button
-                    type="button"
-                    onClick={handlePrevQuarter}
-                    disabled={!canPrevQuarter}
-                    aria-label="Quý trước"
-                    className="w-7 h-7 rounded-full inline-flex items-center justify-center text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed transition-all"
-                  >
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                  </button>
-                  <span className="min-w-[2.2rem] px-1 text-center text-[0.6875rem] sm:text-xs font-semibold text-m3-on-surface tabular-nums whitespace-nowrap">
-                    Q{quarter}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleNextQuarter}
-                    disabled={!canNextQuarter}
-                    aria-label="Quý sau"
-                    className="w-7 h-7 rounded-full inline-flex items-center justify-center text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed transition-all"
-                  >
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              )}
-
-              <div className="inline-flex items-center gap-0.5 p-0.5 min-h-[32px] shrink-0 rounded-full bg-m3-surface-high">
-                <button
-                  type="button"
-                  onClick={handlePrevYear}
-                  disabled={!canPrevYear}
-                  aria-label="Năm trước"
-                  className="w-7 h-7 rounded-full inline-flex items-center justify-center text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed transition-all"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                </button>
-                <span className="min-w-[2.75rem] px-1 text-center text-[0.6875rem] sm:text-xs font-semibold text-m3-on-surface tabular-nums whitespace-nowrap">
-                  {year}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleNextYear}
-                  disabled={!canNextYear}
-                  aria-label="Năm sau"
-                  className="w-7 h-7 rounded-full inline-flex items-center justify-center text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed transition-all"
-                >
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
               </div>
             </div>
 

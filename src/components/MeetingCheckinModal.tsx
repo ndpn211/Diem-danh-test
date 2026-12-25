@@ -532,13 +532,17 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
           </div>
 
           {/* Scrollable member grid (always immediately visible on the right in landscape) */}
-          <div className="flex-1 min-w-0 min-h-0 overflow-y-auto px-2.5 sm:px-4 py-2.5">
+          <div className="flex-1 min-w-0 min-h-0 overflow-y-auto px-2 sm:px-3 lg:px-4 py-2 lg:py-2.5">
             {filteredMembers.length === 0 ? (
               <div className="py-12 text-center text-sm text-m3-on-variant">
                 Không tìm thấy thành viên nào phù hợp.
               </div>
             ) : (
-              <div className="grid grid-cols-2 landscape:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-1.5 sm:gap-2">
+              <div
+                className={`grid grid-cols-2 landscape:grid-cols-3 gap-1 sm:gap-1.5 lg:gap-2 ${
+                  isFilterHidden ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
+                }`}
+              >
                 {filteredMembers.map((m, idx) => {
                   const checked = checkedIds.has(m.id);
                   const wasSavedChecked = isAttending(savedRecords[m.id] ?? 0, meeting.bit);
@@ -552,7 +556,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                       type="button"
                       disabled={!editable || saving}
                       onClick={() => toggleMember(m.id, editable)}
-                      className={`w-full text-left flex items-center justify-between gap-2 rounded-2xl px-2.5 sm:px-3 py-2 m3-transition min-w-0 ${
+                      className={`w-full text-left flex items-center justify-between gap-1.5 lg:gap-2 rounded-xl lg:rounded-2xl px-2 py-1.5 sm:px-2.5 lg:px-3 lg:py-2 m3-transition min-w-0 ${
                         isNewlyChecked
                           ? 'bg-m3-primary-container ring-1 ring-m3-primary/60 shadow-sm'
                           : isSavedUnchanged
@@ -563,32 +567,36 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                       } ${!editable ? 'opacity-60 cursor-not-allowed' : 'active:scale-[0.98]'}`}
                     >
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs sm:text-sm font-semibold text-m3-on-surface leading-tight line-clamp-2 break-words">
-                          <span className="font-mono text-[0.65rem] font-normal text-m3-on-variant/75 mr-1 tabular-nums">
+                        <div className="text-[13.5px] lg:text-sm font-semibold text-m3-on-surface leading-tight line-clamp-2 break-words">
+                          <span className="font-mono text-[10px] lg:text-[0.65rem] font-normal text-m3-on-variant/75 mr-1 tabular-nums">
                             {idx + 1}.
                           </span>
                           {m.fullName}
                           {isStarAuxiliaryMember(m) && (
                             <span
                               title="Thành viên phụ — không cộng vào mục tiêu tuần/tháng hay báo cáo gửi Hội Thánh"
-                              className="ml-1 inline-flex items-center rounded px-1.5 py-0.5 text-[0.6rem] font-semibold leading-none align-middle bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                              className="ml-1 inline-flex items-center rounded px-1.5 py-0.5 text-[9px] lg:text-[0.6rem] font-semibold leading-none align-middle bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
                             >
                               Phụ
                             </span>
                           )}
                         </div>
-                        <div className="text-[0.65rem] sm:text-xs text-m3-on-variant flex items-center gap-1 mt-0.5 flex-wrap">
+                        <div className="text-[10px] sm:text-[11px] lg:text-xs text-m3-on-variant flex items-center gap-0.5 lg:gap-1 mt-0.5 flex-wrap leading-tight">
                           <span className="truncate">{m.group}</span>
                           <span>·</span>
                           <span className="truncate">{m.category}</span>
-                          {isInStudentDorm(m) && <NsvBadge />}
+                          {isInStudentDorm(m) && (
+                            <span className="inline-flex scale-90 origin-left lg:scale-100">
+                              <NsvBadge />
+                            </span>
+                          )}
                           {!editable && !isViewer && (
                             <Lock className="w-2.5 h-2.5 text-m3-tertiary shrink-0" />
                           )}
                         </div>
                       </div>
                       <div
-                        className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 m3-transition ${
+                        className={`w-4 h-4 lg:w-5 lg:h-5 rounded-full flex items-center justify-center shrink-0 m3-transition ${
                           isNewlyChecked
                             ? 'bg-m3-primary text-m3-on-primary shadow-sm'
                             : isSavedUnchanged
@@ -596,7 +604,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                             : 'border-2 border-m3-outline-variant bg-m3-surface-lowest dark:bg-m3-surface'
                         }`}
                       >
-                        {checked && <Check className="w-3 h-3 stroke-[3]" />}
+                        {checked && <Check className="w-2.5 h-2.5 lg:w-3 lg:h-3 stroke-[3]" />}
                       </div>
                     </button>
                   );

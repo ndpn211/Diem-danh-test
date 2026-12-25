@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   FileDown,
@@ -240,6 +241,8 @@ export const StatsTab: React.FC<StatsTabProps> = ({
   const [nsvOnly, setNsvOnly] = useState(false);
   const [filterModalOpen, setFilterModalOpen] = useState(false);
   useBackButton(filterModalOpen, () => setFilterModalOpen(false));
+  const [timePicker, setTimePicker] = useState<null | 'week' | 'month' | 'year'>(null);
+  useBackButton(Boolean(timePicker), () => setTimePicker(null));
   const [exportingPdf, setExportingPdf] = useState(false);
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
   useBackButton(pdfModalOpen, () => setPdfModalOpen(false));
@@ -1016,17 +1019,18 @@ export const StatsTab: React.FC<StatsTabProps> = ({
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
-              <select
-                value={selectedWeekKey}
-                onChange={(e) => handleSelectWeekOption(e.target.value)}
-                className="flex-1 min-w-0 sm:flex-none min-h-[32px] rounded-full bg-m3-surface-high px-3 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 sm:max-w-[230px]"
+              <button
+                type="button"
+                onClick={() => setTimePicker('week')}
+                aria-haspopup="dialog"
+                aria-label="Chọn tuần"
+                className="flex-1 min-w-0 sm:flex-none min-h-[32px] inline-flex items-center justify-between gap-1.5 rounded-full bg-m3-surface-high hover:bg-m3-surface-highest border border-m3-outline-variant/50 px-3 text-[0.6875rem] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 sm:max-w-[230px] m3-transition"
               >
-                {yearWeekOptions.map((w) => (
-                  <option key={w.weekKey} value={w.weekKey}>
-                    {w.label}
-                  </option>
-                ))}
-              </select>
+                <span className="truncate tabular-nums">
+                  {yearWeekOptions.find((w) => w.weekKey === selectedWeekKey)?.label ?? selectedWeekKey}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-m3-on-variant shrink-0" />
+              </button>
               <button
                 type="button"
                 onClick={() => handleShiftWeek(1)}
@@ -1040,7 +1044,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
 
           {mode === 'month' && (
             <div className="flex items-center gap-1.5 w-full sm:w-auto flex-wrap">
-              <div className="inline-flex items-center rounded-full bg-m3-surface-high p-0.5 flex-1 sm:flex-none">
+              <div className="inline-flex items-center rounded-full bg-m3-surface-high border border-m3-outline-variant/40 p-0.5 flex-1 sm:flex-none">
                 <button
                   type="button"
                   onClick={() => {
@@ -1056,18 +1060,16 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <select
-                  value={selectedMonth}
-                  onChange={(e) => onSelectMonth(Number(e.target.value))}
+                <button
+                  type="button"
+                  onClick={() => setTimePicker('month')}
+                  aria-haspopup="dialog"
                   aria-label="Chọn tháng"
-                  className="flex-1 sm:flex-none min-h-[28px] bg-transparent px-2 text-center text-[0.6875rem] font-semibold text-m3-on-surface focus:outline-none tabular-nums cursor-pointer appearance-none"
+                  className="flex-1 sm:flex-none min-h-[28px] inline-flex items-center justify-center gap-1 rounded-full px-2.5 text-[0.6875rem] font-semibold text-m3-on-surface hover:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums whitespace-nowrap m3-transition"
                 >
-                  {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-                    <option key={m} value={m}>
-                      Tháng {m}
-                    </option>
-                  ))}
-                </select>
+                  <span>Tháng {selectedMonth}</span>
+                  <ChevronDown className="w-3 h-3 text-m3-on-variant shrink-0" />
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -1084,7 +1086,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
-              <div className="inline-flex items-center rounded-full bg-m3-surface-high p-0.5 flex-1 sm:flex-none">
+              <div className="inline-flex items-center rounded-full bg-m3-surface-high border border-m3-outline-variant/40 p-0.5 flex-1 sm:flex-none">
                 <button
                   type="button"
                   onClick={() => onSelectYear(selectedYear - 1)}
@@ -1093,18 +1095,16 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <select
-                  value={selectedYear}
-                  onChange={(e) => onSelectYear(Number(e.target.value))}
+                <button
+                  type="button"
+                  onClick={() => setTimePicker('year')}
+                  aria-haspopup="dialog"
                   aria-label="Chọn năm"
-                  className="flex-1 sm:flex-none min-h-[28px] bg-transparent px-2 text-center text-[0.6875rem] font-semibold text-m3-on-surface focus:outline-none tabular-nums cursor-pointer appearance-none"
+                  className="flex-1 sm:flex-none min-h-[28px] inline-flex items-center justify-center gap-1 rounded-full px-2.5 text-[0.6875rem] font-semibold text-m3-on-surface hover:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums whitespace-nowrap m3-transition"
                 >
-                  {[2024, 2025, 2026, 2027, 2028].map((y) => (
-                    <option key={y} value={y}>
-                      Năm {y}
-                    </option>
-                  ))}
-                </select>
+                  <span>Năm {selectedYear}</span>
+                  <ChevronDown className="w-3 h-3 text-m3-on-variant shrink-0" />
+                </button>
                 <button
                   type="button"
                   onClick={() => onSelectYear(selectedYear + 1)}
@@ -1119,7 +1119,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
 
           {mode === 'year' && (
             <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 w-full sm:w-auto">
-              <div className="inline-flex items-center rounded-full bg-m3-surface-high p-0.5 w-full sm:w-auto">
+              <div className="inline-flex items-center rounded-full bg-m3-surface-high border border-m3-outline-variant/40 p-0.5 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => onSelectYear(selectedYear - 1)}
@@ -1128,18 +1128,16 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <select
-                  value={selectedYear}
-                  onChange={(e) => onSelectYear(Number(e.target.value))}
+                <button
+                  type="button"
+                  onClick={() => setTimePicker('year')}
+                  aria-haspopup="dialog"
                   aria-label="Chọn năm"
-                  className="flex-1 sm:flex-none min-h-[28px] bg-transparent px-2 text-center text-[0.6875rem] font-semibold text-m3-on-surface focus:outline-none tabular-nums cursor-pointer appearance-none"
+                  className="flex-1 sm:flex-none min-h-[28px] inline-flex items-center justify-center gap-1 rounded-full px-2.5 text-[0.6875rem] font-semibold text-m3-on-surface hover:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums whitespace-nowrap m3-transition"
                 >
-                  {[2024, 2025, 2026, 2027, 2028].map((y) => (
-                    <option key={y} value={y}>
-                      Năm {y}
-                    </option>
-                  ))}
-                </select>
+                  <span>Năm {selectedYear}</span>
+                  <ChevronDown className="w-3 h-3 text-m3-on-variant shrink-0" />
+                </button>
                 <button
                   type="button"
                   onClick={() => onSelectYear(selectedYear + 1)}

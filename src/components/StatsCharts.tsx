@@ -471,7 +471,7 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 items-stretch">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 items-stretch">
           {coreMeetings.map((m) => {
             const prevAvg = coreCompare.prevMonthAvg[m.key];
             const curAvg = coreCompare.curMonthAvg[m.key];
@@ -614,12 +614,12 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                 </div>
 
                 {/* Week-by-week compact comparison table */}
-                <div className="px-3 pb-3 flex-1">
+                <div className="px-3 pb-3 flex-1 overflow-x-auto">
                   <table className="w-full text-[0.65rem] border-collapse tabular-nums">
                     <thead>
                       <tr className="border-y border-m3-outline-variant/50 bg-m3-surface text-m3-on-variant">
-                        <th className="text-left py-1.5 px-1.5 font-semibold">Tuần</th>
-                        <th className="text-center py-1.5 px-1 font-semibold">Số liệu</th>
+                        <th className="text-left py-1.5 px-1.5 font-semibold whitespace-nowrap">Tuần</th>
+                        <th className="text-center py-1.5 px-1.5 font-semibold whitespace-nowrap">Số liệu</th>
                         <th className="text-right py-1.5 px-1.5 font-semibold whitespace-nowrap">
                           vs TB T.trước
                         </th>
@@ -644,13 +644,13 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                             : '—';
                         return (
                           <tr key={w.weekKey}>
-                            <td className="py-1.5 px-1.5">
-                              <div className="font-semibold text-m3-on-surface">{w.weekLabel}</div>
-                              <div className="text-[0.6rem] text-m3-on-variant/75 leading-tight">
+                            <td className="py-1.5 px-1.5 whitespace-nowrap">
+                              <div className="font-semibold text-m3-on-surface whitespace-nowrap">{w.weekLabel}</div>
+                              <div className="text-[0.6rem] text-m3-on-variant/75 leading-tight whitespace-nowrap">
                                 {w.dateRange}
                               </div>
                             </td>
-                            <td className="py-1.5 px-1 text-center font-bold text-m3-on-surface">
+                            <td className="py-1.5 px-1.5 text-center font-bold text-m3-on-surface whitespace-nowrap">
                               {w.hasData && val !== null ? Math.round(val) : '—'}
                             </td>
                             <td className={`py-1.5 px-1.5 text-right font-semibold whitespace-nowrap ${dColor}`}>
@@ -666,10 +666,10 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
                     </tbody>
                     <tfoot>
                       <tr className="border-t border-m3-outline-variant/70 bg-m3-surface">
-                        <td className="py-1.5 px-1.5 font-bold text-m3-on-surface">
+                        <td className="py-1.5 px-1.5 font-bold text-m3-on-surface whitespace-nowrap">
                           TB tháng này
                         </td>
-                        <td className="py-1.5 px-1 text-center font-bold" style={{ color: m.color }}>
+                        <td className="py-1.5 px-1.5 text-center font-bold whitespace-nowrap" style={{ color: m.color }}>
                           {Math.round(curAvg)}
                         </td>
                         <td className={`py-1.5 px-1.5 text-right font-bold whitespace-nowrap ${monthDeltaColor}`}>

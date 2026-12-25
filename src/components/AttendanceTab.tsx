@@ -454,8 +454,8 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
 
           {/* Week / Month stepper */}
           {viewMode === 'week' ? (
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0 max-w-full">
-              <div className="inline-flex items-center rounded-full bg-m3-surface-high p-0.5 shrink-0">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto min-w-0 max-w-full">
+              <div className="inline-flex items-center justify-between rounded-full bg-m3-surface-high p-0.5 min-h-[34px] shrink-0">
                 <button
                   type="button"
                   disabled={weekInfo.year <= MIN_YEAR && weekInfo.month <= 1}
@@ -475,7 +475,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <span className="px-2 sm:px-3 py-1 text-xs sm:text-sm font-semibold text-m3-on-surface tabular-nums whitespace-nowrap shrink-0 select-none">
+                <span className="px-1.5 sm:px-2.5 py-1 text-[0.75rem] sm:text-sm font-semibold text-m3-on-surface tabular-nums whitespace-nowrap shrink-0 select-none">
                   T{weekInfo.month}/{weekInfo.year}
                 </span>
                 <button
@@ -497,7 +497,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 </button>
               </div>
 
-              <div className="flex items-center gap-1 min-w-0 max-w-full">
+              <div className="flex-1 sm:flex-none inline-flex items-center justify-between rounded-full bg-m3-surface-high p-0.5 min-h-[34px] min-w-0 max-w-full">
                 <button
                   type="button"
                   disabled={getWeekInfoFromKey(shiftWeekKey(selectedWeekKey, -1)).year < MIN_YEAR}
@@ -506,22 +506,22 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                     if (getWeekInfoFromKey(prevWk).year < MIN_YEAR) return;
                     onSelectWeekKey(prevWk);
                   }}
-                  className="h-7 w-7 flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest disabled:opacity-35 disabled:pointer-events-none m3-transition shrink-0"
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:pointer-events-none m3-transition shrink-0"
                   aria-label="Tuần trước"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <div className="min-h-[30px] flex items-center justify-center px-3 sm:px-3.5 py-1.5 rounded-full bg-m3-surface text-xs sm:text-sm font-medium text-m3-on-surface tabular-nums whitespace-nowrap shrink-0">
+                <span className="px-1.5 sm:px-2.5 py-1 text-[0.75rem] sm:text-sm font-medium text-m3-on-surface tabular-nums whitespace-nowrap text-center select-none">
                   {(() => {
                     const fmt = (d: Date) =>
                       `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(-2)}`;
                     return `${fmt(weekInfo.startDate)} – ${fmt(weekInfo.endDate)}`;
                   })()}
-                </div>
+                </span>
                 <button
                   type="button"
                   onClick={() => onSelectWeekKey(shiftWeekKey(selectedWeekKey, 1))}
-                  className="h-7 w-7 flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
                   aria-label="Tuần sau"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -529,7 +529,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               </div>
             </div>
           ) : (
-            <div className="flex items-center gap-1.5 min-w-0 max-w-full">
+            <div className="inline-flex items-center justify-between rounded-full bg-m3-surface-high p-0.5 min-h-[34px] w-full sm:w-auto min-w-0 max-w-full">
               <button
                 type="button"
                 disabled={selectedYear <= MIN_YEAR && selectedMonth <= 1}
@@ -542,14 +542,14 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                     onSelectMonth(selectedMonth - 1);
                   }
                 }}
-                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest disabled:opacity-35 disabled:pointer-events-none m3-transition shrink-0"
+                className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:pointer-events-none m3-transition shrink-0"
                 aria-label="Tháng trước"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
-              <div className="min-h-[32px] flex items-center justify-center px-3 sm:px-3.5 py-1.5 rounded-full bg-m3-surface text-xs sm:text-sm font-medium text-m3-on-surface tabular-nums whitespace-nowrap shrink-0 select-none">
+              <span className="px-2.5 sm:px-3.5 py-1 text-xs sm:text-sm font-semibold text-m3-on-surface tabular-nums whitespace-nowrap select-none text-center">
                 {formatMonthYearLabel(selectedYear, selectedMonth)}
-              </div>
+              </span>
               <button
                 type="button"
                 onClick={() => {
@@ -560,7 +560,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                     onSelectMonth(selectedMonth + 1);
                   }
                 }}
-                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
+                className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
                 aria-label="Tháng sau"
               >
                 <ChevronRight className="w-3.5 h-3.5" />

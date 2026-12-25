@@ -416,46 +416,72 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     <div className="space-y-2.5 sm:space-y-4 min-w-0 max-w-full overflow-x-clip">
       {/* Toolbar: Mode Tuần/Tháng + Date picker */}
       <div className="bg-m3-surface-low rounded-xl sm:rounded-2xl p-2 sm:p-4 space-y-2 sm:space-y-3 border border-m3-outline-variant/40 m3-transition min-w-0 max-w-full overflow-x-clip">
-        <div className="flex flex-wrap items-center justify-between gap-2 w-full min-w-0 max-w-full overflow-x-clip pb-2 sm:pb-2.5 border-b border-m3-outline-variant/40">
+        <div
+          className={`w-full min-w-0 max-w-full pb-2 sm:pb-2.5 border-b border-m3-outline-variant/40 ${
+            viewMode === 'week'
+              ? 'grid grid-cols-[minmax(0,41%)_minmax(0,1fr)] gap-1.5 sm:flex sm:flex-row sm:items-center sm:justify-between sm:gap-2'
+              : 'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2'
+          }`}
+        >
           {/* Separated view mode pills */}
-          <div className="flex flex-row flex-nowrap items-center gap-2 max-w-full overflow-x-auto no-scrollbar">
-            <button
-              type="button"
-              onClick={() => setViewMode('week')}
-              className={`whitespace-nowrap shrink-0 min-h-[34px] px-3 sm:px-3.5 py-1.5 text-xs sm:text-sm rounded-full m3-transition tabular-nums ${
-                viewMode === 'week'
-                  ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold ring-1 ring-m3-primary/30'
-                  : 'bg-m3-surface-high text-m3-on-variant font-medium hover:text-m3-on-surface'
-              }`}
-            >
-              Theo tuần
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setViewMode('month');
-                const info = getWeekInfoFromKey(selectedWeekKey);
-                if (onSelectYear && info.year !== selectedYear) {
-                  onSelectYear(info.year);
-                }
-                if (info.month !== selectedMonth) {
-                  onSelectMonth(info.month);
-                }
-              }}
-              className={`whitespace-nowrap shrink-0 min-h-[34px] px-3 sm:px-3.5 py-1.5 text-xs sm:text-sm rounded-full m3-transition tabular-nums ${
-                viewMode === 'month'
-                  ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold ring-1 ring-m3-primary/30'
-                  : 'bg-m3-surface-high text-m3-on-variant font-medium hover:text-m3-on-surface'
-              }`}
-            >
-              Tổng hợp điểm danh tháng
-            </button>
-          </div>
+          {viewMode === 'week' ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setViewMode('week')}
+                className="w-full sm:w-auto h-8 px-2 sm:px-3 rounded-full inline-flex items-center justify-center text-[0.6875rem] sm:text-xs font-semibold tabular-nums whitespace-nowrap m3-transition bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/30"
+              >
+                Theo tuần
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setViewMode('month');
+                  const info = getWeekInfoFromKey(selectedWeekKey);
+                  if (onSelectYear && info.year !== selectedYear) {
+                    onSelectYear(info.year);
+                  }
+                  if (info.month !== selectedMonth) {
+                    onSelectMonth(info.month);
+                  }
+                }}
+                className="w-full sm:w-auto h-8 px-2 sm:px-3 rounded-full inline-flex items-center justify-center text-[0.6875rem] sm:text-xs font-semibold tabular-nums whitespace-nowrap m3-transition bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface sm:mr-auto"
+              >
+                Tổng hợp điểm danh tháng
+              </button>
+            </>
+          ) : (
+            <div className="grid grid-cols-[minmax(0,41%)_minmax(0,1fr)] gap-1.5 sm:flex sm:flex-row sm:items-center sm:gap-2 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => setViewMode('week')}
+                className="w-full sm:w-auto h-8 px-2 sm:px-3 rounded-full inline-flex items-center justify-center text-[0.6875rem] sm:text-xs font-semibold tabular-nums whitespace-nowrap m3-transition bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface"
+              >
+                Theo tuần
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setViewMode('month');
+                  const info = getWeekInfoFromKey(selectedWeekKey);
+                  if (onSelectYear && info.year !== selectedYear) {
+                    onSelectYear(info.year);
+                  }
+                  if (info.month !== selectedMonth) {
+                    onSelectMonth(info.month);
+                  }
+                }}
+                className="w-full sm:w-auto h-8 px-2 sm:px-3 rounded-full inline-flex items-center justify-center text-[0.6875rem] sm:text-xs font-semibold tabular-nums whitespace-nowrap m3-transition bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/30"
+              >
+                Tổng hợp điểm danh tháng
+              </button>
+            </div>
+          )}
 
           {/* Week / Month stepper */}
           {viewMode === 'week' ? (
-            <div className="flex flex-wrap sm:flex-nowrap items-center justify-center sm:justify-end gap-1.5 sm:gap-2 w-full sm:w-auto min-w-0 max-w-full">
-              <div className="inline-flex items-center justify-between rounded-full bg-m3-surface-high p-0.5 min-h-[34px] shrink-0">
+            <>
+              <div className="w-full sm:w-auto inline-flex items-center justify-between rounded-full bg-m3-surface-high p-0.5 h-8 min-w-0 shrink-0">
                 <button
                   type="button"
                   disabled={weekInfo.year <= MIN_YEAR && weekInfo.month <= 1}
@@ -475,7 +501,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <span className="px-1.5 sm:px-2.5 py-1 text-xs sm:text-sm font-semibold text-m3-on-surface tabular-nums whitespace-nowrap text-center select-none">
+                <span className="flex-1 min-w-0 px-0.5 sm:px-2 text-[0.6875rem] sm:text-xs font-semibold text-m3-on-surface tabular-nums whitespace-nowrap text-center select-none">
                   T{weekInfo.month}/{weekInfo.year}
                 </span>
                 <button
@@ -497,7 +523,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 </button>
               </div>
 
-              <div className="flex-1 sm:flex-none inline-flex items-center justify-between rounded-full bg-m3-surface-high p-0.5 min-h-[34px] min-w-0 max-w-full">
+              <div className="w-full sm:w-auto inline-flex items-center justify-between rounded-full bg-m3-surface-high p-0.5 h-8 min-w-0 shrink-0">
                 <button
                   type="button"
                   disabled={getWeekInfoFromKey(shiftWeekKey(selectedWeekKey, -1)).year < MIN_YEAR}
@@ -511,7 +537,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <span className="flex-1 min-w-0 px-1 sm:px-2.5 py-1 text-xs sm:text-sm font-medium text-m3-on-surface tabular-nums whitespace-nowrap text-center select-none">
+                <span className="flex-1 min-w-0 px-0.5 sm:px-2 text-[0.6875rem] sm:text-xs font-semibold text-m3-on-surface tabular-nums whitespace-nowrap text-center select-none">
                   {(() => {
                     const fmtShort = (d: Date) =>
                       `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -538,9 +564,9 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
-            </div>
+            </>
           ) : (
-            <div className="inline-flex items-center justify-between rounded-full bg-m3-surface-high p-0.5 min-h-[34px] w-full sm:w-auto min-w-0 max-w-full">
+            <div className="inline-flex items-center justify-between rounded-full bg-m3-surface-high p-0.5 h-8 w-full sm:w-auto min-w-0 max-w-full">
               <button
                 type="button"
                 disabled={selectedYear <= MIN_YEAR && selectedMonth <= 1}
@@ -558,7 +584,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
-              <span className="px-2.5 sm:px-3.5 py-1 text-xs sm:text-sm font-semibold text-m3-on-surface tabular-nums whitespace-nowrap select-none text-center">
+              <span className="flex-1 min-w-0 px-2 sm:px-3 text-[0.6875rem] sm:text-xs font-semibold text-m3-on-surface tabular-nums whitespace-nowrap select-none text-center">
                 {formatMonthYearLabel(selectedYear, selectedMonth)}
               </span>
               <button

@@ -2496,10 +2496,10 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         >
           <div
             style={{ colorScheme: 'inherit' }}
-            className="w-full sm:max-w-lg max-h-[88dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-2xl overflow-hidden"
+            className="w-full sm:max-w-3xl lg:max-w-4xl max-h-[88vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-2xl overflow-hidden min-w-0"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-3.5 border-b border-m3-outline-variant/50 flex items-center justify-between gap-3 bg-m3-surface shrink-0">
+            <div className="sticky top-0 z-10 px-5 py-3.5 border-b border-m3-outline-variant/50 flex items-center justify-between gap-3 bg-m3-surface shrink-0">
               <div className="min-w-0">
                 <h2 className="text-sm sm:text-base font-bold text-m3-on-surface">
                   Bộ lọc thành viên
@@ -2518,7 +2518,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5 space-y-5">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 sm:space-y-5 min-w-0">
               {/* 0. Phân loại / Tổ */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
@@ -2674,83 +2674,86 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   Báp-têm &amp; Hạng mục sinh hoạt (T{filterMonth}/{filterYear})
                 </span>
 
-                {/* Báp-têm pills (replaces native <select> so Android never shows dark popup) */}
-                <div className="space-y-1.5">
-                  <span className="block text-[0.6875rem] font-medium text-m3-on-variant">
-                    Báp-têm
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {(
-                      [
-                        { value: 'ALL', label: `Tất cả (${baseFilteredMembers.length})`, tone: 'primary' as const },
-                        { value: 'HAS', label: `Đã báp-têm (${baptismCounts.has})`, tone: 'sky' as const },
-                        { value: 'NONE', label: `Chưa báp-têm (${baptismCounts.none})`, tone: 'error' as const },
-                        ...(baptismCounts.inCurrentMonth > 0 || baptismFilter === 'MONTH'
-                          ? [{ value: 'MONTH', label: `BT T${filterMonth}/${filterYear} (${baptismCounts.inCurrentMonth})`, tone: 'sky' as const }]
-                          : []),
-                        ...baptismCounts.byYear.map(([yr, cnt]) => ({
-                          value: `YEAR:${yr}`,
-                          label: `BT ${yr} (${cnt})`,
-                          tone: 'sky' as const,
-                        })),
-                      ]
-                    ).map((opt) => {
-                      const active = baptismFilter === opt.value;
-                      return (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          onClick={() => setBaptismFilter(opt.value)}
-                          className={`min-h-[32px] px-3 rounded-full text-xs whitespace-nowrap touch-manipulation active:scale-[0.98] m3-transition ${
-                            active
-                              ? opt.tone === 'sky'
-                                ? 'bg-sky-50 text-sky-900 border border-sky-300 dark:bg-sky-950/50 dark:text-sky-200 dark:border-sky-700 font-semibold'
-                                : opt.tone === 'error'
-                                ? 'bg-m3-error-container text-m3-on-error-container ring-1 ring-m3-error/35 font-semibold'
-                                : 'bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/35 font-semibold'
-                              : 'bg-m3-surface-high text-m3-on-variant font-medium hover:text-m3-on-surface active:bg-m3-surface-highest'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      );
-                    })}
+                {/* Báp-têm & Nhà Sinh Viên (NSV): 2 columns on desktop */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 md:items-start min-w-0">
+                  {/* Báp-têm pills (replaces native <select> so Android never shows dark popup) */}
+                  <div className="space-y-1.5 min-w-0">
+                    <span className="block text-[0.6875rem] font-medium text-m3-on-variant">
+                      Báp-têm
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          { value: 'ALL', label: `Tất cả (${baseFilteredMembers.length})`, tone: 'primary' as const },
+                          { value: 'HAS', label: `Đã báp-têm (${baptismCounts.has})`, tone: 'sky' as const },
+                          { value: 'NONE', label: `Chưa báp-têm (${baptismCounts.none})`, tone: 'error' as const },
+                          ...(baptismCounts.inCurrentMonth > 0 || baptismFilter === 'MONTH'
+                            ? [{ value: 'MONTH', label: `BT T${filterMonth}/${filterYear} (${baptismCounts.inCurrentMonth})`, tone: 'sky' as const }]
+                            : []),
+                          ...baptismCounts.byYear.map(([yr, cnt]) => ({
+                            value: `YEAR:${yr}`,
+                            label: `BT ${yr} (${cnt})`,
+                            tone: 'sky' as const,
+                          })),
+                        ]
+                      ).map((opt) => {
+                        const active = baptismFilter === opt.value;
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => setBaptismFilter(opt.value)}
+                            className={`min-h-[32px] px-3 rounded-full text-xs whitespace-nowrap touch-manipulation active:scale-[0.98] m3-transition ${
+                              active
+                                ? opt.tone === 'sky'
+                                  ? 'bg-sky-50 text-sky-900 border border-sky-300 dark:bg-sky-950/50 dark:text-sky-200 dark:border-sky-700 font-semibold'
+                                  : opt.tone === 'error'
+                                  ? 'bg-m3-error-container text-m3-on-error-container ring-1 ring-m3-error/35 font-semibold'
+                                  : 'bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/35 font-semibold'
+                                : 'bg-m3-surface-high text-m3-on-variant font-medium hover:text-m3-on-surface active:bg-m3-surface-highest'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
 
-                {/* Nhà Sinh Viên (NSV) segmented buttons */}
-                <div className="space-y-1.5">
-                  <span className="block text-[0.6875rem] font-medium text-m3-on-variant">
-                    Nhà Sinh Viên (NSV)
-                  </span>
-                  <div className="inline-flex flex-wrap items-center p-1 rounded-2xl sm:rounded-full bg-m3-surface-high gap-1 max-w-full">
-                    {(
-                      [
-                        { value: 'ALL' as const, label: 'Tất cả' },
-                        { value: 'YES' as const, label: 'Đang ở NSV' },
-                        { value: 'NO' as const, label: 'Không ở NSV' },
-                      ]
-                    ).map((opt) => {
-                      const active = nsvFilter === opt.value;
-                      return (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          onClick={() => setNsvFilter(opt.value)}
-                          className={`min-h-[30px] px-3 rounded-full text-xs whitespace-nowrap touch-manipulation active:scale-[0.98] m3-transition ${
-                            active
-                              ? opt.value === 'YES'
-                                ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 ring-1 ring-amber-500/40 font-semibold'
-                                : opt.value === 'NO'
-                                ? 'bg-m3-error-container text-m3-on-error-container ring-1 ring-m3-error/35 font-semibold'
-                                : 'bg-m3-surface-lowest text-m3-on-surface shadow-sm font-semibold'
-                              : 'text-m3-on-variant font-medium hover:text-m3-on-surface'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      );
-                    })}
+                  {/* Nhà Sinh Viên (NSV) segmented buttons */}
+                  <div className="space-y-1.5 min-w-0">
+                    <span className="block text-[0.6875rem] font-medium text-m3-on-variant">
+                      Nhà Sinh Viên (NSV)
+                    </span>
+                    <div className="inline-flex flex-wrap items-center p-1 rounded-2xl sm:rounded-full bg-m3-surface-high gap-1 max-w-full">
+                      {(
+                        [
+                          { value: 'ALL' as const, label: 'Tất cả' },
+                          { value: 'YES' as const, label: 'Đang ở NSV' },
+                          { value: 'NO' as const, label: 'Không ở NSV' },
+                        ]
+                      ).map((opt) => {
+                        const active = nsvFilter === opt.value;
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => setNsvFilter(opt.value)}
+                            className={`min-h-[30px] px-3 rounded-full text-xs whitespace-nowrap touch-manipulation active:scale-[0.98] m3-transition ${
+                              active
+                                ? opt.value === 'YES'
+                                  ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 ring-1 ring-amber-500/40 font-semibold'
+                                  : opt.value === 'NO'
+                                  ? 'bg-m3-error-container text-m3-on-error-container ring-1 ring-m3-error/35 font-semibold'
+                                  : 'bg-m3-surface-lowest text-m3-on-surface shadow-sm font-semibold'
+                                : 'text-m3-on-variant font-medium hover:text-m3-on-surface'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
 
@@ -2768,8 +2771,8 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   </label>
                 )}
 
-                {/* 7 hạng mục sinh hoạt segmented rows (replaces native <select>) */}
-                <div className="space-y-1.5">
+                {/* 7 hạng mục sinh hoạt segmented rows (2 columns on desktop) */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 sm:gap-2 min-w-0">
                   {MEETINGS.map((mt) => {
                     const val = meetingFilters[mt.key] ?? 'ALL';
                     return (
@@ -2823,7 +2826,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               </div>
             </div>
 
-            <div className="px-5 py-3 border-t border-m3-outline-variant/50 bg-m3-surface flex items-center justify-between gap-2 shrink-0">
+            <div className="sticky bottom-0 z-10 px-5 py-3 border-t border-m3-outline-variant/50 bg-m3-surface flex items-center justify-between gap-2 shrink-0">
               <button
                 type="button"
                 onClick={handleClearAllFilters}

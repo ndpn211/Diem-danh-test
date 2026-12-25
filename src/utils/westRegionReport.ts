@@ -80,6 +80,19 @@ export interface WorkspacePeriodSummary extends MeetingStatsBlock {
   studentsPlusDorm: CombinedStudentDormRoomSummary;
 }
 
+export interface WestRegionDormStudentDetail {
+  id: string;
+  fullName: string;
+  workspaceId: WorkspaceId;
+  workspaceName: string;
+  group: string;
+  category: string;
+  baptismDate: string;
+  meetingCounts: Record<MeetingKey, number>;
+  totalVisits: number;
+  weeksWithData: number;
+}
+
 export interface WestRegionReportSummary {
   mode: WestRegionPeriodMode;
   year: number;
@@ -119,6 +132,7 @@ export interface WestRegionReportSummary {
     meetingTotals: Record<MeetingKey, number>;
     meetingTrends: Record<MeetingKey, TrendMetrics>;
   };
+  dormStudentDetails: WestRegionDormStudentDetail[];
   allWeekKeys: Array<{ weekKey: string; shortLabel: string; label: string }>;
 }
 
@@ -537,6 +551,51 @@ export function computeWestRegionReport(params: {
       ? `Q${quarter}_${year}`
       : `Nam_${year}`;
 
+  const dormStudentDetails: WestRegionDormStudentDetail[] = [];
+  for (const snap of snapshots) {
+    const dormMembers = snap.members.filter(
+      (m) => m.isActive !== false && m.membershipStatus !== 'left' && isInStudentDorm(m)
+    );
+    const activeWeekDocs = weeksInPeriod
+      .map((w) => snap.attendance[w.weekKey])
+      .filter((doc): doc is NonNullable<typeof doc> => Boolean(doc && doc.records && Object.keys(doc.records).length > 0));
+    const roomWeeksWithData = activeWeekDocs.length;
+
+    for (const member of dormMembers) {
+      const meetingCounts = emptyMeetingRecord();
+      let totalVisits = 0;
+      for (const attDoc of activeWeekDocs) {
+        const mask = Number(attDoc.records[member.id]) || 0;
+        if (mask <= 0) continue;
+        for (const mt of MEETINGS) {
+          if (isAttending(mask, mt.bit)) {
+            meetingCounts[mt.key] += 1;
+            totalVisits += 1;
+          }
+        }
+      }
+      dormStudentDetails.push({
+        id: `${snap.workspaceId}:${member.id}`,
+        fullName: member.fullName,
+        workspaceId: snap.workspaceId,
+        workspaceName: snap.workspaceName,
+        group: (member.group || '').trim(),
+        category: (member.category || '').trim(),
+        baptismDate: member.baptismDate || '',
+        meetingCounts,
+        totalVisits,
+        weeksWithData: roomWeeksWithData,
+      });
+    }
+  }
+  dormStudentDetails.sort((a, b) => {
+    const wsCmp = a.workspaceName.localeCompare(b.workspaceName, 'vi');
+    if (wsCmp !== 0) return wsCmp;
+    const grpCmp = a.group.localeCompare(b.group, 'vi', { numeric: true });
+    if (grpCmp !== 0) return grpCmp;
+    return a.fullName.localeCompare(b.fullName, 'vi');
+  });
+
   return {
     mode,
     year,
@@ -548,6 +607,7 @@ export function computeWestRegionReport(params: {
     combined,
     combinedStudents,
     combinedStudentsPlusDorm,
+    dormStudentDetails,
     allWeekKeys: weeksInPeriod.map((w) => ({
       weekKey: w.weekKey,
       shortLabel: w.shortLabel,
@@ -1174,21 +1234,21 @@ export async function exportWestRegionScopedExcel(
     scope === 'all'
       ? 'BÁO CÁO TỔNG HỢP KHU VỰC PHÍA TÂY — SỐ LIỆU THỰC HIỆN CỦA KHU VỰC'
       : scope === 'students'
-      ? 'BÁO CÁO DANH SÁCH CHỈ NSV — KHU VỰC PHÍA TÂY'
+      ? 'BÁO CÁO TỔNG HỢP KHU VỰC PHÍA TÂY — NHÀ SINH VIÊN KHU VỰC'
       : 'BÁO CÁO TỔNG HỢP — NSV + SINH VIÊN CÁC ĐỘ TUỔI';
 
   const wsName =
     scope === 'all'
       ? 'Số liệu thực hiện của khu vực'
       : scope === 'students'
-      ? 'Chỉ NSV'
+      ? 'Nhà sinh viên khu vực'
       : 'NSV + Sinh viên';
 
   const subtitle =
     scope === 'all'
       ? `Kỳ: ${report.periodLabel}  •  Tất cả thành viên đang sinh hoạt ở 3 PN  •  Xuất ngày: ${formatDateVN(new Date())}`
       : scope === 'students'
-      ? `Kỳ: ${report.periodLabel}  •  Chỉ thành viên đang ở Nhà Sinh Viên (loại trừ người rời đi)  •  Xuất ngày: ${formatDateVN(new Date())}`
+      ? `Kỳ: ${report.periodLabel}  •  Tất cả thành viên đang ở Nhà Sinh Viên tại 3 PN (loại trừ người đã rời đi)  •  Xuất ngày: ${formatDateVN(new Date())}`
       : `Kỳ: ${report.periodLabel}  •  Gộp NSV + sinh viên các độ tuổi bên ngoài (không đếm trùng, loại trừ người rời đi)  •  Xuất ngày: ${formatDateVN(new Date())}`;
 
   const ws = wb.addWorksheet(safeSheetName(wsName), {
@@ -1406,11 +1466,129 @@ export async function exportWestRegionScopedExcel(
   }
   ws.getColumn(colCount).width = 14;
 
+  // Sheet 2 for scope === 'students': Detailed list of all active NSV members & their 7-meeting attendance
+  if (scope === 'students') {
+    const detailCols = [
+      'STT',
+      'Họ và tên',
+      'Phòng nhóm',
+      'Tổ',
+      'Phân loại',
+      'Báp-têm',
+      ...MEETINGS.map((m) => m.label),
+      'Tổng lượt',
+    ];
+    const detailWs = wb.addWorksheet(safeSheetName('Danh sách NSV khu vực'), {
+      views: [{ state: 'frozen', ySplit: 4 }],
+    });
+
+    detailWs.mergeCells(1, 1, 1, detailCols.length);
+    const dTitle = detailWs.getCell(1, 1);
+    dTitle.value = 'DANH SÁCH NHÀ SINH VIÊN KHU VỰC PHÍA TÂY & SỐ LIỆU THỰC HIỆN';
+    dTitle.font = { name: 'Arial', size: 13, bold: true, color: { argb: titleArgb } };
+    dTitle.alignment = { horizontal: 'center', vertical: 'middle' };
+    detailWs.getRow(1).height = 28;
+
+    detailWs.mergeCells(2, 1, 2, detailCols.length);
+    const dSub = detailWs.getCell(2, 1);
+    dSub.value = `Kỳ: ${report.periodLabel}  •  Tổng: ${report.dormStudentDetails.length} thành viên đang ở NSV (loại trừ người đã rời đi)  •  Xuất ngày: ${formatDateVN(new Date())}`;
+    dSub.font = { name: 'Arial', size: 10, italic: true, color: { argb: 'FF4E5650' } };
+    dSub.alignment = { horizontal: 'center', vertical: 'middle' };
+    detailWs.getRow(2).height = 20;
+
+    detailWs.addRow([]);
+    const dHeader = detailWs.addRow(detailCols);
+    dHeader.height = 28;
+    dHeader.eachCell((cell) => {
+      cell.fill = headerFill;
+      cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+      cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+      cell.border = thinBorder;
+    });
+
+    if (report.dormStudentDetails.length === 0) {
+      const emptyRow = detailWs.addRow([
+        '—',
+        'Chưa có thành viên đang ở Nhà Sinh Viên trong kỳ báo cáo.',
+      ]);
+      detailWs.mergeCells(emptyRow.number, 2, emptyRow.number, detailCols.length);
+      emptyRow.eachCell((cell) => {
+        cell.border = thinBorder;
+      });
+    } else {
+      const altFill: ExcelJS.FillPattern = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FFF4F7FB' },
+      };
+      report.dormStudentDetails.forEach((st, idx) => {
+        const row = detailWs.addRow([
+          idx + 1,
+          st.fullName,
+          st.workspaceName,
+          st.group,
+          st.category,
+          st.baptismDate ? formatDateVN(st.baptismDate) : '—',
+          ...MEETINGS.map((m) => st.meetingCounts[m.key] ?? 0),
+          st.totalVisits,
+        ]);
+        row.eachCell((cell, colNumber) => {
+          cell.font = {
+            name: 'Arial',
+            size: 10,
+            bold: colNumber === 2 || colNumber === detailCols.length,
+          };
+          cell.border = thinBorder;
+          cell.alignment = {
+            vertical: 'middle',
+            horizontal: colNumber === 2 || colNumber === 3 ? 'left' : 'center',
+            wrapText: colNumber === 2,
+          };
+          if (idx % 2 === 1) cell.fill = altFill;
+        });
+      });
+
+      const totalRow = detailWs.addRow([
+        '',
+        `Tổng cộng (${report.dormStudentDetails.length} người)`,
+        '',
+        '',
+        '',
+        '',
+        ...MEETINGS.map((m) =>
+          report.dormStudentDetails.reduce((s, st) => s + (st.meetingCounts[m.key] ?? 0), 0)
+        ),
+        report.dormStudentDetails.reduce((s, st) => s + st.totalVisits, 0),
+      ]);
+      detailWs.mergeCells(totalRow.number, 1, totalRow.number, 6);
+      totalRow.eachCell((cell, colNumber) => {
+        cell.fill = totalFill;
+        cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF1C1F1C' } };
+        cell.border = thinBorder;
+        cell.alignment = {
+          vertical: 'middle',
+          horizontal: colNumber <= 6 ? 'right' : 'center',
+        };
+      });
+    }
+
+    detailWs.columns = [
+      { width: 6 },
+      { width: 26 },
+      { width: 17 },
+      { width: 10 },
+      { width: 13 },
+      { width: 13 },
+      ...MEETINGS.map(() => ({ width: 14 })),
+      { width: 12 },
+    ];
+  }
+
   const fileSlug =
     scope === 'all'
       ? `BaoCao_Tong_3PN_${report.filePeriodSlug}.xlsx`
       : scope === 'students'
-      ? `BaoCao_Chi_NSV_${report.filePeriodSlug}.xlsx`
+      ? `BaoCao_Nha_Sinh_Vien_Khu_Vuc_${report.filePeriodSlug}.xlsx`
       : `BaoCao_NSV_Va_SinhVien_${report.filePeriodSlug}.xlsx`;
 
   const buffer = await wb.xlsx.writeBuffer();

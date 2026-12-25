@@ -35,6 +35,7 @@ import {
 } from '../utils/westRegionReport';
 import { useBackButton } from '../hooks/useBackButton';
 import { TrendSparklineCell } from './TrendSparkline';
+import { DormStudentDetailPdfPage } from './DormStudentDetailPdfPage';
 
 interface WestRegionReportModalProps {
   open: boolean;
@@ -74,6 +75,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
 
   const pdfPage1Ref = useRef<HTMLDivElement | null>(null);
   const pdfPage2Ref = useRef<HTMLDivElement | null>(null);
+  const pdfPage2DetailRef = useRef<HTMLDivElement | null>(null);
   const pdfPage3Ref = useRef<HTMLDivElement | null>(null);
 
   const loadData = useCallback(async () => {
@@ -139,22 +141,23 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
       await new Promise<void>((resolve) =>
         requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 160)))
       );
-      const targetRef =
+      const targetRefs =
         targetScope === 'all'
-          ? pdfPage1Ref.current
+          ? [pdfPage1Ref.current]
           : targetScope === 'students'
-          ? pdfPage2Ref.current
-          : pdfPage3Ref.current;
-      if (!targetRef) {
+          ? [pdfPage2Ref.current, pdfPage2DetailRef.current]
+          : [pdfPage3Ref.current];
+      const validRefs = targetRefs.filter((el): el is HTMLDivElement => Boolean(el));
+      if (validRefs.length === 0) {
         throw new Error('Chưa sẵn sàng dữ liệu xuất PDF');
       }
       const fileName =
         targetScope === 'all'
           ? `BaoCao_Tong_3PN_${report.filePeriodSlug}.pdf`
           : targetScope === 'students'
-          ? `BaoCao_Chi_NSV_${report.filePeriodSlug}.pdf`
+          ? `BaoCao_Nha_Sinh_Vien_Khu_Vuc_${report.filePeriodSlug}.pdf`
           : `BaoCao_NSV_Va_SinhVien_${report.filePeriodSlug}.pdf`;
-      await exportSectionsToPDF([targetRef], fileName);
+      await exportSectionsToPDF(validRefs, fileName, 'landscape');
       onToast(`Đã xuất PDF "${fileName}" (${label}).`);
     } catch (err) {
       console.error('West region pdf export error:', err);
@@ -466,8 +469,8 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
     },
     {
       scope: 'students',
-      title: 'Danh sách chỉ NSV',
-      description: 'Chỉ những người đang tick "Đang ở Nhà Sinh Viên" (loại trừ người đã rời đi).',
+      title: 'Nhà sinh viên khu vực',
+      description: 'Danh sách tất cả thành viên đang ở Nhà Sinh Viên tại 3 PN kèm số liệu thực hiện các nội dung (loại trừ người đã rời đi).',
       icon: Home,
       iconWrapClass: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
     },
@@ -722,7 +725,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             </div>
           </div>
 
-          {/* PAGE 2: DANH SÁCH CHỈ NSV */}
+          {/* PAGE 2: NHÀ SINH VIÊN KHU VỰC */}
           <div
             ref={pdfPage2Ref}
             style={{
@@ -739,10 +742,10 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             <div style={{ borderBottom: '2px solid #1E3A5F', paddingBottom: '12px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '20px' }}>
               <div>
                 <div style={{ fontSize: '17px', fontWeight: 700, color: '#1E3A5F' }}>
-                  BÁO CÁO DANH SÁCH CHỈ NSV — KHU VỰC PHÍA TÂY
+                  BÁO CÁO TỔNG HỢP KHU VỰC PHÍA TÂY — NHÀ SINH VIÊN KHU VỰC
                 </div>
                 <div style={{ fontSize: '11.5px', color: '#4E5650', marginTop: '4px' }}>
-                  Chỉ thành viên đang ở Nhà Sinh Viên tại {report.rooms.map((r) => r.workspaceName).join(' • ')} (loại trừ người đã rời đi)
+                  Tất cả thành viên đang ở Nhà Sinh Viên tại {report.rooms.map((r) => r.workspaceName).join(' • ')} (loại trừ người đã rời đi)
                 </div>
               </div>
               <div style={{ textAlign: 'right', fontSize: '11px', color: '#4E5650', whiteSpace: 'nowrap' }}>
@@ -752,10 +755,12 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             </div>
             {renderDormTablePdf()}
             <div style={{ marginTop: '14px', paddingTop: '8px', borderTop: '1px solid #CBD5E1', display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: '#4E5650' }}>
-              <span>Khu vực Phía Tây — Chỉ NSV</span>
+              <span>Khu vực Phía Tây — Nhà sinh viên khu vực (Trang 1/2: Tổng hợp)</span>
               <span>{report.periodLabel}</span>
             </div>
           </div>
+
+          <DormStudentDetailPdfPage ref={pdfPage2DetailRef} report={report} />
 
           {/* PAGE 3: DANH SÁCH NSV + SINH VIÊN CÁC ĐỘ TUỔI */}
           <div

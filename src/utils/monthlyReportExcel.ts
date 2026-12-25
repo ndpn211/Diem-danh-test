@@ -6,7 +6,7 @@ import {
   MEETING_KEY_ORDER,
 } from './monthlyReportTypes';
 import { formatDateVN, formatWeekRangeVN, getWeeksInMonth, WeekInfo } from './dates';
-import { MeetingKey } from '../types';
+import { getChurchReportMembers, MeetingKey } from '../types';
 
 export interface MonthlyReportSummary {
   year: number;
@@ -75,7 +75,8 @@ export function computeMonthlyReportSummary(params: {
   attendance: Record<string, AttendanceWeekDoc>;
 }): MonthlyReportSummary {
   const { year, month, members, attendance } = params;
-  const activeMembers = members.filter((m) => m.isActive);
+  const officialMembers = getChurchReportMembers(members);
+  const activeMembers = officialMembers.filter((m) => m.isActive);
   const activeIds = new Set(activeMembers.map((m) => m.id));
   const weeks = getWeeksInMonth(year, month);
 

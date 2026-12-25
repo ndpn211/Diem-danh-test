@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
@@ -22,7 +22,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { TabId, WORKSPACE_LIST, WorkspaceId } from './types';
+import { getChurchReportMembers, TabId, WORKSPACE_LIST, WorkspaceId } from './types';
 import { BOOTSTRAP_ADMIN_EMAIL } from './services/firebase';
 import { deleteMembersCloud, fetchOtherWorkspaceMembers } from './services/dataService';
 import type { DupSource } from './utils/duplicates';
@@ -183,6 +183,10 @@ function AppContent() {
   const [excelModalOpen, setExcelModalOpen] = useState(false);
   const [workspacePickerOpen, setWorkspacePickerOpen] = useState(false);
   useBackButton(workspacePickerOpen, () => setWorkspacePickerOpen(false));
+  const churchReportMembers = useMemo(
+    () => getChurchReportMembers(store.members),
+    [store.members]
+  );
 
   // Load members of the other phòng nhóm (read-only) for cross-room duplicate warnings.
   useEffect(() => {
@@ -862,7 +866,7 @@ function AppContent() {
 
               {activeTab === 'stats' && (
                 <StatsTab
-                  members={store.members}
+                  members={churchReportMembers}
                   groups={allGroups}
                   attendance={store.attendance}
                   targets={store.targets}
@@ -890,7 +894,7 @@ function AppContent() {
               {activeTab === 'targets' && (
                 <TargetsTab
                   targets={store.targets}
-                  members={store.members}
+                  members={churchReportMembers}
                   attendance={store.attendance}
                   selectedYear={selectedYear}
                   onSelectYear={setSelectedYear}
@@ -926,7 +930,7 @@ function AppContent() {
                   defaultMonth={selectedMonth}
                   selectedWeekKey={selectedWeekKey}
                   groups={allGroups}
-                  members={store.members}
+                  members={churchReportMembers}
                   attendance={store.attendance}
                   targets={store.targets}
                   workspaceNames={workspaceNames}
@@ -1088,7 +1092,7 @@ function AppContent() {
           workspaceNames={workspaceNames}
           activeWorkspaceId={activeWorkspaceId}
           activeStore={{
-            members: store.members,
+            members: churchReportMembers,
             attendance: store.attendance,
             targets: store.targets,
           }}

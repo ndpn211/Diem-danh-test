@@ -1,6 +1,7 @@
 import {
   AttendanceWeekDoc,
   createEmptyTargets,
+  getChurchReportMembers,
   isAttending,
   Member,
   MemberCategory,
@@ -116,7 +117,7 @@ export function buildStatsReport(params: {
     groupFilter,
   } = params;
 
-  const filteredMembers = members.filter((m) => {
+  const filteredMembers = getChurchReportMembers(members).filter((m) => {
     if (!m.isActive) return false;
     if (categoryFilter !== 'ALL' && m.category !== categoryFilter) return false;
     if (groupFilter !== 'ALL' && m.group !== groupFilter) return false;

@@ -94,6 +94,8 @@ export const METRICS: MetricDefinition[] = [
 
 export type MembershipStatus = 'active' | 'new_transfer' | 'left';
 
+export type MemberKind = 'official' | 'secondary';
+
 export interface Member {
   id: string;
   fullName: string;
@@ -112,16 +114,24 @@ export interface Member {
   inStudentDorm?: boolean;
   /** True when the member belongs to the auxiliary "*" list (Ấu nhi / Thiếu nhi / Thiếu niên chưa BT). */
   isStarUnlisted?: boolean;
+  /** Unified member classification ('official' | 'secondary'). Derived via isStarAuxiliaryMember when omitted. */
+  memberKind?: MemberKind;
+  /** Explicit guard to exclude a member from all church reports (stats, monthly summary, Excel/PDF exports). */
+  excludeFromChurchReport?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }
 
 /**
- * Returns true if the member belongs to the auxiliary "*" list (excluded from official 1/0 totals).
+ * Returns true if the member belongs to the auxiliary "*" / secondary list (excluded from official 1/0 totals and church reports).
  */
 export function isStarAuxiliaryMember(
-  m: Pick<Member, 'isStarUnlisted' | 'group' | 'category' | 'baptismDate' | 'note'>
+  m: Pick<
+    Member,
+    'isStarUnlisted' | 'memberKind' | 'excludeFromChurchReport' | 'group' | 'category' | 'baptismDate' | 'note'
+  >
 ): boolean {
+  if (m.memberKind === 'secondary' || m.excludeFromChurchReport === true) return true;
   if (m.isStarUnlisted === true) return true;
   if (m.category === 'Thành viên phụ') return true;
   const normGroup = String(m.group ?? '')
@@ -144,6 +154,39 @@ export function isStarAuxiliaryMember(
     return true;
   }
   return false;
+}
+
+export function getMemberKind(
+  m: Pick<
+    Member,
+    'isStarUnlisted' | 'memberKind' | 'excludeFromChurchReport' | 'group' | 'category' | 'baptismDate' | 'note'
+  >
+): MemberKind {
+  return isStarAuxiliaryMember(m) ? 'secondary' : 'official';
+}
+
+/** Internal attendance list selector (allows checking in both official and secondary members). */
+export function getAttendanceList<
+  T extends Pick<
+    Member,
+    'isStarUnlisted' | 'memberKind' | 'excludeFromChurchReport' | 'group' | 'category' | 'baptismDate' | 'note'
+  >,
+>(members: T[], filter: 'all' | MemberKind): T[] {
+  if (filter === 'secondary') return members.filter((m) => getMemberKind(m) === 'secondary');
+  if (filter === 'official') return members.filter((m) => getMemberKind(m) === 'official');
+  return members;
+}
+
+/** Church report guard: strictly excludes secondary / auxiliary members and any excludeFromChurchReport records. */
+export function getChurchReportMembers<
+  T extends Pick<
+    Member,
+    'isStarUnlisted' | 'memberKind' | 'excludeFromChurchReport' | 'group' | 'category' | 'baptismDate' | 'note'
+  >,
+>(members: T[]): T[] {
+  return members.filter(
+    (m) => getMemberKind(m) === 'official' && m.excludeFromChurchReport !== true
+  );
 }
 
 /**

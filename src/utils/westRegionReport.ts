@@ -1,6 +1,6 @@
 import ExcelJS from 'exceljs';
 import { WorkspaceReportSnapshot } from '../services/dataService';
-import { isAttending, isInStudentDorm, MeetingKey, MEETINGS, Member, WorkspaceId } from '../types';
+import { getChurchReportMembers, isAttending, isInStudentDorm, MeetingKey, MEETINGS, Member, WorkspaceId } from '../types';
 import {
   formatDateVN,
   getQuarterLabel,
@@ -244,17 +244,22 @@ export function computeWestRegionReport(params: {
   month: number;
   quarter?: 1 | 2 | 3 | 4;
 }): WestRegionReportSummary {
-  const { snapshots, mode, year, month, quarter = 1 } = params;
+  const { snapshots: rawSnapshots, mode, year, month, quarter = 1 } = params;
+  const snapshots = rawSnapshots.map((snap) => ({
+    ...snap,
+    members: getChurchReportMembers(snap.members),
+  }));
   const weeksInPeriod = getWeeksForPeriod(mode, year, month, quarter);
 
   const rooms: WorkspacePeriodSummary[] = snapshots.map((snap) => {
+    const officialIds = new Set(snap.members.map((m) => m.id));
     const activeMembers = snap.members.filter((m) => m.isActive !== false);
     const inactiveMembers = snap.members.length - activeMembers.length;
     const baptismsInPeriod = snap.members.filter((m) =>
       isDateInPeriod(m.baptismDate, mode, year, month, quarter)
     ).length;
 
-    const allStats = computeMeetingStatsForMembers(snap.attendance, weeksInPeriod);
+    const allStats = computeMeetingStatsForMembers(snap.attendance, weeksInPeriod, officialIds);
 
     // Student-only (SV1–SV6) breakdown
     const studentMembers = snap.members.filter(isStudentMember);
@@ -346,7 +351,7 @@ export function computeWestRegionReport(params: {
             ? new Set(snap.members.filter(isStudentMember).map((m) => m.id))
             : scopeMode === 'students_plus_dorm'
             ? new Set(snap.members.filter(isCombinedStudentOrDormMember).map((m) => m.id))
-            : undefined;
+            : new Set(snap.members.map((m) => m.id));
         const stats = computeMeetingStatsForMembers(snap.attendance, weeks, ids);
         if (stats.weeksWithData > 0) {
           anyData = true;

@@ -1,5 +1,6 @@
 import {
   AttendanceWeekDoc,
+  getChurchReportMembers,
   isAttending,
   Member,
   MemberCategory,
@@ -455,7 +456,7 @@ export function buildAnalyticsSnapshot(params: {
     targets,
   } = params;
 
-  const filteredMembers = members.filter((m) => {
+  const filteredMembers = getChurchReportMembers(members).filter((m) => {
     if (!m.isActive) return false;
     if (categoryFilter === 'SV') {
       if (!m.category.startsWith('SV')) return false;

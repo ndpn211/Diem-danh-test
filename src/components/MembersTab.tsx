@@ -267,6 +267,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const [filterYear, setFilterYear] = useState<number>(() => new Date().getFullYear());
   const [filterMonth, setFilterMonth] = useState<number>(() => new Date().getMonth() + 1);
   const [monthStatusFilter, setMonthStatusFilter] = useState<'ALL' | 'ACTIVE' | 'JOINED' | 'LEFT'>('ALL');
+  const [showAllMonths, setShowAllMonths] = useState(false);
   const [baptismFilter, setBaptismFilter] = useState<string>('ALL');
   const [nsvFilter, setNsvFilter] = useState<'ALL' | 'YES' | 'NO'>('ALL');
   const [dupOnly, setDupOnly] = useState(false);
@@ -374,11 +375,45 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     return map;
   }, [members, dedupedBaptismPreviewRows]);
 
+  const memberMeetingMaskInMonth = useMemo(() => {
+    const map = new Map<string, number>();
+    Object.values(attendance).forEach((doc) => {
+      if (!doc || doc.year !== filterYear || doc.month !== filterMonth) return;
+      Object.entries(doc.records).forEach(([mid, mask]) => {
+        if (mask > 0) {
+          map.set(mid, (map.get(mid) ?? 0) | mask);
+        }
+      });
+    });
+    return map;
+  }, [attendance, filterYear, filterMonth]);
+
+  const monthMembers = useMemo(() => {
+    if (showAllMonths) return baseFilteredMembers;
+    return baseFilteredMembers.filter((m) => {
+      const inActiveMonths =
+        Array.isArray(m.activeMonths) && m.activeMonths.includes(filterMonthKey);
+      const hasAttendance = (memberMeetingMaskInMonth.get(m.id) ?? 0) > 0;
+      const hasMonthlyStatus = Boolean(
+        m.monthlyStatuses &&
+          Object.prototype.hasOwnProperty.call(m.monthlyStatuses, filterMonthKey)
+      );
+      const baptizedThisMonth = baptismInfoByMember.get(m.id)?.monthKey === filterMonthKey;
+      return inActiveMonths || hasAttendance || hasMonthlyStatus || baptizedThisMonth;
+    });
+  }, [
+    showAllMonths,
+    baseFilteredMembers,
+    filterMonthKey,
+    memberMeetingMaskInMonth,
+    baptismInfoByMember,
+  ]);
+
   const statusCounts = useMemo(() => {
     let active = 0;
     let joined = 0;
     let left = 0;
-    for (const m of baseFilteredMembers) {
+    for (const m of monthMembers) {
       const st = getMemberStatusForMonth(m, filterMonthKey);
       const baptizedThisMonth = baptismInfoByMember.get(m.id)?.monthKey === filterMonthKey;
       if (st === 'new_transfer') {
@@ -392,20 +427,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       }
     }
     return { active, joined, left };
-  }, [baseFilteredMembers, filterMonthKey, baptismInfoByMember]);
-
-  const memberMeetingMaskInMonth = useMemo(() => {
-    const map = new Map<string, number>();
-    Object.values(attendance).forEach((doc) => {
-      if (!doc || doc.year !== filterYear || doc.month !== filterMonth) return;
-      Object.entries(doc.records).forEach(([mid, mask]) => {
-        if (mask > 0) {
-          map.set(mid, (map.get(mid) ?? 0) | mask);
-        }
-      });
-    });
-    return map;
-  }, [attendance, filterYear, filterMonth]);
+  }, [monthMembers, filterMonthKey, baptismInfoByMember]);
 
   const activeMeetingFilterCount = useMemo(
     () => Object.values(meetingFilters).filter(Boolean).length,
@@ -422,6 +444,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     groupFilter !== 'ALL' ||
     selectedCategories !== null ||
     monthStatusFilter !== 'ALL' ||
+    showAllMonths ||
     searchQuery.trim() !== '' ||
     activeExtraFilterCount > 0;
 
@@ -429,6 +452,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     setGroupFilter('ALL');
     setSelectedCategories(null);
     setMonthStatusFilter('ALL');
+    setShowAllMonths(false);
     setSearchQuery('');
     setBaptismFilter('ALL');
     setNsvFilter('ALL');
@@ -459,7 +483,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     let none = 0;
     let inCurrentMonth = 0;
     const yearMap = new Map<string, number>();
-    for (const m of baseFilteredMembers) {
+    for (const m of monthMembers) {
       const info = baptismInfoByMember.get(m.id);
       if (info?.isBaptized) {
         has += 1;
@@ -475,10 +499,10 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     }
     const byYear = Array.from(yearMap.entries()).sort((a, b) => b[0].localeCompare(a[0]));
     return { has, none, inCurrentMonth, byYear };
-  }, [baseFilteredMembers, baptismInfoByMember, filterMonthKey]);
+  }, [monthMembers, baptismInfoByMember, filterMonthKey]);
 
   const filteredMembers = useMemo(() => {
-    return baseFilteredMembers
+    return monthMembers
       .filter((m) => {
         if (selectedCategories !== null && !selectedCategories.has(getMemberCategoryKey(m))) {
           return false;
@@ -518,7 +542,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       })
       .sort(compareMembersByGroupThenNameAZ);
   }, [
-    baseFilteredMembers,
+    monthMembers,
     selectedCategories,
     monthStatusFilter,
     filterMonthKey,
@@ -1110,6 +1134,20 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             )}
             <button
               type="button"
+              onClick={() => setShowAllMonths((v) => !v)}
+              className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition ${
+                showAllMonths
+                  ? 'bg-m3-primary text-m3-on-primary'
+                  : 'bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface'
+              }`}
+              title="Bật để xem toàn bộ hồ sơ thành viên không giới hạn theo tháng"
+            >
+              {showAllMonths
+                ? `Đang hiện tất cả (${baseFilteredMembers.length})`
+                : `Tất cả hồ sơ (${baseFilteredMembers.length})`}
+            </button>
+            <button
+              type="button"
               onClick={() => setBaptismFilter((prev) => (prev === 'HAS' ? 'ALL' : 'HAS'))}
               className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition ${
                 baptismFilter === 'HAS' || baptismFilter.startsWith('YEAR:')
@@ -1205,10 +1243,21 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             <p className="text-sm text-m3-on-variant">
               {selectedCategories !== null && selectedCategories.size === 0
                 ? 'Chưa chọn phân loại độ tuổi nào.'
+                : !showAllMonths && monthMembers.length === 0 && baseFilteredMembers.length > 0
+                ? `Tháng ${filterMonth}/${filterYear} chưa có thành viên nào (chưa có điểm danh, activeMonths, trạng thái tháng hoặc báp-têm trong tháng này).`
                 : baptismFilter !== 'ALL' && baptismCounts.has === 0
                 ? 'Chưa có dữ liệu báp-têm trên hồ sơ thành viên. Vui lòng mở "Nhập dữ liệu từ Excel" (tab Báp-têm) để đồng bộ tự động vào Thành viên.'
                 : 'Không tìm thấy thành viên phù hợp.'}
             </p>
+            {!showAllMonths && monthMembers.length === 0 && baseFilteredMembers.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowAllMonths(true)}
+                className="inline-flex items-center justify-center min-h-[40px] px-5 rounded-full bg-m3-primary text-xs font-medium text-m3-on-primary hover:bg-m3-primary-hover m3-transition"
+              >
+                Hiện tất cả hồ sơ ({baseFilteredMembers.length})
+              </button>
+            )}
             {baptismFilter !== 'ALL' && baptismCounts.has === 0 && (
               <button
                 type="button"

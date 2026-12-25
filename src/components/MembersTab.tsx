@@ -1387,57 +1387,44 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             </button>
           </div>
         )}
-        {listScope === 'official' && (() => {
-          const hasChange =
-            monthLedger.newBaptisms > 0 ||
-            monthLedger.transfersIn > 0 ||
-            monthLedger.transfersOut > 0;
-          return (
-            <div className="min-w-0 max-w-full overflow-hidden flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-xl bg-m3-surface-low border border-m3-outline-variant/60 px-2.5 py-1.5 text-[0.65rem] text-m3-on-variant">
-              <span className="font-semibold text-m3-on-surface whitespace-nowrap">
-                Danh sách T{monthLedger.month}/{monthLedger.year}:
+        {listScope === 'official' && (
+          <div className="min-w-0 max-w-full overflow-hidden flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-xl bg-m3-surface-low border border-m3-outline-variant/60 px-2.5 py-1.5">
+            <span className="text-sm font-semibold text-m3-on-surface tabular-nums whitespace-nowrap">
+              Danh sách T{monthLedger.month}/{monthLedger.year}:{' '}
+              <strong className="font-bold text-m3-primary tabular-nums">
+                {monthLedger.closingCount}
+              </strong>
+            </span>
+            <span className="inline-flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs font-normal text-m3-on-variant/80 min-w-0">
+              <span>(Ghi chú:</span>
+              <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
+                Đầu tháng <strong className="tabular-nums font-medium text-m3-on-surface">{monthLedger.openingCount}</strong>
               </span>
-              {!hasChange ? (
-                <strong className="tabular-nums text-m3-primary font-semibold">
-                  {monthLedger.closingCount}
-                </strong>
-              ) : (
-                <>
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                    Đầu tháng <strong className="tabular-nums text-m3-on-surface">{monthLedger.openingCount}</strong>
-                  </span>
-                  {monthLedger.newBaptisms > 0 && (
-                    <span className="inline-flex items-center gap-1 whitespace-nowrap text-sky-700 dark:text-sky-300">
-                      <span className="text-m3-on-variant">+</span>
-                      BT mới <strong className="tabular-nums">{monthLedger.newBaptisms}</strong>
-                    </span>
-                  )}
-                  {monthLedger.transfersIn > 0 && (
-                    <span className="inline-flex items-center gap-1 whitespace-nowrap text-emerald-700 dark:text-emerald-300">
-                      <span className="text-m3-on-variant">+</span>
-                      Chuyển vào <strong className="tabular-nums">{monthLedger.transfersIn}</strong>
-                    </span>
-                  )}
-                  {monthLedger.transfersOut > 0 && (
-                    <span className="inline-flex items-center gap-1 whitespace-nowrap text-rose-700 dark:text-rose-300">
-                      <span className="text-m3-on-variant">−</span>
-                      Rời đi <strong className="tabular-nums">{monthLedger.transfersOut}</strong>
-                    </span>
-                  )}
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap font-semibold text-m3-primary">
-                    <span className="text-m3-on-variant font-normal">=</span>
-                    Cuối tháng <strong className="tabular-nums">{monthLedger.closingCount}</strong>
-                  </span>
-                </>
-              )}
-              {monthLedger.existingBaptized > 0 && (
-                <span className="text-m3-on-variant/80 break-words min-w-0">
-                  (+{monthLedger.existingBaptized} BT có sẵn, không cộng trùng)
-                </span>
-              )}
-            </div>
-          );
-        })()}
+              <span className="inline-flex items-baseline gap-1 whitespace-nowrap text-sky-700/90 dark:text-sky-300/90">
+                <span className="text-m3-on-variant/80">+</span>
+                BT mới <strong className="tabular-nums font-medium">{monthLedger.newBaptisms}</strong>
+              </span>
+              <span className="inline-flex items-baseline gap-1 whitespace-nowrap text-rose-700/90 dark:text-rose-300/90">
+                <span className="text-m3-on-variant/80">−</span>
+                rời đi <strong className="tabular-nums font-medium">{monthLedger.transfersOut}</strong>
+              </span>
+              <span className="inline-flex items-baseline gap-1 whitespace-nowrap text-emerald-700/90 dark:text-emerald-300/90">
+                <span className="text-m3-on-variant/80">+</span>
+                thêm vào <strong className="tabular-nums font-medium">{monthLedger.transfersIn}</strong>
+              </span>
+              <span className="inline-flex items-baseline gap-1 whitespace-nowrap text-m3-primary font-medium">
+                <span className="text-m3-on-variant/80 font-normal">=</span>
+                Cuối tháng <strong className="tabular-nums font-semibold">{monthLedger.closingCount}</strong>
+              </span>
+              <span>)</span>
+            </span>
+            {monthLedger.existingBaptized > 0 && (
+              <span className="text-xs text-m3-on-variant/75 break-words min-w-0">
+                (+{monthLedger.existingBaptized} BT có sẵn, không cộng trùng)
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Responsive Member Cards: 3 cols portrait mobile, 4 cols landscape mobile & desktop */}

@@ -793,15 +793,21 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                         ? 'sticky left-0 z-10'
                         : ''
                     } bg-m3-surface text-left font-semibold ${
-                      displayPrefs.compactMobile ? 'px-3 py-2.5 min-w-[140px]' : 'px-4 py-3 min-w-[155px] sm:min-w-[200px]'
-                    } border-r border-m3-outline-variant/50 text-m3-on-surface`}
+                      displayPrefs.compactMobile
+                        ? 'px-2.5 py-2 min-w-[112px] max-w-[160px]'
+                        : 'px-3 py-2.5 min-w-[120px] max-w-[176px] sm:min-w-[160px] sm:max-w-[220px]'
+                    } landscape:max-lg:min-w-[112px] landscape:max-lg:max-w-[150px] landscape:max-lg:px-2 border-r border-m3-outline-variant/50 text-m3-on-surface`}
                   >
                     Họ và tên
                   </th>
                   {monthWeeks.map((w, idx) => (
                     <th
                       key={w.weekKey}
-                      className={`text-center px-1.5 sm:px-2 py-2 border-r border-m3-outline-variant/40 ${showMonthDetail ? 'min-w-[150px] sm:min-w-[160px]' : 'min-w-[108px] sm:min-w-[132px]'}`}
+                      className={`text-center px-1 sm:px-2 py-2 landscape:max-lg:px-0.5 landscape:max-lg:py-1.5 border-r border-m3-outline-variant/40 ${
+                        showMonthDetail
+                          ? 'min-w-[140px] sm:min-w-[154px] landscape:max-lg:min-w-[126px]'
+                          : 'min-w-[92px] sm:min-w-[118px] landscape:max-lg:min-w-[82px]'
+                      }`}
                     >
                       <button
                         type="button"
@@ -809,21 +815,21 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                           onSelectWeekKey(w.weekKey);
                           setViewMode('week');
                         }}
-                        className="min-h-[44px] inline-flex flex-col items-center justify-center rounded-2xl px-3 py-1 hover:bg-m3-primary-container/60 m3-transition"
+                        className="min-h-[40px] landscape:max-lg:min-h-[36px] inline-flex flex-col items-center justify-center rounded-2xl px-2 sm:px-3 py-1 hover:bg-m3-primary-container/60 m3-transition"
                       >
                         <span className="text-xs font-semibold text-m3-primary whitespace-nowrap">
                           Tuần {idx + 1}
                         </span>
-                        <span className="text-[0.6rem] sm:text-[0.6rem] font-mono tabular-nums text-m3-on-variant whitespace-nowrap leading-tight">
+                        <span className="text-[0.6rem] font-mono tabular-nums text-m3-on-variant whitespace-nowrap leading-tight">
                           {formatDateVN(w.startDate)}
                         </span>
-                        <span className="text-[0.6rem] sm:text-[0.6rem] font-mono tabular-nums text-m3-on-variant whitespace-nowrap leading-tight">
+                        <span className="text-[0.6rem] font-mono tabular-nums text-m3-on-variant whitespace-nowrap leading-tight">
                           {formatDateVN(w.endDate)}
                         </span>
                       </button>
                     </th>
                   ))}
-                  <th className="text-center font-semibold px-3 py-2.5 text-xs text-m3-on-surface min-w-[74px] sm:min-w-[80px]">
+                  <th className="text-center font-semibold px-2 sm:px-3 py-2 text-xs text-m3-on-surface min-w-[64px] sm:min-w-[78px]">
                     Tổng buổi
                   </th>
                 </tr>
@@ -843,27 +849,29 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                             ? 'sticky left-0 z-10'
                             : ''
                         } bg-m3-surface-low ${
-                          displayPrefs.compactMobile ? 'px-2 py-1.5' : 'px-3 py-2'
-                        } border-r border-m3-outline-variant/40`}
+                          displayPrefs.compactMobile ? 'px-2 py-1.5' : 'px-2.5 sm:px-3 py-2'
+                        } min-w-[112px] max-w-[176px] sm:max-w-[220px] landscape:max-lg:min-w-[112px] landscape:max-lg:max-w-[150px] landscape:max-lg:px-1.5 border-r border-m3-outline-variant/40`}
                       >
                         <button
                           type="button"
                           onClick={() => setDetailModal({ member, weekKey: defaultWeekKey })}
-                          className="w-full text-left rounded-xl px-1.5 py-1 hover:bg-m3-primary-container/45 active:scale-[0.99] m3-transition"
+                          className="w-full min-w-0 text-left rounded-xl px-1.5 py-1 hover:bg-m3-primary-container/45 active:scale-[0.99] m3-transition"
                           title={`Xem chi tiết điểm danh của ${member.fullName}`}
                         >
-                          <div className="font-medium text-m3-on-surface whitespace-nowrap flex items-center gap-1.5">
-                            <span>{member.fullName}</span>
+                          <div className="font-medium text-m3-on-surface leading-tight text-xs sm:text-sm landscape:max-lg:text-[clamp(12px,2.2vw,14px)] flex items-start gap-1 flex-wrap">
+                            <span className="line-clamp-2 break-words min-w-0">
+                              {member.fullName}
+                            </span>
                             {isStarAuxiliaryMember(member) && (
                               <span
                                 title="Thành viên phụ — không cộng vào mục tiêu tuần/tháng hay báo cáo gửi Hội Thánh"
-                                className="inline-flex items-center rounded px-1.5 py-0.5 text-[0.6rem] font-semibold leading-none bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                                className="inline-flex items-center rounded px-1.5 py-0.5 text-[0.6rem] font-semibold leading-none bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 shrink-0"
                               >
                                 Phụ
                               </span>
                             )}
                           </div>
-                          <div className="text-[0.65rem] sm:text-xs text-m3-on-variant">
+                          <div className="text-[0.65rem] sm:text-xs text-m3-on-variant truncate landscape:max-lg:hidden">
                             {member.group} · {member.category}
                           </div>
                         </button>

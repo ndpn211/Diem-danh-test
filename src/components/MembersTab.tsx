@@ -2674,64 +2674,73 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   Hạng mục sinh hoạt &amp; Báp-têm (T{filterMonth}/{filterYear})
                 </span>
 
-                {/* Nhà Sinh Viên (NSV) segmented buttons */}
-                <div className="space-y-1.5 min-w-0">
-                  <span className="block text-[0.6875rem] font-medium text-m3-on-variant">
-                    Nhà Sinh Viên (NSV)
-                  </span>
-                  <div className="inline-flex flex-wrap items-center p-1 rounded-2xl sm:rounded-full bg-m3-surface-high gap-1 max-w-full">
-                    {(
-                      [
-                        { value: 'ALL' as const, label: 'Tất cả' },
-                        { value: 'YES' as const, label: 'Đang ở NSV' },
-                        { value: 'NO' as const, label: 'Không ở NSV' },
-                      ]
-                    ).map((opt) => {
-                      const active = nsvFilter === opt.value;
-                      return (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          onClick={() => setNsvFilter(opt.value)}
-                          className={`min-h-[30px] px-3 rounded-full text-xs whitespace-nowrap touch-manipulation active:scale-[0.98] m3-transition ${
-                            active
-                              ? opt.value === 'YES'
-                                ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 ring-1 ring-amber-500/40 font-semibold'
-                                : opt.value === 'NO'
-                                ? 'bg-m3-error-container text-m3-on-error-container ring-1 ring-m3-error/35 font-semibold'
-                                : 'bg-m3-surface-lowest text-m3-on-surface shadow-sm font-semibold'
-                              : 'text-m3-on-variant font-medium hover:text-m3-on-surface'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      );
-                    })}
+                {/* Nhà Sinh Viên (NSV) + Trùng lặp (compact chip) */}
+                <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2.5 min-w-0">
+                  <div className="space-y-1.5 min-w-0">
+                    <span className="block text-[0.6875rem] font-medium text-m3-on-variant">
+                      Nhà Sinh Viên (NSV)
+                    </span>
+                    <div className="inline-flex flex-wrap items-center p-1 rounded-2xl sm:rounded-full bg-m3-surface-high gap-1 max-w-full">
+                      {(
+                        [
+                          { value: 'ALL' as const, label: 'Tất cả' },
+                          { value: 'YES' as const, label: 'Đang ở NSV' },
+                          { value: 'NO' as const, label: 'Không ở NSV' },
+                        ]
+                      ).map((opt) => {
+                        const active = nsvFilter === opt.value;
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => setNsvFilter(opt.value)}
+                            className={`min-h-[30px] px-3 rounded-full text-xs whitespace-nowrap touch-manipulation active:scale-[0.98] m3-transition ${
+                              active
+                                ? opt.value === 'YES'
+                                  ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 ring-1 ring-amber-500/40 font-semibold'
+                                  : opt.value === 'NO'
+                                  ? 'bg-m3-error-container text-m3-on-error-container ring-1 ring-m3-error/35 font-semibold'
+                                  : 'bg-m3-surface-lowest text-m3-on-surface shadow-sm font-semibold'
+                                : 'text-m3-on-variant font-medium hover:text-m3-on-surface'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
+
+                  {canReviewDuplicates && (
+                    <label
+                      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl w-fit cursor-pointer touch-manipulation active:scale-[0.98] m3-transition border min-h-[38px] ${
+                        dupOnly
+                          ? 'bg-red-100 border-red-400 text-red-800 dark:bg-red-950/50 dark:border-red-600 dark:text-red-200'
+                          : 'bg-red-50 border-red-200/80 text-red-700 dark:bg-red-950/30 dark:border-red-800/50 dark:text-red-300'
+                      }`}
+                      title="Chỉ hiện người trùng tên / trùng lặp"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={dupOnly}
+                        onChange={(e) => setDupOnly(e.target.checked)}
+                        className="h-4 w-4 rounded accent-red-600 shrink-0"
+                      />
+                      <span className="text-xs font-semibold whitespace-nowrap tabular-nums">
+                        Trùng lặp ({duplicateIndex.size})
+                      </span>
+                    </label>
+                  )}
                 </div>
 
-                {canReviewDuplicates && (
-                  <label className="flex items-center justify-between gap-3 rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-200/70 dark:border-red-800/50 px-3 py-2.5 cursor-pointer touch-manipulation active:scale-[0.99] m3-transition">
-                    <span className="text-xs font-semibold text-red-700 dark:text-red-300">
-                      Chỉ hiện người trùng tên / trùng lặp ({duplicateIndex.size})
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={dupOnly}
-                      onChange={(e) => setDupOnly(e.target.checked)}
-                      className="h-5 w-5 rounded accent-red-600 shrink-0"
-                    />
-                  </label>
-                )}
-
-                {/* 7 hạng mục sinh hoạt segmented rows (2 columns on desktop) */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 sm:gap-2 min-w-0">
+                {/* 7 hạng mục sinh hoạt segmented rows (2-3 columns on desktop) */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-1.5 sm:gap-2 min-w-0">
                   {MEETINGS.map((mt) => {
                     const val = meetingFilters[mt.key] ?? 'ALL';
                     return (
                       <div
                         key={mt.key}
-                        className="flex items-center justify-between gap-2 rounded-2xl bg-m3-surface px-3 py-1.5 border border-m3-outline-variant/35 min-w-0"
+                        className="flex items-center justify-between gap-1.5 rounded-2xl bg-m3-surface px-2.5 py-1.5 border border-m3-outline-variant/35 min-w-0"
                       >
                         <span className="text-xs font-medium text-m3-on-surface truncate min-w-0">
                           {mt.shortLabel}
@@ -2757,7 +2766,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                                     return next;
                                   });
                                 }}
-                                className={`min-h-[28px] px-2.5 rounded-full text-[0.6875rem] whitespace-nowrap touch-manipulation active:scale-[0.97] m3-transition ${
+                                className={`min-h-[28px] px-2 rounded-full text-[0.6875rem] whitespace-nowrap touch-manipulation active:scale-[0.97] m3-transition ${
                                   active
                                     ? opt.id === 'YES'
                                       ? 'bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/35 font-semibold'

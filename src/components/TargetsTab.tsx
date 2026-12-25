@@ -719,22 +719,20 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
 
       {/* Per-Group Targets Matrix (Tuần / Tháng / Năm) with 2-way sync */}
       <div className="bg-m3-surface-low rounded-2xl overflow-hidden m3-transition">
-        <div className="px-4 py-3 border-b border-m3-outline-variant/60 flex flex-col gap-2.5 bg-m3-surface">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div className="flex items-start sm:items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-2xl bg-m3-primary text-m3-on-primary flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+        <div className="px-3.5 sm:px-4 py-2.5 sm:py-3 border-b border-m3-outline-variant/60 bg-m3-surface">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-m3-primary text-m3-on-primary flex items-center justify-center shrink-0">
                 <Users className="w-4 h-4" />
               </div>
-              <div className="min-w-0">
-                <h2 className="text-xs sm:text-sm font-semibold text-m3-on-surface leading-tight">
-                  Mục tiêu theo từng Tổ — {groupPeriodLabel} {selectedYear}
-                </h2>
-              </div>
+              <h2 className="text-[0.8125rem] sm:text-sm font-semibold text-m3-on-surface leading-snug truncate">
+                Mục tiêu theo từng Tổ — {groupPeriodLabel} {selectedYear}
+              </h2>
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap shrink-0">
+            <div className="flex items-center justify-between sm:justify-end gap-2 flex-wrap shrink-0">
               {/* Period switcher: Tuần / Tháng / Năm */}
-              <div className="inline-flex items-center rounded-full bg-m3-surface-high p-0.5">
+              <div className="inline-flex items-center rounded-full bg-m3-surface-high p-0.5 shrink-0">
                 {(
                   [
                     { key: 'weekly', label: 'Tuần' },
@@ -746,7 +744,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                     key={opt.key}
                     type="button"
                     onClick={() => setGroupPeriod(opt.key)}
-                    className={`min-h-[30px] px-3 rounded-full text-xs font-semibold m3-transition whitespace-nowrap ${
+                    className={`min-h-[28px] sm:min-h-[30px] px-2.5 sm:px-3 rounded-full text-xs font-semibold m3-transition whitespace-nowrap ${
                       groupPeriod === opt.key
                         ? 'bg-m3-primary text-m3-on-primary shadow-sm'
                         : 'text-m3-on-variant hover:text-m3-on-surface'
@@ -762,7 +760,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                   type="button"
                   onClick={() => handleDistributeTotalToGroups(groupPeriod)}
                   title="Phân bổ lại từ mục tiêu gốc xuống các Tổ không bị khóa (tổng luôn khớp mục tiêu gốc)"
-                  className="min-h-[32px] inline-flex items-center gap-1.5 rounded-full bg-m3-secondary-container text-m3-on-secondary-container hover:brightness-95 px-3 text-[0.6875rem] font-semibold m3-transition whitespace-nowrap"
+                  className="min-h-[30px] sm:min-h-[32px] inline-flex items-center gap-1.5 rounded-full bg-m3-secondary-container text-m3-on-secondary-container hover:brightness-95 px-2.5 sm:px-3 text-[0.6875rem] font-semibold m3-transition whitespace-nowrap shrink-0"
                 >
                   <ArrowDownUp className="w-3.5 h-3.5 shrink-0" />
                   <span>Phân bổ mục tiêu</span>

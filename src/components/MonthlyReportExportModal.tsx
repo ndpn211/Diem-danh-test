@@ -83,11 +83,6 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
     .replace(/^_+|_+$/g, '') || 'Tan_Phu';
   const fileNamePreview = `Phieu_Thong_Ke_${safeRoomSlug}_Thang_${month}_${year}.xlsx`;
 
-  const parseNonNegativeInt = (val: string) => {
-    const num = Math.floor(Number(val));
-    return Number.isFinite(num) && num >= 0 ? num : 0;
-  };
-
   const handleDownload = async () => {
     setExporting(true);
     try {
@@ -229,8 +224,13 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
 
           {/* Membership Adjustments */}
           <div className="space-y-3">
-            <div className="text-xs font-bold uppercase tracking-wide text-m3-on-surface-variant">
-              1. Điều chỉnh Tổng danh sách
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className="text-xs font-bold uppercase tracking-wide text-m3-on-surface-variant">
+                1. Điều chỉnh Tổng danh sách
+              </div>
+              <span className="text-[0.65rem] italic text-m3-on-surface-variant/80">
+                Tự động lấy từ dữ liệu
+              </span>
             </div>
             <div className="grid grid-cols-3 gap-2">
               <div>
@@ -241,8 +241,10 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
                   type="number"
                   min={0}
                   value={previousTotal}
-                  onChange={(e) => setPreviousTotal(parseNonNegativeInt(e.target.value))}
-                  className="w-full min-h-[42px] rounded-full bg-m3-surface-high px-2 text-sm font-semibold text-m3-on-surface text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                  readOnly
+                  disabled
+                  title="Tự động lấy từ dữ liệu"
+                  className="w-full min-h-[42px] rounded-full bg-m3-surface-high/70 border border-m3-outline-variant/40 px-2 text-sm font-semibold text-m3-on-surface/80 text-center tabular-nums opacity-80 cursor-not-allowed"
                 />
               </div>
               <div>
@@ -253,8 +255,10 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
                   type="number"
                   min={0}
                   value={addedCount}
-                  onChange={(e) => setAddedCount(parseNonNegativeInt(e.target.value))}
-                  className="w-full min-h-[42px] rounded-full bg-m3-primary-container px-2 text-sm font-semibold text-m3-on-primary-container text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                  readOnly
+                  disabled
+                  title="Tự động lấy từ dữ liệu"
+                  className="w-full min-h-[42px] rounded-full bg-m3-primary-container/70 border border-m3-outline-variant/40 px-2 text-sm font-semibold text-m3-on-primary-container/80 text-center tabular-nums opacity-80 cursor-not-allowed"
                 />
               </div>
               <div>
@@ -265,8 +269,10 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
                   type="number"
                   min={0}
                   value={removedCount}
-                  onChange={(e) => setRemovedCount(parseNonNegativeInt(e.target.value))}
-                  className="w-full min-h-[42px] rounded-full bg-m3-error-container px-2 text-sm font-semibold text-m3-on-error-container text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-m3-error/40"
+                  readOnly
+                  disabled
+                  title="Tự động lấy từ dữ liệu"
+                  className="w-full min-h-[42px] rounded-full bg-m3-error-container/70 border border-m3-outline-variant/40 px-2 text-sm font-semibold text-m3-on-error-container/80 text-center tabular-nums opacity-80 cursor-not-allowed"
                 />
               </div>
             </div>
@@ -310,8 +316,13 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
 
           {/* Yellow highlight totals */}
           <div className="space-y-2 pt-3 border-t border-m3-outline-variant/50">
-            <div className="text-xs font-bold uppercase tracking-wide text-m3-on-surface-variant">
-              2. Ô màu vàng (Hàng 9 & Hàng 10)
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className="text-xs font-bold uppercase tracking-wide text-m3-on-surface-variant">
+                2. Ô màu vàng (Hàng 9 & Hàng 10)
+              </div>
+              <span className="text-[0.65rem] italic text-m3-on-surface-variant/80">
+                Tự động lấy từ dữ liệu
+              </span>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -322,8 +333,10 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
                   type="number"
                   min={0}
                   value={regularOverride}
-                  onChange={(e) => setRegularOverride(parseNonNegativeInt(e.target.value))}
-                  className="w-full min-h-[42px] rounded-full bg-m3-tertiary-container px-3 text-sm font-bold text-m3-on-tertiary-container text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-m3-tertiary/40"
+                  readOnly
+                  disabled
+                  title="Tự động lấy từ dữ liệu"
+                  className="w-full min-h-[42px] rounded-full bg-m3-tertiary-container/70 border border-m3-outline-variant/40 px-3 text-sm font-bold text-m3-on-tertiary-container/80 text-center tabular-nums opacity-80 cursor-not-allowed"
                 />
               </div>
               <div>
@@ -334,8 +347,10 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
                   type="number"
                   min={0}
                   value={baptismOverride}
-                  onChange={(e) => setBaptismOverride(parseNonNegativeInt(e.target.value))}
-                  className="w-full min-h-[42px] rounded-full bg-m3-tertiary-container px-3 text-sm font-bold text-m3-on-tertiary-container text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-m3-tertiary/40"
+                  readOnly
+                  disabled
+                  title="Tự động lấy từ dữ liệu"
+                  className="w-full min-h-[42px] rounded-full bg-m3-tertiary-container/70 border border-m3-outline-variant/40 px-3 text-sm font-bold text-m3-on-tertiary-container/80 text-center tabular-nums opacity-80 cursor-not-allowed"
                 />
               </div>
             </div>

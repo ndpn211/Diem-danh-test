@@ -407,26 +407,26 @@ function AppContent() {
       >
         {/* M3 Top App Bar (compact tonal translucent header, rounded-full action pills) */}
         <header className="print-hidden sticky top-0 z-20 bg-m3-bg/92 backdrop-blur-md border-b border-m3-outline-variant/40 pt-safe m3-transition">
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 min-h-[52px] md:min-h-[62px] flex items-center justify-between gap-2">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 min-h-[52px] md:min-h-[62px] flex items-center justify-between gap-2 min-w-0">
             <div className="flex items-center gap-2 min-w-0 flex-1">
               {canAccessTabs && !isPasscodeViewer && allowedWorkspaces.length > 1 ? (
                 <>
                   <button
                     type="button"
                     onClick={() => handleSelectTab('attendance')}
-                    className="hidden md:flex items-center gap-2 min-w-0 text-left shrink-0"
+                    className="hidden xl:flex items-center gap-2 min-w-0 text-left shrink-0"
                   >
                     <span className="text-[1.1875rem] font-bold tracking-tight text-m3-on-surface truncate">
                       {activeWorkspaceName}
                     </span>
                   </button>
-                  <div className="relative inline-flex items-center min-w-0 max-w-full flex-1 md:flex-none">
+                  <div className="relative inline-flex items-center min-w-0 max-w-full flex-1 xl:flex-none">
                     <Building2 className="w-3.5 h-3.5 text-m3-primary absolute left-2.5 pointer-events-none shrink-0" />
                     <select
                       value={activeWorkspaceId}
                       onChange={(e) => selectWorkspace(e.target.value as WorkspaceId)}
                       aria-label="Chọn phòng nhóm"
-                      className="min-w-0 w-full md:w-auto min-h-[36px] max-w-[190px] sm:max-w-[200px] rounded-full bg-m3-primary-container/75 hover:bg-m3-primary-container pl-7 pr-6 text-[0.725rem] sm:text-xs font-semibold text-m3-on-primary-container focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition truncate"
+                      className="min-w-0 w-full xl:w-auto min-h-[36px] max-w-full sm:max-w-[220px] rounded-full bg-m3-primary-container/75 hover:bg-m3-primary-container pl-7 pr-6 text-[0.725rem] sm:text-xs font-semibold text-m3-on-primary-container focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition truncate"
                     >
                       {WORKSPACE_LIST.filter((ws) => allowedWorkspaces.includes(ws.id)).map((ws) => (
                         <option key={ws.id} value={ws.id}>

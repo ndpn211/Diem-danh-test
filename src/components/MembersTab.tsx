@@ -1136,10 +1136,10 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   return (
     <div className="space-y-4 min-w-0 max-w-full overflow-x-clip">
       {/* Toolbar */}
-      <div className="bg-m3-surface-low rounded-2xl p-2.5 sm:p-3.5 space-y-2 sm:space-y-2.5 m3-transition min-w-0 overflow-hidden">
-        {/* Row 1: Month Stepper + Bộ lọc (+ desktop Add) */}
-        <div className="flex items-center flex-wrap gap-1.5 sm:gap-2 pb-2 border-b border-m3-outline-variant/50">
-          <div className="order-1 inline-flex items-center rounded-full bg-m3-surface-high p-0.5 shrink-0">
+      <div className="bg-m3-surface-low rounded-2xl p-2 sm:p-3 space-y-2 m3-transition min-w-0 overflow-hidden">
+        {/* Row 1: Month Stepper + Search + Bộ lọc (+ desktop Add) */}
+        <div className="flex items-center gap-1.5 w-full min-w-0">
+          <div className="inline-flex items-center rounded-full bg-m3-surface-high p-0.5 shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -1152,7 +1152,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
-            <span className="text-center text-[0.6875rem] font-semibold tabular-nums text-m3-on-surface px-1.5 sm:px-2.5 whitespace-nowrap">
+            <span className="text-center text-xs font-semibold tabular-nums text-m3-on-surface px-1 sm:px-2 py-1 whitespace-nowrap">
               <span className="sm:hidden">T{filterMonth}/{filterYear}</span>
               <span className="hidden sm:inline">Tháng {filterMonth} / {filterYear}</span>
             </span>
@@ -1170,7 +1170,18 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             </button>
           </div>
 
-          <div className="order-2 sm:order-3 ml-auto flex items-center gap-1.5 shrink-0">
+          <div className="relative flex-1 min-w-0 sm:max-w-xs">
+            <Search className="w-3.5 h-3.5 text-m3-on-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tìm tên..."
+              className="w-full min-h-[32px] rounded-full bg-m3-surface-high pl-8 pr-2.5 py-1.5 text-xs text-m3-on-surface placeholder:text-m3-on-variant focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
+            />
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0 sm:ml-auto">
             {(() => {
               const badgeCount =
                 activeExtraFilterCount +
@@ -1181,7 +1192,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setAdvancedFilterOpen(true)}
-                  className={`min-h-[32px] inline-flex items-center justify-center gap-1 rounded-full px-3 sm:px-3.5 text-[0.6875rem] font-semibold m3-transition whitespace-nowrap ${
+                  className={`min-h-[32px] inline-flex items-center justify-center gap-1 rounded-full px-2.5 sm:px-3.5 py-1.5 text-xs font-semibold m3-transition whitespace-nowrap shrink-0 ${
                     badgeCount > 0
                       ? 'bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/40'
                       : 'bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest'
@@ -1197,7 +1208,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               <button
                 type="button"
                 onClick={openAddModal}
-                className="hidden sm:inline-flex min-h-[32px] items-center justify-center gap-1.5 rounded-full bg-m3-primary px-3.5 text-[0.6875rem] font-semibold text-m3-on-primary hover:bg-m3-primary-hover m3-transition whitespace-nowrap"
+                className="hidden sm:inline-flex min-h-[32px] items-center justify-center gap-1.5 rounded-full bg-m3-primary px-3.5 py-1.5 text-xs font-semibold text-m3-on-primary hover:bg-m3-primary-hover m3-transition whitespace-nowrap shrink-0"
               >
                 <Plus className="w-3.5 h-3.5 shrink-0" />
                 <span>Thêm thành viên</span>
@@ -1206,46 +1217,44 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           </div>
         </div>
 
-        {/* Row 2: Search (+ delete group / bulk delete when active) */}
-        <div className="flex flex-row flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
-          <div className="relative flex-1 min-w-[110px] sm:max-w-xs">
-            <Search className="w-3.5 h-3.5 text-m3-on-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm tên..."
-              className="w-full min-h-[34px] rounded-full bg-m3-surface-high pl-8 pr-2.5 text-[0.6875rem] text-m3-on-surface placeholder:text-m3-on-variant focus:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
-            />
-          </div>
-
-          {canEdit &&
-            canDelete &&
-            onDeleteGroup &&
-            groupFilter !== 'ALL' &&
-            groupFilter !== 'Chưa có tổ' &&
-            groupFilter !== 'Chưa phân tổ' && (
-              <button
-                type="button"
-                onClick={() => setConfirmDeleteGroupOpen(true)}
-                title={`Xóa "${groupFilter}" (chuyển thành viên sang Chưa có tổ)`}
-                aria-label={`Xóa ${groupFilter}`}
-                className="min-h-[34px] min-w-[34px] shrink-0 inline-flex items-center justify-center rounded-full bg-m3-error-container text-m3-error hover:bg-m3-error hover:text-white m3-transition"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            )}
-
-          {canEdit && canDelete && selectedIds.size > 0 && (
-            <button
-              type="button"
-              onClick={() => setConfirmDeleteOpen(true)}
-              className="min-h-[34px] shrink-0 inline-flex items-center justify-center gap-1 rounded-full bg-m3-error px-3 text-[0.6875rem] font-medium text-white hover:brightness-95 m3-transition whitespace-nowrap"
-            >
-              <Trash2 className="w-3.5 h-3.5 shrink-0" />
-              <span>Xóa ({selectedIds.size})</span>
-            </button>
-          )}
+        {/* Row 2: 3 scope tabs strictly on 1 horizontal row */}
+        <div className="flex flex-row flex-nowrap items-center gap-1 p-1 rounded-full bg-m3-surface-high overflow-x-auto no-scrollbar w-full sm:w-fit">
+          <button
+            type="button"
+            onClick={() => setListScope('official')}
+            className={`whitespace-nowrap shrink-0 flex-1 sm:flex-none text-center px-2 sm:px-3 py-1 text-xs font-semibold rounded-full m3-transition ${
+              listScope === 'official'
+                ? 'bg-m3-primary-container text-m3-on-primary-container'
+                : 'text-m3-on-variant hover:text-m3-on-surface'
+            }`}
+            title="Thành viên chính thức (1/0) — mẫu số duy nhất cho điểm danh & thống kê"
+          >
+            Thành viên hiện tại ({officialMembers.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setListScope('star')}
+            className={`whitespace-nowrap shrink-0 flex-1 sm:flex-none text-center px-2 sm:px-3 py-1 text-xs font-semibold rounded-full m3-transition ${
+              listScope === 'star'
+                ? 'bg-m3-primary-container text-m3-on-primary-container'
+                : 'text-m3-on-variant hover:text-m3-on-surface'
+            }`}
+            title="Thiếu nhi, ấu nhi, thiếu niên chưa báp-têm (đánh dấu *)"
+          >
+            Thành viên phụ ({starMembers.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setListScope('all')}
+            className={`whitespace-nowrap shrink-0 flex-1 sm:flex-none text-center px-2 sm:px-3 py-1 text-xs font-semibold rounded-full m3-transition ${
+              listScope === 'all'
+                ? 'bg-m3-primary-container text-m3-on-primary-container'
+                : 'text-m3-on-variant hover:text-m3-on-surface'
+            }`}
+            title="Toàn bộ thành viên trong workspace (gồm cả 1/0 lẫn *)"
+          >
+            Tất cả ({baseFilteredMembers.length})
+          </button>
         </div>
 
         {isSubsetCategorySelected && (
@@ -1281,79 +1290,79 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-2 text-xs text-m3-on-variant flex-wrap min-w-0 max-w-full">
-          <div className="flex items-center gap-1.5 flex-wrap min-w-0 max-w-full">
-            {statusCounts.left > 0 && (
-              <span className="text-[0.65rem] text-m3-on-variant/90 min-w-0 break-words">
-                (-{statusCounts.left} rời đi · hồ sơ gốc: <strong className="tabular-nums text-m3-on-surface">{baseFilteredMembers.length}</strong> để xem/chỉnh lại)
-              </span>
-            )}
-            <div className="flex items-center p-1 rounded-2xl sm:rounded-full bg-m3-surface-high gap-1 flex-wrap min-w-0 max-w-full">
-              <button
-                type="button"
-                onClick={() => setListScope('official')}
-                className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition whitespace-nowrap shrink-0 ${
-                  listScope === 'official'
-                    ? 'bg-m3-primary-container text-m3-on-primary-container'
-                    : 'text-m3-on-variant hover:text-m3-on-surface'
-                }`}
-                title="Thành viên chính thức (1/0) — mẫu số duy nhất cho điểm danh & thống kê"
-              >
-                Thành viên hiện tại ({officialMembers.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setListScope('star')}
-                className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition whitespace-nowrap shrink-0 ${
-                  listScope === 'star'
-                    ? 'bg-m3-primary-container text-m3-on-primary-container'
-                    : 'text-m3-on-variant hover:text-m3-on-surface'
-                }`}
-                title="Thiếu nhi, ấu nhi, thiếu niên chưa báp-têm (đánh dấu *)"
-              >
-                Thành viên phụ ({starMembers.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setListScope('all')}
-                className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition whitespace-nowrap shrink-0 ${
-                  listScope === 'all'
-                    ? 'bg-m3-primary-container text-m3-on-primary-container'
-                    : 'text-m3-on-variant hover:text-m3-on-surface'
-                }`}
-                title="Toàn bộ thành viên trong workspace (gồm cả 1/0 lẫn *)"
-              >
-                Tất cả ({baseFilteredMembers.length})
-              </button>
+        {(statusCounts.left > 0 ||
+          duplicateIndex.size > 0 ||
+          monthStatusFilter !== 'ALL' ||
+          filteredMembers.length !== baseFilteredMembers.length ||
+          (canEdit && selectedIds.size > 0) ||
+          (canEdit &&
+            canDelete &&
+            onDeleteGroup &&
+            groupFilter !== 'ALL' &&
+            groupFilter !== 'Chưa có tổ' &&
+            groupFilter !== 'Chưa phân tổ')) && (
+          <div className="flex items-center justify-between gap-2 text-xs text-m3-on-variant flex-wrap min-w-0 max-w-full">
+            <div className="flex items-center gap-1.5 flex-wrap min-w-0 max-w-full">
+              {statusCounts.left > 0 && (
+                <span className="text-[0.65rem] text-m3-on-variant/90 min-w-0 break-words">
+                  (-{statusCounts.left} rời đi · hồ sơ gốc: <strong className="tabular-nums text-m3-on-surface">{baseFilteredMembers.length}</strong> để xem/chỉnh lại)
+                </span>
+              )}
+              {duplicateIndex.size > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setDupOnly((v) => !v)}
+                  className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-bold m3-transition max-w-full whitespace-nowrap shrink-0 ${
+                    dupOnly ? 'bg-red-600 text-white' : 'bg-red-100 text-red-700 dark:bg-red-500/25 dark:text-red-200'
+                  }`}
+                  title="Bấm để lọc chỉ người trùng tên"
+                >
+                  ⚠ {duplicateIndex.size} trường hợp trùng tên
+                </button>
+              )}
+              {(monthStatusFilter !== 'ALL' || filteredMembers.length !== baseFilteredMembers.length) && (
+                <span className="text-[0.65rem] text-m3-on-variant whitespace-nowrap shrink-0">
+                  · Đang hiển thị <strong className="text-m3-on-surface tabular-nums">{filteredMembers.length}</strong>
+                </span>
+              )}
+              {canEdit &&
+                canDelete &&
+                onDeleteGroup &&
+                groupFilter !== 'ALL' &&
+                groupFilter !== 'Chưa có tổ' &&
+                groupFilter !== 'Chưa phân tổ' && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteGroupOpen(true)}
+                    title={`Xóa "${groupFilter}" (chuyển thành viên sang Chưa có tổ)`}
+                    aria-label={`Xóa ${groupFilter}`}
+                    className="min-h-[28px] min-w-[28px] shrink-0 inline-flex items-center justify-center rounded-full bg-m3-error-container text-m3-error hover:bg-m3-error hover:text-white m3-transition"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              {canEdit && canDelete && selectedIds.size > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteOpen(true)}
+                  className="min-h-[28px] shrink-0 inline-flex items-center justify-center gap-1 rounded-full bg-m3-error px-2.5 text-[0.65rem] font-medium text-white hover:brightness-95 m3-transition whitespace-nowrap"
+                >
+                  <Trash2 className="w-3 h-3 shrink-0" />
+                  <span>Xóa ({selectedIds.size})</span>
+                </button>
+              )}
             </div>
-            {duplicateIndex.size > 0 && (
+            {canEdit && selectedIds.size > 0 && (
               <button
                 type="button"
-                onClick={() => setDupOnly((v) => !v)}
-                className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-bold m3-transition max-w-full whitespace-nowrap shrink-0 ${
-                  dupOnly ? 'bg-red-600 text-white' : 'bg-red-100 text-red-700 dark:bg-red-500/25 dark:text-red-200'
-                }`}
-                title="Bấm để lọc chỉ người trùng tên"
+                onClick={() => setSelectedIds(new Set())}
+                className="text-m3-primary font-medium hover:underline whitespace-nowrap shrink-0 text-[0.65rem]"
               >
-                ⚠ {duplicateIndex.size} trường hợp trùng tên
+                Bỏ chọn tất cả
               </button>
-            )}
-            {(monthStatusFilter !== 'ALL' || filteredMembers.length !== baseFilteredMembers.length) && (
-              <span className="text-[0.65rem] text-m3-on-variant whitespace-nowrap shrink-0">
-                · Đang hiển thị <strong className="text-m3-on-surface tabular-nums">{filteredMembers.length}</strong>
-              </span>
             )}
           </div>
-          {canEdit && selectedIds.size > 0 && (
-            <button
-              type="button"
-              onClick={() => setSelectedIds(new Set())}
-              className="text-m3-primary font-medium hover:underline whitespace-nowrap shrink-0"
-            >
-              Bỏ chọn tất cả
-            </button>
-          )}
-        </div>
+        )}
         {hasAnyFilterActive && activeFilterLabels.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 min-w-0 max-w-full rounded-xl bg-m3-primary-container/35 border border-m3-primary/20 px-2.5 py-1 text-[0.65rem] text-m3-on-surface">
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0 break-words">

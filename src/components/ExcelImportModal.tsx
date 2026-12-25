@@ -64,7 +64,6 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
   const [importMode, setImportMode] = useState<ExcelImportMode>('merge');
 
   const [confirmOverwriteOpen, setConfirmOverwriteOpen] = useState(false);
-  const [syncBaptismToMembers, setSyncBaptismToMembers] = useState(false);
   const [importing, setImporting] = useState(false);
   const [progress, setProgress] = useState<BatchImportProgress | null>(null);
   const [resultSummary, setResultSummary] = useState<BatchImportSummary | null>(null);
@@ -96,7 +95,6 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
     setResultSummary(null);
     setImportError(null);
     setImportMode('merge');
-    setSyncBaptismToMembers(false);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
@@ -513,7 +511,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                               : st === 'attendance'
                               ? `Điểm danh (${count})`
                               : st === 'baptism'
-                              ? `Báp-têm (xem trước) (${count})`
+                              ? `Báp-têm (${count})`
                               : `Mục tiêu (${count})`;
                           return (
                             <button
@@ -690,19 +688,8 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
 
                         {previewTab === 'baptism' && (
                           <div className="space-y-2.5 p-3">
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl bg-m3-primary-container/50 px-3.5 py-2.5 text-xs text-m3-on-primary-container">
-                              <span>
-                                Dữ liệu báp-têm chỉ hiển thị tạm để đối chiếu, <strong>chưa tự động ghi đè</strong> vào danh sách Thành viên.
-                              </span>
-                              <label className="inline-flex items-center gap-2 font-semibold cursor-pointer shrink-0 select-none">
-                                <input
-                                  type="checkbox"
-                                  checked={syncBaptismToMembers}
-                                  onChange={(e) => setSyncBaptismToMembers(e.target.checked)}
-                                  className="h-4 w-4 rounded accent-[#4F6D5A]"
-                                />
-                                <span>Cập nhật vào Thành viên (sau)</span>
-                              </label>
+                            <div className="rounded-xl bg-m3-primary-container/50 px-3.5 py-2.5 text-xs text-m3-on-primary-container">
+                              Dữ liệu báp-têm sẽ <strong>tự động khớp và cập nhật vào danh sách Thành viên</strong> theo (Họ tên + Năm sinh + Giới tính, dự phòng Họ tên + Năm sinh) — không ghi đè Tổ, Nhóm hay lịch sử điểm danh cũ.
                             </div>
                             <table className="w-full border-collapse text-xs">
                               <thead className="sticky top-0 bg-m3-surface-high text-m3-on-surface-variant">

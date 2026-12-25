@@ -164,3 +164,66 @@ export function resolveMemberBaptism(
     matchedPreview,
   };
 }
+
+export interface ParsedBaptismDateParts {
+  /** Firestore-safe YYYY-MM-DD string (or '' if invalid). */
+  isoDate: string;
+  /** 4-digit year string (e.g. '2026'). */
+  year: string;
+  /** 2-digit month string (e.g. '11') or '' if year-only. */
+  month: string;
+  /** 'YYYY-MM' if month is known, else ''. */
+  monthKey: string;
+}
+
+/**
+ * Normalizes DD/MM/YYYY, MM/YYYY, YYYY-MM-DD, YYYY-MM, or YYYY into
+ * Firestore-safe YYYY-MM-DD (defaulting missing day/month to 01) plus monthKey.
+ */
+export function normalizeBaptismDateToIso(raw: string | undefined): ParsedBaptismDateParts {
+  const s = String(raw ?? '').trim();
+  if (!s) return { isoDate: '', year: '', month: '', monthKey: '' };
+
+  // YYYY-MM-DD
+  const isoFull = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (isoFull) {
+    const [, y, m, d] = isoFull;
+    const mm = m.padStart(2, '0');
+    const dd = d.padStart(2, '0');
+    return { isoDate: `${y}-${mm}-${dd}`, year: y, month: mm, monthKey: `${y}-${mm}` };
+  }
+
+  // DD/MM/YYYY
+  const vnFull = s.match(/^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})$/);
+  if (vnFull) {
+    const [, d, m, y] = vnFull;
+    const mm = m.padStart(2, '0');
+    const dd = d.padStart(2, '0');
+    return { isoDate: `${y}-${mm}-${dd}`, year: y, month: mm, monthKey: `${y}-${mm}` };
+  }
+
+  // YYYY-MM
+  const isoMonth = s.match(/^(\d{4})-(\d{1,2})$/);
+  if (isoMonth) {
+    const [, y, m] = isoMonth;
+    const mm = m.padStart(2, '0');
+    return { isoDate: `${y}-${mm}-01`, year: y, month: mm, monthKey: `${y}-${mm}` };
+  }
+
+  // MM/YYYY
+  const vnMonth = s.match(/^(\d{1,2})[/\-.](\d{4})$/);
+  if (vnMonth) {
+    const [, m, y] = vnMonth;
+    const mm = m.padStart(2, '0');
+    return { isoDate: `${y}-${mm}-01`, year: y, month: mm, monthKey: `${y}-${mm}` };
+  }
+
+  // Year only (e.g. '2026')
+  const yOnly = s.match(/\b((?:19|20)\d{2})\b/);
+  if (yOnly) {
+    const y = yOnly[1];
+    return { isoDate: `${y}-01-01`, year: y, month: '', monthKey: '' };
+  }
+
+  return { isoDate: '', year: '', month: '', monthKey: '' };
+}

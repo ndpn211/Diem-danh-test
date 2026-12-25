@@ -1178,7 +1178,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               {selectedCategories !== null && selectedCategories.size === 0
                 ? 'Chưa chọn phân loại độ tuổi nào.'
                 : baptismFilter !== 'ALL' && baptismCounts.has === 0
-                ? 'Chưa có dữ liệu báp-têm trên hồ sơ thành viên hoặc danh sách xem trước. Vui lòng mở "Nhập dữ liệu từ Excel" (tab Báp-têm (xem trước)) để nạp dữ liệu đối chiếu.'
+                ? 'Chưa có dữ liệu báp-têm trên hồ sơ thành viên. Vui lòng mở "Nhập dữ liệu từ Excel" (tab Báp-têm) để đồng bộ tự động vào Thành viên.'
                 : 'Không tìm thấy thành viên phù hợp.'}
             </p>
             {baptismFilter !== 'ALL' && baptismCounts.has === 0 && (

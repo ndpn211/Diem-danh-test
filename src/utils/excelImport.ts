@@ -12,6 +12,8 @@ import {
   TargetYearDoc,
 } from '../types';
 import { buildWeekKey, getTodayWeekKey, getWeekInfoFromDate, getWeekInfoFromKey } from './dates';
+import { normalizeBaptismDateToIso } from './baptismMatch';
+import { parseBirthYearFromNote, parseGenderFromNote } from './duplicates';
 
 export type ImportSheetType = 'members' | 'attendance' | 'targets' | 'baptism';
 
@@ -1223,11 +1225,133 @@ function parseBaptismSheets(
     issues.push({
       sheet: cleanSheetName,
       severity: 'warning',
-      message: `Đã trích xuất ${sheetCount} dòng báp-têm xem trước từ sheet "${cleanSheetName}" (chưa tự động ghi đè vào Thành viên).`,
+      message: `Đã trích xuất ${sheetCount} dòng báp-têm từ sheet "${cleanSheetName}" và tự động ghép vào danh sách Thành viên.`,
     });
   }
 
   return { rows, matchedSheets, issues };
+}
+
+/**
+ * Automatically merges parsed Baptism rows into `result.members` without overwriting
+ * group, category, phone, or attendance history:
+ * - Matches (fullName + birthYear + gender), fallback (fullName + birthYear).
+ * - Creates basic new member rows for unmatched people.
+ * - Normalizes baptismDate to Firestore-safe YYYY-MM-DD.
+ */
+function mergeBaptismRowsIntoMembers(
+  result: ParsedImportResult,
+  baptismRows: ParsedBaptismRow[],
+  existingMembers: Member[]
+): { updatedCount: number; createdCount: number } {
+  if (baptismRows.length === 0) return { updatedCount: 0, createdCount: 0 };
+
+  const findMatch = <T extends { fullName: string; note: string }>(
+    list: T[],
+    row: ParsedBaptismRow
+  ): T | null => {
+    const targetName = normalizePersonName(row.fullName);
+    if (!targetName) return null;
+    const targetBirth = String(row.birthYear ?? '').trim();
+    const targetGender = String(row.gender ?? '').trim().toLowerCase();
+
+    let birthOnly: T | null = null;
+    const nameOnlyMatches: T[] = [];
+
+    for (const m of list) {
+      if (normalizePersonName(m.fullName) !== targetName) continue;
+      nameOnlyMatches.push(m);
+      const mb = parseBirthYearFromNote(m.note);
+      const mg = parseGenderFromNote(m.note).toLowerCase();
+      const sameBirth = Boolean(targetBirth && mb && targetBirth === mb);
+      const sameGender = Boolean(targetGender && mg && targetGender === mg);
+      if (sameBirth && sameGender) return m;
+      if (sameBirth && !birthOnly) birthOnly = m;
+    }
+
+    if (birthOnly) return birthOnly;
+    if (!targetBirth && nameOnlyMatches.length === 1) return nameOnlyMatches[0];
+    return null;
+  };
+
+  let updatedCount = 0;
+  let createdCount = 0;
+  let nextRowNum =
+    result.members.reduce((max, m) => Math.max(max, m.rowNumber), 0) + 1;
+
+  for (const row of baptismRows) {
+    const dateParts = normalizeBaptismDateToIso(row.baptismDate);
+    if (!dateParts.isoDate) continue;
+
+    const existingParsed = findMatch(result.members, row);
+    if (existingParsed) {
+      existingParsed.baptismDate = dateParts.isoDate;
+      if (row.birthYear && !parseBirthYearFromNote(existingParsed.note)) {
+        existingParsed.note = [existingParsed.note, `NS: ${row.birthYear}`]
+          .filter(Boolean)
+          .join(' · ');
+      }
+      if (row.gender && !parseGenderFromNote(existingParsed.note)) {
+        existingParsed.note = [existingParsed.note, row.gender]
+          .filter(Boolean)
+          .join(' · ');
+      }
+      updatedCount += 1;
+      continue;
+    }
+
+    const existingSaved = findMatch(existingMembers, row);
+    if (existingSaved) {
+      let mergedNote = existingSaved.note || '';
+      if (row.birthYear && !parseBirthYearFromNote(mergedNote)) {
+        mergedNote = [mergedNote, `NS: ${row.birthYear}`].filter(Boolean).join(' · ');
+      }
+      if (row.gender && !parseGenderFromNote(mergedNote)) {
+        mergedNote = [mergedNote, row.gender].filter(Boolean).join(' · ');
+      }
+      result.members.push({
+        rowNumber: nextRowNum++,
+        id: existingSaved.id,
+        isUpdate: true,
+        fullName: existingSaved.fullName,
+        group: existingSaved.group,
+        category: existingSaved.category,
+        baptismDate: dateParts.isoDate,
+        phone: existingSaved.phone || '',
+        note: mergedNote,
+        isActive: existingSaved.isActive !== false,
+      });
+      updatedCount += 1;
+      continue;
+    }
+
+    const noteParts: string[] = [];
+    if (row.birthYear) noteParts.push(`NS: ${row.birthYear}`);
+    if (row.gender) noteParts.push(row.gender);
+
+    result.members.push({
+      rowNumber: nextRowNum++,
+      id: createSafeId('m'),
+      isUpdate: false,
+      fullName: row.fullName,
+      group: 'Chưa phân tổ',
+      category: 'Mới',
+      baptismDate: dateParts.isoDate,
+      phone: '',
+      note: noteParts.join(' · '),
+      isActive: true,
+    });
+    createdCount += 1;
+  }
+
+  if (result.members.length > 0 && !result.detectedSheets.includes('members')) {
+    result.detectedSheets.unshift('members');
+  }
+  result.totalValidRows =
+    result.members.length + result.attendanceRows.length + result.targetRows.length;
+  result.hasBlockingErrors = result.totalValidRows === 0;
+
+  return { updatedCount, createdCount };
 }
 
 export async function parseImportFile(
@@ -1238,7 +1362,7 @@ export async function parseImportFile(
   const buffer = await file.arrayBuffer();
   const wb = XLSX.read(buffer, { type: 'array', cellDates: false });
 
-  // Scan optional Baptism staging sheets (kept strictly separate from Members)
+  // Scan optional Baptism sheets (merged automatically into Members)
   const baptismResult = parseBaptismSheets(XLSX, wb, file.name);
 
   // Auto-detect Google Sheets monthly summary workbooks: ONLY process sheets from Tháng 6..11
@@ -1259,6 +1383,7 @@ export async function parseImportFile(
       if (!res.detectedSheets.includes('baptism')) {
         res.detectedSheets.push('baptism');
       }
+      mergeBaptismRowsIntoMembers(res, baptismResult.rows, existingMembers);
     }
     if (baptismResult.issues.length > 0) {
       res.issues.push(...baptismResult.issues);
@@ -1709,7 +1834,7 @@ export async function parseImportFile(
     (iss) => iss.severity === 'error' && (iss.row === undefined || iss.row === 1)
   );
 
-  return {
+  const standardResult: ParsedImportResult = {
     fileName: file.name,
     detectedSheets,
     members: parsedMembers,
@@ -1722,4 +1847,8 @@ export async function parseImportFile(
     totalValidRows,
     hasBlockingErrors: hasHeaderError || totalValidRows === 0,
   };
+  if (baptismResult.rows.length > 0) {
+    mergeBaptismRowsIntoMembers(standardResult, baptismResult.rows, existingMembers);
+  }
+  return standardResult;
 }

@@ -42,6 +42,7 @@ import { BaptismCheckinModal } from './BaptismCheckinModal';
 import { FloatingQuickSearch } from './FloatingQuickSearch';
 import { MeetingCheckinModal } from './MeetingCheckinModal';
 import { getMemberStatusForMonth, makeMonthKey } from '../utils/memberTurnover';
+import { extractBaptismYear } from '../utils/baptismMatch';
 
 /** 5 core meetings shown in the monthly member detail popup (excludes NTT & NCSS). */
 const CORE_FIVE_MEETING_SPECS: { key: MeetingKey; label: string; bit: number }[] = [
@@ -120,7 +121,11 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   canEditGroup = () => true,
   onSaveMember,
 }) => {
-  const [viewMode, setViewMode] = useState<'week' | 'month'>('week');
+  const [viewMode, setViewMode] = useState<'week' | 'month' | 'year'>('week');
+  const [viewYear, setViewYear] = useState<number>(selectedYear);
+  useEffect(() => {
+    setViewYear(selectedYear);
+  }, [selectedYear]);
   const [groupFilter, setGroupFilter] = useState<string>(() =>
     roleReady && isLeader && assignedGroups.length > 0 ? assignedGroups[0] : 'ALL'
   );
@@ -332,14 +337,75 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     return totals;
   }, [filteredMembers, weekDoc]);
 
+  const availableYears = useMemo(() => {
+    const yrs = new Set<number>([2024, 2025, 2026, selectedYear, viewYear]);
+    Object.values(attendance).forEach((doc) => {
+      if (doc && typeof doc.year === 'number' && doc.year >= 2020 && doc.year <= 2040) {
+        yrs.add(doc.year);
+      }
+    });
+    members.forEach((m) => {
+      const y = Number(extractBaptismYear(m.baptismDate));
+      if (y >= 2020 && y <= 2040) yrs.add(y);
+    });
+    return Array.from(yrs).sort((a, b) => a - b);
+  }, [attendance, members, selectedYear, viewYear]);
+
+  const yearSummary = useMemo(() => {
+    const yrStr = String(viewYear);
+    const months = Array.from({ length: 12 }, (_, i) => ({
+      month: i + 1,
+      weeksCount: 0,
+      coreFiveTotal: 0,
+      baptizedMembers: [] as Member[],
+    }));
+
+    const memberIds = new Set(filteredMembers.map((m) => m.id));
+    Object.values(attendance).forEach((doc) => {
+      if (!doc || doc.year !== viewYear) return;
+      const bucket = months[doc.month - 1];
+      if (!bucket) return;
+      let weekHasAny = false;
+      Object.entries(doc.records || {}).forEach(([mid, mask]) => {
+        if (!memberIds.has(mid)) return;
+        const cnt = countCoreFiveMeetings(mask);
+        if (cnt > 0) {
+          bucket.coreFiveTotal += cnt;
+          weekHasAny = true;
+        }
+      });
+      if (weekHasAny || Object.keys(doc.records || {}).length > 0) {
+        bucket.weeksCount += 1;
+      }
+    });
+
+    const baptizedInYear: Member[] = [];
+    for (const m of filteredMembers) {
+      if (extractBaptismYear(m.baptismDate) !== yrStr) continue;
+      baptizedInYear.push(m);
+      const raw = String(m.baptismDate || '').trim();
+      const iso = raw.match(/^(\d{4})-(\d{1,2})/);
+      if (iso) {
+        const mm = Number(iso[2]);
+        if (mm >= 1 && mm <= 12) {
+          months[mm - 1].baptizedMembers.push(m);
+        }
+      }
+    }
+
+    const totalWeeks = months.reduce((s, m) => s + m.weeksCount, 0);
+    const totalCoreFive = months.reduce((s, m) => s + m.coreFiveTotal, 0);
+    return { months, totalWeeks, totalCoreFive, baptizedInYear };
+  }, [attendance, filteredMembers, viewYear]);
+
   return (
     <div className="space-y-4">
-      {/* Toolbar: Mode Tuần/Tháng + Date picker */}
-      <div className="bg-m3-surface-low rounded-2xl p-2.5 sm:p-3.5 space-y-2 sm:space-y-2.5 m3-transition">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          {/* Tuần/Tháng toggle */}
+      {/* Toolbar: Mode Tuần/Tháng/Năm + Date picker */}
+      <div className="bg-m3-surface-low rounded-2xl p-3 sm:p-4 space-y-2.5 sm:space-y-3 border border-m3-outline-variant/40 m3-transition">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-m3-outline-variant/40">
+          {/* Tuần/Tháng/Năm toggle */}
           <div className="flex items-center shrink-0">
-            <div className="inline-flex items-center p-0.5 bg-m3-surface-high rounded-full shrink-0">
+            <div className="inline-flex items-center p-0.5 bg-m3-surface-high rounded-full shrink-0 gap-0.5">
               <button
                 type="button"
                 onClick={() => setViewMode('week')}
@@ -364,10 +430,22 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 <span className="sm:hidden">Tháng</span>
                 <span className="hidden sm:inline">Theo tháng</span>
               </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('year')}
+                className={`min-h-[32px] px-2.5 sm:px-3 text-[0.6875rem] font-medium rounded-full m3-transition whitespace-nowrap ${
+                  viewMode === 'year'
+                    ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
+                    : 'text-m3-on-variant hover:text-m3-on-surface'
+                }`}
+              >
+                <span className="sm:hidden">Năm</span>
+                <span className="hidden sm:inline">Theo năm</span>
+              </button>
             </div>
           </div>
 
-          {/* Week / Month stepper */}
+          {/* Week / Month / Year stepper */}
           {viewMode === 'week' ? (
             <div className="flex items-center gap-1.5 min-w-0 w-full lg:w-auto flex-nowrap">
               <div className="inline-flex items-center rounded-full bg-m3-surface-high p-0.5 shrink-0">
@@ -434,7 +512,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 </button>
               </div>
             </div>
-          ) : (
+          ) : viewMode === 'month' ? (
             <div className="flex items-center gap-1.5 min-w-0 w-full lg:w-auto">
               <button
                 type="button"
@@ -455,6 +533,46 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <div className="inline-flex items-center rounded-full bg-m3-surface-high p-0.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setViewYear((y) => y - 1)}
+                  className="h-7 w-7 flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest m3-transition"
+                  aria-label="Năm trước"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <span className="px-2.5 text-xs font-semibold tabular-nums text-m3-on-surface select-none">
+                  Năm {viewYear}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setViewYear((y) => y + 1)}
+                  className="h-7 w-7 flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest m3-transition"
+                  aria-label="Năm sau"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                {availableYears.map((yr) => (
+                  <button
+                    key={yr}
+                    type="button"
+                    onClick={() => setViewYear(yr)}
+                    className={`min-h-[28px] px-2.5 rounded-full text-[0.6875rem] font-semibold tabular-nums m3-transition whitespace-nowrap ${
+                      yr === viewYear
+                        ? 'bg-m3-primary-container text-m3-on-primary-container'
+                        : 'bg-m3-surface text-m3-on-variant hover:bg-m3-surface-high hover:text-m3-on-surface'
+                    }`}
+                  >
+                    {yr}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </div>
@@ -638,7 +756,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
             );
           })()}
         </div>
-      ) : (
+      ) : viewMode === 'month' ? (
         /* Month Overview Matrix (select any week to jump directly into editing) */
         <div className="bg-m3-surface-low rounded-2xl overflow-hidden">
           <div className="px-4 py-3.5 border-b border-m3-outline-variant/60 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2">
@@ -814,6 +932,116 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
             </table>
           </div>
         </div>
+      ) : (
+        /* Year Overview (T1–T12 attendance + BT counts for viewYear) */
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div className="rounded-2xl bg-m3-surface-low border border-m3-outline-variant/40 p-3.5">
+              <div className="text-[0.65rem] font-semibold text-m3-on-variant">Thành viên</div>
+              <div className="mt-1 text-2xl font-bold tabular-nums text-m3-on-surface">
+                {filteredMembers.length}
+              </div>
+            </div>
+            <div className="rounded-2xl bg-m3-surface-low border border-m3-outline-variant/40 p-3.5">
+              <div className="text-[0.65rem] font-semibold text-m3-on-variant">Tuần có điểm danh</div>
+              <div className="mt-1 text-2xl font-bold tabular-nums text-m3-on-surface">
+                {yearSummary.totalWeeks}
+              </div>
+            </div>
+            <div className="rounded-2xl bg-m3-primary-container/70 border border-m3-primary/20 p-3.5">
+              <div className="text-[0.65rem] font-semibold text-m3-on-primary-container">
+                Lượt 5 buổi (PA–BC)
+              </div>
+              <div className="mt-1 text-2xl font-bold tabular-nums text-m3-on-primary-container">
+                {yearSummary.totalCoreFive}
+              </div>
+            </div>
+            <div className="rounded-2xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 p-3.5">
+              <div className="text-[0.65rem] font-semibold text-sky-800 dark:text-sky-200">
+                BT {viewYear}
+              </div>
+              <div className="mt-1 text-2xl font-bold tabular-nums text-sky-900 dark:text-sky-100">
+                {yearSummary.baptizedInYear.length}
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-m3-surface-low rounded-2xl border border-m3-outline-variant/40 overflow-hidden">
+            <div className="px-4 py-3 border-b border-m3-outline-variant/50 flex items-center justify-between gap-2 flex-wrap">
+              <h3 className="text-sm font-semibold text-m3-on-surface">
+                Tổng hợp theo tháng · Năm {viewYear}
+              </h3>
+              <span className="text-[0.65rem] text-m3-on-variant">
+                Nhấn vào một tháng để mở chi tiết
+              </span>
+            </div>
+            <div className="overflow-x-auto scroll-smooth-x">
+              <table className="w-full border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr className="bg-m3-surface border-b border-m3-outline-variant/50 text-m3-on-variant">
+                    <th className="text-left font-semibold px-4 py-2.5">Tháng</th>
+                    <th className="text-center font-semibold px-3 py-2.5">Số tuần</th>
+                    <th className="text-center font-semibold px-3 py-2.5">Lượt 5 buổi (PA–BC)</th>
+                    <th className="text-center font-semibold px-3 py-2.5">BT trong tháng</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-m3-outline-variant/40">
+                  {yearSummary.months.map((row) => (
+                    <tr
+                      key={row.month}
+                      onClick={() => {
+                        onSelectMonth(row.month);
+                        const wks = getWeeksInMonth(viewYear, row.month);
+                        if (wks.length > 0) onSelectWeekKey(wks[0].weekKey);
+                        setViewMode('month');
+                      }}
+                      className="cursor-pointer hover:bg-m3-surface/70 m3-transition"
+                    >
+                      <td className="px-4 py-2.5 font-semibold text-m3-primary whitespace-nowrap">
+                        Tháng {row.month}/{viewYear}
+                      </td>
+                      <td className="px-3 py-2.5 text-center font-mono tabular-nums text-m3-on-surface">
+                        {row.weeksCount || '—'}
+                      </td>
+                      <td className="px-3 py-2.5 text-center font-mono tabular-nums font-semibold text-m3-on-surface">
+                        {row.coreFiveTotal || '—'}
+                      </td>
+                      <td className="px-3 py-2.5 text-center">
+                        {row.baptizedMembers.length > 0 ? (
+                          <span className="inline-flex items-center rounded-full bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 px-2 py-0.5 text-[10px] font-semibold text-sky-800 dark:text-sky-200 tabular-nums">
+                            BT T{String(row.month).padStart(2, '0')}/{viewYear} ({row.baptizedMembers.length})
+                          </span>
+                        ) : (
+                          <span className="text-m3-on-variant/50">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {yearSummary.baptizedInYear.length > 0 && (
+            <div className="bg-m3-surface-low rounded-2xl border border-m3-outline-variant/40 p-4 space-y-2">
+              <div className="text-xs font-semibold text-sky-800 dark:text-sky-200">
+                Danh sách BT năm {viewYear} ({yearSummary.baptizedInYear.length})
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {yearSummary.baptizedInYear.map((m) => (
+                  <span
+                    key={m.id}
+                    className="inline-flex items-center gap-1 rounded-full bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 px-2.5 py-1 text-xs font-medium text-sky-900 dark:text-sky-100"
+                    title={`Báp-têm: ${m.baptismDate}`}
+                  >
+                    <span>{m.fullName}</span>
+                    <span className="text-[10px] opacity-75">({m.group})</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       {/* Pending Attendance Confirmation Bar (Xác nhận & Lưu / Hoàn lại) */}
@@ -887,7 +1115,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           </div>
         </div>
       )}
-      {viewMode === 'month' && (
+      {(viewMode === 'month' || viewMode === 'year') && (
         <FloatingQuickSearch
           query={searchQuery}
           onChangeQuery={setSearchQuery}

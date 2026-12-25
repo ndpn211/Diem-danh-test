@@ -387,7 +387,7 @@ function AppContent() {
         }`}
       >
         {/* M3 Top App Bar (compact tonal translucent header, rounded-full action pills) */}
-        <header className="print-hidden sticky top-0 z-20 bg-m3-bg/92 backdrop-blur-md pt-safe m3-transition">
+        <header className="print-hidden sticky top-0 z-20 bg-m3-bg/92 backdrop-blur-md border-b border-m3-outline-variant/40 pt-safe m3-transition">
           <div className="max-w-7xl mx-auto px-3 sm:px-6 min-h-[52px] md:min-h-[62px] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0 flex-1">
               {canAccessTabs && !isPasscodeViewer && allowedWorkspaces.length > 1 ? (

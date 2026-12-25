@@ -690,7 +690,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                       ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-200 dark:border-emerald-800/70'
                       : 'bg-m3-surface-low text-m3-on-surface border-m3-outline-variant/60'
                   }`}
-                  title={`${pill.label} (${scopeText}) — Tuần ${weekInfo.label}: ${pill.actual}/${pill.target} (${pill.source}). Chỉ hiện ở chế độ Theo tuần khi có mục tiêu (> 0).`}
+                  title={`${pill.label} (${scopeText}) — Tuần ${weekInfo.label}: đạt được ${pill.actual} / mục tiêu ${pill.target} (nguồn: ${pill.source}).`}
                 >
                   <span className="text-m3-on-variant font-medium">{pill.shortLabel}:</span>
                   <strong className="font-bold">
@@ -701,8 +701,8 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
             })}
           </div>
           <p className="text-[0.65rem] text-m3-on-variant/80 leading-snug px-0.5">
-            Chỉ hiện ở chế độ Theo tuần khi đã có mục tiêu (&gt; 0). Tỷ lệ thực tế / mục tiêu tuần (tự suy ra từ tháng/năm nếu chưa nhập riêng mục tiêu tuần)
-            {groupFilter !== 'ALL' ? ` · Đang lọc theo tổ ${groupFilter}.` : '.'}
+            Đạt được / mục tiêu tuần (VD: 15/20 là đạt được 15, mục tiêu 20; tương tự cho các mục còn lại).
+            {groupFilter !== 'ALL' ? ` · Đang lọc theo tổ ${groupFilter}.` : ''}
           </p>
         </div>
       )}

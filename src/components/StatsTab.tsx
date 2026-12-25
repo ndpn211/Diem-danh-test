@@ -27,6 +27,8 @@ import { useBackButton } from '../hooks/useBackButton';
 import { GroupChartExportModal } from './GroupChartExportModal';
 import { MonthlyReportExportModal } from './MonthlyReportExportModal';
 import { StatsCharts, StatsChartsPdfSheet } from './StatsCharts';
+import { PeriodEvaluationBlock } from './PeriodEvaluationBlock';
+import { buildPeriodStatsFromSnapshot } from '../utils/periodEvaluation';
 import {
   AnalyticsCategoryFilter,
   AnalyticsMetricKey,
@@ -304,6 +306,18 @@ export const StatsTab: React.FC<StatsTabProps> = ({
       attendance,
       targets,
     ]
+  );
+
+  const periodStats = useMemo(
+    () =>
+      buildPeriodStatsFromSnapshot({
+        snapshot,
+        mode,
+        selectedWeekKey,
+        selectedYear,
+        selectedMonth,
+      }),
+    [snapshot, mode, selectedWeekKey, selectedYear, selectedMonth]
   );
 
   const monthlyTurnover = useMemo(() => {
@@ -1364,6 +1378,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
           </div>
         )}
       </div>
+
+      {/* 3b. Per-Period Evaluation Table (strictly "Chưa có dữ liệu" when empty) */}
+      <PeriodEvaluationBlock stats={periodStats} />
 
       {/* 4. 3 Interactive Recharts Visualizations */}
       <StatsCharts

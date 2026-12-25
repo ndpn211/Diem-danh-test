@@ -756,6 +756,7 @@ function AppContent() {
                   members={store.members}
                   groups={allGroups}
                   attendance={store.attendance}
+                  targets={store.targets}
                   selectedWeekKey={selectedWeekKey}
                   onSelectWeekKey={setSelectedWeekKey}
                   selectedYear={selectedYear}

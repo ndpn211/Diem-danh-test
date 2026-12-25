@@ -22,6 +22,7 @@ import {
   MeetingKey,
   MEETINGS,
   Member,
+  TargetYearDoc,
 } from '../types';
 import {
   formatDateVN,
@@ -73,6 +74,7 @@ interface AttendanceTabProps {
   members: Member[];
   groups: string[];
   attendance: Record<string, AttendanceWeekDoc>;
+  targets?: Record<number, TargetYearDoc>;
   selectedWeekKey: string;
   onSelectWeekKey: (wk: string) => void;
   selectedYear: number;
@@ -99,6 +101,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   members,
   groups,
   attendance,
+  targets = {},
   selectedWeekKey,
   onSelectWeekKey,
   selectedYear,
@@ -335,6 +338,26 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     });
     return totals;
   }, [filteredMembers, weekDoc]);
+
+  const prayerWeeklyTarget = useMemo(() => {
+    const yearDoc = targets[weekInfo.year];
+    const pair =
+      groupFilter !== 'ALL'
+        ? yearDoc?.groupTargets?.[groupFilter]?.prayer
+        : yearDoc?.items?.prayer;
+    if (!pair) return 0;
+    if (typeof pair.weekly === 'number' && pair.weekly > 0) {
+      return Math.round(pair.weekly);
+    }
+    const weeksCount = getWeeksInMonth(weekInfo.year, weekInfo.month).length || 4;
+    if (typeof pair.monthly === 'number' && pair.monthly > 0) {
+      return Math.round(pair.monthly / weeksCount);
+    }
+    if (typeof pair.annual === 'number' && pair.annual > 0) {
+      return Math.round(pair.annual / 52);
+    }
+    return 0;
+  }, [targets, weekInfo.year, weekInfo.month, groupFilter]);
 
   const availableYears = useMemo(() => {
     const yrs = new Set<number>([2024, 2025, 2026, selectedYear, viewYear]);
@@ -624,6 +647,24 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           </div>
         )}
       </div>
+
+      {viewMode === 'week' && prayerWeeklyTarget > 0 && (
+        <div className="flex items-center">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold tabular-nums border ${
+              meetingTotals.prayer >= prayerWeeklyTarget
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-200 dark:border-emerald-800/70'
+                : 'bg-m3-surface-low text-m3-on-surface border-m3-outline-variant/60'
+            }`}
+            title={`Số người tham gia Cầu nguyện tuần ${weekInfo.label} so với mục tiêu tuần (${prayerWeeklyTarget})`}
+          >
+            <span className="text-m3-on-variant font-medium">Cầu nguyện:</span>
+            <strong className="font-bold">
+              {meetingTotals.prayer}/{prayerWeeklyTarget}
+            </strong>
+          </span>
+        </div>
+      )}
 
       {/* Empty state */}
       {filteredMembers.length === 0 ? (

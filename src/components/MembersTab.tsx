@@ -1878,55 +1878,57 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 </button>
               </div>
 
-              <label
-                className={`landscape:col-span-2 flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 landscape:py-2 landscape:self-end cursor-pointer m3-transition border ${
-                  form.inStudentDorm
-                    ? 'bg-amber-500/12 border-amber-600/35 dark:bg-amber-400/15 dark:border-amber-300/35'
-                    : 'bg-m3-surface-high border-transparent hover:bg-m3-surface-highest'
-                }`}
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-sm font-semibold text-m3-on-surface">
-                    <span>Đang ở Nhà Sinh Viên</span>
-                    <NsvBadge />
+              <div className="landscape:col-span-3 flex flex-col w-full gap-2">
+                <label
+                  className={`w-full flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 landscape:py-2 cursor-pointer m3-transition border ${
+                    form.inStudentDorm
+                      ? 'bg-amber-500/12 border-amber-600/35 dark:bg-amber-400/15 dark:border-amber-300/35'
+                      : 'bg-m3-surface-high border-transparent hover:bg-m3-surface-highest'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 text-sm font-semibold text-m3-on-surface">
+                      <span>Đang ở Nhà Sinh Viên</span>
+                      <NsvBadge />
+                    </div>
+                    <div className="text-[0.6875rem] text-m3-on-variant leading-tight mt-0.5 landscape:truncate">
+                      Độc lập với Phân loại (dùng cho cả sinh viên và người đi làm).
+                    </div>
                   </div>
-                  <div className="text-[0.6875rem] text-m3-on-variant leading-tight mt-0.5 landscape:truncate">
-                    Độc lập với Phân loại (dùng cho cả sinh viên và người đi làm).
-                  </div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={form.inStudentDorm}
-                  onChange={(e) => setForm({ ...form, inStudentDorm: e.target.checked })}
-                  className="h-5 w-5 rounded accent-amber-600 shrink-0"
-                />
-              </label>
+                  <input
+                    type="checkbox"
+                    checked={form.inStudentDorm}
+                    onChange={(e) => setForm({ ...form, inStudentDorm: e.target.checked })}
+                    className="h-5 w-5 rounded accent-amber-600 shrink-0"
+                  />
+                </label>
 
-              <label
-                className={`landscape:col-span-3 flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 landscape:py-2 cursor-pointer m3-transition border ${
-                  form.isStarUnlisted
-                    ? 'bg-slate-500/12 border-slate-500/40 dark:bg-slate-400/15 dark:border-slate-400/40'
-                    : 'bg-m3-surface-high border-transparent hover:bg-m3-surface-highest'
-                }`}
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-sm font-semibold text-m3-on-surface flex-wrap">
-                    <span>Thành viên phụ</span>
-                    <span className="inline-flex items-center rounded-full bg-slate-200/80 dark:bg-slate-700/70 px-1.5 py-[1px] text-[10px] font-semibold leading-none text-slate-700 dark:text-slate-200">
-                      * Phụ
-                    </span>
+                <label
+                  className={`w-full flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 landscape:py-2 cursor-pointer m3-transition border ${
+                    form.isStarUnlisted
+                      ? 'bg-slate-500/12 border-slate-500/40 dark:bg-slate-400/15 dark:border-slate-400/40'
+                      : 'bg-m3-surface-high border-transparent hover:bg-m3-surface-highest'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 text-sm font-semibold text-m3-on-surface flex-wrap">
+                      <span>Thành viên phụ</span>
+                      <span className="inline-flex items-center rounded-full bg-slate-200/80 dark:bg-slate-700/70 px-1.5 py-[1px] text-[10px] font-semibold leading-none text-slate-700 dark:text-slate-200">
+                        * Phụ
+                      </span>
+                    </div>
+                    <div className="text-[0.6875rem] text-m3-on-variant leading-tight mt-0.5">
+                      Ấu nhi, Thiếu nhi, chưa báp-têm — tách khỏi Thành viên chính và hiển thị ở tab Thành viên phụ.
+                    </div>
                   </div>
-                  <div className="text-[0.6875rem] text-m3-on-variant leading-tight mt-0.5">
-                    Ấu nhi, Thiếu nhi, chưa báp-têm — tách khỏi Thành viên chính và hiển thị ở tab Thành viên phụ.
-                  </div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={form.isStarUnlisted}
-                  onChange={(e) => setForm({ ...form, isStarUnlisted: e.target.checked })}
-                  className="h-5 w-5 rounded accent-slate-600 shrink-0"
-                />
-              </label>
+                  <input
+                    type="checkbox"
+                    checked={form.isStarUnlisted}
+                    onChange={(e) => setForm({ ...form, isStarUnlisted: e.target.checked })}
+                    className="h-5 w-5 rounded accent-slate-600 shrink-0"
+                  />
+                </label>
+              </div>
 
               {formError && (
                 <p className={`text-xs font-semibold landscape:col-span-3 ${formError.startsWith('⚠') ? 'rounded-xl border-2 border-red-500 bg-red-50 px-3 py-2 text-red-700 dark:bg-red-950/40 dark:text-red-300' : 'text-m3-error'}`}>

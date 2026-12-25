@@ -472,52 +472,50 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     <div className="space-y-2.5 sm:space-y-4 min-w-0 max-w-full overflow-x-clip">
       {/* Toolbar: Mode Tuần/Tháng/Năm + Date picker */}
       <div className="bg-m3-surface-low rounded-xl sm:rounded-2xl p-2 sm:p-4 space-y-2 sm:space-y-3 border border-m3-outline-variant/40 m3-transition min-w-0 overflow-hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-2.5 pb-2 sm:pb-2.5 border-b border-m3-outline-variant/40 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 sm:pb-2.5 border-b border-m3-outline-variant/40 min-w-0 max-w-full">
           {/* Tuần/Tháng/Năm toggle */}
-          <div className="flex items-center min-w-0 max-w-full">
-            <div className="flex flex-wrap items-center p-0.5 bg-m3-surface-high rounded-2xl sm:rounded-full gap-0.5 min-w-0 max-w-full">
-              <button
-                type="button"
-                onClick={() => setViewMode('week')}
-                className={`min-h-[30px] sm:min-h-[32px] px-2 sm:px-3 text-[clamp(0.65rem,2.6vw,0.75rem)] font-medium rounded-full m3-transition ${
-                  viewMode === 'week'
-                    ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
-                    : 'text-m3-on-variant hover:text-m3-on-surface'
-                }`}
-              >
-                <span className="sm:hidden">Tuần</span>
-                <span className="hidden sm:inline">Theo tuần</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('month')}
-                className={`min-h-[30px] sm:min-h-[32px] px-2 sm:px-3 text-[clamp(0.65rem,2.6vw,0.75rem)] font-medium rounded-full m3-transition ${
-                  viewMode === 'month'
-                    ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
-                    : 'text-m3-on-variant hover:text-m3-on-surface'
-                }`}
-              >
-                <span className="sm:hidden">Tháng</span>
-                <span className="hidden sm:inline">Theo tháng</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('year')}
-                className={`min-h-[30px] sm:min-h-[32px] px-2 sm:px-3 text-[clamp(0.65rem,2.6vw,0.75rem)] font-medium rounded-full m3-transition ${
-                  viewMode === 'year'
-                    ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
-                    : 'text-m3-on-variant hover:text-m3-on-surface'
-                }`}
-              >
-                <span className="sm:hidden">Năm</span>
-                <span className="hidden sm:inline">Theo năm</span>
-              </button>
-            </div>
+          <div className="inline-flex flex-row flex-nowrap items-center p-1 bg-m3-surface-high rounded-full gap-0.5 shrink-0 w-fit max-w-full overflow-x-auto">
+            <button
+              type="button"
+              onClick={() => setViewMode('week')}
+              className={`whitespace-nowrap shrink-0 min-h-[32px] px-3 md:px-3.5 py-1.5 text-sm font-medium rounded-full m3-transition ${
+                viewMode === 'week'
+                  ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
+                  : 'text-m3-on-variant hover:text-m3-on-surface'
+              }`}
+            >
+              <span className="sm:hidden">Tuần</span>
+              <span className="hidden sm:inline">Theo tuần</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('month')}
+              className={`whitespace-nowrap shrink-0 min-h-[32px] px-3 md:px-3.5 py-1.5 text-sm font-medium rounded-full m3-transition ${
+                viewMode === 'month'
+                  ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
+                  : 'text-m3-on-variant hover:text-m3-on-surface'
+              }`}
+            >
+              <span className="sm:hidden">Tháng</span>
+              <span className="hidden sm:inline">Theo tháng</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('year')}
+              className={`whitespace-nowrap shrink-0 min-h-[32px] px-3 md:px-3.5 py-1.5 text-sm font-medium rounded-full m3-transition ${
+                viewMode === 'year'
+                  ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
+                  : 'text-m3-on-variant hover:text-m3-on-surface'
+              }`}
+            >
+              <span className="sm:hidden">Năm</span>
+              <span className="hidden sm:inline">Theo năm</span>
+            </button>
           </div>
 
           {/* Week / Month / Year stepper */}
           {viewMode === 'week' ? (
-            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 w-full lg:w-auto flex-wrap">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0 max-w-full">
               <div className="inline-flex items-center rounded-full bg-m3-surface-high p-0.5 shrink-0">
                 <button
                   type="button"

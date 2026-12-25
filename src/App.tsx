@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
@@ -34,19 +34,44 @@ import { useTheme } from './hooks/useTheme';
 import { useBackButton, useTabBackNavigation } from './hooks/useBackButton';
 import { AttendanceTab } from './components/AttendanceTab';
 import { MembersTab } from './components/MembersTab';
-import { StatsTab } from './components/StatsTab';
-import { TargetsTab } from './components/TargetsTab';
-import { ReportsTab } from './components/ReportsTab';
-import { AccountModal } from './components/AccountModal';
-import { AccessSummaryModal } from './components/AccessSummaryModal';
-import { DisplaySettingsModal } from './components/DisplaySettingsModal';
 import { IosInstallBanner } from './components/IosInstallBanner';
-import { ExcelImportModal } from './components/ExcelImportModal';
-import { GoogleDriveBackupModal } from './components/GoogleDriveBackupModal';
-import { WestRegionReportModal } from './components/WestRegionReportModal';
 import { logAccessOncePerSession } from './services/accessLogService';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { ErrorBoundary } from './components/ErrorBoundary';
+
+const StatsTab = lazy(() =>
+  import('./components/StatsTab').then((m) => ({ default: m.StatsTab }))
+);
+const TargetsTab = lazy(() =>
+  import('./components/TargetsTab').then((m) => ({ default: m.TargetsTab }))
+);
+const ReportsTab = lazy(() =>
+  import('./components/ReportsTab').then((m) => ({ default: m.ReportsTab }))
+);
+const AccountModal = lazy(() =>
+  import('./components/AccountModal').then((m) => ({ default: m.AccountModal }))
+);
+const AccessSummaryModal = lazy(() =>
+  import('./components/AccessSummaryModal').then((m) => ({ default: m.AccessSummaryModal }))
+);
+const DisplaySettingsModal = lazy(() =>
+  import('./components/DisplaySettingsModal').then((m) => ({ default: m.DisplaySettingsModal }))
+);
+const ExcelImportModal = lazy(() =>
+  import('./components/ExcelImportModal').then((m) => ({ default: m.ExcelImportModal }))
+);
+const GoogleDriveBackupModal = lazy(() =>
+  import('./components/GoogleDriveBackupModal').then((m) => ({ default: m.GoogleDriveBackupModal }))
+);
+const WestRegionReportModal = lazy(() =>
+  import('./components/WestRegionReportModal').then((m) => ({ default: m.WestRegionReportModal }))
+);
+
+const TabLoadingFallback: React.FC = () => (
+  <div className="py-16 flex items-center justify-center">
+    <div className="w-7 h-7 rounded-full border-2 border-m3-primary/25 border-t-m3-primary animate-spin" />
+  </div>
+);
 
 const NAV_TABS: { id: TabId; label: string; shortLabel: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'attendance', label: 'Điểm danh', shortLabel: 'Điểm danh', icon: ClipboardCheck },
@@ -872,6 +897,7 @@ function AppContent() {
                 />
               )}
 
+              <Suspense fallback={<TabLoadingFallback />}>
               {activeTab === 'stats' && (
                 <StatsTab
                   members={churchReportMembers}
@@ -951,6 +977,7 @@ function AppContent() {
                   onToast={showToast}
                 />
               )}
+              </Suspense>
             </>
           )}
         </main>
@@ -999,126 +1026,132 @@ function AppContent() {
         </nav>
       )}
 
-      {/* Account & Sync & RBAC Manager Modal */}
-      <AccountModal
-        open={accountModalOpen}
-        onClose={() => setAccountModalOpen(false)}
-        user={user}
-        workspace={workspace}
-        activeWorkspaceId={activeWorkspaceId}
-        activeWorkspaceName={activeWorkspaceName}
-        workspaceNames={workspaceNames}
-        viewerPasswords={viewerPasswords}
-        syncStatus={syncStatus}
-        isAdmin={isAdmin}
-        isSuperAdmin={isSuperAdmin}
-        isLeader={isLeader}
-        isViewer={isViewer}
-        isPasscodeViewer={isPasscodeViewer}
-        viewerPassword={viewerPassword}
-        isUnauthorized={isUnauthorized}
-        assignedGroups={assignedGroups}
-        allGroups={allGroups}
-        userPermissions={userPermissions}
-        onSignIn={handleSignIn}
-        onSignOut={handleSignOut}
-        onExitPasscodeViewer={exitPasscodeViewer}
-        onSaveViewerPassword={saveViewerPassword}
-        onSaveWorkspacePassword={saveWorkspacePassword}
-        onSaveWorkspaceName={saveWorkspaceName}
-        onSaveUserPermission={saveUserPermission}
-        onDeleteUserPermission={deleteUserPermission}
-        onOpenDisplaySettings={() => {
-          setAccountModalOpen(false);
-          setDisplayModalOpen(true);
-        }}
-        onOpenExcelImport={() => {
-          setAccountModalOpen(false);
-          setExcelModalOpen(true);
-        }}
-        onOpenDriveBackup={
-          isAdmin && !isViewer && !isPasscodeViewer
-            ? () => {
-                setAccountModalOpen(false);
-                setDriveBackupModalOpen(true);
-              }
-            : undefined
-        }
-        onOpenWestRegionReport={
-          canExportWestRegion
-            ? () => {
-                setAccountModalOpen(false);
-                setWestRegionModalOpen(true);
-              }
-            : undefined
-        }
-      />
+      <Suspense fallback={null}>
+        {/* Account & Sync & RBAC Manager Modal */}
+        {accountModalOpen && (
+          <AccountModal
+            open={accountModalOpen}
+            onClose={() => setAccountModalOpen(false)}
+            user={user}
+            workspace={workspace}
+            activeWorkspaceId={activeWorkspaceId}
+            activeWorkspaceName={activeWorkspaceName}
+            workspaceNames={workspaceNames}
+            viewerPasswords={viewerPasswords}
+            syncStatus={syncStatus}
+            isAdmin={isAdmin}
+            isSuperAdmin={isSuperAdmin}
+            isLeader={isLeader}
+            isViewer={isViewer}
+            isPasscodeViewer={isPasscodeViewer}
+            viewerPassword={viewerPassword}
+            isUnauthorized={isUnauthorized}
+            assignedGroups={assignedGroups}
+            allGroups={allGroups}
+            userPermissions={userPermissions}
+            onSignIn={handleSignIn}
+            onSignOut={handleSignOut}
+            onExitPasscodeViewer={exitPasscodeViewer}
+            onSaveViewerPassword={saveViewerPassword}
+            onSaveWorkspacePassword={saveWorkspacePassword}
+            onSaveWorkspaceName={saveWorkspaceName}
+            onSaveUserPermission={saveUserPermission}
+            onDeleteUserPermission={deleteUserPermission}
+            onOpenDisplaySettings={() => {
+              setAccountModalOpen(false);
+              setDisplayModalOpen(true);
+            }}
+            onOpenExcelImport={() => {
+              setAccountModalOpen(false);
+              setExcelModalOpen(true);
+            }}
+            onOpenDriveBackup={
+              isAdmin && !isViewer && !isPasscodeViewer
+                ? () => {
+                    setAccountModalOpen(false);
+                    setDriveBackupModalOpen(true);
+                  }
+                : undefined
+            }
+            onOpenWestRegionReport={
+              canExportWestRegion
+                ? () => {
+                    setAccountModalOpen(false);
+                    setWestRegionModalOpen(true);
+                  }
+                : undefined
+            }
+          />
+        )}
 
-      {/* Admin-only Excel (.xlsx / .csv) Batch Import Modal */}
-      {isAdmin && (
-        <ExcelImportModal
-          open={excelModalOpen}
-          onClose={() => setExcelModalOpen(false)}
-          existingMembers={store.members}
-          workspaceLabel={activeWorkspaceName}
-          otherWorkspaces={otherWorkspaces}
-          existingAttendanceCount={Object.keys(store.attendance).length}
-          existingTargetsCount={Object.keys(store.targets).length}
-          onRunImport={importExcelData}
-          onToast={showToast}
-        />
-      )}
+        {/* Admin-only Excel (.xlsx / .csv) Batch Import Modal */}
+        {isAdmin && excelModalOpen && (
+          <ExcelImportModal
+            open={excelModalOpen}
+            onClose={() => setExcelModalOpen(false)}
+            existingMembers={store.members}
+            workspaceLabel={activeWorkspaceName}
+            otherWorkspaces={otherWorkspaces}
+            existingAttendanceCount={Object.keys(store.attendance).length}
+            existingTargetsCount={Object.keys(store.targets).length}
+            onRunImport={importExcelData}
+            onToast={showToast}
+          />
+        )}
 
-      {/* Admin-only Google Drive Backup, Restore & Client-Side Diff Modal */}
-      {isAdmin && !isViewer && !isPasscodeViewer && (
-        <GoogleDriveBackupModal
-          open={driveBackupModalOpen}
-          onClose={() => setDriveBackupModalOpen(false)}
-          workspace={workspace}
-          userEmail={user?.email || ''}
-          store={store}
-          onRestore={restoreFromBackup}
-          onToast={showToast}
-        />
-      )}
+        {/* Admin-only Google Drive Backup, Restore & Client-Side Diff Modal */}
+        {isAdmin && !isViewer && !isPasscodeViewer && driveBackupModalOpen && (
+          <GoogleDriveBackupModal
+            open={driveBackupModalOpen}
+            onClose={() => setDriveBackupModalOpen(false)}
+            workspace={workspace}
+            userEmail={user?.email || ''}
+            store={store}
+            onRestore={restoreFromBackup}
+            onToast={showToast}
+          />
+        )}
 
-      {/* Admin-only Access Summary Modal (1 getDoc on open, no real-time listener) */}
-      {canViewAccessSummary && (
-        <AccessSummaryModal
-          isOpen={accessModalOpen}
-          onClose={() => setAccessModalOpen(false)}
-        />
-      )}
+        {/* Admin-only Access Summary Modal (1 getDoc on open, no real-time listener) */}
+        {canViewAccessSummary && accessModalOpen && (
+          <AccessSummaryModal
+            isOpen={accessModalOpen}
+            onClose={() => setAccessModalOpen(false)}
+          />
+        )}
 
-      {/* Super Admin & Designated Full-Region Admin: West Region Combined Report (PDF & Excel) */}
-      {canExportWestRegion && (
-        <WestRegionReportModal
-          open={westRegionModalOpen}
-          onClose={() => setWestRegionModalOpen(false)}
-          defaultYear={selectedYear}
-          defaultMonth={selectedMonth}
-          workspaceNames={workspaceNames}
-          activeWorkspaceId={activeWorkspaceId}
-          activeStore={{
-            members: churchReportMembers,
-            attendance: store.attendance,
-            targets: store.targets,
-          }}
-          onToast={showToast}
-        />
-      )}
+        {/* Super Admin & Designated Full-Region Admin: West Region Combined Report (Excel) */}
+        {canExportWestRegion && westRegionModalOpen && (
+          <WestRegionReportModal
+            open={westRegionModalOpen}
+            onClose={() => setWestRegionModalOpen(false)}
+            defaultYear={selectedYear}
+            defaultMonth={selectedMonth}
+            workspaceNames={workspaceNames}
+            activeWorkspaceId={activeWorkspaceId}
+            activeStore={{
+              members: churchReportMembers,
+              attendance: store.attendance,
+              targets: store.targets,
+            }}
+            onToast={showToast}
+          />
+        )}
 
-      {/* Display & Font Size Settings Modal */}
-      <DisplaySettingsModal
-        open={displayModalOpen}
-        onClose={() => setDisplayModalOpen(false)}
-        prefs={displayPrefs}
-        onIncreaseFont={increaseFont}
-        onDecreaseFont={decreaseFont}
-        onSetFontScale={setFontScale}
-        onUpdatePrefs={updatePrefs}
-        onResetPrefs={resetPrefs}
-      />
+        {/* Display & Font Size Settings Modal */}
+        {displayModalOpen && (
+          <DisplaySettingsModal
+            open={displayModalOpen}
+            onClose={() => setDisplayModalOpen(false)}
+            prefs={displayPrefs}
+            onIncreaseFont={increaseFont}
+            onDecreaseFont={decreaseFont}
+            onSetFontScale={setFontScale}
+            onUpdatePrefs={updatePrefs}
+            onResetPrefs={resetPrefs}
+          />
+        )}
+      </Suspense>
 
       {/* Custom M3 Workspace Picker Modal (avoids Android dark native select popup) */}
       {workspacePickerOpen && canAccessTabs && !isPasscodeViewer && allowedWorkspaces.length > 1 && (

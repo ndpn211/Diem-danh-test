@@ -153,6 +153,14 @@
     -webkit-overflow-scrolling: touch;
   }
 
+  /* Keep header/bottom-nav blur & desktop identical, only skip heavy full-screen blur on mobile modal scrims */
+  @media (max-width: 639px) {
+    .fixed.inset-0 {
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+    }
+  }
+
   td,
   th,
   button,

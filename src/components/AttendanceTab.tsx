@@ -691,15 +691,26 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                   title={`${pill.label} (${scopeText}) — Tuần ${weekInfo.label}: đạt được ${pill.actual} / mục tiêu ${pill.target} (nguồn: ${pill.source}).`}
                 >
                   <span className="text-m3-on-variant font-medium">{pill.shortLabel}:</span>
-                  <strong className="font-bold">
-                    {pill.actual}/{pill.target}
-                  </strong>
+                  <span className="inline-flex items-center">
+                    <strong className="font-bold text-m3-on-surface tabular-nums">
+                      {pill.actual}
+                    </strong>
+                    <span className="text-m3-on-variant/60">/</span>
+                    <span className="font-semibold text-amber-600 dark:text-amber-400 tabular-nums">
+                      {pill.target}
+                    </span>
+                  </span>
                 </span>
               );
             })}
           </div>
           <p className="text-[clamp(0.625rem,2.4vw,0.6875rem)] text-m3-on-variant/80 leading-snug px-0.5 break-words min-w-0">
-            Ghi chú: Đây là số đạt được so với mục tiêu tuần
+            Ghi chú: Đây là{' '}
+            <span className="font-semibold text-m3-on-surface">số đạt được</span>{' '}
+            so với{' '}
+            <span className="font-semibold text-amber-600 dark:text-amber-400">
+              mục tiêu tuần
+            </span>
             {groupFilter !== 'ALL' ? ` · Đang lọc theo tổ ${groupFilter}.` : ''}
           </p>
         </div>

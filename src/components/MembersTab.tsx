@@ -360,23 +360,33 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const getEffectiveStatus = (m: Member): MembershipStatus =>
     getMemberStatusForMonth(m, filterMonthKey);
 
+  const baptismInfoByMember = useMemo(() => {
+    const map = new Map<string, ResolvedMemberBaptism>();
+    for (const m of members) {
+      map.set(m.id, resolveMemberBaptism(m, baptismPreviewRows));
+    }
+    return map;
+  }, [members, baptismPreviewRows]);
+
   const statusCounts = useMemo(() => {
     let active = 0;
     let joined = 0;
     let left = 0;
     for (const m of baseFilteredMembers) {
       const st = getMemberStatusForMonth(m, filterMonthKey);
+      const baptizedThisMonth = baptismInfoByMember.get(m.id)?.monthKey === filterMonthKey;
       if (st === 'new_transfer') {
         joined += 1;
         active += 1;
       } else if (st === 'left') {
+        if (baptizedThisMonth) active += 1;
         left += 1;
       } else {
         active += 1;
       }
     }
     return { active, joined, left };
-  }, [baseFilteredMembers, filterMonthKey]);
+  }, [baseFilteredMembers, filterMonthKey, baptismInfoByMember]);
 
   const memberMeetingMaskInMonth = useMemo(() => {
     const map = new Map<string, number>();
@@ -437,14 +447,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     [canReviewDuplicates, members, workspaceLabel, otherWorkspaces]
   );
   useBackButton(dupModalMemberId !== null, () => setDupModalMemberId(null));
-
-  const baptismInfoByMember = useMemo(() => {
-    const map = new Map<string, ResolvedMemberBaptism>();
-    for (const m of members) {
-      map.set(m.id, resolveMemberBaptism(m, baptismPreviewRows));
-    }
-    return map;
-  }, [members, baptismPreviewRows]);
 
   const baptismCounts = useMemo(() => {
     let has = 0;
@@ -1104,14 +1106,28 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               type="button"
               onClick={() => setBaptismFilter((prev) => (prev === 'HAS' ? 'ALL' : 'HAS'))}
               className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition ${
-                baptismFilter === 'HAS' || baptismFilter === 'MONTH' || baptismFilter.startsWith('YEAR:')
+                baptismFilter === 'HAS' || baptismFilter.startsWith('YEAR:')
                   ? 'bg-sky-600 text-white'
                   : 'bg-sky-50 text-sky-800 border border-sky-200 dark:bg-sky-950/40 dark:text-sky-200 dark:border-sky-800/70'
               }`}
               title="Bấm để lọc thành viên đã báp-têm"
             >
-              Đã báp-têm ({baptismCounts.has})
+              BT ({baptismCounts.has})
             </button>
+            {(baptismCounts.inCurrentMonth > 0 || baptismFilter === 'MONTH') && (
+              <button
+                type="button"
+                onClick={() => setBaptismFilter((prev) => (prev === 'MONTH' ? 'ALL' : 'MONTH'))}
+                className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition ${
+                  baptismFilter === 'MONTH'
+                    ? 'bg-sky-600 text-white'
+                    : 'bg-sky-50 text-sky-800 border border-sky-200 dark:bg-sky-950/40 dark:text-sky-200 dark:border-sky-800/70'
+                }`}
+                title={`Bấm để lọc thành viên báp-têm Tháng ${filterMonth}/${filterYear}`}
+              >
+                BT T{filterMonth}/{filterYear} ({baptismCounts.inCurrentMonth})
+              </button>
+            )}
             {duplicateIndex.size > 0 && (
               <button
                 type="button"
@@ -2376,12 +2392,12 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                       <option value="NONE">Chưa báp-têm ({baptismCounts.none})</option>
                       {(baptismCounts.inCurrentMonth > 0 || baptismFilter === 'MONTH') && (
                         <option value="MONTH">
-                          Báp-têm T{filterMonth}/{filterYear} ({baptismCounts.inCurrentMonth})
+                          BT T{filterMonth}/{filterYear} ({baptismCounts.inCurrentMonth})
                         </option>
                       )}
                       {baptismCounts.byYear.map(([yr, cnt]) => (
                         <option key={yr} value={`YEAR:${yr}`}>
-                          Báp-têm {yr} ({cnt})
+                          BT {yr} ({cnt})
                         </option>
                       ))}
                     </select>

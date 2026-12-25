@@ -7,9 +7,9 @@ import {
 } from './duplicates';
 
 export interface BaptismBadgeInfo {
-  /** Compact card label, e.g. "Báp-têm 2026". */
+  /** Compact card label, e.g. "BT 2026". */
   label: string;
-  /** Month-detailed label for Baptism filter mode, e.g. "Báp-têm T11/2026". */
+  /** Month-detailed label for Baptism filter mode, e.g. "BT T11/2026". */
   monthLabel?: string;
   /** Full tooltip text, e.g. "Báp-têm: 29/11/2026". */
   title: string;
@@ -17,8 +17,8 @@ export interface BaptismBadgeInfo {
 
 /**
  * Formats a baptism date string (YYYY-MM-DD, DD/MM/YYYY, MM/YYYY, or YYYY)
- * into a compact badge label ("Báp-têm YYYY"), monthLabel ("Báp-têm TMM/YYYY"),
- * and a detailed tooltip.
+ * into a compact badge label ("BT YYYY"), monthLabel ("BT TMM/YYYY"),
+ * and a detailed tooltip ("Báp-têm: DD/MM/YYYY").
  */
 export function formatBaptismBadge(baptismDate: string | undefined): BaptismBadgeInfo | null {
   const raw = String(baptismDate ?? '').trim();
@@ -31,8 +31,8 @@ export function formatBaptismBadge(baptismDate: string | undefined): BaptismBadg
     const dd = d.padStart(2, '0');
     const mm = m.padStart(2, '0');
     return {
-      label: `Báp-têm ${y}`,
-      monthLabel: `Báp-têm T${mm}/${y}`,
+      label: `BT ${y}`,
+      monthLabel: `BT T${mm}/${y}`,
       title: `Báp-têm: ${dd}/${mm}/${y}`,
     };
   }
@@ -44,8 +44,8 @@ export function formatBaptismBadge(baptismDate: string | undefined): BaptismBadg
     const dd = d.padStart(2, '0');
     const mm = m.padStart(2, '0');
     return {
-      label: `Báp-têm ${y}`,
-      monthLabel: `Báp-têm T${mm}/${y}`,
+      label: `BT ${y}`,
+      monthLabel: `BT T${mm}/${y}`,
       title: `Báp-têm: ${dd}/${mm}/${y}`,
     };
   }
@@ -56,8 +56,8 @@ export function formatBaptismBadge(baptismDate: string | undefined): BaptismBadg
     const [, y, m] = isoMonth;
     const mm = m.padStart(2, '0');
     return {
-      label: `Báp-têm ${y}`,
-      monthLabel: `Báp-têm T${mm}/${y}`,
+      label: `BT ${y}`,
+      monthLabel: `BT T${mm}/${y}`,
       title: `Báp-têm: ${mm}/${y}`,
     };
   }
@@ -68,8 +68,8 @@ export function formatBaptismBadge(baptismDate: string | undefined): BaptismBadg
     const [, m, y] = vnMonth;
     const mm = m.padStart(2, '0');
     return {
-      label: `Báp-têm ${y}`,
-      monthLabel: `Báp-têm T${mm}/${y}`,
+      label: `BT ${y}`,
+      monthLabel: `BT T${mm}/${y}`,
       title: `Báp-têm: ${mm}/${y}`,
     };
   }
@@ -79,13 +79,13 @@ export function formatBaptismBadge(baptismDate: string | undefined): BaptismBadg
   if (yearMatch) {
     const y = yearMatch[1];
     return {
-      label: `Báp-têm ${y}`,
+      label: `BT ${y}`,
       title: `Báp-têm: ${raw}`,
     };
   }
 
   return {
-    label: `Báp-têm ${raw}`,
+    label: `BT ${raw}`,
     title: `Báp-têm: ${raw}`,
   };
 }

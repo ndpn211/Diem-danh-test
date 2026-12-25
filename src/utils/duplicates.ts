@@ -119,7 +119,7 @@ export function describeDuplicate(info: DuplicateInfo): string {
   const parts: string[] = [];
   if (info.inSameList) parts.push('Trùng tên trong danh sách');
   if (info.otherWorkspaces.length > 0) parts.push(`Trùng tên tại: ${info.otherWorkspaces.join(', ')}`);
-  return parts.join(' · ') + (info.strong ? ' (trùng cả năm sinh + giới tính)' : '');
+  return parts.join(' · ');
 }
 
 /** Find matches for a candidate (add/edit/import) against all known members. */

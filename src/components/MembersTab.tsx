@@ -1431,7 +1431,10 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                       )}
                     </div>
                     {dup && (
-                      <div className="min-w-0 text-[0.65rem] font-bold leading-tight text-red-600 dark:text-red-400 break-words">
+                      <div
+                        className="min-w-0 text-[0.65rem] font-bold leading-tight text-red-600 dark:text-red-400 break-words"
+                        title={describeDuplicate(dup) + (dup.strong ? ' (trùng cả năm sinh + giới tính)' : '')}
+                      >
                         ⚠ {describeDuplicate(dup)}
                       </div>
                     )}

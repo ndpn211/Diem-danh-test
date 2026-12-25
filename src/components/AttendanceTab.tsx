@@ -701,7 +701,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
             })}
           </div>
           <p className="text-[0.65rem] text-m3-on-variant/80 leading-snug px-0.5">
-            Đạt được / mục tiêu tuần (VD: 15/20 là đạt được 15, mục tiêu 20; tương tự cho các mục còn lại).
+            Số đạt được trên mục tiêu tuần.
             {groupFilter !== 'ALL' ? ` · Đang lọc theo tổ ${groupFilter}.` : ''}
           </p>
         </div>

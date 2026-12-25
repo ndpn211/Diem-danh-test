@@ -1335,7 +1335,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
         <div className="px-4 sm:px-5 py-3.5 border-b border-m3-outline-variant/60 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
           <div className="min-w-0">
             <h2 className="text-sm sm:text-base font-bold text-m3-on-surface">
-              Bảng so sánh chi tiết — {snapshot.periodLabel}
+              1. Bảng so sánh chi tiết — {snapshot.periodLabel}
             </h2>
             <p className="mt-0.5 text-[0.65rem] sm:text-xs text-m3-on-variant">
               {categoryLabel} · {groupLabel} · {kpiListSummary.netListCount} thành viên

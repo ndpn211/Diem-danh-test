@@ -126,7 +126,7 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
         <div className="xl:col-span-7 bg-m3-surface-low rounded-2xl p-4 sm:p-5 flex flex-col min-w-0 m3-transition">
           <div className="mb-3">
             <h3 className="text-sm sm:text-[0.9375rem] font-bold text-m3-on-surface">
-              1. So sánh {snapshot.periodLabel} {showCompare ? `vs ${snapshot.prevPeriodLabel}` : ''}
+              3. So sánh {snapshot.periodLabel} {showCompare ? `vs ${snapshot.prevPeriodLabel}` : ''}
             </h3>
             <p className="text-[0.65rem] sm:text-xs text-m3-on-variant mt-0.5">
               {showCompare
@@ -233,7 +233,7 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
         <div className="xl:col-span-5 bg-m3-surface-low rounded-2xl p-4 sm:p-5 flex flex-col min-w-0 m3-transition">
           <div className="mb-3">
             <h3 className="text-sm sm:text-[0.9375rem] font-bold text-m3-on-surface">
-              3. Cơ cấu &amp; tỷ lệ đóng góp theo nhóm
+              4. Cơ cấu &amp; tỷ lệ đóng góp theo nhóm
             </h3>
             <p className="text-[0.65rem] sm:text-xs text-m3-on-variant mt-0.5">
               {snapshot.pieBasis === 'attendance'
@@ -317,7 +317,7 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-3 mb-3">
           <div>
             <h3 className="text-sm sm:text-[0.9375rem] font-bold text-m3-on-surface">
-              2. Xu hướng tham dự theo thời gian
+              5. Xu hướng tham dự theo thời gian
             </h3>
             <p className="text-[0.65rem] sm:text-xs text-m3-on-variant mt-0.5">
               {snapshot.trendSubtitle} · Chọn hạng mục bên dưới để bật/tắt đường biểu diễn.
@@ -457,7 +457,7 @@ export const StatsCharts: React.FC<StatsChartsProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5">
           <div>
             <h3 className="text-sm sm:text-[0.9375rem] font-bold text-m3-on-surface">
-              4. So sánh Tư gia, Nhóm tổ &amp; Bàn-Chúa theo tất cả các tuần
+              6. So sánh Tư gia, Nhóm tổ &amp; Bàn-Chúa theo tất cả các tuần
             </h3>
             <p className="text-[0.65rem] sm:text-xs text-m3-on-variant mt-0.5">
               Đối chiếu từng tuần của <strong>{coreCompare.monthLabel}</strong> với{' '}

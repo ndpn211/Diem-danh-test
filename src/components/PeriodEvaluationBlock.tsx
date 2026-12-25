@@ -38,10 +38,10 @@ export const PeriodEvaluationBlock: React.FC<{ stats?: PeriodStats | null }> = (
 
   return (
     <div className="bg-m3-surface-low rounded-2xl overflow-hidden m3-transition">
-      <div className="px-4 sm:px-5 py-3.5 border-b border-m3-outline-variant/60 space-y-2">
+      <div className="px-4 sm:px-5 py-3 border-b border-m3-outline-variant/60 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm sm:text-base font-bold text-m3-on-surface">
-            Bảng đánh giá theo kỳ — {evalData.periodLabel}
+            2. Bảng đánh giá theo kỳ — {evalData.periodLabel}
           </h2>
           <span className="inline-flex items-center rounded-full bg-m3-surface-high px-2.5 py-0.5 text-[0.65rem] sm:text-xs font-medium text-m3-on-variant tabular-nums">
             Độ phủ: {evalData.coverageText}
@@ -73,23 +73,20 @@ export const PeriodEvaluationBlock: React.FC<{ stats?: PeriodStats | null }> = (
       </div>
 
       {!evalData.hasData && rankedRows.length === 0 ? (
-        <div className="p-4 sm:p-5">
+        <div className="p-3 sm:p-4">
           <div className="rounded-xl border border-dashed border-m3-outline-variant p-4 text-center text-sm text-m3-on-variant">
             Chưa có dữ liệu
           </div>
         </div>
       ) : (
-        <div className="w-full overflow-x-auto scroll-smooth-x p-3 sm:p-4">
-          <table className="w-full min-w-[660px] text-xs sm:text-sm text-left border-collapse">
+        <div className="w-full overflow-x-auto scroll-smooth-x p-2.5 sm:p-3.5">
+          <table className="w-full table-auto text-xs sm:text-sm text-left border-collapse">
             <thead>
               <tr className="border-b border-m3-outline-variant/60 text-[0.65rem] sm:text-xs uppercase tracking-wide text-m3-on-variant">
-                <th className="px-3 py-2 w-14 text-center font-semibold">STT</th>
-                <th className="px-3 py-2 font-semibold">Nội dung</th>
-                <th className="px-3 py-2 font-semibold text-right">TB</th>
-                <th className="px-3 py-2 font-semibold text-right">Tổng</th>
-                <th className="px-3 py-2 font-semibold text-right">Biến động</th>
-                <th className="px-3 py-2 font-semibold">Đánh giá</th>
-                <th className="px-3 py-2 font-semibold">Việc cần làm</th>
+                <th className="w-10 px-2.5 py-2 text-center font-semibold">STT</th>
+                <th className="w-36 sm:w-44 px-2.5 py-2 font-semibold">Nội dung</th>
+                <th className="w-28 sm:w-32 px-2.5 py-2 font-semibold whitespace-nowrap">Đánh giá</th>
+                <th className="min-w-[220px] px-2.5 py-2 font-semibold">Việc cần làm</th>
               </tr>
             </thead>
             <tbody>
@@ -98,10 +95,10 @@ export const PeriodEvaluationBlock: React.FC<{ stats?: PeriodStats | null }> = (
                   key={`${evalData.periodKey}-${r.metricId}`}
                   className="border-b last:border-b-0 border-m3-outline-variant/40 hover:bg-m3-surface-high/40 m3-transition"
                 >
-                  <td className="px-3 py-2.5 text-center font-semibold tabular-nums text-m3-on-surface whitespace-nowrap">
+                  <td className="w-10 px-2.5 py-2 text-center font-semibold tabular-nums text-m3-on-surface whitespace-nowrap align-top">
                     {r.stt}
                   </td>
-                  <td className="px-3 py-2.5 font-semibold text-m3-on-surface whitespace-nowrap">
+                  <td className="w-36 sm:w-44 px-2.5 py-2 font-medium text-m3-on-surface align-top">
                     <span>{r.metricName}</span>
                     {sortBy !== 'default' && (
                       <span
@@ -112,26 +109,7 @@ export const PeriodEvaluationBlock: React.FC<{ stats?: PeriodStats | null }> = (
                       </span>
                     )}
                   </td>
-                  <td className="px-3 py-2.5 text-right tabular-nums text-m3-on-surface whitespace-nowrap">
-                    {r.avgText}
-                  </td>
-                  <td className="px-3 py-2.5 text-right tabular-nums text-m3-on-surface whitespace-nowrap">
-                    {r.totalText}
-                  </td>
-                  <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">
-                    <span
-                      className={
-                        r.statusTone === 'strong-down' || r.statusTone === 'down'
-                          ? 'font-semibold text-m3-error'
-                          : r.statusTone === 'up'
-                            ? 'font-semibold text-m3-primary'
-                            : 'text-m3-on-variant'
-                      }
-                    >
-                      {r.deltaText}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2.5 whitespace-nowrap">
+                  <td className="w-28 sm:w-32 px-2.5 py-2 whitespace-nowrap align-top">
                     <span
                       className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[0.65rem] sm:text-xs font-semibold ${statusBadgeClass(
                         r.statusTone
@@ -140,7 +118,9 @@ export const PeriodEvaluationBlock: React.FC<{ stats?: PeriodStats | null }> = (
                       {r.statusLabel}
                     </span>
                   </td>
-                  <td className="px-3 py-2.5 text-m3-on-variant">{r.actionText}</td>
+                  <td className="min-w-[220px] px-2.5 py-2 text-m3-on-variant whitespace-normal leading-snug align-top">
+                    {r.actionText}
+                  </td>
                 </tr>
               ))}
             </tbody>

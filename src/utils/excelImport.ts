@@ -13,7 +13,7 @@ import {
 } from '../types';
 import { buildWeekKey, getTodayWeekKey, getWeekInfoFromDate, getWeekInfoFromKey } from './dates';
 
-export type ImportSheetType = 'members' | 'attendance' | 'targets';
+export type ImportSheetType = 'members' | 'attendance' | 'targets' | 'baptism';
 
 export interface ImportIssue {
   sheet: string;
@@ -58,6 +58,15 @@ export interface ParsedTargetRow {
   monthly: number;
 }
 
+export interface ParsedBaptismRow {
+  sheet: string;
+  rowNumber: number;
+  fullName: string;
+  birthYear: string; // 4-digit year string or ''
+  gender: string; // 'Nam' | 'Nữ' | ''
+  baptismDate: string; // 'DD/MM/YYYY' | 'MM/YYYY' | 'YYYY' | ''
+}
+
 export interface ExcludedStarMember {
   sheet: string;
   rowNumber: number;
@@ -73,6 +82,7 @@ export interface ParsedImportResult {
   attendanceWeeks: AttendanceWeekDoc[]; // aggregated per weekKey
   targetRows: ParsedTargetRow[];
   targetYears: TargetYearDoc[]; // aggregated per year
+  baptismRows?: ParsedBaptismRow[]; // staged baptism rows (kept separate from members)
   issues: ImportIssue[];
   totalValidRows: number;
   hasBlockingErrors: boolean;
@@ -866,6 +876,360 @@ function parseMonthlyMatrixWorkbook(
   };
 }
 
+// ---------- Baptism Sheets Staging Parser ----------
+
+function isBaptismSheetName(sheetName: string): boolean {
+  const norm = normalizeText(sheetName.trim());
+  if (!norm) return false;
+  return norm.includes('bap tem') || norm.includes('baptem');
+}
+
+function isExcelErrorValue(val: unknown): boolean {
+  if (val === undefined || val === null) return false;
+  const s = String(val).trim().toUpperCase();
+  if (!s) return false;
+  return (
+    s.includes('#REF!') ||
+    s.includes('#VALUE!') ||
+    s.includes('#N/A') ||
+    s.includes('#DIV/0!') ||
+    s.includes('#NAME?') ||
+    s.includes('#NUM!') ||
+    s.includes('#NULL!') ||
+    s.includes('DUMMYFUNCTION')
+  );
+}
+
+function cleanBaptismCell(val: unknown): string {
+  if (val === undefined || val === null || isExcelErrorValue(val)) return '';
+  return String(val).replace(/\s+/g, ' ').trim();
+}
+
+function extractYearToken(text: string): string {
+  const m20 = text.match(/\b(20\d{2})\b/);
+  if (m20) return m20[1];
+  const m19 = text.match(/\b(19\d{2})\b/);
+  return m19 ? m19[1] : '';
+}
+
+function normalizeBirthYearValue(val: unknown): string {
+  if (val === undefined || val === null || val === '' || isExcelErrorValue(val)) return '';
+  if (typeof val === 'number' && Number.isFinite(val)) {
+    const y = Math.floor(val);
+    if (y >= 1900 && y <= 2099) return String(y);
+    return '';
+  }
+  const cleaned = cleanBaptismCell(val);
+  return extractYearToken(cleaned);
+}
+
+function normalizeGenderValue(val: unknown): string {
+  const cleaned = cleanBaptismCell(val);
+  if (!cleaned) return '';
+  const norm = normalizeText(cleaned);
+  if (norm === 'nam' || norm === 'na' || norm === 'male' || norm === 'm') return 'Nam';
+  if (norm === 'nu' || norm === 'female' || norm === 'f') return 'Nữ';
+  return cleaned;
+}
+
+function parseSmallPositiveInt(val: unknown, min: number, max: number): number | null {
+  if (val === undefined || val === null || val === '' || isExcelErrorValue(val)) return null;
+  if (typeof val === 'number' && Number.isFinite(val)) {
+    const n = Math.floor(val);
+    return n >= min && n <= max ? n : null;
+  }
+  const s = cleanBaptismCell(val);
+  const m = s.match(/^(\d{1,2})$/);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return n >= min && n <= max ? n : null;
+}
+
+function formatBaptismDateFromRow(params: {
+  dayRaw: unknown;
+  monthRaw: unknown;
+  yearRaw: unknown;
+  dateRaw: unknown;
+  sectionYear: string;
+}): string {
+  const { dayRaw, monthRaw, yearRaw, dateRaw, sectionYear } = params;
+  const pad2 = (n: number) => String(n).padStart(2, '0');
+
+  const explicitYear =
+    yearRaw !== undefined && yearRaw !== '' ? normalizeBirthYearValue(yearRaw) : '';
+  const fallbackYear = explicitYear || sectionYear;
+
+  const parseFullDateToken = (raw: unknown): string => {
+    if (raw === undefined || raw === null || raw === '' || isExcelErrorValue(raw)) return '';
+    if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
+      return `${pad2(raw.getDate())}/${pad2(raw.getMonth() + 1)}/${raw.getFullYear()}`;
+    }
+    if (typeof raw === 'number' && raw >= 20000 && raw <= 60000) {
+      const d = excelSerialToDate(raw);
+      if (d) {
+        return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`;
+      }
+    }
+    const s = cleanBaptismCell(raw);
+    if (!s) return '';
+    const dmy = s.match(/^(\d{1,2})\s*[/\-.]\s*(\d{1,2})\s*[/\-.]\s*(\d{2,4})$/);
+    if (dmy) {
+      const dd = Number(dmy[1]);
+      const mm = Number(dmy[2]);
+      const yy = dmy[3].length === 2 ? `20${dmy[3]}` : dmy[3];
+      if (dd >= 1 && dd <= 31 && mm >= 1 && mm <= 12) {
+        return `${pad2(dd)}/${pad2(mm)}/${yy}`;
+      }
+    }
+    const my = s.match(/^(\d{1,2})\s*[/\-.]\s*(\d{4})$/);
+    if (my) {
+      const mm = Number(my[1]);
+      if (mm >= 1 && mm <= 12) return `${pad2(mm)}/${my[2]}`;
+    }
+    const dm = s.match(/^(\d{1,2})\s*[/\-.]\s*(\d{1,2})$/);
+    if (dm && fallbackYear) {
+      const dd = Number(dm[1]);
+      const mm = Number(dm[2]);
+      if (dd >= 1 && dd <= 31 && mm >= 1 && mm <= 12) {
+        return `${pad2(dd)}/${pad2(mm)}/${fallbackYear}`;
+      }
+    }
+    return '';
+  };
+
+  // 1. Try combined date column if valid full/partial date
+  const fromDateCol = parseFullDateToken(dateRaw);
+  if (fromDateCol) return fromDateCol;
+
+  // 2. Try day + month (+ section/explicit year)
+  const monthAsFull = parseFullDateToken(monthRaw);
+  if (monthAsFull) return monthAsFull;
+
+  const day = parseSmallPositiveInt(dayRaw, 1, 31);
+  const month = parseSmallPositiveInt(monthRaw, 1, 12);
+
+  if (day !== null && month !== null) {
+    return fallbackYear ? `${pad2(day)}/${pad2(month)}/${fallbackYear}` : `${pad2(day)}/${pad2(month)}`;
+  }
+  if (month !== null) {
+    return fallbackYear ? `${pad2(month)}/${fallbackYear}` : `${pad2(month)}`;
+  }
+
+  // 3. Fallback if month/date text contains a month label like "Tháng 5"
+  const monthText = cleanBaptismCell(monthRaw) || cleanBaptismCell(dateRaw);
+  if (monthText) {
+    const mMatch = normalizeText(monthText).match(/thang\s*0?([1-9]|1[0-2])\b/);
+    if (mMatch) {
+      const mm = Number(mMatch[1]);
+      return fallbackYear ? `${pad2(mm)}/${fallbackYear}` : `${pad2(mm)}`;
+    }
+    const yOnly = extractYearToken(monthText);
+    if (yOnly) return yOnly;
+  }
+
+  return fallbackYear || '';
+}
+
+function parseBaptismSheets(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  XLSX: any,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  wb: any,
+  fileName: string
+): { rows: ParsedBaptismRow[]; matchedSheets: Set<string>; issues: ImportIssue[] } {
+  const rows: ParsedBaptismRow[] = [];
+  const matchedSheets = new Set<string>();
+  const issues: ImportIssue[] = [];
+  const fileYear = extractYearToken(fileName);
+
+  for (const rawSheetName of wb.SheetNames as string[]) {
+    if (!isBaptismSheetName(rawSheetName)) continue;
+    matchedSheets.add(rawSheetName);
+    const cleanSheetName = rawSheetName.trim();
+    const ws = wb.Sheets[rawSheetName];
+    if (!ws) continue;
+
+    const rawRows: unknown[][] = XLSX.utils.sheet_to_json(ws, {
+      header: 1,
+      defval: '',
+      blankrows: true,
+    });
+    if (rawRows.length < 2) continue;
+
+    // 1. Auto-detect header row in first 15 rows containing HỌ and TÊN (or Họ tên / Họ và tên)
+    let headerRowIdx = -1;
+    let hoCol = -1;
+    let tenCol = -1;
+    let fullNameCol = -1;
+    let birthYearCol = -1;
+    let genderCol = -1;
+    let dayCol = -1;
+    let monthCol = -1;
+    let yearCol = -1;
+    let dateCol = -1;
+
+    const maxScan = Math.min(15, rawRows.length);
+    for (let r = 0; r < maxScan; r++) {
+      const row = rawRows[r] || [];
+      let tmpHo = -1;
+      let tmpTen = -1;
+      let tmpFull = -1;
+      let tmpBirth = -1;
+      let tmpGender = -1;
+      let tmpDay = -1;
+      let tmpMonth = -1;
+      let tmpYear = -1;
+      let tmpDate = -1;
+
+      for (let c = 0; c < row.length; c++) {
+        if (isExcelErrorValue(row[c])) continue;
+        const norm = normalizeText(row[c]);
+        if (!norm) continue;
+        if (norm === 'ho' && tmpHo === -1) tmpHo = c;
+        else if (norm === 'ten' && tmpTen === -1) tmpTen = c;
+        else if (
+          (norm === 'ho ten' || norm === 'ho va ten' || norm === 'hoten') &&
+          tmpFull === -1
+        ) {
+          tmpFull = c;
+        } else if ((norm.includes('nam sinh') || norm === 'ns') && tmpBirth === -1) {
+          tmpBirth = c;
+        } else if ((norm.includes('gioi tinh') || norm === 'phai') && tmpGender === -1) {
+          tmpGender = c;
+        } else if (
+          (norm.includes('ngay bap tem') || norm === 'ngay bt' || norm === 'ngay') &&
+          tmpDay === -1
+        ) {
+          tmpDay = c;
+        } else if (
+          (norm.includes('thang bap tem') || norm === 'thang bt' || norm === 'thang') &&
+          tmpMonth === -1
+        ) {
+          tmpMonth = c;
+        } else if ((norm.includes('nam bap tem') || norm === 'nam bt') && tmpYear === -1) {
+          tmpYear = c;
+        } else if (norm.includes('bap tem') && tmpDate === -1) {
+          tmpDate = c;
+        }
+      }
+
+      if ((tmpHo !== -1 && tmpTen !== -1) || tmpFull !== -1) {
+        headerRowIdx = r;
+        hoCol = tmpHo;
+        tenCol = tmpTen;
+        fullNameCol = tmpFull;
+        birthYearCol = tmpBirth;
+        genderCol = tmpGender;
+        dayCol = tmpDay;
+        monthCol = tmpMonth;
+        yearCol = tmpYear;
+        dateCol = tmpDate;
+        break;
+      }
+    }
+
+    if (headerRowIdx === -1) {
+      issues.push({
+        sheet: cleanSheetName,
+        severity: 'warning',
+        message: `Không tìm thấy dòng tiêu đề chứa "HỌ" và "TÊN" trong 15 dòng đầu của sheet "${cleanSheetName}".`,
+      });
+      continue;
+    }
+
+    // Fallback column positions from original spreadsheet: R (index 17) = Giới tính, S (index 18) = Năm sinh
+    const effectiveGenderCol = genderCol !== -1 ? genderCol : 17;
+    const effectiveBirthYearCol = birthYearCol !== -1 ? birthYearCol : 18;
+
+    // 2. Determine initial year marker from sheet name, title rows above header, or filename
+    let sectionYear = extractYearToken(cleanSheetName);
+    if (!sectionYear) {
+      for (let r = 0; r < headerRowIdx; r++) {
+        const joined = (rawRows[r] || []).map((c) => cleanBaptismCell(c)).join(' ');
+        const y = extractYearToken(joined);
+        if (y) {
+          sectionYear = y;
+          break;
+        }
+      }
+    }
+    if (!sectionYear) sectionYear = fileYear;
+
+    let sheetCount = 0;
+
+    // 3. Parse data rows below header
+    for (let r = headerRowIdx + 1; r < rawRows.length; r++) {
+      const row = rawRows[r] || [];
+      if (row.every((c) => cleanBaptismCell(c) === '')) continue;
+
+      // Detect inline section year banner (e.g. "DANH SÁCH THÁNH ĐỒ BÁP-TÊM NĂM 2023")
+      const rowJoinedNorm = normalizeText(row.map((c) => cleanBaptismCell(c)).join(' '));
+      if (rowJoinedNorm.includes('bap tem') && rowJoinedNorm.includes('nam')) {
+        const y = extractYearToken(rowJoinedNorm);
+        if (y) {
+          sectionYear = y;
+          continue;
+        }
+      }
+
+      // Skip rows where name cells are error/formula garbage
+      const hoRaw = hoCol !== -1 ? row[hoCol] : '';
+      const tenRaw = tenCol !== -1 ? row[tenCol] : '';
+      const fullRaw = fullNameCol !== -1 ? row[fullNameCol] : '';
+      if (isExcelErrorValue(hoRaw) || isExcelErrorValue(tenRaw) || isExcelErrorValue(fullRaw)) {
+        continue;
+      }
+
+      let fullName = '';
+      if (hoCol !== -1 && tenCol !== -1) {
+        const ho = cleanBaptismCell(hoRaw);
+        const ten = cleanBaptismCell(tenRaw);
+        fullName = clip(`${ho} ${ten}`.replace(/\s+/g, ' ').trim(), 100);
+      } else if (fullNameCol !== -1) {
+        fullName = clip(cleanBaptismCell(fullRaw), 100);
+      }
+
+      if (!fullName || isSummaryRowName(fullName)) continue;
+      if (!/[a-zA-ZÀ-ỹ]/.test(fullName)) continue;
+
+      const birthYear =
+        row.length > effectiveBirthYearCol
+          ? normalizeBirthYearValue(row[effectiveBirthYearCol])
+          : '';
+      const gender =
+        row.length > effectiveGenderCol
+          ? normalizeGenderValue(row[effectiveGenderCol])
+          : '';
+
+      const baptismDate = formatBaptismDateFromRow({
+        dayRaw: dayCol !== -1 ? row[dayCol] : '',
+        monthRaw: monthCol !== -1 ? row[monthCol] : '',
+        yearRaw: yearCol !== -1 ? row[yearCol] : '',
+        dateRaw: dateCol !== -1 ? row[dateCol] : '',
+        sectionYear,
+      });
+
+      rows.push({
+        sheet: cleanSheetName,
+        rowNumber: r + 1,
+        fullName,
+        birthYear,
+        gender,
+        baptismDate,
+      });
+      sheetCount++;
+    }
+
+    issues.push({
+      sheet: cleanSheetName,
+      severity: 'warning',
+      message: `Đã trích xuất ${sheetCount} dòng báp-têm xem trước từ sheet "${cleanSheetName}" (chưa tự động ghi đè vào Thành viên).`,
+    });
+  }
+
+  return { rows, matchedSheets, issues };
+}
+
 export async function parseImportFile(
   file: File,
   existingMembers: Member[]
@@ -874,27 +1238,42 @@ export async function parseImportFile(
   const buffer = await file.arrayBuffer();
   const wb = XLSX.read(buffer, { type: 'array', cellDates: false });
 
+  // Scan optional Baptism staging sheets (kept strictly separate from Members)
+  const baptismResult = parseBaptismSheets(XLSX, wb, file.name);
+
   // Auto-detect Google Sheets monthly summary workbooks: ONLY process sheets from Tháng 6..11
   const MIN_IMPORT_MONTH = 6;
   const MAX_IMPORT_MONTH = 11;
   const monthSheets: Array<{ name: string; month: number }> = [];
   for (const sheetName of wb.SheetNames) {
+    if (baptismResult.matchedSheets.has(sheetName)) continue;
     const monthNum = parseMonthSheetNumber(sheetName);
     if (monthNum !== null && monthNum >= MIN_IMPORT_MONTH && monthNum <= MAX_IMPORT_MONTH) {
       monthSheets.push({ name: sheetName, month: monthNum });
     }
   }
   if (monthSheets.length >= 1) {
-    return parseMonthlyMatrixWorkbook(XLSX, wb, file.name, monthSheets, existingMembers);
+    const res = parseMonthlyMatrixWorkbook(XLSX, wb, file.name, monthSheets, existingMembers);
+    if (baptismResult.rows.length > 0) {
+      res.baptismRows = baptismResult.rows;
+      if (!res.detectedSheets.includes('baptism')) {
+        res.detectedSheets.push('baptism');
+      }
+    }
+    if (baptismResult.issues.length > 0) {
+      res.issues.push(...baptismResult.issues);
+    }
+    return res;
   }
 
-  const issues: ImportIssue[] = [];
+  const issues: ImportIssue[] = [...baptismResult.issues];
   const detectedSheets: ImportSheetType[] = [];
 
   // Map sheets by type first so ThanhVien is always processed BEFORE DiemDanh
   const sheetsByType: Partial<Record<ImportSheetType, { name: string; rows: unknown[][] }>> = {};
 
   for (const sheetName of wb.SheetNames) {
+    if (baptismResult.matchedSheets.has(sheetName)) continue;
     const ws = wb.Sheets[sheetName];
     if (!ws) continue;
     const rawRows = XLSX.utils.sheet_to_json<unknown[]>(ws, {
@@ -921,12 +1300,16 @@ export async function parseImportFile(
     }
   }
 
+  if (baptismResult.rows.length > 0 && !detectedSheets.includes('baptism')) {
+    detectedSheets.push('baptism');
+  }
+
   if (detectedSheets.length === 0) {
     issues.push({
       sheet: file.name,
       severity: 'error',
       message:
-        'Không tìm thấy sheet hoặc cột dữ liệu hợp lệ. Vui lòng dùng file mẫu gồm các sheet ThanhVien, DiemDanh hoặc MucTieu.',
+        'Không tìm thấy sheet hoặc cột dữ liệu hợp lệ. Vui lòng dùng file mẫu gồm các sheet ThanhVien, DiemDanh, MucTieu hoặc Báp Têm.',
     });
     return {
       fileName: file.name,
@@ -1334,6 +1717,7 @@ export async function parseImportFile(
     attendanceWeeks,
     targetRows: parsedTargetRows,
     targetYears,
+    ...(baptismResult.rows.length > 0 ? { baptismRows: baptismResult.rows } : {}),
     issues,
     totalValidRows,
     hasBlockingErrors: hasHeaderError || totalValidRows === 0,

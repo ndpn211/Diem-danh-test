@@ -64,6 +64,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
   const [importMode, setImportMode] = useState<ExcelImportMode>('merge');
 
   const [confirmOverwriteOpen, setConfirmOverwriteOpen] = useState(false);
+  const [syncBaptismToMembers, setSyncBaptismToMembers] = useState(false);
   const [importing, setImporting] = useState(false);
   const [progress, setProgress] = useState<BatchImportProgress | null>(null);
   const [resultSummary, setResultSummary] = useState<BatchImportSummary | null>(null);
@@ -95,6 +96,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
     setResultSummary(null);
     setImportError(null);
     setImportMode('merge');
+    setSyncBaptismToMembers(false);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
@@ -502,12 +504,16 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                               ? parsed.members.length
                               : st === 'attendance'
                               ? parsed.attendanceRows.length
+                              : st === 'baptism'
+                              ? parsed.baptismRows?.length ?? 0
                               : parsed.targetRows.length;
                           const label =
                             st === 'members'
                               ? `Thành viên (${count})`
                               : st === 'attendance'
                               ? `Điểm danh (${count})`
+                              : st === 'baptism'
+                              ? `Báp-têm (xem trước) (${count})`
                               : `Mục tiêu (${count})`;
                           return (
                             <button
@@ -680,6 +686,68 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                               )}
                             </tbody>
                           </table>
+                        )}
+
+                        {previewTab === 'baptism' && (
+                          <div className="space-y-2.5 p-3">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl bg-m3-primary-container/50 px-3.5 py-2.5 text-xs text-m3-on-primary-container">
+                              <span>
+                                Dữ liệu báp-têm chỉ hiển thị tạm để đối chiếu, <strong>chưa tự động ghi đè</strong> vào danh sách Thành viên.
+                              </span>
+                              <label className="inline-flex items-center gap-2 font-semibold cursor-pointer shrink-0 select-none">
+                                <input
+                                  type="checkbox"
+                                  checked={syncBaptismToMembers}
+                                  onChange={(e) => setSyncBaptismToMembers(e.target.checked)}
+                                  className="h-4 w-4 rounded accent-[#4F6D5A]"
+                                />
+                                <span>Cập nhật vào Thành viên (sau)</span>
+                              </label>
+                            </div>
+                            <table className="w-full border-collapse text-xs">
+                              <thead className="sticky top-0 bg-m3-surface-high text-m3-on-surface-variant">
+                                <tr>
+                                  <th className="px-3 py-2.5 text-left font-semibold">Sheet nguồn</th>
+                                  <th className="px-3 py-2.5 text-left font-semibold">Họ và tên</th>
+                                  <th className="px-3 py-2.5 text-center font-semibold">Năm sinh</th>
+                                  <th className="px-3 py-2.5 text-center font-semibold">Giới tính</th>
+                                  <th className="px-3 py-2.5 text-left font-semibold">Ngày / Tháng Báp-têm</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-m3-outline-variant/40">
+                                {!parsed.baptismRows || parsed.baptismRows.length === 0 ? (
+                                  <tr>
+                                    <td colSpan={5} className="px-4 py-6 text-center text-m3-on-surface-variant">
+                                      Không có dòng báp-têm hợp lệ.
+                                    </td>
+                                  </tr>
+                                ) : (
+                                  parsed.baptismRows.slice(0, MAX_PREVIEW_ROWS).map((b, idx) => (
+                                    <tr key={`${b.sheet}_${b.rowNumber}_${idx}`} className="hover:bg-m3-surface-high/60">
+                                      <td className="px-3 py-2 text-m3-on-surface-variant whitespace-nowrap">
+                                        {b.sheet}{' '}
+                                        <span className="font-mono text-[0.65rem] opacity-75">
+                                          (d{b.rowNumber})
+                                        </span>
+                                      </td>
+                                      <td className="px-3 py-2 font-medium text-m3-on-surface whitespace-nowrap">
+                                        {b.fullName}
+                                      </td>
+                                      <td className="px-3 py-2 text-center font-mono tabular-nums text-m3-on-surface-variant whitespace-nowrap">
+                                        {b.birthYear || '—'}
+                                      </td>
+                                      <td className="px-3 py-2 text-center text-m3-on-surface whitespace-nowrap">
+                                        {b.gender || '—'}
+                                      </td>
+                                      <td className="px-3 py-2 font-mono tabular-nums text-m3-primary font-medium whitespace-nowrap">
+                                        {b.baptismDate || '—'}
+                                      </td>
+                                    </tr>
+                                  ))
+                                )}
+                              </tbody>
+                            </table>
+                          </div>
                         )}
                       </div>
                     </div>

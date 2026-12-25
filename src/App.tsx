@@ -779,6 +779,7 @@ function AppContent() {
                   selectedWeekKey={selectedWeekKey}
                   onSelectWeekKey={setSelectedWeekKey}
                   selectedYear={selectedYear}
+                  onSelectYear={setSelectedYear}
                   selectedMonth={selectedMonth}
                   onSelectMonth={setSelectedMonth}
                   onToggleAttendance={(wk, mid, bit) => void toggleAttendance(wk, mid, bit)}

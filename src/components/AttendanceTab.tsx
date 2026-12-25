@@ -77,6 +77,7 @@ interface AttendanceTabProps {
   selectedWeekKey: string;
   onSelectWeekKey: (wk: string) => void;
   selectedYear: number;
+  onSelectYear?: (year: number) => void;
   selectedMonth: number;
   onSelectMonth: (month: number) => void;
   onToggleAttendance: (weekKey: string, memberId: string, bit: number) => void;
@@ -104,6 +105,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   selectedWeekKey,
   onSelectWeekKey,
   selectedYear,
+  onSelectYear,
   selectedMonth,
   onSelectMonth,
   onToggleAttendance,
@@ -406,7 +408,16 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setViewMode('month')}
+              onClick={() => {
+                setViewMode('month');
+                const info = getWeekInfoFromKey(selectedWeekKey);
+                if (onSelectYear && info.year !== selectedYear) {
+                  onSelectYear(info.year);
+                }
+                if (info.month !== selectedMonth) {
+                  onSelectMonth(info.month);
+                }
+              }}
               className={`whitespace-nowrap shrink-0 min-h-[34px] px-3 sm:px-3.5 py-1.5 text-xs sm:text-sm rounded-full m3-transition tabular-nums ${
                 viewMode === 'month'
                   ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold ring-1 ring-m3-primary/30'
@@ -426,6 +437,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                   onClick={() => {
                     const prevYear = weekInfo.month === 1 ? weekInfo.year - 1 : weekInfo.year;
                     const prevMonth = weekInfo.month === 1 ? 12 : weekInfo.month - 1;
+                    onSelectYear?.(prevYear);
                     onSelectMonth(prevMonth);
                     const monthWeeks = getWeeksInMonth(prevYear, prevMonth);
                     if (monthWeeks.length > 0) {
@@ -445,6 +457,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                   onClick={() => {
                     const nextYear = weekInfo.month === 12 ? weekInfo.year + 1 : weekInfo.year;
                     const nextMonth = weekInfo.month === 12 ? 1 : weekInfo.month + 1;
+                    onSelectYear?.(nextYear);
                     onSelectMonth(nextMonth);
                     const monthWeeks = getWeeksInMonth(nextYear, nextMonth);
                     if (monthWeeks.length > 0) {
@@ -488,7 +501,14 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
             <div className="flex items-center gap-1.5 min-w-0 max-w-full">
               <button
                 type="button"
-                onClick={() => onSelectMonth(selectedMonth === 1 ? 12 : selectedMonth - 1)}
+                onClick={() => {
+                  if (selectedMonth === 1) {
+                    onSelectYear?.(selectedYear - 1);
+                    onSelectMonth(12);
+                  } else {
+                    onSelectMonth(selectedMonth - 1);
+                  }
+                }}
                 className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
                 aria-label="Tháng trước"
               >
@@ -499,7 +519,14 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               </div>
               <button
                 type="button"
-                onClick={() => onSelectMonth(selectedMonth === 12 ? 1 : selectedMonth + 1)}
+                onClick={() => {
+                  if (selectedMonth === 12) {
+                    onSelectYear?.(selectedYear + 1);
+                    onSelectMonth(1);
+                  } else {
+                    onSelectMonth(selectedMonth + 1);
+                  }
+                }}
                 className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
                 aria-label="Tháng sau"
               >

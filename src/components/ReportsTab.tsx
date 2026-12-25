@@ -48,7 +48,6 @@ import {
   exportTargetsGroupExcel,
   exportTargetsYearExcel,
 } from '../utils/reportsBatchExport';
-import { computeMonthlyReportSummary } from '../utils/monthlyReportExcel';
 import {
   getBaptizedMembersForYear,
   getMonthlyBaptismCounts,
@@ -122,7 +121,6 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
   const pdfPage2DetailRef = useRef<HTMLDivElement | null>(null);
   const pdfPage3Ref = useRef<HTMLDivElement | null>(null);
   const pdfPage3DetailRef = useRef<HTMLDivElement | null>(null);
-  const monthlySummaryPdfRef = useRef<HTMLDivElement | null>(null);
   const baptismYearPdfRef = useRef<HTMLDivElement | null>(null);
   const groupDetailPdfRefs = useRef<(HTMLDivElement | null)[]>([]);
 
@@ -135,17 +133,6 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
         year: defaultYear,
       }),
     [targets, members, attendance, defaultYear]
-  );
-
-  const monthlySummary = useMemo(
-    () =>
-      computeMonthlyReportSummary({
-        year: defaultYear,
-        month: defaultMonth,
-        members,
-        attendance,
-      }),
-    [defaultYear, defaultMonth, members, attendance]
   );
 
   const baptismYearMembers = useMemo(
@@ -303,7 +290,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
     }
   };
 
-  const handleItemPdfExport = async (itemStt: 1 | 3 | 7) => {
+  const handleItemPdfExport = async (itemStt: 3 | 7) => {
     if (busyKey) return;
     setBusyKey(`item_${itemStt}_pdf`);
     try {
@@ -320,13 +307,9 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
         onToast(`Đã xuất PDF "${fileName}" (${pageEls.length} trang).`);
         return;
       }
-      const refEl = itemStt === 1 ? monthlySummaryPdfRef.current : baptismYearPdfRef.current;
+      const refEl = baptismYearPdfRef.current;
       if (!refEl) throw new Error('Chưa sẵn sàng dữ liệu xuất PDF');
-      const mm = String(defaultMonth).padStart(2, '0');
-      const fileName =
-        itemStt === 1
-          ? `BaoCaoThang_${workspaceSlug}_${defaultYear}-${mm}.pdf`
-          : `LichSuBapTem_${workspaceSlug}_${defaultYear}.pdf`;
+      const fileName = `LichSuBapTem_${workspaceSlug}_${defaultYear}.pdf`;
       await exportSectionsToPDF([refEl], fileName);
       onToast(`Đã xuất PDF "${fileName}".`);
     } catch (err) {
@@ -668,35 +651,20 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
     {
       stt: 1,
       title: 'Báo cáo tháng',
-      description: `Phiếu thống kê số liệu hàng tháng định dạng .xlsx và PDF A4 cho ${workspaceShortName}.`,
-      formatBadge: 'Excel / PDF',
+      description: `Phiếu thống kê số liệu hàng tháng định dạng .xlsx cho ${workspaceShortName}.`,
+      formatBadge: 'Excel',
       icon: FileSpreadsheet,
       iconWrapClass: 'bg-m3-secondary-container text-m3-primary',
       actions: (
-        <>
-          <button
-            type="button"
-            disabled={Boolean(busyKey)}
-            onClick={() => setExcelModalOpen(true)}
-            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 disabled:opacity-50 m3-transition whitespace-nowrap"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
-            <span>Excel</span>
-          </button>
-          <button
-            type="button"
-            disabled={Boolean(busyKey)}
-            onClick={() => void handleItemPdfExport(1)}
-            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 disabled:opacity-50 m3-transition whitespace-nowrap"
-          >
-            {busyKey === 'item_1_pdf' ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-            ) : (
-              <FileDown className="w-3.5 h-3.5 shrink-0" />
-            )}
-            <span>{busyKey === 'item_1_pdf' ? 'Đang xuất...' : 'PDF'}</span>
-          </button>
-        </>
+        <button
+          type="button"
+          disabled={Boolean(busyKey)}
+          onClick={() => setExcelModalOpen(true)}
+          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 disabled:opacity-50 m3-transition whitespace-nowrap"
+        >
+          <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+          <span>Excel</span>
+        </button>
       ),
     },
     {
@@ -1333,7 +1301,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
         </div>
       )}
 
-      {/* Off-screen A4 Landscape PDF Templates for Item 1 (Báo cáo tháng) & Item 3 (Lịch sử Báp-têm) */}
+      {/* Off-screen A4 PDF Templates for Item 3 (Lịch sử Báp-têm) & Item 7 (Chi tiết các tổ nhỏ và mục tiêu) */}
       <div
         aria-hidden="true"
         style={{
@@ -1349,83 +1317,6 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
           textRendering: 'geometricPrecision',
         }}
       >
-        {/* Item 1 PDF: Monthly Summary */}
-        <div
-          ref={monthlySummaryPdfRef}
-          style={{
-            width: '1120px',
-            background: '#FFFFFF',
-            color: '#1C1F1C',
-            padding: '26px 32px',
-            fontFamily: '"Be Vietnam Pro", "Segoe UI", Arial, sans-serif',
-            boxSizing: 'border-box',
-            lineHeight: 1.4,
-          }}
-        >
-          <div style={{ borderBottom: '2px solid #4F6D5A', paddingBottom: '12px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '20px' }}>
-            <div>
-              <div style={{ fontSize: '18px', fontWeight: 700, color: '#143220', wordBreak: 'break-word' }}>
-                BÁO CÁO THỐNG KÊ THÁNG {defaultMonth}/{defaultYear} — {workspaceLabel.toUpperCase()}
-              </div>
-              <div style={{ fontSize: '11.5px', color: '#4E5650', marginTop: '4px' }}>
-                Thành viên chính thức: {monthlySummary.currentActiveMembers} · Tuần có số liệu: {monthlySummary.recordedWeeksCount}/{monthlySummary.weeks.length} · Báp-têm mới: {monthlySummary.baptizedMembers.length}
-              </div>
-            </div>
-            <div style={{ textAlign: 'right', fontSize: '11px', color: '#4E5650', whiteSpace: 'nowrap' }}>
-              <div style={{ fontWeight: 700, fontSize: '13.5px', color: '#4F6D5A' }}>Tháng {defaultMonth}/{defaultYear}</div>
-              <div>Ngày xuất: {formatDateVN(new Date())}</div>
-            </div>
-          </div>
-
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11.5px' }}>
-            <thead>
-              <tr style={{ background: '#4F6D5A', color: '#FFFFFF', breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-                <th style={{ padding: '8px 10px', textAlign: 'center', border: '1px solid #D7D1C6', width: '50px' }}>STT</th>
-                <th style={{ padding: '8px 10px', textAlign: 'left', border: '1px solid #D7D1C6' }}>Hạng mục</th>
-                {monthlySummary.weeks.map((w, idx) => (
-                  <th key={w.weekKey} style={{ padding: '8px 10px', textAlign: 'center', border: '1px solid #D7D1C6', whiteSpace: 'normal', wordBreak: 'break-word' }}>
-                    <div>Tuần {idx + 1}</div>
-                    <div style={{ fontSize: '9.5px', fontWeight: 400, opacity: 0.9 }}>{formatDateVN(w.startDate)}</div>
-                  </th>
-                ))}
-                <th style={{ padding: '8px 10px', textAlign: 'center', border: '1px solid #D7D1C6', background: '#395142', width: '100px' }}>TB tháng</th>
-              </tr>
-            </thead>
-            <tbody style={{ fontVariantNumeric: 'tabular-nums' }}>
-              {MEETINGS.map((mt, idx) => {
-                const counts = monthlySummary.weeklyCounts[mt.key] ?? [];
-                const avg = monthlySummary.averages[mt.key] ?? 0;
-                return (
-                  <tr
-                    key={mt.key}
-                    style={{
-                      background: idx % 2 === 1 ? '#F7F5F0' : '#FFFFFF',
-                      breakInside: 'avoid',
-                      pageBreakInside: 'avoid',
-                    }}
-                  >
-                    <td style={{ padding: '7px 10px', textAlign: 'center', border: '1px solid #D7D1C6', fontWeight: 600 }}>{idx + 1}</td>
-                    <td style={{ padding: '7px 10px', border: '1px solid #D7D1C6', fontWeight: 600, whiteSpace: 'normal', wordBreak: 'break-word' }}>{mt.label}</td>
-                    {monthlySummary.weeks.map((w, wIdx) => (
-                      <td key={w.weekKey} style={{ padding: '7px 10px', textAlign: 'center', border: '1px solid #D7D1C6' }}>
-                        {counts[wIdx] === null || counts[wIdx] === undefined ? '—' : counts[wIdx]}
-                      </td>
-                    ))}
-                    <td style={{ padding: '7px 10px', textAlign: 'center', border: '1px solid #D7D1C6', fontWeight: 700, background: '#E9F2EC', color: '#143220' }}>
-                      {avg}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-
-          <div style={{ marginTop: '14px', paddingTop: '8px', borderTop: '1px solid #D7D1C6', display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: '#4E5650' }}>
-            <span>{workspaceLabel} — Báo cáo tháng {defaultMonth}/{defaultYear}</span>
-            <span>Không tính Thành viên phụ vào báo cáo Hội Thánh</span>
-          </div>
-        </div>
-
         {/* Item 3 PDF: Baptism History by Year */}
         <div
           ref={baptismYearPdfRef}

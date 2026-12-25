@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Building2,
+  ChevronLeft,
+  ChevronRight,
   FileSpreadsheet,
   GraduationCap,
   Home,
@@ -22,7 +24,7 @@ import {
   WorkspaceId,
 } from '../types';
 import { getQuarterOfMonth } from '../utils/dates';
-import { getAvailableYears } from '../utils/year';
+import { getAvailableYears, MIN_YEAR } from '../utils/year';
 import {
   computeWestRegionReport,
   exportWestRegionScopedExcel,
@@ -106,6 +108,56 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
   if (!open) return null;
 
   const yearOptions = getAvailableYears();
+  const maxYear = yearOptions[yearOptions.length - 1] ?? MIN_YEAR;
+  const canPrevMonth = year > MIN_YEAR || month > 1;
+  const canNextMonth = year < maxYear || month < 12;
+  const canPrevQuarter = year > MIN_YEAR || quarter > 1;
+  const canNextQuarter = year < maxYear || quarter < 4;
+  const canPrevYear = year > MIN_YEAR;
+  const canNextYear = year < maxYear;
+
+  const handlePrevMonth = () => {
+    if (!canPrevMonth) return;
+    if (month === 1) {
+      setYear(year - 1);
+      setMonth(12);
+    } else {
+      setMonth(month - 1);
+    }
+  };
+  const handleNextMonth = () => {
+    if (!canNextMonth) return;
+    if (month === 12) {
+      setYear(year + 1);
+      setMonth(1);
+    } else {
+      setMonth(month + 1);
+    }
+  };
+  const handlePrevQuarter = () => {
+    if (!canPrevQuarter) return;
+    if (quarter === 1) {
+      setYear(year - 1);
+      setQuarter(4);
+    } else {
+      setQuarter((quarter - 1) as 1 | 2 | 3 | 4);
+    }
+  };
+  const handleNextQuarter = () => {
+    if (!canNextQuarter) return;
+    if (quarter === 4) {
+      setYear(year + 1);
+      setQuarter(1);
+    } else {
+      setQuarter((quarter + 1) as 1 | 2 | 3 | 4);
+    }
+  };
+  const handlePrevYear = () => {
+    if (canPrevYear) setYear(year - 1);
+  };
+  const handleNextYear = () => {
+    if (canNextYear) setYear(year + 1);
+  };
 
   const handleExportExcel = async (targetScope: WestRegionScope, label: string) => {
     if (!report || busyKey) return;
@@ -221,43 +273,80 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             </div>
 
             {mode === 'month' && (
-              <select
-                value={month}
-                onChange={(e) => setMonth(Number(e.target.value))}
-                className="min-h-[34px] rounded-full bg-m3-surface-high px-3 text-xs font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
-              >
-                {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-                  <option key={m} value={m}>
-                    Tháng {m}
-                  </option>
-                ))}
-              </select>
+              <div className="inline-flex items-center gap-0.5 p-0.5 min-h-[34px] shrink-0 rounded-full bg-m3-surface-high">
+                <button
+                  type="button"
+                  onClick={handlePrevMonth}
+                  disabled={!canPrevMonth}
+                  aria-label="Tháng trước"
+                  className="w-7 h-7 rounded-full inline-flex items-center justify-center text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed transition-all"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <span className="min-w-[2.4rem] px-1 text-center text-xs font-semibold text-m3-on-surface tabular-nums whitespace-nowrap">
+                  T{month}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleNextMonth}
+                  disabled={!canNextMonth}
+                  aria-label="Tháng sau"
+                  className="w-7 h-7 rounded-full inline-flex items-center justify-center text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed transition-all"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
             )}
 
             {mode === 'quarter' && (
-              <select
-                value={quarter}
-                onChange={(e) => setQuarter(Number(e.target.value) as 1 | 2 | 3 | 4)}
-                className="min-h-[34px] rounded-full bg-m3-surface-high px-3 text-xs font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
-              >
-                <option value={1}>Quý I (T1–T3)</option>
-                <option value={2}>Quý II (T4–T6)</option>
-                <option value={3}>Quý III (T7–T9)</option>
-                <option value={4}>Quý IV (T10–T12)</option>
-              </select>
+              <div className="inline-flex items-center gap-0.5 p-0.5 min-h-[34px] shrink-0 rounded-full bg-m3-surface-high">
+                <button
+                  type="button"
+                  onClick={handlePrevQuarter}
+                  disabled={!canPrevQuarter}
+                  aria-label="Quý trước"
+                  className="w-7 h-7 rounded-full inline-flex items-center justify-center text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed transition-all"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <span className="min-w-[2.4rem] px-1 text-center text-xs font-semibold text-m3-on-surface tabular-nums whitespace-nowrap">
+                  Q{quarter}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleNextQuarter}
+                  disabled={!canNextQuarter}
+                  aria-label="Quý sau"
+                  className="w-7 h-7 rounded-full inline-flex items-center justify-center text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed transition-all"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
             )}
 
-            <select
-              value={year}
-              onChange={(e) => setYear(Number(e.target.value))}
-              className="min-h-[34px] rounded-full bg-m3-surface-high px-3 text-xs font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
-            >
-              {yearOptions.map((y) => (
-                <option key={y} value={y}>
-                  Năm {y}
-                </option>
-              ))}
-            </select>
+            <div className="inline-flex items-center gap-0.5 p-0.5 min-h-[34px] shrink-0 rounded-full bg-m3-surface-high">
+              <button
+                type="button"
+                onClick={handlePrevYear}
+                disabled={!canPrevYear}
+                aria-label="Năm trước"
+                className="w-7 h-7 rounded-full inline-flex items-center justify-center text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed transition-all"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <span className="min-w-[2.9rem] px-1 text-center text-xs font-semibold text-m3-on-surface tabular-nums whitespace-nowrap">
+                {year}
+              </span>
+              <button
+                type="button"
+                onClick={handleNextYear}
+                disabled={!canNextYear}
+                aria-label="Năm sau"
+                className="w-7 h-7 rounded-full inline-flex items-center justify-center text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed transition-all"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
 
           <button

@@ -447,7 +447,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
 
           {/* Week / Month / Year stepper */}
           {viewMode === 'week' ? (
-            <div className="flex items-center gap-1.5 min-w-0 w-full lg:w-auto flex-nowrap">
+            <div className="flex items-center gap-2 min-w-0 w-full lg:w-auto flex-wrap sm:flex-nowrap">
               <div className="inline-flex items-center rounded-full bg-m3-surface-high p-0.5 shrink-0">
                 <button
                   type="button"
@@ -465,8 +465,8 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 >
                   <ChevronLeft className="w-3 h-3" />
                 </button>
-                <span className="px-1 text-[0.6875rem] font-semibold text-m3-on-surface tabular-nums whitespace-nowrap select-none">
-                  T{weekInfo.month}
+                <span className="px-1.5 text-[0.6875rem] font-semibold text-m3-on-surface tabular-nums whitespace-nowrap select-none">
+                  T{weekInfo.month}/{weekInfo.year}
                 </span>
                 <button
                   type="button"
@@ -737,8 +737,8 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                         {bapCount}
                       </span>
                       <span className="text-[0.65rem] sm:text-xs text-m3-on-variant font-medium whitespace-nowrap">
-                        <span className="sm:hidden">(T{weekInfo.month})</span>
-                        <span className="hidden sm:inline">người (T{weekInfo.month})</span>
+                        <span className="sm:hidden">(T{weekInfo.month}/{weekInfo.year})</span>
+                        <span className="hidden sm:inline">người (T{weekInfo.month}/{weekInfo.year})</span>
                       </span>
                     </div>
                     <span className="text-[0.65rem] sm:text-xs font-semibold text-sky-700 dark:text-sky-300 inline-flex items-center gap-0.5 opacity-85 group-hover:translate-x-0.5 m3-transition whitespace-nowrap">

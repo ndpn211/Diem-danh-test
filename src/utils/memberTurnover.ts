@@ -296,3 +296,170 @@ export function computeYearRosterLedger(params: {
     closingCount: openingCount + newBaptisms + transferredIn - leftCount,
   };
 }
+
+export interface MonthRosterLedgerSummary {
+  year: number;
+  month: number;
+  monthKey: string;
+  /** Official members at start of month (`closingCount` of previous month; `2026-01` back-calculated; `2027-01` inherits end of `2026-12`). */
+  openingCount: number;
+  /** Genuinely new baptized members (or promoted from *) in this month — adds +1 to official total. */
+  newBaptisms: number;
+  /** Existing official members who received BT in this month — BT +1 ONLY (no double-count). */
+  existingBaptized: number;
+  /** Total BT in this month (newBaptisms + existingBaptized). */
+  totalBaptized: number;
+  /** New transfers into the official list during this month. */
+  transfersIn: number;
+  /** Official members who left during this month. */
+  transfersOut: number;
+  /** Exact ledger closing count: openingCount + newBaptisms + transfersIn - transfersOut. */
+  closingCount: number;
+}
+
+/**
+ * Computes the monthly official-roster ledger chained strictly month-over-month:
+ *   Opening(M) = Closing(M - 1)
+ *   Closing(M) = Opening(M) + New Baptisms(M) + Transfers In(M) - Transfers Out(M)
+ * Excludes auxiliary "*" members (`isStarAuxiliaryMember`).
+ * Anchors at `2026-01` (for any year >= 2026) so `2026-01` back-calculates the start of 2026
+ * and `2027-01` inherits `Closing(2026-12)` automatically.
+ * Members already in the official list before their baptism month increment ONLY `existingBaptized` (+BT),
+ * never double-counting into `closingCount`.
+ */
+export function computeMonthRosterLedger(params: {
+  members: Member[];
+  attendance: Record<string, AttendanceWeekDoc>;
+  year: number;
+  month: number;
+}): MonthRosterLedgerSummary {
+  const { members, attendance, year, month } = params;
+  const targetKey = makeMonthKey(year, month);
+  const anchorYear = year < 2026 ? year : 2026;
+  const anchorStart = `${anchorYear}-01`;
+  const attendedMap = buildAttendedMonthsByMember(attendance);
+  const official = members.filter((m) => !isStarAuxiliaryMember(m));
+
+  // Pre-classify each official member's events cleanly once
+  let openingAtAnchor = 0;
+  const newBtByMonth = new Map<string, number>();
+  const existingBtByMonth = new Map<string, number>();
+  const transferInByMonth = new Map<string, number>();
+  const transferOutByMonth = new Map<string, number>();
+
+  const inc = (map: Map<string, number>, key: string) => {
+    map.set(key, (map.get(key) ?? 0) + 1);
+  };
+
+  for (const m of official) {
+    const btParts = normalizeBaptismDateToIso(m.baptismDate);
+    const btMonthKey = btParts.monthKey || (btParts.year ? `${btParts.year}-01` : '');
+
+    const statusKeys = Object.keys(m.monthlyStatuses ?? {})
+      .filter((k) => /^\d{4}-\d{2}$/.test(k))
+      .sort();
+
+    let firstTransferKey = '';
+    let firstLeftKey = '';
+    for (const k of statusKeys) {
+      const st = normalizeStatusValue(m.monthlyStatuses?.[k]);
+      if (st === 'new_transfer' && !firstTransferKey) firstTransferKey = k;
+      if (st === 'left' && !firstLeftKey) firstLeftKey = k;
+    }
+
+    const activeMonths = getMemberActiveMonths(m, attendedMap);
+    const hasPriorPresenceBefore = (cutoffKey: string): boolean => {
+      for (const mk of activeMonths) {
+        if (mk < cutoffKey) return true;
+      }
+      for (const k of statusKeys) {
+        if (k < cutoffKey) {
+          const st = normalizeStatusValue(m.monthlyStatuses?.[k]);
+          if (st === 'active' || st === 'new_transfer') return true;
+        }
+      }
+      return false;
+    };
+
+    const isNewBt = Boolean(btMonthKey) && !hasPriorPresenceBefore(btMonthKey);
+    const isNewBtAtOrAfterAnchor = isNewBt && btMonthKey >= anchorStart;
+    const isExistingBt = Boolean(btMonthKey) && !isNewBt;
+
+    const isNewTransfer =
+      Boolean(firstTransferKey) &&
+      !hasPriorPresenceBefore(firstTransferKey) &&
+      !(isNewBt && btMonthKey === firstTransferKey) &&
+      !(isNewBt && btMonthKey <= firstTransferKey);
+    const isNewTransferAtOrAfterAnchor = isNewTransfer && firstTransferKey >= anchorStart;
+
+    const leftBeforeAnchor = Boolean(firstLeftKey) && firstLeftKey < anchorStart;
+    const leftAtOrAfterAnchor = Boolean(firstLeftKey) && firstLeftKey >= anchorStart;
+
+    const inAnchorOpening =
+      !leftBeforeAnchor &&
+      !isNewBtAtOrAfterAnchor &&
+      !isNewTransferAtOrAfterAnchor &&
+      (m.isActive !== false || leftAtOrAfterAnchor);
+
+    if (inAnchorOpening) openingAtAnchor += 1;
+    if (isNewBtAtOrAfterAnchor) inc(newBtByMonth, btMonthKey);
+    if (isExistingBt && btMonthKey >= anchorStart) inc(existingBtByMonth, btMonthKey);
+    if (isNewTransferAtOrAfterAnchor) inc(transferInByMonth, firstTransferKey);
+    if (
+      leftAtOrAfterAnchor &&
+      (inAnchorOpening || isNewBtAtOrAfterAnchor || isNewTransferAtOrAfterAnchor)
+    ) {
+      inc(transferOutByMonth, firstLeftKey);
+    }
+  }
+
+  // Chain month-by-month from anchorStart up to targetKey
+  let curYear = anchorYear;
+  let curMonth = 1;
+  let runningOpening = openingAtAnchor;
+  let result: MonthRosterLedgerSummary = {
+    year,
+    month,
+    monthKey: targetKey,
+    openingCount: openingAtAnchor,
+    newBaptisms: 0,
+    existingBaptized: 0,
+    totalBaptized: 0,
+    transfersIn: 0,
+    transfersOut: 0,
+    closingCount: openingAtAnchor,
+  };
+
+  for (let i = 0; i < 600; i++) {
+    const mk = makeMonthKey(curYear, curMonth);
+    const newBaptisms = newBtByMonth.get(mk) ?? 0;
+    const existingBaptized = existingBtByMonth.get(mk) ?? 0;
+    const transfersIn = transferInByMonth.get(mk) ?? 0;
+    const transfersOut = transferOutByMonth.get(mk) ?? 0;
+    const closingCount = runningOpening + newBaptisms + transfersIn - transfersOut;
+
+    if (mk === targetKey) {
+      result = {
+        year: curYear,
+        month: curMonth,
+        monthKey: mk,
+        openingCount: runningOpening,
+        newBaptisms,
+        existingBaptized,
+        totalBaptized: newBaptisms + existingBaptized,
+        transfersIn,
+        transfersOut,
+        closingCount,
+      };
+      break;
+    }
+
+    if (mk > targetKey) break;
+    runningOpening = closingCount;
+    const next = shiftMonthKey(curYear, curMonth, 1);
+    curYear = next.year;
+    curMonth = next.month;
+  }
+
+  return result;
+}

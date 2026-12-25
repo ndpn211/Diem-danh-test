@@ -52,7 +52,7 @@ import type { ParsedBaptismRow } from '../utils/excelImport';
 import { FloatingQuickSearch } from './FloatingQuickSearch';
 import { NsvBadge } from './NsvBadge';
 import {
-  computeYearRosterLedger,
+  computeMonthRosterLedger,
   getMemberStatusForMonth,
   makeMonthKey,
   shiftMonthKey,
@@ -426,14 +426,15 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     return { active, joined, left };
   }, [scopedMembers, filterMonthKey, baptismInfoByMember]);
 
-  const yearLedger = useMemo(
+  const monthLedger = useMemo(
     () =>
-      computeYearRosterLedger({
+      computeMonthRosterLedger({
         members: baseFilteredMembers,
         attendance,
         year: filterYear,
+        month: filterMonth,
       }),
-    [baseFilteredMembers, attendance, filterYear]
+    [baseFilteredMembers, attendance, filterYear, filterMonth]
   );
 
   const activeMeetingFilterCount = useMemo(
@@ -1235,34 +1236,34 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         {listScope === 'official' && (
           <div
             className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-xl bg-m3-surface-low border border-m3-outline-variant/60 px-2.5 py-1.5 text-[0.65rem] text-m3-on-variant"
-            title={`Công thức sổ cái năm ${filterYear}: Cuối kỳ = Đầu năm + BT mới + Chuyển vào − Rời đi. Người đã có sẵn trong Danh sách chính thức khi cập nhật BT chỉ tăng chỉ số BT, không cộng trùng vào tổng Danh sách.`}
+            title={`Công thức sổ cái T${monthLedger.month}/${monthLedger.year}: Cuối tháng = Đầu tháng + BT mới + Chuyển vào − Rời đi (Đầu tháng = Cuối tháng trước; riêng T1/2026 tính ngược mốc đầu năm 2026, T1/2027 kế thừa cuối T12/2026). Người đã có sẵn trong Danh sách chính thức khi cập nhật BT chỉ tăng chỉ số BT, không cộng trùng vào tổng Danh sách.`}
           >
             <span className="font-semibold text-m3-on-surface">
-              Sổ cái {yearLedger.year}:
+              Sổ cái T{monthLedger.month}/{monthLedger.year}:
             </span>
             <span>
-              Đầu năm <strong className="tabular-nums text-m3-on-surface">{yearLedger.openingCount}</strong>
+              Đầu tháng <strong className="tabular-nums text-m3-on-surface">{monthLedger.openingCount}</strong>
             </span>
             <span>+</span>
             <span className="text-sky-700 dark:text-sky-300">
-              BT mới <strong className="tabular-nums">{yearLedger.newBaptisms}</strong>
+              BT mới <strong className="tabular-nums">{monthLedger.newBaptisms}</strong>
             </span>
-            {yearLedger.existingBaptized > 0 && (
+            {monthLedger.existingBaptized > 0 && (
               <span className="text-m3-on-variant/80">
-                (+{yearLedger.existingBaptized} BT có sẵn, không cộng trùng)
+                (+{monthLedger.existingBaptized} BT có sẵn, không cộng trùng)
               </span>
             )}
             <span>+</span>
             <span className="text-emerald-700 dark:text-emerald-300">
-              Chuyển vào <strong className="tabular-nums">{yearLedger.transferredIn}</strong>
+              Chuyển vào <strong className="tabular-nums">{monthLedger.transfersIn}</strong>
             </span>
             <span>−</span>
             <span className="text-rose-700 dark:text-rose-300">
-              Rời đi <strong className="tabular-nums">{yearLedger.leftCount}</strong>
+              Rời đi <strong className="tabular-nums">{monthLedger.transfersOut}</strong>
             </span>
             <span>=</span>
             <span className="font-semibold text-m3-primary">
-              Cuối kỳ <strong className="tabular-nums">{yearLedger.closingCount}</strong>
+              Cuối tháng <strong className="tabular-nums">{monthLedger.closingCount}</strong>
             </span>
           </div>
         )}

@@ -122,3 +122,45 @@ export function matchBaptismRowForMember(
 
   return birthOnlyMatch;
 }
+
+/** Extracts a 4-digit year (19xx/20xx) from a baptism date string, or ''. */
+export function extractBaptismYear(baptismDate: string | undefined): string {
+  const raw = String(baptismDate ?? '').trim();
+  if (!raw) return '';
+  const m = raw.match(/\b((?:19|20)\d{2})\b/);
+  return m ? m[1] : '';
+}
+
+export interface ResolvedMemberBaptism {
+  isBaptized: boolean;
+  /** 4-digit year if known, e.g. '2026', or ''. */
+  year: string;
+  badge: BaptismBadgeInfo | null;
+  matchedPreview: ParsedBaptismRow | null;
+}
+
+/**
+ * Combines saved member baptism info (baptismDate and optional legacy flags)
+ * with staged ParsedBaptismRow matches for display/filtering without mutating the member.
+ */
+export function resolveMemberBaptism(
+  member: Member,
+  baptismRows: ParsedBaptismRow[]
+): ResolvedMemberBaptism {
+  const extra = member as Member & { isBaptized?: boolean; baptismYear?: string | number };
+  const savedDate = String(member.baptismDate ?? '').trim();
+  const savedYearRaw = extra.baptismYear !== undefined ? String(extra.baptismYear).trim() : '';
+
+  const matchedPreview = !savedDate ? matchBaptismRowForMember(member, baptismRows) : null;
+  const effectiveDate = savedDate || matchedPreview?.baptismDate || savedYearRaw;
+  const isBaptized = Boolean(effectiveDate) || extra.isBaptized === true;
+  const year = extractBaptismYear(effectiveDate) || extractBaptismYear(savedYearRaw);
+  const badge = formatBaptismBadge(effectiveDate);
+
+  return {
+    isBaptized,
+    year,
+    badge,
+    matchedPreview,
+  };
+}

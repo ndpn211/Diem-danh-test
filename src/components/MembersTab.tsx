@@ -42,7 +42,10 @@ import {
   type DupSource,
   type DuplicateInfo,
 } from '../utils/duplicates';
-import { formatBaptismBadge, matchBaptismRowForMember } from '../utils/baptismMatch';
+import {
+  resolveMemberBaptism,
+  type ResolvedMemberBaptism,
+} from '../utils/baptismMatch';
 import type { ParsedBaptismRow } from '../utils/excelImport';
 import { FloatingQuickSearch } from './FloatingQuickSearch';
 import { NsvBadge } from './NsvBadge';
@@ -263,7 +266,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const [filterYear, setFilterYear] = useState<number>(() => new Date().getFullYear());
   const [filterMonth, setFilterMonth] = useState<number>(() => new Date().getMonth() + 1);
   const [monthStatusFilter, setMonthStatusFilter] = useState<'ALL' | 'ACTIVE' | 'JOINED' | 'LEFT'>('ALL');
-  const [baptismFilter, setBaptismFilter] = useState<'ALL' | 'HAS' | 'NONE'>('ALL');
+  const [baptismFilter, setBaptismFilter] = useState<string>('ALL');
   const [nsvFilter, setNsvFilter] = useState<'ALL' | 'YES' | 'NO'>('ALL');
   const [dupOnly, setDupOnly] = useState(false);
   const [dupModalMemberId, setDupModalMemberId] = useState<string | null>(null);
@@ -435,6 +438,33 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   );
   useBackButton(dupModalMemberId !== null, () => setDupModalMemberId(null));
 
+  const baptismInfoByMember = useMemo(() => {
+    const map = new Map<string, ResolvedMemberBaptism>();
+    for (const m of members) {
+      map.set(m.id, resolveMemberBaptism(m, baptismPreviewRows));
+    }
+    return map;
+  }, [members, baptismPreviewRows]);
+
+  const baptismCounts = useMemo(() => {
+    let has = 0;
+    let none = 0;
+    const yearMap = new Map<string, number>();
+    for (const m of baseFilteredMembers) {
+      const info = baptismInfoByMember.get(m.id);
+      if (info?.isBaptized) {
+        has += 1;
+        if (info.year) {
+          yearMap.set(info.year, (yearMap.get(info.year) ?? 0) + 1);
+        }
+      } else {
+        none += 1;
+      }
+    }
+    const byYear = Array.from(yearMap.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+    return { has, none, byYear };
+  }, [baseFilteredMembers, baptismInfoByMember]);
+
   const filteredMembers = useMemo(() => {
     return baseFilteredMembers
       .filter((m) => {
@@ -446,8 +476,15 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         if (monthStatusFilter === 'JOINED' && st !== 'new_transfer') return false;
         if (monthStatusFilter === 'LEFT' && st !== 'left') return false;
 
-        if (baptismFilter === 'HAS' && !(m.baptismDate || '').trim()) return false;
-        if (baptismFilter === 'NONE' && (m.baptismDate || '').trim()) return false;
+        if (baptismFilter !== 'ALL') {
+          const bInfo = baptismInfoByMember.get(m.id);
+          if (baptismFilter === 'HAS' && !bInfo?.isBaptized) return false;
+          if (baptismFilter === 'NONE' && bInfo?.isBaptized) return false;
+          if (baptismFilter.startsWith('YEAR:')) {
+            const targetYr = baptismFilter.slice(5);
+            if (!bInfo?.isBaptized || bInfo.year !== targetYr) return false;
+          }
+        }
 
         if (nsvFilter === 'YES' && !isInStudentDorm(m)) return false;
         if (nsvFilter === 'NO' && isInStudentDorm(m)) return false;
@@ -472,6 +509,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     monthStatusFilter,
     filterMonthKey,
     baptismFilter,
+    baptismInfoByMember,
     nsvFilter,
     dupOnly,
     duplicateIndex,
@@ -1056,6 +1094,18 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 (-{statusCounts.left} rời đi · hồ sơ gốc: <strong className="tabular-nums text-m3-on-surface">{baseFilteredMembers.length}</strong> để xem/chỉnh lại)
               </span>
             )}
+            <button
+              type="button"
+              onClick={() => setBaptismFilter((prev) => (prev === 'HAS' ? 'ALL' : 'HAS'))}
+              className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition ${
+                baptismFilter === 'HAS' || baptismFilter.startsWith('YEAR:')
+                  ? 'bg-sky-600 text-white'
+                  : 'bg-sky-50 text-sky-800 border border-sky-200 dark:bg-sky-950/40 dark:text-sky-200 dark:border-sky-800/70'
+              }`}
+              title="Bấm để lọc thành viên đã báp-têm"
+            >
+              Đã báp-têm ({baptismCounts.has})
+            </button>
             {duplicateIndex.size > 0 && (
               <button
                 type="button"
@@ -1127,8 +1177,19 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             <p className="text-sm text-m3-on-variant">
               {selectedCategories !== null && selectedCategories.size === 0
                 ? 'Chưa chọn phân loại độ tuổi nào.'
+                : baptismFilter !== 'ALL' && baptismCounts.has === 0
+                ? 'Chưa có dữ liệu báp-têm trên hồ sơ thành viên hoặc danh sách xem trước. Vui lòng mở "Nhập dữ liệu từ Excel" (tab Báp-têm (xem trước)) để nạp dữ liệu đối chiếu.'
                 : 'Không tìm thấy thành viên phù hợp.'}
             </p>
+            {baptismFilter !== 'ALL' && baptismCounts.has === 0 && (
+              <button
+                type="button"
+                onClick={() => setBaptismFilter('ALL')}
+                className="inline-flex items-center justify-center min-h-[40px] px-5 rounded-full bg-m3-surface-high text-xs font-medium text-m3-on-surface hover:bg-m3-surface-highest m3-transition"
+              >
+                Hiện lại tất cả thành viên
+              </button>
+            )}
             {selectedCategories !== null && selectedCategories.size === 0 && (
               <button
                 type="button"
@@ -1155,12 +1216,9 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 status === 'new_transfer'
                   ? 'ring-1 ring-m3-primary/45 hover:ring-m3-primary'
                   : 'ring-1 ring-m3-outline-variant/50 hover:ring-m3-primary/50';
-              const matchedBaptismPreview = !m.baptismDate
-                ? matchBaptismRowForMember(m, baptismPreviewRows)
-                : null;
-              const baptismBadge = formatBaptismBadge(
-                m.baptismDate || matchedBaptismPreview?.baptismDate
-              );
+              const bInfo = baptismInfoByMember.get(m.id);
+              const matchedBaptismPreview = bInfo?.matchedPreview ?? null;
+              const baptismBadge = bInfo?.badge ?? null;
               const hasMeta = Boolean(baptismBadge || m.phone || m.note);
               const dup = duplicateIndex.get(m.id);
 
@@ -2296,12 +2354,23 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     </span>
                     <select
                       value={baptismFilter}
-                      onChange={(e) => setBaptismFilter(e.target.value as 'ALL' | 'HAS' | 'NONE')}
-                      className="w-full min-h-[36px] rounded-full bg-m3-surface-high px-3 text-xs font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                      onChange={(e) => setBaptismFilter(e.target.value)}
+                      className={`w-full min-h-[36px] rounded-full px-3 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-m3-primary/40 ${
+                        baptismFilter === 'HAS' || baptismFilter.startsWith('YEAR:')
+                          ? 'bg-sky-50 text-sky-900 border border-sky-200 dark:bg-sky-950/40 dark:text-sky-200 font-semibold'
+                          : baptismFilter === 'NONE'
+                          ? 'bg-m3-error-container text-m3-on-error-container'
+                          : 'bg-m3-surface-high text-m3-on-surface'
+                      }`}
                     >
-                      <option value="ALL">Tất cả</option>
-                      <option value="HAS">Đã có Báp-têm</option>
-                      <option value="NONE">Chưa có Báp-têm</option>
+                      <option value="ALL">Tất cả ({baseFilteredMembers.length})</option>
+                      <option value="HAS">Đã báp-têm ({baptismCounts.has})</option>
+                      <option value="NONE">Chưa báp-têm ({baptismCounts.none})</option>
+                      {baptismCounts.byYear.map(([yr, cnt]) => (
+                        <option key={yr} value={`YEAR:${yr}`}>
+                          Báp-têm {yr} ({cnt})
+                        </option>
+                      ))}
                     </select>
                   </label>
 

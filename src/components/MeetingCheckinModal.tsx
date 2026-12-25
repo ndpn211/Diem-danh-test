@@ -1,9 +1,13 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
+  ChevronDown,
+  ChevronUp,
   Copy,
   Loader2,
   Lock,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   Undo2,
   X,
@@ -22,7 +26,6 @@ import {
   compareMembersByGroupThenNameAZ,
 } from '../utils/sort';
 import { useBackButton } from '../hooks/useBackButton';
-import { useAutoHideOnScroll } from '../hooks/useAutoHideOnScroll';
 import { NsvBadge } from './NsvBadge';
 
 type MeetingItem = (typeof MEETINGS)[number];
@@ -80,27 +83,12 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
   const [kindFilter, setKindFilter] = useState<'all' | MemberKind>('all');
   const [checkedIds, setCheckedIds] = useState<Set<string>>(() => new Set());
   const [saving, setSaving] = useState(false);
-  const listScrollRef = useRef<HTMLDivElement | null>(null);
-  const [isMobilePortrait, setIsMobilePortrait] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return window.matchMedia('(max-width: 1023px) and (orientation: portrait)').matches;
-  });
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const mql = window.matchMedia('(max-width: 1023px) and (orientation: portrait)');
-    const onChange = (e: MediaQueryListEvent) => setIsMobilePortrait(e.matches);
-    setIsMobilePortrait(mql.matches);
-    mql.addEventListener('change', onChange);
-    return () => mql.removeEventListener('change', onChange);
-  }, []);
-
-  const hideFiltersOnScroll = useAutoHideOnScroll(open && isMobilePortrait, {
-    containerRef: listScrollRef,
-    threshold: 18,
-    topOffset: 24,
-    cooldownMs: 220,
-  });
+  const [isFilterHidden, setIsFilterHidden] = useState(false);
+  const hasActiveFilter =
+    groupFilter !== 'ALL' ||
+    categoryFilter !== 'ALL' ||
+    kindFilter !== 'all' ||
+    search.trim().length > 0;
 
   useBackButton(open, () => {
     if (!saving) onClose();
@@ -120,6 +108,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
     setGroupFilter(initialGroupFilter || 'ALL');
     setCategoryFilter('ALL');
     setKindFilter(initialKindFilter || 'all');
+    setIsFilterHidden(false);
   }, [open, meeting, members, savedRecords, initialGroupFilter, initialKindFilter]);
 
   const sortedGroups = useMemo(
@@ -274,39 +263,67 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
               · {weekLabel}
             </span>
           </div>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={onClose}
-            aria-label="Đóng"
-            className="w-9 h-9 -mr-1 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-high shrink-0"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsFilterHidden((v) => !v)}
+              aria-expanded={!isFilterHidden}
+              aria-label={isFilterHidden ? 'Hiện khu vực lọc và chọn tổ' : 'Ẩn khu vực lọc và chọn tổ'}
+              className={`relative text-xs px-2.5 py-1 rounded-full shrink-0 whitespace-nowrap inline-flex items-center gap-1 font-semibold m3-transition active:scale-95 ${
+                isFilterHidden
+                  ? 'bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/35'
+                  : 'bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface hover:bg-m3-surface-highest'
+              }`}
+            >
+              {isFilterHidden ? (
+                <>
+                  <ChevronDown className="w-3.5 h-3.5 shrink-0 landscape:hidden lg:hidden" />
+                  <PanelLeftOpen className="w-3.5 h-3.5 shrink-0 hidden landscape:block lg:block" />
+                  <span>Hiện lọc</span>
+                  {hasActiveFilter && (
+                    <span
+                      className="w-1.5 h-1.5 rounded-full bg-m3-primary shrink-0"
+                      aria-hidden="true"
+                    />
+                  )}
+                </>
+              ) : (
+                <>
+                  <ChevronUp className="w-3.5 h-3.5 shrink-0 landscape:hidden lg:hidden" />
+                  <PanelLeftClose className="w-3.5 h-3.5 shrink-0 hidden landscape:block lg:block" />
+                  <span>Ẩn lọc</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={onClose}
+              aria-label="Đóng"
+              className="w-9 h-9 -mr-1 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-high shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
-        {/* Body: Portrait = filters top + list bottom; Landscape/Desktop = list left + filters right */}
+        {/* Body: Portrait = filters top + list bottom; Landscape/Desktop = filters left + list right */}
         <div className="flex-1 min-h-0 flex flex-col landscape:flex-row lg:flex-row overflow-hidden">
-          {/* Filter panel (Top in portrait — GPU-smooth grid-rows collapse on scroll down; Left sidebar in landscape/desktop) */}
+          {/* Filter panel (manual toggle — smooth CSS Grid collapse in both portrait and landscape) */}
           <div
-            className={
-              isMobilePortrait
-                ? `order-first shrink-0 grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
-                    hideFiltersOnScroll
-                      ? 'grid-rows-[0fr] opacity-0 pointer-events-none'
-                      : 'grid-rows-[1fr] opacity-100'
-                  }`
-                : 'contents'
-            }
+            aria-hidden={isFilterHidden}
+            className={`order-first shrink-0 grid transition-[grid-template-rows,grid-template-columns,opacity] duration-200 ease-out ${
+              isFilterHidden
+                ? 'grid-rows-[0fr] landscape:grid-rows-[1fr] lg:grid-rows-[1fr] landscape:grid-cols-[0fr] lg:grid-cols-[0fr] opacity-0 pointer-events-none'
+                : 'grid-rows-[1fr] landscape:grid-cols-[1fr] lg:grid-cols-[1fr] opacity-100'
+            }`}
           >
-            <div className={isMobilePortrait ? 'overflow-hidden min-h-0' : 'contents'}>
+            <div className="overflow-hidden min-h-0 min-w-0 flex flex-col">
               <aside
-                className={`order-first shrink-0 landscape:w-64 xl:w-72 border-b landscape:border-b-0 lg:border-b-0 landscape:border-r lg:border-r border-m3-outline-variant/50 bg-m3-surface-low/60 px-3 sm:px-4 py-2.5 landscape:py-3 lg:py-3 space-y-2.5 landscape:space-y-3 overflow-y-auto ${
-                  isMobilePortrait
-                    ? `max-h-[45vh] transform-gpu transition-transform duration-200 ease-out ${
-                        hideFiltersOnScroll ? '-translate-y-2 border-b-0' : 'translate-y-0'
-                      }`
-                    : ''
+                className={`flex-1 min-h-0 max-h-[45vh] landscape:max-h-none lg:max-h-none landscape:w-64 xl:w-72 border-b landscape:border-b-0 lg:border-b-0 landscape:border-r lg:border-r border-m3-outline-variant/50 bg-m3-surface-low/60 px-3 sm:px-4 py-2.5 landscape:py-3 lg:py-3 space-y-2.5 landscape:space-y-3 overflow-y-auto transform-gpu transition-transform duration-200 ease-out ${
+                  isFilterHidden
+                    ? '-translate-y-2 landscape:translate-y-0 lg:translate-y-0 landscape:-translate-x-2 lg:-translate-x-2'
+                    : 'translate-y-0 translate-x-0'
                 }`}
               >
             {/* Search box */}
@@ -516,10 +533,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
           </div>
 
           {/* Scrollable member grid (always immediately visible on the right in landscape) */}
-          <div
-            ref={listScrollRef}
-            className="flex-1 min-w-0 min-h-0 overflow-y-auto px-2.5 sm:px-4 py-2.5"
-          >
+          <div className="flex-1 min-w-0 min-h-0 overflow-y-auto px-2.5 sm:px-4 py-2.5">
             {filteredMembers.length === 0 ? (
               <div className="py-12 text-center text-sm text-m3-on-variant">
                 Không tìm thấy thành viên nào phù hợp.

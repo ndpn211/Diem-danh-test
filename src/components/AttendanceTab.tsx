@@ -454,7 +454,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
 
           {/* Week / Month stepper */}
           {viewMode === 'week' ? (
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto min-w-0 max-w-full">
+            <div className="flex flex-wrap sm:flex-nowrap items-center justify-center sm:justify-end gap-1.5 sm:gap-2 w-full sm:w-auto min-w-0 max-w-full">
               <div className="inline-flex items-center justify-between rounded-full bg-m3-surface-high p-0.5 min-h-[34px] shrink-0">
                 <button
                   type="button"
@@ -475,7 +475,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <span className="px-1.5 sm:px-2.5 py-1 text-[0.75rem] sm:text-sm font-semibold text-m3-on-surface tabular-nums whitespace-nowrap shrink-0 select-none">
+                <span className="px-1.5 sm:px-2.5 py-1 text-xs sm:text-sm font-semibold text-m3-on-surface tabular-nums whitespace-nowrap text-center select-none">
                   T{weekInfo.month}/{weekInfo.year}
                 </span>
                 <button
@@ -511,11 +511,22 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <span className="px-1.5 sm:px-2.5 py-1 text-[0.75rem] sm:text-sm font-medium text-m3-on-surface tabular-nums whitespace-nowrap text-center select-none">
+                <span className="flex-1 min-w-0 px-1 sm:px-2.5 py-1 text-xs sm:text-sm font-medium text-m3-on-surface tabular-nums whitespace-nowrap text-center select-none">
                   {(() => {
-                    const fmt = (d: Date) =>
-                      `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(-2)}`;
-                    return `${fmt(weekInfo.startDate)} – ${fmt(weekInfo.endDate)}`;
+                    const fmtShort = (d: Date) =>
+                      `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+                    const fmtFull = (d: Date) =>
+                      `${fmtShort(d)}/${String(d.getFullYear()).slice(-2)}`;
+                    return (
+                      <>
+                        <span className="sm:hidden">
+                          {fmtShort(weekInfo.startDate)} – {fmtShort(weekInfo.endDate)}
+                        </span>
+                        <span className="hidden sm:inline">
+                          {fmtFull(weekInfo.startDate)} – {fmtFull(weekInfo.endDate)}
+                        </span>
+                      </>
+                    );
                   })()}
                 </span>
                 <button

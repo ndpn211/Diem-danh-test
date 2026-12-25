@@ -1431,11 +1431,11 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 {monthLedger.closingCount}
               </strong>
             </span>
-            <span className="text-[0.65rem] italic font-normal text-m3-on-variant/75 tabular-nums break-words min-w-0">
+            <span className="not-italic text-xs font-normal text-m3-on-variant tabular-nums break-words min-w-0">
               (Đầu tháng {monthLedger.openingCount} + BT mới {monthLedger.newBaptisms} − Rời đi {monthLedger.transfersOut} + Thêm vào {monthLedger.transfersIn} = Cuối tháng {monthLedger.closingCount})
             </span>
             {monthLedger.existingBaptized > 0 && (
-              <span className="text-[0.65rem] italic font-normal text-m3-on-variant/75 break-words min-w-0">
+              <span className="not-italic text-xs font-normal text-m3-on-variant break-words min-w-0">
                 (+{monthLedger.existingBaptized} BT có sẵn, không cộng trùng)
               </span>
             )}

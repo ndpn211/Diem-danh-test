@@ -9,10 +9,13 @@ import {
   X,
 } from 'lucide-react';
 import {
+  getAttendanceList,
   isAttending,
   isInStudentDorm,
+  isStarAuxiliaryMember,
   MEETINGS,
   Member,
+  MemberKind,
 } from '../types';
 import {
   compareGroupsNatural,
@@ -40,6 +43,7 @@ interface MeetingCheckinModalProps {
   members: Member[];
   groups: string[];
   initialGroupFilter: string;
+  initialKindFilter?: 'all' | MemberKind;
   savedRecords: Record<string, number>;
   canEditGroup: (group: string) => boolean;
   isViewer: boolean;
@@ -58,6 +62,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
   members,
   groups,
   initialGroupFilter,
+  initialKindFilter = 'all',
   savedRecords,
   canEditGroup,
   isViewer,
@@ -71,6 +76,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
   const [search, setSearch] = useState('');
   const [groupFilter, setGroupFilter] = useState<string>('ALL');
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
+  const [kindFilter, setKindFilter] = useState<'all' | MemberKind>('all');
   const [checkedIds, setCheckedIds] = useState<Set<string>>(() => new Set());
   const [saving, setSaving] = useState(false);
 
@@ -91,7 +97,8 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
     setSearch('');
     setGroupFilter(initialGroupFilter || 'ALL');
     setCategoryFilter('ALL');
-  }, [open, meeting, members, savedRecords, initialGroupFilter]);
+    setKindFilter(initialKindFilter || 'all');
+  }, [open, meeting, members, savedRecords, initialGroupFilter, initialKindFilter]);
 
   const sortedGroups = useMemo(
     () => [...groups].sort(compareGroupsNatural),
@@ -110,7 +117,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
     return [...list, ...Array.from(cats).sort((a, b) => a.localeCompare(b, 'vi'))];
   }, [members]);
 
-  const filteredMembers = useMemo(() => {
+  const kindBaseMembers = useMemo(() => {
     const q = normalizeVN(search);
     return members
       .filter((m) => {
@@ -128,6 +135,20 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
       })
       .sort(compareMembersByGroupThenNameAZ);
   }, [members, groupFilter, categoryFilter, search]);
+
+  const kindCounts = useMemo(
+    () => ({
+      all: kindBaseMembers.length,
+      official: getAttendanceList(kindBaseMembers, 'official').length,
+      secondary: getAttendanceList(kindBaseMembers, 'secondary').length,
+    }),
+    [kindBaseMembers]
+  );
+
+  const filteredMembers = useMemo(
+    () => getAttendanceList(kindBaseMembers, kindFilter),
+    [kindBaseMembers, kindFilter]
+  );
 
   const editableFilteredIds = useMemo(
     () => (isViewer ? [] : filteredMembers.filter((m) => canEditGroup(m.group)).map((m) => m.id)),
@@ -336,6 +357,45 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
               </div>
             )}
 
+            {/* Member kind quick filters */}
+            <div className="space-y-1">
+              <div className="hidden landscape:block lg:block text-[0.65rem] font-semibold uppercase tracking-wide text-m3-on-variant px-0.5">
+                Loại thành viên
+              </div>
+              <div
+                role="tablist"
+                aria-label="Lọc loại thành viên"
+                className="flex flex-row flex-nowrap items-center gap-1 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                style={{ WebkitOverflowScrolling: 'touch' }}
+              >
+                {(
+                  [
+                    { id: 'all', label: 'Tất cả', count: kindCounts.all },
+                    { id: 'official', label: 'Thành viên hiện tại', count: kindCounts.official },
+                    { id: 'secondary', label: 'Thành viên phụ', count: kindCounts.secondary },
+                  ] as { id: 'all' | MemberKind; label: string; count: number }[]
+                ).map((tab) => {
+                  const active = kindFilter === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setKindFilter(tab.id)}
+                      className={`min-h-[28px] px-2.5 rounded-full text-[0.6875rem] font-semibold whitespace-nowrap shrink-0 tabular-nums m3-transition ${
+                        active
+                          ? 'bg-m3-primary-container text-m3-on-primary-container'
+                          : 'bg-m3-surface-high/80 text-m3-on-variant hover:text-m3-on-surface hover:bg-m3-surface-highest'
+                      }`}
+                    >
+                      {tab.label} ({tab.count})
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Group filters */}
             <div className="space-y-1">
               <div className="hidden landscape:block lg:block text-[0.65rem] font-semibold uppercase tracking-wide text-m3-on-variant px-0.5">
@@ -448,6 +508,14 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                             {idx + 1}.
                           </span>
                           {m.fullName}
+                          {isStarAuxiliaryMember(m) && (
+                            <span
+                              title="Thành viên phụ — không cộng vào mục tiêu tuần/tháng hay báo cáo gửi Hội Thánh"
+                              className="ml-1 inline-flex items-center rounded px-1.5 py-0.5 text-[0.6rem] font-semibold leading-none align-middle bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                            >
+                              Phụ
+                            </span>
+                          )}
                         </div>
                         <div className="text-[0.65rem] sm:text-xs text-m3-on-variant flex items-center gap-1 mt-0.5 flex-wrap">
                           <span className="truncate">{m.group}</span>

@@ -18,10 +18,14 @@ import {
 import {
   AttendanceWeekDoc,
   countMeetings,
+  getAttendanceList,
+  getChurchReportMembers,
   isAttending,
+  isStarAuxiliaryMember,
   MeetingKey,
   MEETINGS,
   Member,
+  MemberKind,
   TargetYearDoc,
 } from '../types';
 import {
@@ -133,6 +137,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   const [groupFilter, setGroupFilter] = useState<string>(() =>
     roleReady && isLeader && assignedGroups.length > 0 ? assignedGroups[0] : 'ALL'
   );
+  const [kindFilter, setKindFilter] = useState<'all' | MemberKind>('all');
   const [pendingChanges, setPendingChanges] = useState<Record<string, number>>({});
   const [committing, setCommitting] = useState(false);
   const [showMonthDetail, setShowMonthDetail] = useState(false);
@@ -298,7 +303,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
       .sort(compareMembersByGroupThenNameAZ);
   }, [members, activeMonthKey]);
 
-  const filteredMembers = useMemo(() => {
+  const kindBaseMembers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return members
       .filter((m) => {
@@ -312,6 +317,20 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
       })
       .sort(compareMembersByGroupThenNameAZ);
   }, [members, activeMonthKey, groupFilter, searchQuery]);
+
+  const kindCounts = useMemo(
+    () => ({
+      all: kindBaseMembers.length,
+      official: getAttendanceList(kindBaseMembers, 'official').length,
+      secondary: getAttendanceList(kindBaseMembers, 'secondary').length,
+    }),
+    [kindBaseMembers]
+  );
+
+  const filteredMembers = useMemo(
+    () => getAttendanceList(kindBaseMembers, kindFilter),
+    [kindBaseMembers, kindFilter]
+  );
 
   const editableFilteredIds = useMemo(
     () => filteredMembers.filter((m) => canEditGroup(m.group)).map((m) => m.id),
@@ -340,6 +359,27 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     });
     return totals;
   }, [filteredMembers, weekDoc]);
+
+  // Strict church-report guard: weekly target pills NEVER include secondary members.
+  const officialMeetingTotals = useMemo(() => {
+    const totals: Record<MeetingKey, number> = {
+      prayer: 0,
+      gospel: 0,
+      homeMeeting: 0,
+      smallGroup: 0,
+      lordsTable: 0,
+      prophesying: 0,
+      lifeStudy: 0,
+    };
+    const recs = weekDoc?.records ?? {};
+    getChurchReportMembers(kindBaseMembers).forEach((m) => {
+      const mask = recs[m.id] ?? 0;
+      MEETINGS.forEach((mt) => {
+        if (isAttending(mask, mt.bit)) totals[mt.key] += 1;
+      });
+    });
+    return totals;
+  }, [kindBaseMembers, weekDoc]);
 
   const weeklyTargetPills = useMemo(() => {
     const yearDoc = targets[weekInfo.year];
@@ -378,7 +418,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           key: mt.key,
           label: mt.label,
           shortLabel: mt.key === 'prayer' ? 'Cầu nguyện' : mt.shortLabel,
-          actual: meetingTotals[mt.key] ?? 0,
+          actual: officialMeetingTotals[mt.key] ?? 0,
           target: targetVal,
           source,
         });
@@ -386,7 +426,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     }
 
     return pills;
-  }, [targets, weekInfo.year, weekInfo.month, groupFilter, meetingTotals]);
+  }, [targets, weekInfo.year, weekInfo.month, groupFilter, officialMeetingTotals]);
 
   return (
     <div className="space-y-2.5 sm:space-y-4 min-w-0 max-w-full overflow-x-clip">
@@ -606,6 +646,40 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           </p>
         </div>
       )}
+
+      {/* Quick member kind filter: Tất cả | Thành viên hiện tại | Thành viên phụ */}
+      <div
+        role="tablist"
+        aria-label="Lọc loại thành viên điểm danh"
+        className="flex flex-row flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain rounded-full bg-m3-surface-high p-1 w-full sm:w-fit max-w-full [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        style={{ WebkitOverflowScrolling: 'touch' }}
+      >
+        {(
+          [
+            { id: 'all', label: 'Tất cả', count: kindCounts.all },
+            { id: 'official', label: 'Thành viên hiện tại', count: kindCounts.official },
+            { id: 'secondary', label: 'Thành viên phụ', count: kindCounts.secondary },
+          ] as { id: 'all' | MemberKind; label: string; count: number }[]
+        ).map((tab) => {
+          const active = kindFilter === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setKindFilter(tab.id)}
+              className={`whitespace-nowrap shrink-0 min-h-[30px] px-3 py-1 rounded-full text-xs font-semibold leading-none m3-transition tabular-nums ${
+                active
+                  ? 'bg-m3-primary-container text-m3-on-primary-container'
+                  : 'text-m3-on-variant hover:text-m3-on-surface hover:bg-black/5 dark:hover:bg-white/5'
+              }`}
+            >
+              {tab.label} ({tab.count})
+            </button>
+          );
+        })}
+      </div>
 
       {/* Empty state */}
       {filteredMembers.length === 0 ? (
@@ -829,8 +903,16 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                           className="w-full text-left rounded-xl px-1.5 py-1 hover:bg-m3-primary-container/45 active:scale-[0.99] m3-transition"
                           title={`Xem chi tiết điểm danh của ${member.fullName}`}
                         >
-                          <div className="font-medium text-m3-on-surface whitespace-nowrap">
-                            {member.fullName}
+                          <div className="font-medium text-m3-on-surface whitespace-nowrap flex items-center gap-1.5">
+                            <span>{member.fullName}</span>
+                            {isStarAuxiliaryMember(member) && (
+                              <span
+                                title="Thành viên phụ — không cộng vào mục tiêu tuần/tháng hay báo cáo gửi Hội Thánh"
+                                className="inline-flex items-center rounded px-1.5 py-0.5 text-[0.6rem] font-semibold leading-none bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                              >
+                                Phụ
+                              </span>
+                            )}
                           </div>
                           <div className="text-[0.65rem] sm:text-xs text-m3-on-variant">
                             {member.group} · {member.category}
@@ -996,6 +1078,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
         members={activeMonthMembers}
         groups={sortedGroups}
         initialGroupFilter={groupFilter}
+        initialKindFilter={kindFilter}
         savedRecords={weekDoc?.records ?? {}}
         canEditGroup={canEditGroup}
         isViewer={isViewer}

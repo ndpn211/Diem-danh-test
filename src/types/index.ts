@@ -11,7 +11,8 @@ export type MemberCategory =
   | 'TN đi làm'
   | 'Gia đình trẻ'
   | 'Trung lão'
-  | 'Mới';
+  | 'Mới'
+  | 'Thành viên phụ';
 
 export const MEMBER_CATEGORIES: MemberCategory[] = [
   'Thiếu niên',
@@ -25,6 +26,7 @@ export const MEMBER_CATEGORIES: MemberCategory[] = [
   'Gia đình trẻ',
   'Trung lão',
   'Mới',
+  'Thành viên phụ',
 ];
 
 export const DEFAULT_GROUPS = ['Tổ 1', 'Tổ 2', 'Tổ 3', 'Tổ 4', 'Chưa phân tổ'];
@@ -121,6 +123,7 @@ export function isStarAuxiliaryMember(
   m: Pick<Member, 'isStarUnlisted' | 'group' | 'category' | 'baptismDate' | 'note'>
 ): boolean {
   if (m.isStarUnlisted === true) return true;
+  if (m.category === 'Thành viên phụ') return true;
   const normGroup = String(m.group ?? '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')

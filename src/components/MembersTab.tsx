@@ -2991,9 +2991,11 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                           setForm({
                             ...form,
                             category: nextCat,
-                            ...(!editingMember && nextCat === 'Thiếu niên' && !baptismInput.trim()
+                            ...(nextCat === 'Thành viên phụ'
                               ? { isStarUnlisted: true }
-                              : {}),
+                              : !editingMember && nextCat === 'Thiếu niên' && !baptismInput.trim()
+                                ? { isStarUnlisted: true }
+                                : {}),
                           });
                         } else {
                           const nextStatus = opt.value as MembershipStatus;

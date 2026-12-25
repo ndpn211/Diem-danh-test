@@ -68,7 +68,8 @@ export async function getEmbeddedFontCSS(): Promise<string> {
 
 export async function exportSectionsToPDF(
   elements: HTMLElement[],
-  fileName: string
+  fileName: string,
+  orientation: 'landscape' | 'portrait' = 'landscape'
 ): Promise<void> {
   const validElements = elements.filter(Boolean);
   if (validElements.length === 0) return;
@@ -95,14 +96,14 @@ export async function exportSectionsToPDF(
   );
 
   const pdf = new jsPDF({
-    orientation: 'landscape',
+    orientation,
     unit: 'mm',
     format: 'a4',
     compress: true,
   });
 
-  const pageWidth = pdf.internal.pageSize.getWidth(); // 297mm
-  const pageHeight = pdf.internal.pageSize.getHeight(); // 210mm
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const pageHeight = pdf.internal.pageSize.getHeight();
   const margin = 11;
   const maxW = pageWidth - margin * 2;
   const maxH = pageHeight - margin * 2;
@@ -144,7 +145,7 @@ export async function exportSectionsToPDF(
     });
 
     if (i > 0) {
-      pdf.addPage('a4', 'landscape');
+      pdf.addPage('a4', orientation);
     }
 
     const imgRatio = img.width / img.height;

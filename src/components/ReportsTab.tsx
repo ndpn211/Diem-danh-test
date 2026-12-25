@@ -19,6 +19,7 @@ import {
 import {
   AttendanceWeekDoc,
   DEFAULT_WORKSPACE_NAMES,
+  isInStudentDorm,
   MEETINGS,
   Member,
   TargetYearDoc,
@@ -40,6 +41,7 @@ import {
   WestRegionScope,
 } from '../utils/westRegionReport';
 import {
+  buildGroupDetailExportData,
   exportMembersListExcel,
   exportStatsSnapshotExcel,
   exportStudentAttendanceExcel,
@@ -119,6 +121,18 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
   const pdfPage3Ref = useRef<HTMLDivElement | null>(null);
   const monthlySummaryPdfRef = useRef<HTMLDivElement | null>(null);
   const baptismYearPdfRef = useRef<HTMLDivElement | null>(null);
+  const groupDetailPdfRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  const groupDetailSections = useMemo(
+    () =>
+      buildGroupDetailExportData({
+        targets,
+        members,
+        attendance,
+        year: defaultYear,
+      }),
+    [targets, members, attendance, defaultYear]
+  );
 
   const monthlySummary = useMemo(
     () =>
@@ -270,6 +284,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
         savedName = await exportTargetsGroupExcel({
           targets,
           members,
+          attendance,
           year: defaultYear,
           workspaceLabel,
           workspaceSlug,
@@ -284,13 +299,23 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
     }
   };
 
-  const handleItemPdfExport = async (itemStt: 1 | 3) => {
+  const handleItemPdfExport = async (itemStt: 1 | 3 | 7) => {
     if (busyKey) return;
     setBusyKey(`item_${itemStt}_pdf`);
     try {
       await new Promise<void>((resolve) =>
         requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 140)))
       );
+      if (itemStt === 7) {
+        const pageEls = groupDetailSections
+          .map((_, idx) => groupDetailPdfRefs.current[idx])
+          .filter((el): el is HTMLDivElement => Boolean(el));
+        if (pageEls.length === 0) throw new Error('Không có tổ nào để xuất PDF');
+        const fileName = `ChiTietCacToVaMucTieu_${workspaceSlug}_${defaultYear}.pdf`;
+        await exportSectionsToPDF(pageEls, fileName, 'portrait');
+        onToast(`Đã xuất PDF "${fileName}" (${pageEls.length} trang).`);
+        return;
+      }
       const refEl = itemStt === 1 ? monthlySummaryPdfRef.current : baptismYearPdfRef.current;
       if (!refEl) throw new Error('Chưa sẵn sàng dữ liệu xuất PDF');
       const mm = String(defaultMonth).padStart(2, '0');
@@ -842,8 +867,8 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
     },
     {
       stt: 7,
-      title: `Mục tiêu tổ ${defaultYear}`,
-      description: `Chi tiết mục tiêu & thực hiện theo từng tổ.`,
+      title: `Chi tiết các tổ nhỏ và mục tiêu ${defaultYear}`,
+      description: 'Xuất danh sách của tất cả các tổ và mục tiêu của mỗi tổ (mỗi tổ 1 trang A4).',
       formatBadge: 'Excel / PDF',
       icon: Target,
       iconWrapClass: 'bg-m3-secondary-container text-m3-on-secondary-container',
@@ -865,11 +890,15 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
           <button
             type="button"
             disabled={Boolean(busyKey)}
-            onClick={() => onTriggerExport('targets_group_pdf')}
+            onClick={() => void handleItemPdfExport(7)}
             className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 disabled:opacity-50 m3-transition whitespace-nowrap"
           >
-            <FileDown className="w-3.5 h-3.5 shrink-0" />
-            <span>PDF</span>
+            {busyKey === 'item_7_pdf' ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+            ) : (
+              <FileDown className="w-3.5 h-3.5 shrink-0" />
+            )}
+            <span>{busyKey === 'item_7_pdf' ? 'Đang xuất...' : 'PDF'}</span>
           </button>
         </>
       ),
@@ -1482,6 +1511,152 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
             <span>Trang 1/1</span>
           </div>
         </div>
+
+        {/* Item 7 PDF: One dedicated A4 portrait page per group */}
+        {groupDetailSections.map((sec, gIdx) => (
+          <div
+            key={sec.groupName}
+            ref={(el) => {
+              groupDetailPdfRefs.current[gIdx] = el;
+            }}
+            style={{
+              width: '794px',
+              background: '#FFFFFF',
+              color: '#1C1F1C',
+              padding: '26px 30px',
+              fontFamily: '"Be Vietnam Pro", "Segoe UI", Arial, sans-serif',
+              boxSizing: 'border-box',
+              marginTop: '24px',
+              lineHeight: 1.38,
+              breakBefore: 'page',
+              pageBreakBefore: 'always',
+            }}
+          >
+            {/* Group Header */}
+            <div style={{ borderBottom: '2px solid #4F6D5A', paddingBottom: '10px', marginBottom: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '16px' }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: '17px', fontWeight: 700, color: '#143220', whiteSpace: 'normal', wordBreak: 'break-word' }}>
+                  CHI TIẾT {sec.groupName.toUpperCase()} — {workspaceLabel.toUpperCase()}
+                </div>
+                <div style={{ fontSize: '11px', color: '#4E5650', marginTop: '3px' }}>
+                  Thành viên chính thức: {sec.members.length} người · NSV: {sec.nsvCount} · Kỳ báo cáo: Năm {defaultYear}
+                </div>
+              </div>
+              <div style={{ textAlign: 'right', fontSize: '10.5px', color: '#4E5650', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                <div style={{ fontWeight: 700, fontSize: '12.5px', color: '#4F6D5A' }}>{sec.groupName}</div>
+                <div>Ngày xuất: {formatDateVN(new Date())}</div>
+              </div>
+            </div>
+
+            {/* Table I: Targets & Performance */}
+            <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#143220', marginBottom: '6px' }}>
+              I. Mục tiêu &amp; thực hiện — {sec.groupName} (Năm {defaultYear})
+            </div>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '10.5px', marginBottom: '14px' }}>
+              <thead>
+                <tr style={{ background: '#4F6D5A', color: '#FFFFFF', breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                  <th style={{ padding: '6px 6px', textAlign: 'center', border: '1px solid #D7D1C6', width: '38px' }}>STT</th>
+                  <th style={{ padding: '6px 8px', textAlign: 'left', border: '1px solid #D7D1C6' }}>Hạng mục</th>
+                  <th style={{ padding: '6px 6px', textAlign: 'center', border: '1px solid #D7D1C6', width: '68px' }}>MT Tuần</th>
+                  <th style={{ padding: '6px 6px', textAlign: 'center', border: '1px solid #D7D1C6', width: '68px' }}>MT Tháng</th>
+                  <th style={{ padding: '6px 6px', textAlign: 'center', border: '1px solid #D7D1C6', width: '68px' }}>MT Năm</th>
+                  <th style={{ padding: '6px 6px', textAlign: 'center', border: '1px solid #D7D1C6', width: '76px' }}>TB/tháng</th>
+                  <th style={{ padding: '6px 6px', textAlign: 'center', border: '1px solid #D7D1C6', width: '72px' }}>Đạt (%)</th>
+                </tr>
+              </thead>
+              <tbody style={{ fontVariantNumeric: 'tabular-nums' }}>
+                {sec.targetRows.map((tr, idx) => (
+                  <tr
+                    key={tr.metricKey}
+                    style={{
+                      background: idx % 2 === 1 ? '#F7F5F0' : '#FFFFFF',
+                      breakInside: 'avoid',
+                      pageBreakInside: 'avoid',
+                    }}
+                  >
+                    <td style={{ padding: '5px 6px', textAlign: 'center', border: '1px solid #D7D1C6' }}>{idx + 1}</td>
+                    <td style={{ padding: '5px 8px', border: '1px solid #D7D1C6', fontWeight: 600, whiteSpace: 'normal', wordBreak: 'break-word' }}>{tr.label}</td>
+                    <td style={{ padding: '5px 6px', textAlign: 'center', border: '1px solid #D7D1C6' }}>{tr.weeklyTarget}</td>
+                    <td style={{ padding: '5px 6px', textAlign: 'center', border: '1px solid #D7D1C6', fontWeight: 600 }}>{tr.monthlyTarget}</td>
+                    <td style={{ padding: '5px 6px', textAlign: 'center', border: '1px solid #D7D1C6' }}>{tr.annualTarget}</td>
+                    <td style={{ padding: '5px 6px', textAlign: 'center', border: '1px solid #D7D1C6', fontWeight: 600, color: '#143220' }}>{tr.actualMonthlyAvg}</td>
+                    <td
+                      style={{
+                        padding: '5px 6px',
+                        textAlign: 'center',
+                        border: '1px solid #D7D1C6',
+                        fontWeight: 700,
+                        color:
+                          tr.monthlyPercent === null
+                            ? '#94A3B8'
+                            : tr.monthlyPercent >= 100
+                              ? '#166534'
+                              : tr.monthlyPercent >= 75
+                                ? '#92400E'
+                                : '#991B1B',
+                      }}
+                    >
+                      {tr.monthlyPercent !== null ? `${tr.monthlyPercent}%` : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            {/* Table II: Group Member List */}
+            <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#143220', marginBottom: '6px' }}>
+              II. Danh sách thành viên — {sec.groupName} ({sec.members.length} người)
+            </div>
+            {sec.members.length === 0 ? (
+              <div style={{ padding: '14px', border: '1px dashed #CBD5E1', borderRadius: '8px', textAlign: 'center', fontSize: '11px', color: '#64748B' }}>
+                Chưa có thành viên chính thức trong tổ này.
+              </div>
+            ) : (
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '10.2px' }}>
+                <thead>
+                  <tr style={{ background: '#E7E2D9', color: '#1C1F1C', breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                    <th style={{ padding: '5px 6px', textAlign: 'center', border: '1px solid #D7D1C6', width: '36px' }}>STT</th>
+                    <th style={{ padding: '5px 8px', textAlign: 'left', border: '1px solid #D7D1C6' }}>Họ và tên</th>
+                    <th style={{ padding: '5px 6px', textAlign: 'center', border: '1px solid #D7D1C6', width: '100px' }}>Phân loại</th>
+                    <th style={{ padding: '5px 6px', textAlign: 'center', border: '1px solid #D7D1C6', width: '50px' }}>NSV</th>
+                    <th style={{ padding: '5px 6px', textAlign: 'center', border: '1px solid #D7D1C6', width: '88px' }}>Báp-têm</th>
+                    <th style={{ padding: '5px 8px', textAlign: 'left', border: '1px solid #D7D1C6', width: '130px' }}>Ghi chú</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sec.members.map((m, idx) => (
+                    <tr
+                      key={m.id}
+                      style={{
+                        background: idx % 2 === 1 ? '#F7F5F0' : '#FFFFFF',
+                        breakInside: 'avoid',
+                        pageBreakInside: 'avoid',
+                      }}
+                    >
+                      <td style={{ padding: '4.5px 6px', textAlign: 'center', border: '1px solid #D7D1C6', fontVariantNumeric: 'tabular-nums' }}>{idx + 1}</td>
+                      <td style={{ padding: '4.5px 8px', border: '1px solid #D7D1C6', fontWeight: 600, whiteSpace: 'normal', wordBreak: 'break-word' }}>{m.fullName}</td>
+                      <td style={{ padding: '4.5px 6px', textAlign: 'center', border: '1px solid #D7D1C6', whiteSpace: 'normal', wordBreak: 'break-word' }}>{m.category || '—'}</td>
+                      <td style={{ padding: '4.5px 6px', textAlign: 'center', border: '1px solid #D7D1C6', fontWeight: isInStudentDorm(m) ? 700 : 400, color: isInStudentDorm(m) ? '#0369A1' : '#94A3B8' }}>
+                        {isInStudentDorm(m) ? 'NSV' : ''}
+                      </td>
+                      <td style={{ padding: '4.5px 6px', textAlign: 'center', border: '1px solid #D7D1C6', fontVariantNumeric: 'tabular-nums' }}>
+                        {m.baptismDate ? formatDateVN(m.baptismDate) : '—'}
+                      </td>
+                      <td style={{ padding: '4.5px 8px', border: '1px solid #D7D1C6', whiteSpace: 'normal', wordBreak: 'break-word', color: '#4E5650' }}>
+                        {m.note || ''}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+
+            <div style={{ marginTop: '14px', paddingTop: '8px', borderTop: '1px solid #D7D1C6', display: 'flex', justifyContent: 'space-between', fontSize: '9.5px', color: '#4E5650' }}>
+              <span>{workspaceLabel} — {sec.groupName} · Không tính Thành viên phụ</span>
+              <span>Trang {gIdx + 1}/{groupDetailSections.length}</span>
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

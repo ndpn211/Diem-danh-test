@@ -429,15 +429,50 @@ export async function exportTargetsYearExcel(params: {
   return downloadWorkbook(wb, `MucTieuNam_${workspaceSlug}_${year}.xlsx`);
 }
 
-/** Mục 7 — Xuất Excel chi tiết Mục tiêu theo từng Tổ (Tuần / Tháng / Năm). */
-export async function exportTargetsGroupExcel(params: {
+export interface GroupDetailTargetRow {
+  metricKey: string;
+  label: string;
+  weeklyTarget: number;
+  monthlyTarget: number;
+  annualTarget: number;
+  actualMonthlyAvg: number;
+  monthlyPercent: number | null;
+  annualPercent: number | null;
+}
+
+export interface GroupDetailExportSection {
+  groupName: string;
+  members: Member[];
+  nsvCount: number;
+  targetRows: GroupDetailTargetRow[];
+  monthsSampled: number;
+}
+
+function sanitizeSheetName(raw: string, usedNames: Set<string>): string {
+  const cleaned = raw
+    .replace(/[\\/?*[\]:]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 31) || 'To';
+  let candidate = cleaned;
+  let counter = 2;
+  while (usedNames.has(candidate.toLowerCase())) {
+    const suffix = ` (${counter})`;
+    candidate = `${cleaned.slice(0, 31 - suffix.length)}${suffix}`;
+    counter++;
+  }
+  usedNames.add(candidate.toLowerCase());
+  return candidate;
+}
+
+/** Xây dựng dữ liệu chi tiết từng tổ (danh sách thành viên + mục tiêu & thực hiện) dùng chung cho cả Excel và PDF (mục 7). */
+export function buildGroupDetailExportData(params: {
   targets: Record<number, TargetYearDoc>;
   members: Member[];
+  attendance: Record<string, AttendanceWeekDoc>;
   year: number;
-  workspaceLabel: string;
-  workspaceSlug: string;
-}): Promise<string> {
-  const { targets, members, year, workspaceLabel, workspaceSlug } = params;
+}): GroupDetailExportSection[] {
+  const { targets, members, attendance, year } = params;
   const official = getChurchReportMembers(members);
   const yearDoc = targets[year] ?? createEmptyTargets(year);
   const groupSet = new Set<string>();
@@ -451,37 +486,172 @@ export async function exportTargetsGroupExcel(params: {
   const activeGroups = Array.from(groupSet).sort(compareGroupsNatural);
   const targetMetrics = METRICS.filter((m) => m.key !== 'newBelievers');
 
-  const wb = new ExcelJS.Workbook();
-  const periods: { field: 'weekly' | 'monthly' | 'annual'; label: string }[] = [
-    { field: 'weekly', label: 'Tuần' },
-    { field: 'monthly', label: 'Tháng' },
-    { field: 'annual', label: 'Năm' },
-  ];
+  return activeGroups.map((groupName) => {
+    const groupMembers = official
+      .filter((m) => (m.group || '').trim() === groupName)
+      .sort(compareMembersByGroupThenNameAZ);
+    const nsvCount = groupMembers.filter((m) => isInStudentDorm(m)).length;
+    const rawGroupTargets = yearDoc.groupTargets?.[groupName] ?? {};
 
-  periods.forEach(({ field, label }) => {
-    const ws = wb.addWorksheet(`Mục tiêu Tổ (${label})`);
-    const cols = ['STT', 'Hạng mục', 'Mục tiêu gốc', 'Tổng các Tổ', ...activeGroups];
+    const groupTargetDoc = createEmptyTargets(year);
+    METRICS.forEach((m) => {
+      const entry = rawGroupTargets[m.key];
+      groupTargetDoc.items[m.key] = {
+        weekly: Math.round(entry?.weekly ?? 0),
+        monthly: Math.round(entry?.monthly ?? 0),
+        annual: Math.round(entry?.annual ?? 0),
+      };
+    });
+
+    const progress = computeMonthlyTargetProgress({
+      year,
+      members: groupMembers,
+      attendance,
+      targetDoc: groupTargetDoc,
+    });
+    const rowByKey = new Map(progress.rows.map((r) => [r.metricKey, r]));
+
+    const targetRows: GroupDetailTargetRow[] = targetMetrics.map((m) => {
+      const entry = rawGroupTargets[m.key];
+      const progRow = rowByKey.get(m.key);
+      return {
+        metricKey: m.key,
+        label: m.label,
+        weeklyTarget: Math.round(entry?.weekly ?? 0),
+        monthlyTarget: Math.round(entry?.monthly ?? 0),
+        annualTarget: Math.round(entry?.annual ?? 0),
+        actualMonthlyAvg: progRow?.actualMonthlyAvg ?? 0,
+        monthlyPercent: progRow?.monthlyPercent ?? null,
+        annualPercent: progRow?.annualPercent ?? null,
+      };
+    });
+
+    return {
+      groupName,
+      members: groupMembers,
+      nsvCount,
+      targetRows,
+      monthsSampled: progress.activeMonths.length,
+    };
+  });
+}
+
+/** Mục 7 — Xuất Excel chi tiết các tổ nhỏ và mục tiêu (1 sheet tổng hợp + mỗi tổ 1 sheet riêng). */
+export async function exportTargetsGroupExcel(params: {
+  targets: Record<number, TargetYearDoc>;
+  members: Member[];
+  attendance?: Record<string, AttendanceWeekDoc>;
+  year: number;
+  workspaceLabel: string;
+  workspaceSlug: string;
+}): Promise<string> {
+  const { targets, members, attendance = {}, year, workspaceLabel, workspaceSlug } = params;
+  const sections = buildGroupDetailExportData({ targets, members, attendance, year });
+  const targetMetrics = METRICS.filter((m) => m.key !== 'newBelievers');
+
+  const wb = new ExcelJS.Workbook();
+  const usedNames = new Set<string>();
+
+  // Sheet 1: Tổng hợp các Tổ
+  const summaryName = sanitizeSheetName('Tổng hợp các Tổ', usedNames);
+  const summaryWs = wb.addWorksheet(summaryName);
+  const summaryCols = [
+    'STT',
+    'Tổ',
+    'Số TV',
+    'NSV',
+    ...targetMetrics.map((m) => `${m.label} (MT tháng)`),
+  ];
+  styleTitleRow(
+    summaryWs,
+    `TỔNG HỢP CÁC TỔ NHỎ VÀ MỤC TIÊU — ${workspaceLabel.toUpperCase()}`,
+    `Năm ${year} · Gồm ${sections.length} tổ · Ngày xuất: ${formatDateVN(new Date())}`,
+    summaryCols.length
+  );
+
+  const summaryHeaderRow = summaryWs.getRow(4);
+  summaryHeaderRow.values = summaryCols;
+  styleHeaderRow(summaryHeaderRow);
+
+  sections.forEach((sec, idx) => {
+    const metricTargets = targetMetrics.map((m) => {
+      const r = sec.targetRows.find((tr) => tr.metricKey === m.key);
+      return r ? r.monthlyTarget : 0;
+    });
+    const row = summaryWs.addRow([
+      idx + 1,
+      sec.groupName,
+      sec.members.length,
+      sec.nsvCount,
+      ...metricTargets,
+    ]);
+    row.eachCell((cell, colNumber) => {
+      cell.font = { name: 'Arial', size: 10, bold: colNumber === 2 };
+      cell.border = THIN_BORDER;
+      cell.alignment = {
+        vertical: 'middle',
+        horizontal: colNumber === 2 ? 'left' : 'center',
+      };
+      if (idx % 2 === 1) cell.fill = ALT_FILL;
+    });
+  });
+
+  summaryWs.columns = [
+    { width: 7 },
+    { width: 20 },
+    { width: 10 },
+    { width: 10 },
+    ...targetMetrics.map(() => ({ width: 16 })),
+  ];
+  summaryWs.views = [{ state: 'frozen', ySplit: 4 }];
+
+  // Per-group sheets (1 sheet per group)
+  sections.forEach((sec) => {
+    const sheetName = sanitizeSheetName(sec.groupName, usedNames);
+    const ws = wb.addWorksheet(sheetName);
+    const totalCols = 7;
+
     styleTitleRow(
       ws,
-      `MỤC TIÊU THEO TỪNG TỔ (${label.toUpperCase()}) — ${workspaceLabel.toUpperCase()}`,
-      `Năm ${year} · Gồm ${activeGroups.length} tổ · Ngày xuất: ${formatDateVN(new Date())}`,
-      cols.length
+      `CHI TIẾT ${sec.groupName.toUpperCase()} — ${workspaceLabel.toUpperCase()}`,
+      `Năm ${year} · Thành viên: ${sec.members.length} (NSV: ${sec.nsvCount}) · Ngày xuất: ${formatDateVN(new Date())}`,
+      totalCols
     );
 
-    const headerRow = ws.getRow(4);
-    headerRow.values = cols;
-    styleHeaderRow(headerRow);
+    // Section A: Targets & Performance
+    const secATitle = ws.getRow(4);
+    ws.mergeCells(4, 1, 4, totalCols);
+    secATitle.getCell(1).value = `I. MỤC TIÊU & THỰC HIỆN — ${sec.groupName.toUpperCase()} (${year})`;
+    secATitle.getCell(1).font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FF143220' } };
+    secATitle.getCell(1).fill = SUBHEADER_FILL;
+    secATitle.getCell(1).alignment = { vertical: 'middle', horizontal: 'left' };
+    secATitle.height = 22;
 
-    targetMetrics.forEach((m, idx) => {
-      const baseTarget = Math.round(yearDoc.items[m.key]?.[field] ?? 0);
-      const groupVals = activeGroups.map((g) =>
-        Math.round(yearDoc.groupTargets?.[g]?.[m.key]?.[field] ?? 0)
-      );
-      const groupSum = groupVals.reduce((s, v) => s + v, 0);
+    const targetHeader = ws.getRow(5);
+    targetHeader.values = [
+      'STT',
+      'Hạng mục',
+      'MT Tuần',
+      'MT Tháng',
+      'MT Năm',
+      'TB Thực hiện/tháng',
+      'Tỷ lệ đạt (Tháng)',
+    ];
+    styleHeaderRow(targetHeader);
 
-      const row = ws.addRow([idx + 1, m.label, baseTarget, groupSum, ...groupVals]);
+    sec.targetRows.forEach((tr, idx) => {
+      const pctText = tr.monthlyPercent !== null ? `${tr.monthlyPercent}%` : '—';
+      const row = ws.addRow([
+        idx + 1,
+        tr.label,
+        tr.weeklyTarget,
+        tr.monthlyTarget,
+        tr.annualTarget,
+        tr.actualMonthlyAvg,
+        pctText,
+      ]);
       row.eachCell((cell, colNumber) => {
-        cell.font = { name: 'Arial', size: 10, bold: colNumber === 2 || colNumber === 3 };
+        cell.font = { name: 'Arial', size: 10, bold: colNumber === 2 || colNumber === 7 };
         cell.border = THIN_BORDER;
         cell.alignment = {
           vertical: 'middle',
@@ -491,15 +661,72 @@ export async function exportTargetsGroupExcel(params: {
       });
     });
 
+    // Blank spacer
+    ws.addRow([]);
+
+    // Section B: Member list
+    const memberSectionRowIdx = ws.lastRow ? ws.lastRow.number + 1 : 17;
+    const secBTitle = ws.getRow(memberSectionRowIdx);
+    ws.mergeCells(memberSectionRowIdx, 1, memberSectionRowIdx, totalCols);
+    secBTitle.getCell(1).value = `II. DANH SÁCH THÀNH VIÊN — ${sec.groupName.toUpperCase()} (${sec.members.length} người)`;
+    secBTitle.getCell(1).font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FF143220' } };
+    secBTitle.getCell(1).fill = SUBHEADER_FILL;
+    secBTitle.getCell(1).alignment = { vertical: 'middle', horizontal: 'left' };
+    secBTitle.height = 22;
+
+    const memberHeader = ws.getRow(memberSectionRowIdx + 1);
+    memberHeader.values = [
+      'STT',
+      'Họ và tên',
+      'Phân loại',
+      'NSV',
+      'Ngày Báp-têm',
+      'Số điện thoại',
+      'Ghi chú',
+    ];
+    styleHeaderRow(memberHeader);
+
+    if (sec.members.length === 0) {
+      const emptyRow = ws.addRow(['—', 'Chưa có thành viên chính thức trong tổ này.', '', '', '', '', '']);
+      ws.mergeCells(emptyRow.number, 2, emptyRow.number, totalCols);
+      emptyRow.getCell(2).font = { name: 'Arial', size: 10, italic: true, color: { argb: 'FF64748B' } };
+      emptyRow.eachCell((cell) => {
+        cell.border = THIN_BORDER;
+      });
+    } else {
+      sec.members.forEach((m, idx) => {
+        const row = ws.addRow([
+          idx + 1,
+          m.fullName,
+          m.category || '',
+          isInStudentDorm(m) ? 'Có' : '',
+          m.baptismDate ? formatDateVN(m.baptismDate) : '',
+          m.phone || '',
+          m.note || '',
+        ]);
+        row.eachCell((cell, colNumber) => {
+          cell.font = { name: 'Arial', size: 10, bold: colNumber === 2 };
+          cell.border = THIN_BORDER;
+          cell.alignment = {
+            vertical: 'middle',
+            horizontal: colNumber === 2 || colNumber === 7 ? 'left' : 'center',
+            wrapText: colNumber === 2 || colNumber === 7,
+          };
+          if (idx % 2 === 1) cell.fill = ALT_FILL;
+        });
+      });
+    }
+
     ws.columns = [
       { width: 7 },
-      { width: 25 },
+      { width: 28 },
       { width: 15 },
-      { width: 15 },
-      ...activeGroups.map(() => ({ width: 12 })),
+      { width: 11 },
+      { width: 14 },
+      { width: 16 },
+      { width: 28 },
     ];
-    ws.views = [{ state: 'frozen', ySplit: 4 }];
   });
 
-  return downloadWorkbook(wb, `MucTieuTo_${workspaceSlug}_${year}.xlsx`);
+  return downloadWorkbook(wb, `ChiTietCacToVaMucTieu_${workspaceSlug}_${year}.xlsx`);
 }

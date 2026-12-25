@@ -62,9 +62,38 @@ function safeHistoryBack(): void {
   }, 300);
 }
 
+let scrollLockCount = 0;
+let savedScrollY = 0;
+let savedBodyTop = '';
+
+function lockBodyScroll(): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (scrollLockCount === 0) {
+    savedScrollY = window.scrollY || window.pageYOffset || 0;
+    savedBodyTop = document.body.style.top;
+    document.body.style.top = `-${savedScrollY}px`;
+    document.documentElement.classList.add('modal-scroll-locked');
+    document.body.classList.add('modal-scroll-locked');
+  }
+  scrollLockCount += 1;
+}
+
+function unlockBodyScroll(): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (scrollLockCount <= 0) return;
+  scrollLockCount -= 1;
+  if (scrollLockCount === 0) {
+    document.documentElement.classList.remove('modal-scroll-locked');
+    document.body.classList.remove('modal-scroll-locked');
+    document.body.style.top = savedBodyTop;
+    window.scrollTo(0, savedScrollY);
+  }
+}
+
 /**
  * Hooks Android/Chrome PWA hardware Back button & swipe-back gesture
  * into a modal/drawer/popup using the History API.
+ * Also locks background page scrolling while at least one modal is open.
  *
  * - Pushes a virtual history entry when `isOpen` becomes `true`.
  * - Closes only the topmost modal on `popstate`.
@@ -79,6 +108,7 @@ export function useBackButton(isOpen: boolean, onClose: () => void): void {
     if (!isOpen || typeof window === 'undefined') return;
 
     ensureGlobalListener();
+    lockBodyScroll();
     const id = `app_modal_${++entrySeq}`;
     backStack.push({
       id,
@@ -96,6 +126,7 @@ export function useBackButton(isOpen: boolean, onClose: () => void): void {
     }
 
     return () => {
+      unlockBodyScroll();
       const idx = backStack.findIndex((item) => item.id === id);
       if (idx !== -1) {
         // Closed via UI (X / Hủy / Save / backdrop) — remove virtual entry cleanly

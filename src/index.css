@@ -126,6 +126,33 @@
     word-break: break-word;
   }
 
+  /* Prevent background page scrolling while any modal/popup is open (Android, iOS, Desktop) */
+  html.modal-scroll-locked {
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+  }
+
+  body.modal-scroll-locked {
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+  }
+
+  .fixed.inset-0,
+  .fixed.inset-0 [class*="overflow-y-auto"],
+  [role="dialog"],
+  [role="dialog"] [class*="overflow-y-auto"] {
+    overscroll-behavior: contain;
+  }
+
+  .fixed.inset-0 [class*="overflow-y-auto"],
+  [role="dialog"] [class*="overflow-y-auto"] {
+    -webkit-overflow-scrolling: touch;
+  }
+
   td,
   th,
   button,

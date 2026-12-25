@@ -358,11 +358,16 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
               </div>
             </div>
 
-            <div className="flex items-center justify-between px-4 py-2.5 rounded-2xl bg-m3-error-container/70 text-xs">
-              <span className="font-semibold text-m3-on-error-container">
-                Tổng DANH SÁCH tháng hiện tại (=Trước + Thêm − Giảm):
-              </span>
-              <span className="text-base font-bold text-m3-on-error-container tabular-nums">
+            <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-m3-error-container/70 text-xs">
+              <div className="min-w-0 flex-1">
+                <div className="font-semibold text-m3-on-error-container leading-snug">
+                  Tổng DANH SÁCH tháng hiện tại
+                </div>
+                <div className="text-[0.65rem] text-m3-on-error-container/80 mt-0.5">
+                  (= Trước + Thêm − Giảm)
+                </div>
+              </div>
+              <span className="shrink-0 whitespace-nowrap text-lg font-bold text-m3-on-error-container tabular-nums">
                 {currentTotalCalc}
               </span>
             </div>

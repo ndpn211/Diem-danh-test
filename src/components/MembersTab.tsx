@@ -2669,129 +2669,154 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               </div>
 
               {/* 3. Báp-têm & 7 hạng mục điểm danh */}
-              <div className="space-y-2">
+              <div className="space-y-3.5">
                 <span className="block text-xs font-semibold text-m3-on-surface">
                   Báp-têm &amp; Hạng mục sinh hoạt (T{filterMonth}/{filterYear})
                 </span>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <label className="space-y-1">
-                    <span className="block text-[0.6875rem] font-medium text-m3-on-variant">
-                      Báp-têm
+
+                {/* Báp-têm pills (replaces native <select> so Android never shows dark popup) */}
+                <div className="space-y-1.5">
+                  <span className="block text-[0.6875rem] font-medium text-m3-on-variant">
+                    Báp-têm
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        { value: 'ALL', label: `Tất cả (${baseFilteredMembers.length})`, tone: 'primary' as const },
+                        { value: 'HAS', label: `Đã báp-têm (${baptismCounts.has})`, tone: 'sky' as const },
+                        { value: 'NONE', label: `Chưa báp-têm (${baptismCounts.none})`, tone: 'error' as const },
+                        ...(baptismCounts.inCurrentMonth > 0 || baptismFilter === 'MONTH'
+                          ? [{ value: 'MONTH', label: `BT T${filterMonth}/${filterYear} (${baptismCounts.inCurrentMonth})`, tone: 'sky' as const }]
+                          : []),
+                        ...baptismCounts.byYear.map(([yr, cnt]) => ({
+                          value: `YEAR:${yr}`,
+                          label: `BT ${yr} (${cnt})`,
+                          tone: 'sky' as const,
+                        })),
+                      ]
+                    ).map((opt) => {
+                      const active = baptismFilter === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => setBaptismFilter(opt.value)}
+                          className={`min-h-[32px] px-3 rounded-full text-xs whitespace-nowrap touch-manipulation active:scale-[0.98] m3-transition ${
+                            active
+                              ? opt.tone === 'sky'
+                                ? 'bg-sky-50 text-sky-900 border border-sky-300 dark:bg-sky-950/50 dark:text-sky-200 dark:border-sky-700 font-semibold'
+                                : opt.tone === 'error'
+                                ? 'bg-m3-error-container text-m3-on-error-container ring-1 ring-m3-error/35 font-semibold'
+                                : 'bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/35 font-semibold'
+                              : 'bg-m3-surface-high text-m3-on-variant font-medium hover:text-m3-on-surface active:bg-m3-surface-highest'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Nhà Sinh Viên (NSV) segmented buttons */}
+                <div className="space-y-1.5">
+                  <span className="block text-[0.6875rem] font-medium text-m3-on-variant">
+                    Nhà Sinh Viên (NSV)
+                  </span>
+                  <div className="inline-flex flex-wrap items-center p-1 rounded-2xl sm:rounded-full bg-m3-surface-high gap-1 max-w-full">
+                    {(
+                      [
+                        { value: 'ALL' as const, label: 'Tất cả' },
+                        { value: 'YES' as const, label: 'Đang ở NSV' },
+                        { value: 'NO' as const, label: 'Không ở NSV' },
+                      ]
+                    ).map((opt) => {
+                      const active = nsvFilter === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => setNsvFilter(opt.value)}
+                          className={`min-h-[30px] px-3 rounded-full text-xs whitespace-nowrap touch-manipulation active:scale-[0.98] m3-transition ${
+                            active
+                              ? opt.value === 'YES'
+                                ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 ring-1 ring-amber-500/40 font-semibold'
+                                : opt.value === 'NO'
+                                ? 'bg-m3-error-container text-m3-on-error-container ring-1 ring-m3-error/35 font-semibold'
+                                : 'bg-m3-surface-lowest text-m3-on-surface shadow-sm font-semibold'
+                              : 'text-m3-on-variant font-medium hover:text-m3-on-surface'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {canReviewDuplicates && (
+                  <label className="flex items-center justify-between gap-3 rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-200/70 dark:border-red-800/50 px-3 py-2.5 cursor-pointer touch-manipulation active:scale-[0.99] m3-transition">
+                    <span className="text-xs font-semibold text-red-700 dark:text-red-300">
+                      Chỉ hiện người trùng tên / trùng lặp ({duplicateIndex.size})
                     </span>
-                    <select
-                      value={baptismFilter}
-                      onChange={(e) => setBaptismFilter(e.target.value)}
-                      style={{ colorScheme: 'inherit' }}
-                      className={`w-full min-h-[36px] rounded-full px-3 text-xs font-medium border focus:outline-none focus:ring-2 focus:ring-m3-primary/40 touch-manipulation ${
-                        baptismFilter === 'HAS' || baptismFilter === 'MONTH' || baptismFilter.startsWith('YEAR:')
-                          ? 'bg-sky-50 text-sky-900 border-sky-200 dark:bg-sky-950/40 dark:text-sky-200 dark:border-sky-800/70 font-semibold'
-                          : baptismFilter === 'NONE'
-                          ? 'bg-m3-error-container text-m3-on-error-container border-m3-error/30'
-                          : 'bg-m3-surface-high text-m3-on-surface border-m3-outline-variant/40'
-                      }`}
-                    >
-                      <option value="ALL" className="bg-m3-surface-low text-m3-on-surface">
-                        Tất cả ({baseFilteredMembers.length})
-                      </option>
-                      <option value="HAS" className="bg-m3-surface-low text-m3-on-surface">
-                        Đã báp-têm ({baptismCounts.has})
-                      </option>
-                      <option value="NONE" className="bg-m3-surface-low text-m3-on-surface">
-                        Chưa báp-têm ({baptismCounts.none})
-                      </option>
-                      {(baptismCounts.inCurrentMonth > 0 || baptismFilter === 'MONTH') && (
-                        <option value="MONTH" className="bg-m3-surface-low text-m3-on-surface">
-                          BT T{filterMonth}/{filterYear} ({baptismCounts.inCurrentMonth})
-                        </option>
-                      )}
-                      {baptismCounts.byYear.map(([yr, cnt]) => (
-                        <option key={yr} value={`YEAR:${yr}`} className="bg-m3-surface-low text-m3-on-surface">
-                          BT {yr} ({cnt})
-                        </option>
-                      ))}
-                    </select>
+                    <input
+                      type="checkbox"
+                      checked={dupOnly}
+                      onChange={(e) => setDupOnly(e.target.checked)}
+                      className="h-5 w-5 rounded accent-red-600 shrink-0"
+                    />
                   </label>
+                )}
 
-                  <label className="space-y-1">
-                    <span className="block text-[0.6875rem] font-medium text-m3-on-variant">
-                      Nhà Sinh Viên (NSV)
-                    </span>
-                    <select
-                      value={nsvFilter}
-                      onChange={(e) => setNsvFilter(e.target.value as 'ALL' | 'YES' | 'NO')}
-                      style={{ colorScheme: 'inherit' }}
-                      className={`w-full min-h-[36px] rounded-full px-3 text-xs font-medium border focus:outline-none focus:ring-2 focus:ring-m3-primary/40 touch-manipulation ${
-                        nsvFilter === 'YES'
-                          ? 'bg-amber-500/20 text-amber-900 border-amber-500/35 dark:text-amber-200 font-semibold'
-                          : nsvFilter === 'NO'
-                          ? 'bg-m3-error-container text-m3-on-error-container border-m3-error/30'
-                          : 'bg-m3-surface-high text-m3-on-surface border-m3-outline-variant/40'
-                      }`}
-                    >
-                      <option value="ALL" className="bg-m3-surface-low text-m3-on-surface">
-                        Tất cả
-                      </option>
-                      <option value="YES" className="bg-m3-surface-low text-m3-on-surface">
-                        Đang ở Nhà SV (NSV)
-                      </option>
-                      <option value="NO" className="bg-m3-surface-low text-m3-on-surface">
-                        Không ở Nhà SV
-                      </option>
-                    </select>
-                  </label>
-
-                  {canReviewDuplicates && (
-                    <label className="col-span-full flex items-center justify-between gap-3 rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-200/70 dark:border-red-800/50 px-3 py-2.5 cursor-pointer touch-manipulation active:scale-[0.99] m3-transition">
-                      <span className="text-xs font-semibold text-red-700 dark:text-red-300">
-                        Chỉ hiện người trùng tên / trùng lặp ({duplicateIndex.size})
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={dupOnly}
-                        onChange={(e) => setDupOnly(e.target.checked)}
-                        className="h-5 w-5 rounded accent-red-600 shrink-0"
-                      />
-                    </label>
-                  )}
-
+                {/* 7 hạng mục sinh hoạt segmented rows (replaces native <select>) */}
+                <div className="space-y-1.5">
                   {MEETINGS.map((mt) => {
                     const val = meetingFilters[mt.key] ?? 'ALL';
                     return (
-                      <label key={mt.key} className="space-y-1">
-                        <span className="block text-[0.6875rem] font-medium text-m3-on-variant truncate">
+                      <div
+                        key={mt.key}
+                        className="flex items-center justify-between gap-2 rounded-2xl bg-m3-surface px-3 py-1.5 border border-m3-outline-variant/35 min-w-0"
+                      >
+                        <span className="text-xs font-medium text-m3-on-surface truncate min-w-0">
                           {mt.shortLabel}
                         </span>
-                        <select
-                          value={val}
-                          onChange={(e) => {
-                            const v = e.target.value as 'ALL' | 'YES' | 'NO';
-                            setMeetingFilters((prev) => {
-                              const next = { ...prev };
-                              if (v === 'ALL') delete next[mt.key];
-                              else next[mt.key] = v;
-                              return next;
-                            });
-                          }}
-                          style={{ colorScheme: 'inherit' }}
-                          className={`w-full min-h-[36px] rounded-full px-3 text-xs font-medium border focus:outline-none focus:ring-2 focus:ring-m3-primary/40 touch-manipulation ${
-                            val === 'YES'
-                              ? 'bg-m3-primary-container text-m3-on-primary-container border-m3-primary/30 font-semibold'
-                              : val === 'NO'
-                              ? 'bg-m3-error-container text-m3-on-error-container border-m3-error/30 font-semibold'
-                              : 'bg-m3-surface-high text-m3-on-surface border-m3-outline-variant/40'
-                          }`}
-                        >
-                          <option value="ALL" className="bg-m3-surface-low text-m3-on-surface">
-                            Tất cả
-                          </option>
-                          <option value="YES" className="bg-m3-surface-low text-m3-on-surface">
-                            Đã {mt.shortLabel}
-                          </option>
-                          <option value="NO" className="bg-m3-surface-low text-m3-on-surface">
-                            Chưa {mt.shortLabel}
-                          </option>
-                        </select>
-                      </label>
+                        <div className="inline-flex items-center p-0.5 rounded-full bg-m3-surface-high gap-0.5 shrink-0">
+                          {(
+                            [
+                              { id: 'ALL' as const, label: 'Tất cả' },
+                              { id: 'YES' as const, label: 'Đã' },
+                              { id: 'NO' as const, label: 'Chưa' },
+                            ]
+                          ).map((opt) => {
+                            const active = val === opt.id;
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => {
+                                  setMeetingFilters((prev) => {
+                                    const next = { ...prev };
+                                    if (opt.id === 'ALL') delete next[mt.key];
+                                    else next[mt.key] = opt.id;
+                                    return next;
+                                  });
+                                }}
+                                className={`min-h-[28px] px-2.5 rounded-full text-[0.6875rem] whitespace-nowrap touch-manipulation active:scale-[0.97] m3-transition ${
+                                  active
+                                    ? opt.id === 'YES'
+                                      ? 'bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/35 font-semibold'
+                                      : opt.id === 'NO'
+                                      ? 'bg-m3-error-container text-m3-on-error-container ring-1 ring-m3-error/35 font-semibold'
+                                      : 'bg-m3-surface-lowest text-m3-on-surface shadow-sm font-semibold'
+                                    : 'text-m3-on-variant font-medium hover:text-m3-on-surface'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
                     );
                   })}
                 </div>

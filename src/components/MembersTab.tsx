@@ -1151,7 +1151,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 }`}
                 title="Thành viên chính thức (1/0) — mẫu số duy nhất cho điểm danh & thống kê"
               >
-                Thành viên chính ({officialMembers.length})
+                Thành viên hiện tại ({officialMembers.length})
               </button>
               <button
                 type="button"
@@ -1175,7 +1175,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 }`}
                 title="Toàn bộ thành viên trong workspace (gồm cả 1/0 lẫn *)"
               >
-                Tất cả thành viên ({baseFilteredMembers.length})
+                Tất cả ({baseFilteredMembers.length})
               </button>
             </div>
             <button
@@ -1233,42 +1233,34 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           )}
         </div>
         {listScope === 'official' && (
-          <div
-            className="rounded-xl bg-m3-surface-low border border-m3-outline-variant/60 px-2.5 py-1.5 space-y-0.5 text-[0.65rem] text-m3-on-variant"
-            title="Thành viên chính = số hiện tại. Danh sách = biến động theo tháng (ra/vào)."
-          >
-            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-              <span className="font-semibold text-m3-on-surface">
-                Danh sách T{monthLedger.month}/{monthLedger.year}:
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-xl bg-m3-surface-low border border-m3-outline-variant/60 px-2.5 py-1.5 text-[0.65rem] text-m3-on-variant">
+            <span className="font-semibold text-m3-on-surface">
+              Danh sách T{monthLedger.month}/{monthLedger.year}:
+            </span>
+            <span>
+              Đầu tháng <strong className="tabular-nums text-m3-on-surface">{monthLedger.openingCount}</strong>
+            </span>
+            <span>+</span>
+            <span className="text-sky-700 dark:text-sky-300">
+              BT mới <strong className="tabular-nums">{monthLedger.newBaptisms}</strong>
+            </span>
+            {monthLedger.existingBaptized > 0 && (
+              <span className="text-m3-on-variant/80">
+                (+{monthLedger.existingBaptized} BT có sẵn, không cộng trùng)
               </span>
-              <span>
-                Đầu tháng <strong className="tabular-nums text-m3-on-surface">{monthLedger.openingCount}</strong>
-              </span>
-              <span>+</span>
-              <span className="text-sky-700 dark:text-sky-300">
-                BT mới <strong className="tabular-nums">{monthLedger.newBaptisms}</strong>
-              </span>
-              {monthLedger.existingBaptized > 0 && (
-                <span className="text-m3-on-variant/80">
-                  (+{monthLedger.existingBaptized} BT có sẵn, không cộng trùng)
-                </span>
-              )}
-              <span>+</span>
-              <span className="text-emerald-700 dark:text-emerald-300">
-                Chuyển vào <strong className="tabular-nums">{monthLedger.transfersIn}</strong>
-              </span>
-              <span>−</span>
-              <span className="text-rose-700 dark:text-rose-300">
-                Rời đi <strong className="tabular-nums">{monthLedger.transfersOut}</strong>
-              </span>
-              <span>=</span>
-              <span className="font-semibold text-m3-primary">
-                Cuối tháng <strong className="tabular-nums">{monthLedger.closingCount}</strong>
-              </span>
-            </div>
-            <p className="text-[0.6rem] text-m3-on-variant/80 leading-snug">
-              Thành viên chính = số hiện tại. Danh sách = biến động theo tháng (ra/vào).
-            </p>
+            )}
+            <span>+</span>
+            <span className="text-emerald-700 dark:text-emerald-300">
+              Chuyển vào <strong className="tabular-nums">{monthLedger.transfersIn}</strong>
+            </span>
+            <span>−</span>
+            <span className="text-rose-700 dark:text-rose-300">
+              Rời đi <strong className="tabular-nums">{monthLedger.transfersOut}</strong>
+            </span>
+            <span>=</span>
+            <span className="font-semibold text-m3-primary">
+              Cuối tháng <strong className="tabular-nums">{monthLedger.closingCount}</strong>
+            </span>
           </div>
         )}
       </div>

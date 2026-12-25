@@ -3,6 +3,7 @@ import { type User } from 'firebase/auth';
 import {
   AlertTriangle,
   Building2,
+  ChevronRight,
   Cloud,
   CloudOff,
   Eye,
@@ -103,8 +104,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   onOpenDisplaySettings,
   onOpenExcelImport,
   onOpenDriveBackup,
-  onOpenWestRegionReport,
 }) => {
+  const [accountsModalOpen, setAccountsModalOpen] = useState(false);
+  const [workspacesModalOpen, setWorkspacesModalOpen] = useState(false);
+
   const [emailInput, setEmailInput] = useState('');
   const [nameInput, setNameInput] = useState('');
   const [roleInput, setRoleInput] = useState<UserRoleType>('leader');
@@ -114,7 +117,6 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   const [formErr, setFormErr] = useState('');
   const [busy, setBusy] = useState(false);
 
-  useBackButton(open, onClose);
   const [revokeTarget, setRevokeTarget] = useState<string | null>(null);
 
   // Admin viewer password config state (active workspace legacy fallback)
@@ -134,6 +136,17 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   }));
   const [savingWsId, setSavingWsId] = useState<string | null>(null);
   const [visibleWsPwds, setVisibleWsPwds] = useState<Record<string, boolean>>({});
+
+  useBackButton(open, onClose);
+  useBackButton(open && accountsModalOpen, () => setAccountsModalOpen(false));
+  useBackButton(open && workspacesModalOpen, () => setWorkspacesModalOpen(false));
+
+  useEffect(() => {
+    if (!open) {
+      setAccountsModalOpen(false);
+      setWorkspacesModalOpen(false);
+    }
+  }, [open]);
 
   useEffect(() => {
     setAdminPwdDraft(viewerPassword);
@@ -291,8 +304,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({
         ...userPermissions,
       ];
 
-  const roleSummaryLabel = isAdmin
-    ? 'Quản trị viên (Toàn quyền)'
+  const roleSummaryLabel = isSuperAdmin
+    ? 'Super Admin (Toàn quyền)'
+    : isAdmin
+    ? 'Quản trị viên (Admin phụ)'
     : isLeader
     ? `Tổ trưởng — ${assignedGroups.length > 0 ? assignedGroups.join(', ') : 'Chưa phân tổ'}`
     : isPasscodeViewer
@@ -304,10 +319,13 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     : 'Chưa đăng nhập';
 
   const hasGoogleSession = !!user && !user.isAnonymous;
+  const canConfigureWorkspaces =
+    isAdmin && Boolean(onSaveWorkspacePassword || onSaveWorkspaceName || onSaveViewerPassword);
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-3 sm:p-4">
-      <div className="w-[95vw] sm:w-full sm:max-w-xl max-h-[85dvh] overflow-y-auto rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-xl m3-transition">
+      {/* Main compact Account & Sync modal */}
+      <div className="w-[95vw] sm:w-full sm:max-w-md max-h-[85dvh] overflow-y-auto rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-xl m3-transition">
         <div className="sticky top-0 z-10 flex items-center justify-between gap-4 bg-m3-surface-low border-b border-m3-outline-variant/50 px-5 sm:px-6 py-4">
           <h2 className="text-base font-semibold text-m3-on-surface">Tài khoản &amp; Đồng bộ</h2>
           <button
@@ -320,7 +338,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           </button>
         </div>
 
-        <div className="p-5 sm:p-6 space-y-5">
+        <div className="p-5 sm:p-6 space-y-4">
           {/* Status Summary */}
           <div className="flex items-start gap-3 pb-4 border-b border-m3-outline-variant/50">
             <div
@@ -359,9 +377,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 className={`mt-1.5 text-xs font-semibold ${
                   isUnauthorized
                     ? 'text-m3-tertiary'
-                    : isAdmin
-                    ? 'text-m3-primary'
-                    : isLeader
+                    : isAdmin || isLeader
                     ? 'text-m3-primary'
                     : 'text-m3-on-surface-variant'
                 }`}
@@ -397,7 +413,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             </div>
           )}
 
-          {/* Auth CTA & Admin Data Actions */}
+          {/* Auth CTA & Compact Action Shortcuts */}
           {!hasGoogleSession ? (
             <div className="space-y-2.5">
               {isPasscodeViewer && (
@@ -437,7 +453,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-full bg-m3-primary-container px-5 py-2.5 text-sm font-medium text-m3-on-primary-container hover:opacity-90 disabled:opacity-60 transition-opacity"
                 >
                   <FileSpreadsheet className="w-4 h-4 shrink-0" />
-                  <span>Nhập dữ liệu từ Excel (.xlsx / .csv)</span>
+                  <span>Nhập Excel</span>
                 </button>
               )}
               {isAdmin && !isViewer && !isPasscodeViewer && onOpenDriveBackup && (
@@ -448,7 +464,49 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-full bg-m3-secondary-container px-5 py-2.5 text-sm font-medium text-m3-on-secondary-container hover:opacity-90 disabled:opacity-60 transition-opacity"
                 >
                   <HardDrive className="w-4 h-4 shrink-0" />
-                  <span>Sao lưu (JSON / Drive) &amp; Xem thay đổi</span>
+                  <span>Sao lưu &amp; Xem thay đổi</span>
+                </button>
+              )}
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setAccountsModalOpen(true)}
+                  className="w-full min-h-[44px] flex items-center justify-between gap-2 rounded-full bg-m3-surface-high px-4 py-2.5 text-sm font-medium text-m3-on-surface hover:bg-m3-surface-highest transition-colors"
+                >
+                  <span className="inline-flex items-center gap-2 min-w-0">
+                    <ShieldCheck className="w-4 h-4 text-m3-primary shrink-0" />
+                    <span className="truncate">Quản lý tài khoản &amp; Phân tổ</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-xs font-mono tabular-nums text-m3-on-surface-variant shrink-0">
+                    <span>{displayedPermissions.length}</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </span>
+                </button>
+              )}
+              {canConfigureWorkspaces && (
+                <button
+                  type="button"
+                  onClick={() => setWorkspacesModalOpen(true)}
+                  className="w-full min-h-[44px] flex items-center justify-between gap-2 rounded-full bg-m3-surface-high px-4 py-2.5 text-sm font-medium text-m3-on-surface hover:bg-m3-surface-highest transition-colors"
+                >
+                  <span className="inline-flex items-center gap-2 min-w-0">
+                    <Building2 className="w-4 h-4 text-m3-primary shrink-0" />
+                    <span className="truncate">Cấu hình 3 phòng nhóm</span>
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-m3-on-surface-variant shrink-0" />
+                </button>
+              )}
+              {onOpenDisplaySettings && (
+                <button
+                  type="button"
+                  onClick={onOpenDisplaySettings}
+                  className="w-full min-h-[44px] flex items-center justify-between gap-2 rounded-full bg-m3-surface-high px-4 py-2.5 text-sm font-medium text-m3-on-surface hover:bg-m3-surface-highest transition-colors"
+                >
+                  <span className="inline-flex items-center gap-2 min-w-0">
+                    <Type className="w-4 h-4 text-m3-primary shrink-0" />
+                    <span className="truncate">Tùy chỉnh hiển thị &amp; cỡ chữ</span>
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-m3-on-surface-variant shrink-0" />
                 </button>
               )}
               {isPasscodeViewer && (
@@ -475,20 +533,61 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             </div>
           )}
 
-          {/* RBAC Account & Group Assignment Manager (Admin Only) */}
-          {isAdmin && (
-            <div className="pt-4 border-t border-m3-outline-variant/50 space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-m3-primary" />
-                  <h3 className="text-sm font-semibold text-m3-on-surface">
-                    Quản lý tài khoản &amp; Phân tổ
-                  </h3>
-                </div>
-                <span className="text-xs font-mono tabular-nums text-m3-on-surface-variant">
-                  {displayedPermissions.length} tài khoản
+          {/* Display shortcut for non-Google sessions (e.g. passcode viewer) */}
+          {!hasGoogleSession && onOpenDisplaySettings && (
+            <div className="pt-3 border-t border-m3-outline-variant/50">
+              <button
+                type="button"
+                onClick={onOpenDisplaySettings}
+                className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-full bg-m3-surface-high px-5 py-2.5 text-sm font-medium text-m3-on-surface hover:bg-m3-surface-highest transition-colors"
+              >
+                <Type className="w-4 h-4 text-m3-primary" />
+                <span>Tùy chỉnh hiển thị &amp; cỡ chữ</span>
+              </button>
+            </div>
+          )}
+
+          {/* PWA Install Option */}
+          <div className="pt-3 border-t border-m3-outline-variant/50">
+            <PWAInstallButton variant="full" />
+          </div>
+        </div>
+      </div>
+
+      {/* Sub-modal 1: RBAC Account & Group Assignment Manager (Admin Only) */}
+      {isAdmin && accountsModalOpen && (
+        <div
+          className="fixed inset-0 z-[65] flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-3 sm:p-4"
+          onClick={() => setAccountsModalOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Quản lý tài khoản và phân tổ"
+            className="w-[95vw] sm:w-full sm:max-w-xl max-h-[88dvh] flex flex-col rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-2xl overflow-hidden m3-transition"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="shrink-0 flex items-center justify-between gap-3 bg-m3-surface-low border-b border-m3-outline-variant/50 px-5 sm:px-6 py-4">
+              <div className="flex items-center gap-2 min-w-0">
+                <ShieldCheck className="w-5 h-5 text-m3-primary shrink-0" />
+                <h3 className="text-base font-semibold text-m3-on-surface truncate">
+                  Quản lý tài khoản &amp; Phân tổ
+                </h3>
+                <span className="text-xs font-mono tabular-nums text-m3-on-surface-variant shrink-0">
+                  ({displayedPermissions.length})
                 </span>
               </div>
+              <button
+                type="button"
+                onClick={() => setAccountsModalOpen(false)}
+                className="min-h-[40px] min-w-[40px] -mr-2 flex items-center justify-center rounded-full text-m3-on-surface-variant hover:bg-m3-surface-high transition-colors shrink-0"
+                aria-label="Đóng"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
               <p className="text-xs text-m3-on-surface-variant leading-relaxed">
                 <strong className="text-m3-on-surface">Tổ trưởng</strong> chỉ được điểm danh đúng tổ phụ trách (các tổ khác và tab Thống kê chỉ xem).{' '}
                 <strong className="text-m3-on-surface">Chỉ xem</strong> được xem toàn bộ dữ liệu và xuất báo cáo nhưng không thể chỉnh sửa.
@@ -723,17 +822,55 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   );
                 })}
               </ul>
+            </div>
 
-              {/* Multi-Workspace Names & Per-Workspace Viewer Passwords (Admin Only, stored at settings/appConfig) */}
+            <div className="shrink-0 flex justify-end px-5 sm:px-6 py-3 border-t border-m3-outline-variant/50 bg-m3-surface-low">
+              <button
+                type="button"
+                onClick={() => setAccountsModalOpen(false)}
+                className="min-h-[40px] px-5 rounded-full bg-m3-surface-high text-sm font-medium text-m3-on-surface hover:bg-m3-surface-highest transition-colors"
+              >
+                Đóng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Sub-modal 2: Multi-Workspace Names & Per-Workspace Viewer Passwords (Admin Only) */}
+      {canConfigureWorkspaces && workspacesModalOpen && (
+        <div
+          className="fixed inset-0 z-[65] flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-3 sm:p-4"
+          onClick={() => setWorkspacesModalOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Cấu hình 3 phòng nhóm và mật khẩu chỉ xem"
+            className="w-[95vw] sm:w-full sm:max-w-lg max-h-[88dvh] flex flex-col rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-2xl overflow-hidden m3-transition"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="shrink-0 flex items-center justify-between gap-3 bg-m3-surface-low border-b border-m3-outline-variant/50 px-5 sm:px-6 py-4">
+              <div className="flex items-center gap-2 min-w-0">
+                <Building2 className="w-5 h-5 text-m3-primary shrink-0" />
+                <h3 className="text-base font-semibold text-m3-on-surface truncate">
+                  Cấu hình 3 Phòng nhóm &amp; Mật khẩu
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setWorkspacesModalOpen(false)}
+                className="min-h-[40px] min-w-[40px] -mr-2 flex items-center justify-center rounded-full text-m3-on-surface-variant hover:bg-m3-surface-high transition-colors shrink-0"
+                aria-label="Đóng"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-3">
               {(onSaveWorkspacePassword || onSaveWorkspaceName) && (
-                <div className="rounded-2xl bg-m3-surface p-4 space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Building2 className="w-4 h-4 text-m3-primary" />
-                    <h4 className="text-xs sm:text-sm font-semibold text-m3-on-surface">
-                      Cấu hình 3 Phòng nhóm &amp; Mật khẩu Chỉ xem
-                    </h4>
-                  </div>
-                  <p className="text-[0.65rem] text-m3-on-surface-variant leading-relaxed">
+                <>
+                  <p className="text-xs text-m3-on-surface-variant leading-relaxed">
                     Lưu tại Firestore <code className="font-mono text-m3-on-surface">settings/appConfig</code>. Mật khẩu mặc định: Tân Phú <strong>115</strong>, Phú Thạnh <strong>94</strong>, Tân Vĩnh Lộc <strong>123</strong>.
                   </p>
 
@@ -744,7 +881,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                       return (
                         <div
                           key={ws.id}
-                          className="rounded-2xl bg-m3-surface-low p-3 space-y-2"
+                          className="rounded-2xl bg-m3-surface p-3.5 space-y-2.5"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-m3-on-surface">
@@ -833,7 +970,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                       );
                     })}
                   </div>
-                </div>
+                </>
               )}
 
               {/* Legacy single-password fallback if multi-workspace callback not provided */}
@@ -889,28 +1026,19 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 </form>
               )}
             </div>
-          )}
 
-          {/* Display & Font Size Settings Shortcut */}
-          {onOpenDisplaySettings && (
-            <div className="pt-4 border-t border-m3-outline-variant/50">
+            <div className="shrink-0 flex justify-end px-5 sm:px-6 py-3 border-t border-m3-outline-variant/50 bg-m3-surface-low">
               <button
                 type="button"
-                onClick={onOpenDisplaySettings}
-                className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-full bg-m3-surface-high px-5 py-2.5 text-sm font-medium text-m3-on-surface hover:bg-m3-surface-highest transition-colors"
+                onClick={() => setWorkspacesModalOpen(false)}
+                className="min-h-[40px] px-5 rounded-full bg-m3-surface-high text-sm font-medium text-m3-on-surface hover:bg-m3-surface-highest transition-colors"
               >
-                <Type className="w-4 h-4 text-m3-primary" />
-                <span>Tùy chỉnh hiển thị &amp; cỡ chữ</span>
+                Đóng
               </button>
             </div>
-          )}
-
-          {/* PWA Install Option */}
-          <div className="pt-4 border-t border-m3-outline-variant/50">
-            <PWAInstallButton variant="full" />
           </div>
         </div>
-      </div>
+      )}
 
       <ConfirmModal
         open={!!revokeTarget}

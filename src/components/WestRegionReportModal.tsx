@@ -459,7 +459,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
   }> = [
     {
       scope: 'all',
-      title: 'Danh sách Tổng',
+      title: 'Số liệu thực hiện của khu vực',
       description: 'Tất cả thành viên đang sinh hoạt ở 3 PN.',
       icon: Users,
       iconWrapClass: 'bg-m3-primary-container text-m3-on-primary-container',
@@ -688,7 +688,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             textRendering: 'geometricPrecision',
           }}
         >
-          {/* PAGE 1: DANH SÁCH TỔNG */}
+          {/* PAGE 1: SỐ LIỆU THỰC HIỆN CỦA KHU VỰC */}
           <div
             ref={pdfPage1Ref}
             style={{
@@ -704,7 +704,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             <div style={{ borderBottom: '2px solid #4F6D5A', paddingBottom: '12px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '20px' }}>
               <div>
                 <div style={{ fontSize: '18px', fontWeight: 700, color: '#143220' }}>
-                  BÁO CÁO TỔNG HỢP KHU VỰC PHÍA TÂY — DANH SÁCH TỔNG
+                  BÁO CÁO TỔNG HỢP KHU VỰC PHÍA TÂY — SỐ LIỆU THỰC HIỆN CỦA KHU VỰC
                 </div>
                 <div style={{ fontSize: '11.5px', color: '#4E5650', marginTop: '4px' }}>
                   Gồm 3 phòng nhóm: {report.rooms.map((r) => r.workspaceName).join(' • ')}
@@ -717,7 +717,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             </div>
             {renderAllTablePdf()}
             <div style={{ marginTop: '14px', paddingTop: '8px', borderTop: '1px solid #D7D1C6', display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: '#4E5650' }}>
-              <span>Khu vực Phía Tây — Danh sách Tổng</span>
+              <span>Khu vực Phía Tây — Số liệu thực hiện của khu vực</span>
               <span>{report.periodLabel}</span>
             </div>
           </div>

@@ -1172,14 +1172,14 @@ export async function exportWestRegionScopedExcel(
 
   const sheetTitle =
     scope === 'all'
-      ? 'BÁO CÁO TỔNG HỢP KHU VỰC PHÍA TÂY — DANH SÁCH TỔNG'
+      ? 'BÁO CÁO TỔNG HỢP KHU VỰC PHÍA TÂY — SỐ LIỆU THỰC HIỆN CỦA KHU VỰC'
       : scope === 'students'
       ? 'BÁO CÁO DANH SÁCH CHỈ NSV — KHU VỰC PHÍA TÂY'
       : 'BÁO CÁO TỔNG HỢP — NSV + SINH VIÊN CÁC ĐỘ TUỔI';
 
   const wsName =
     scope === 'all'
-      ? 'Danh sách Tổng'
+      ? 'Số liệu thực hiện của khu vực'
       : scope === 'students'
       ? 'Chỉ NSV'
       : 'NSV + Sinh viên';

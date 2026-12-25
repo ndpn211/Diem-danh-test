@@ -38,12 +38,12 @@ import {
 import {
   exportMembersListExcel,
   exportStatsSnapshotExcel,
-  exportStudentAttendanceExcel,
   exportTargetsGroupExcel,
   exportTargetsYearExcel,
 } from '../utils/reportsBatchExport';
 import { BaptismHistoryModal } from './BaptismHistoryModal';
 import { MonthlyReportExportModal } from './MonthlyReportExportModal';
+import { StudentExportModal } from './StudentExportModal';
 
 export type ReportExportAction =
   | 'members_pdf'
@@ -91,6 +91,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
 }) => {
   const [excelModalOpen, setExcelModalOpen] = useState(false);
   const [baptismModalOpen, setBaptismModalOpen] = useState(false);
+  const [studentModalOpen, setStudentModalOpen] = useState(false);
 
   // West Region 3-room report state
   const [mode, setMode] = useState<WestRegionPeriodMode>('month');
@@ -233,15 +234,6 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
           workspaceLabel,
           workspaceSlug,
         });
-      } else if (itemStt === 5) {
-        savedName = await exportStudentAttendanceExcel({
-          members,
-          attendance,
-          year: defaultYear,
-          month: defaultMonth,
-          workspaceLabel,
-          workspaceSlug,
-        });
       } else if (itemStt === 6) {
         savedName = await exportTargetsYearExcel({
           targets,
@@ -349,12 +341,12 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
     },
     {
       stt: 5,
-      title: 'Biểu đồ chuyên cần NSV / SV',
-      description: 'Xuất file Excel gồm 3 sheet: Nhà sinh viên, Sinh viên ngoài NSV và NSV + SV (tổng hợp danh sách và các hạng mục theo đuổi).',
+      title: 'Sinh viên phòng nhóm',
+      description: 'Chọn tháng/năm để xuất file Excel gồm 3 sheet: Nhà sinh viên, Sinh viên ngoài NSV và NSV + SV.',
       icon: BarChart3,
       iconWrapClass: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
-      onClick: () => void handleItemExcelExport(5),
-      busy: busyKey === 'item_5_excel',
+      onClick: () => setStudentModalOpen(true),
+      busy: false,
     },
     {
       stt: 6,
@@ -692,6 +684,20 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
         groups={groups}
         defaultYear={defaultYear}
         workspaceLabel={workspaceLabel}
+        workspaceSlug={workspaceSlug}
+        onToast={onToast}
+      />
+
+      {/* STT 5: Student Export Modal (choose month & year, 3 sheets) */}
+      <StudentExportModal
+        open={studentModalOpen}
+        onClose={() => setStudentModalOpen(false)}
+        defaultYear={defaultYear}
+        defaultMonth={defaultMonth}
+        members={members}
+        attendance={attendance}
+        workspaceLabel={workspaceLabel}
+        workspaceShortName={workspaceShortName}
         workspaceSlug={workspaceSlug}
         onToast={onToast}
       />

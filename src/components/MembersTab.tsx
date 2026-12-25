@@ -187,6 +187,7 @@ const EMPTY_FORM = {
   membershipStatus: 'active' as MembershipStatus,
   isActive: true,
   inStudentDorm: false,
+  isStarUnlisted: false,
 };
 
 export const MembersTab: React.FC<MembersTabProps> = ({
@@ -865,6 +866,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       membershipStatus: getMemberStatusForMonth(m, filterMonthKey),
       isActive: m.isActive,
       inStudentDorm: isInStudentDorm(m),
+      isStarUnlisted: isStarAuxiliaryMember(m),
     });
     setBaptismInput(formatBaptismMonthYear(m.baptismDate || ''));
     setBirthYear(yearMatch ? yearMatch[1] : '');
@@ -896,6 +898,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     const composedNote = [
       cleanBirthYear ? `NS: ${cleanBirthYear}` : '',
       gender || '',
+      form.isStarUnlisted ? '* Phụ' : '',
     ]
       .filter(Boolean)
       .join(' · ');
@@ -918,6 +921,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         ? editingMember.isActive
         : true,
       inStudentDorm: form.inStudentDorm,
+      ...(form.isStarUnlisted ? { isStarUnlisted: true } : {}),
       ...(editingMember?.activeMonths ? { activeMonths: editingMember.activeMonths } : {}),
     };
     const matches = findNameMatches(
@@ -1716,6 +1720,32 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   checked={form.inStudentDorm}
                   onChange={(e) => setForm({ ...form, inStudentDorm: e.target.checked })}
                   className="h-5 w-5 rounded accent-amber-600 shrink-0"
+                />
+              </label>
+
+              <label
+                className={`landscape:col-span-3 flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 landscape:py-2 cursor-pointer m3-transition border ${
+                  form.isStarUnlisted
+                    ? 'bg-slate-500/12 border-slate-500/40 dark:bg-slate-400/15 dark:border-slate-400/40'
+                    : 'bg-m3-surface-high border-transparent hover:bg-m3-surface-highest'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-sm font-semibold text-m3-on-surface flex-wrap">
+                    <span>Thành viên phụ</span>
+                    <span className="inline-flex items-center rounded-full bg-slate-200/80 dark:bg-slate-700/70 px-1.5 py-[1px] text-[10px] font-semibold leading-none text-slate-700 dark:text-slate-200">
+                      * Phụ
+                    </span>
+                  </div>
+                  <div className="text-[0.6875rem] text-m3-on-variant leading-tight mt-0.5">
+                    Ấu nhi, Thiếu nhi, chưa báp-têm — tách khỏi Thành viên chính và hiển thị ở tab Thành viên phụ.
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={form.isStarUnlisted}
+                  onChange={(e) => setForm({ ...form, isStarUnlisted: e.target.checked })}
+                  className="h-5 w-5 rounded accent-slate-600 shrink-0"
                 />
               </label>
 
@@ -2703,9 +2733,33 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                       aria-selected={selected}
                       onClick={() => {
                         if (selectPicker === 'group') {
-                          setForm({ ...form, group: opt.value });
+                          const nextGroup = opt.value;
+                          const normG = nextGroup
+                            .normalize('NFD')
+                            .replace(/[\u0300-\u036f]/g, '')
+                            .replace(/đ/g, 'd')
+                            .replace(/Đ/g, 'd')
+                            .toLowerCase()
+                            .trim();
+                          const isAuxGroup =
+                            normG === 'nhi' ||
+                            normG === 'au' ||
+                            normG.includes('au nhi') ||
+                            normG.includes('thieu nhi');
+                          setForm({
+                            ...form,
+                            group: nextGroup,
+                            ...(!editingMember && isAuxGroup ? { isStarUnlisted: true } : {}),
+                          });
                         } else if (selectPicker === 'category') {
-                          setForm({ ...form, category: opt.value as MemberCategory });
+                          const nextCat = opt.value as MemberCategory;
+                          setForm({
+                            ...form,
+                            category: nextCat,
+                            ...(!editingMember && nextCat === 'Thiếu niên' && !baptismInput.trim()
+                              ? { isStarUnlisted: true }
+                              : {}),
+                          });
                         } else {
                           const nextStatus = opt.value as MembershipStatus;
                           setForm({

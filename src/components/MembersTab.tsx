@@ -2538,222 +2538,12 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 sm:space-y-5 min-w-0">
-              {/* 0. Phân loại / Tổ */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-m3-on-surface">
-                    Phân loại / Tổ
-                  </span>
-                  {canEdit &&
-                    onDeleteGroup &&
-                    groupFilter !== 'ALL' &&
-                    groupFilter !== 'Chưa có tổ' &&
-                    groupFilter !== 'Chưa phân tổ' && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAdvancedFilterOpen(false);
-                          setConfirmDeleteGroupOpen(true);
-                        }}
-                        className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-m3-error hover:underline"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                        <span>Xóa {groupFilter}</span>
-                      </button>
-                    )}
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {[
-                    { value: 'ALL', label: 'Tất cả phân loại' },
-                    { value: '__NSV__', label: 'Nhà sinh viên' },
-                    ...sortedGroups.map((g) => ({ value: g, label: g })),
-                  ].map((opt) => {
-                    const currentVal =
-                      nsvFilter === 'YES' && groupFilter === 'ALL' ? '__NSV__' : groupFilter;
-                    const selected = currentVal === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => {
-                          if (opt.value === '__NSV__') {
-                            setGroupFilter('ALL');
-                            setNsvFilter('YES');
-                          } else {
-                            setGroupFilter(opt.value);
-                            setNsvFilter('ALL');
-                          }
-                        }}
-                        className={`min-h-[32px] px-3 rounded-full text-xs m3-transition whitespace-nowrap touch-manipulation active:scale-[0.98] ${
-                          selected
-                            ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold ring-1 ring-m3-primary/35'
-                            : 'bg-m3-surface-high text-m3-on-variant font-medium hover:text-m3-on-surface active:bg-m3-surface-highest'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* 1. Trạng thái */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-m3-on-surface">
-                    Trạng thái (Tháng {filterMonth}/{filterYear})
-                  </span>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {(
-                    [
-                      { id: 'ALL', label: `Tất cả (${baseFilteredMembers.length})` },
-                      { id: 'ACTIVE', label: `Đang sinh hoạt (${statusCounts.active})` },
-                      { id: 'JOINED', label: `Mới vào (+${statusCounts.joined})` },
-                      { id: 'LEFT', label: `Rời đi (-${statusCounts.left})` },
-                    ] as const
-                  ).map((pill) => (
-                    <button
-                      key={pill.id}
-                      type="button"
-                      onClick={() => setMonthStatusFilter(pill.id)}
-                      className={`min-h-[32px] px-3 rounded-full text-xs m3-transition whitespace-nowrap touch-manipulation active:scale-[0.98] ${
-                        monthStatusFilter === pill.id
-                          ? pill.id === 'LEFT'
-                            ? 'bg-m3-error-container text-m3-on-error-container font-semibold ring-1 ring-m3-error/35'
-                            : 'bg-m3-primary-container text-m3-on-primary-container font-semibold ring-1 ring-m3-primary/35'
-                          : 'bg-m3-surface-high text-m3-on-variant font-medium hover:text-m3-on-surface active:bg-m3-surface-highest'
-                      }`}
-                    >
-                      {pill.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* 2. Phân loại / Độ tuổi */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-m3-on-surface">
-                    Phân loại / Độ tuổi
-                  </span>
-                  <div className="flex items-center gap-2 text-xs">
-                    <button
-                      type="button"
-                      onClick={selectAllCategories}
-                      className="font-semibold text-m3-primary hover:underline touch-manipulation"
-                    >
-                      Chọn tất cả
-                    </button>
-                    <span className="opacity-30">|</span>
-                    <button
-                      type="button"
-                      onClick={clearAllCategories}
-                      className="font-semibold text-m3-on-variant hover:text-m3-error hover:underline touch-manipulation"
-                    >
-                      Bỏ chọn
-                    </button>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                  {availableCategories.map((cat) => {
-                    const checked =
-                      selectedCategories === null || selectedCategories.has(cat);
-                    const count = categoryCounts.get(cat) ?? 0;
-                    return (
-                      <label
-                        key={cat}
-                        className={`flex items-center justify-between gap-1.5 rounded-full px-3 py-1.5 text-xs cursor-pointer select-none m3-transition touch-manipulation active:scale-[0.98] ${
-                          checked
-                            ? 'bg-m3-primary-container text-m3-on-primary-container font-medium ring-1 ring-m3-primary/25'
-                            : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest'
-                        }`}
-                      >
-                        <span className="flex items-center gap-1.5 min-w-0">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => toggleCategory(cat)}
-                            className="h-3.5 w-3.5 rounded accent-[#4F6D5A] shrink-0"
-                          />
-                          <span className="truncate">{cat}</span>
-                        </span>
-                        <span className="font-mono text-[0.65rem] opacity-75 shrink-0">
-                          {count}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* 3. Hạng mục sinh hoạt, NSV & Báp-têm */}
-              <div className="space-y-3.5">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5 min-w-0">
+              {/* 1. Hạng mục sinh hoạt */}
+              <div className="space-y-2.5 min-w-0">
                 <span className="block text-xs font-semibold text-m3-on-surface">
-                  Hạng mục sinh hoạt &amp; Báp-têm (T{filterMonth}/{filterYear})
+                  1. Hạng mục sinh hoạt (T{filterMonth}/{filterYear})
                 </span>
-
-                {/* Nhà Sinh Viên (NSV) + Trùng lặp (compact chip) */}
-                <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2.5 min-w-0">
-                  <div className="space-y-1.5 min-w-0">
-                    <span className="block text-[0.6875rem] font-medium text-m3-on-variant">
-                      Nhà Sinh Viên (NSV)
-                    </span>
-                    <div className="inline-flex flex-wrap items-center p-1 rounded-2xl sm:rounded-full bg-m3-surface-high gap-1 max-w-full">
-                      {(
-                        [
-                          { value: 'ALL' as const, label: 'Tất cả' },
-                          { value: 'YES' as const, label: 'Đang ở NSV' },
-                          { value: 'NO' as const, label: 'Không ở NSV' },
-                        ]
-                      ).map((opt) => {
-                        const active = nsvFilter === opt.value;
-                        return (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => setNsvFilter(opt.value)}
-                            className={`min-h-[30px] px-3 rounded-full text-xs whitespace-nowrap touch-manipulation active:scale-[0.98] m3-transition ${
-                              active
-                                ? opt.value === 'YES'
-                                  ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 ring-1 ring-amber-500/40 font-semibold'
-                                  : opt.value === 'NO'
-                                  ? 'bg-m3-error-container text-m3-on-error-container ring-1 ring-m3-error/35 font-semibold'
-                                  : 'bg-m3-surface-lowest text-m3-on-surface shadow-sm font-semibold'
-                                : 'text-m3-on-variant font-medium hover:text-m3-on-surface'
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {canReviewDuplicates && (
-                    <label
-                      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl w-fit cursor-pointer touch-manipulation active:scale-[0.98] m3-transition border min-h-[38px] ${
-                        dupOnly
-                          ? 'bg-red-100 border-red-400 text-red-800 dark:bg-red-950/50 dark:border-red-600 dark:text-red-200'
-                          : 'bg-red-50 border-red-200/80 text-red-700 dark:bg-red-950/30 dark:border-red-800/50 dark:text-red-300'
-                      }`}
-                      title="Chỉ hiện người trùng tên / trùng lặp"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={dupOnly}
-                        onChange={(e) => setDupOnly(e.target.checked)}
-                        className="h-4 w-4 rounded accent-red-600 shrink-0"
-                      />
-                      <span className="text-xs font-semibold whitespace-nowrap tabular-nums">
-                        Trùng lặp ({duplicateIndex.size})
-                      </span>
-                    </label>
-                  )}
-                </div>
-
-                {/* 7 hạng mục sinh hoạt segmented rows (2-3 columns on desktop) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-1.5 sm:gap-2 min-w-0">
                   {MEETINGS.map((mt) => {
                     const val = meetingFilters[mt.key] ?? 'ALL';
@@ -2805,38 +2595,60 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     );
                   })}
                 </div>
+              </div>
 
-                {/* Báp-têm pills (bottom of modal; excludes "Chưa báp-têm") */}
-                <div className="space-y-1.5 min-w-0 pt-1">
-                  <span className="block text-[0.6875rem] font-medium text-m3-on-variant">
-                    Báp-têm
-                  </span>
+              <hr className="border-0 border-t border-m3-outline-variant/50 my-3 sm:my-4" />
+
+              {/* 2. Tổ / Nhóm (+ Trạng thái & Phân loại / Độ tuổi) */}
+              <div className="space-y-3.5 min-w-0">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-m3-on-surface">
+                      2. Tổ / Nhóm
+                    </span>
+                    {canEdit &&
+                      onDeleteGroup &&
+                      groupFilter !== 'ALL' &&
+                      groupFilter !== 'Chưa có tổ' &&
+                      groupFilter !== 'Chưa phân tổ' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAdvancedFilterOpen(false);
+                            setConfirmDeleteGroupOpen(true);
+                          }}
+                          className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-m3-error hover:underline"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>Xóa {groupFilter}</span>
+                        </button>
+                      )}
+                  </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {(
-                      [
-                        { value: 'ALL', label: `Tất cả (${baseFilteredMembers.length})`, tone: 'primary' as const },
-                        { value: 'HAS', label: `Mới báp-têm (${baptismCounts.has})`, tone: 'sky' as const },
-                        ...(baptismCounts.inCurrentMonth > 0 || baptismFilter === 'MONTH'
-                          ? [{ value: 'MONTH', label: `BT T${filterMonth}/${filterYear} (${baptismCounts.inCurrentMonth})`, tone: 'sky' as const }]
-                          : []),
-                        ...baptismCounts.byYear.map(([yr, cnt]) => ({
-                          value: `YEAR:${yr}`,
-                          label: `BT ${yr} (${cnt})`,
-                          tone: 'sky' as const,
-                        })),
-                      ]
-                    ).map((opt) => {
-                      const active = baptismFilter === opt.value;
+                    {[
+                      { value: 'ALL', label: 'Tất cả phân loại' },
+                      { value: '__NSV__', label: 'Nhà sinh viên' },
+                      ...sortedGroups.map((g) => ({ value: g, label: g })),
+                    ].map((opt) => {
+                      const currentVal =
+                        nsvFilter === 'YES' && groupFilter === 'ALL' ? '__NSV__' : groupFilter;
+                      const selected = currentVal === opt.value;
                       return (
                         <button
                           key={opt.value}
                           type="button"
-                          onClick={() => setBaptismFilter(opt.value)}
-                          className={`min-h-[32px] px-3 rounded-full text-xs whitespace-nowrap touch-manipulation active:scale-[0.98] m3-transition ${
-                            active
-                              ? opt.tone === 'sky'
-                                ? 'bg-sky-50 text-sky-900 border border-sky-300 dark:bg-sky-950/50 dark:text-sky-200 dark:border-sky-700 font-semibold'
-                                : 'bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/35 font-semibold'
+                          onClick={() => {
+                            if (opt.value === '__NSV__') {
+                              setGroupFilter('ALL');
+                              setNsvFilter('YES');
+                            } else {
+                              setGroupFilter(opt.value);
+                              setNsvFilter('ALL');
+                            }
+                          }}
+                          className={`min-h-[32px] px-3 rounded-full text-xs m3-transition whitespace-nowrap touch-manipulation active:scale-[0.98] ${
+                            selected
+                              ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold ring-1 ring-m3-primary/35'
                               : 'bg-m3-surface-high text-m3-on-variant font-medium hover:text-m3-on-surface active:bg-m3-surface-highest'
                           }`}
                         >
@@ -2846,7 +2658,207 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     })}
                   </div>
                 </div>
+
+                {/* Trạng thái tháng */}
+                <div className="space-y-2">
+                  <span className="block text-[0.6875rem] font-medium text-m3-on-variant">
+                    Trạng thái (Tháng {filterMonth}/{filterYear})
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        { id: 'ALL', label: `Tất cả (${baseFilteredMembers.length})` },
+                        { id: 'ACTIVE', label: `Đang sinh hoạt (${statusCounts.active})` },
+                        { id: 'JOINED', label: `Mới vào (+${statusCounts.joined})` },
+                        { id: 'LEFT', label: `Rời đi (-${statusCounts.left})` },
+                      ] as const
+                    ).map((pill) => (
+                      <button
+                        key={pill.id}
+                        type="button"
+                        onClick={() => setMonthStatusFilter(pill.id)}
+                        className={`min-h-[32px] px-3 rounded-full text-xs m3-transition whitespace-nowrap touch-manipulation active:scale-[0.98] ${
+                          monthStatusFilter === pill.id
+                            ? pill.id === 'LEFT'
+                              ? 'bg-m3-error-container text-m3-on-error-container font-semibold ring-1 ring-m3-error/35'
+                              : 'bg-m3-primary-container text-m3-on-primary-container font-semibold ring-1 ring-m3-primary/35'
+                            : 'bg-m3-surface-high text-m3-on-variant font-medium hover:text-m3-on-surface active:bg-m3-surface-highest'
+                        }`}
+                      >
+                        {pill.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Phân loại / Độ tuổi */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[0.6875rem] font-medium text-m3-on-variant">
+                      Phân loại / Độ tuổi
+                    </span>
+                    <div className="flex items-center gap-2 text-xs">
+                      <button
+                        type="button"
+                        onClick={selectAllCategories}
+                        className="font-semibold text-m3-primary hover:underline touch-manipulation"
+                      >
+                        Chọn tất cả
+                      </button>
+                      <span className="opacity-30">|</span>
+                      <button
+                        type="button"
+                        onClick={clearAllCategories}
+                        className="font-semibold text-m3-on-variant hover:text-m3-error hover:underline touch-manipulation"
+                      >
+                        Bỏ chọn
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                    {availableCategories.map((cat) => {
+                      const checked =
+                        selectedCategories === null || selectedCategories.has(cat);
+                      const count = categoryCounts.get(cat) ?? 0;
+                      return (
+                        <label
+                          key={cat}
+                          className={`flex items-center justify-between gap-1.5 rounded-full px-3 py-1.5 text-xs cursor-pointer select-none m3-transition touch-manipulation active:scale-[0.98] ${
+                            checked
+                              ? 'bg-m3-primary-container text-m3-on-primary-container font-medium ring-1 ring-m3-primary/25'
+                              : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest'
+                          }`}
+                        >
+                          <span className="flex items-center gap-1.5 min-w-0">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleCategory(cat)}
+                              className="h-3.5 w-3.5 rounded accent-[#4F6D5A] shrink-0"
+                            />
+                            <span className="truncate">{cat}</span>
+                          </span>
+                          <span className="font-mono text-[0.65rem] opacity-75 shrink-0">
+                            {count}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
+
+              <hr className="border-0 border-t border-m3-outline-variant/50 my-3 sm:my-4" />
+
+              {/* 3. Nhà Sinh Viên (NSV) */}
+              <div className="space-y-2 min-w-0">
+                <span className="block text-xs font-semibold text-m3-on-surface">
+                  3. Nhà Sinh Viên (NSV)
+                </span>
+                <div className="inline-flex flex-wrap items-center p-1 rounded-2xl sm:rounded-full bg-m3-surface-high gap-1 max-w-full">
+                  {(
+                    [
+                      { value: 'ALL' as const, label: 'Tất cả' },
+                      { value: 'YES' as const, label: 'Đang ở NSV' },
+                      { value: 'NO' as const, label: 'Không ở NSV' },
+                    ]
+                  ).map((opt) => {
+                    const active = nsvFilter === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setNsvFilter(opt.value)}
+                        className={`min-h-[30px] px-3 rounded-full text-xs whitespace-nowrap touch-manipulation active:scale-[0.98] m3-transition ${
+                          active
+                            ? opt.value === 'YES'
+                              ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 ring-1 ring-amber-500/40 font-semibold'
+                              : opt.value === 'NO'
+                              ? 'bg-m3-error-container text-m3-on-error-container ring-1 ring-m3-error/35 font-semibold'
+                              : 'bg-m3-surface-lowest text-m3-on-surface shadow-sm font-semibold'
+                            : 'text-m3-on-variant font-medium hover:text-m3-on-surface'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <hr className="border-0 border-t border-m3-outline-variant/50 my-3 sm:my-4" />
+
+              {/* 4. Báp-têm */}
+              <div className="space-y-2 min-w-0">
+                <span className="block text-xs font-semibold text-m3-on-surface">
+                  4. Báp-têm
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      { value: 'ALL', label: `Tất cả (${baseFilteredMembers.length})`, tone: 'primary' as const },
+                      { value: 'HAS', label: `Mới báp-têm (${baptismCounts.has})`, tone: 'sky' as const },
+                      ...(baptismCounts.inCurrentMonth > 0 || baptismFilter === 'MONTH'
+                        ? [{ value: 'MONTH', label: `BT T${filterMonth}/${filterYear} (${baptismCounts.inCurrentMonth})`, tone: 'sky' as const }]
+                        : []),
+                      ...baptismCounts.byYear.map(([yr, cnt]) => ({
+                        value: `YEAR:${yr}`,
+                        label: `BT ${yr} (${cnt})`,
+                        tone: 'sky' as const,
+                      })),
+                    ]
+                  ).map((opt) => {
+                    const active = baptismFilter === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setBaptismFilter(opt.value)}
+                        className={`min-h-[32px] px-3 rounded-full text-xs whitespace-nowrap touch-manipulation active:scale-[0.98] m3-transition ${
+                          active
+                            ? opt.tone === 'sky'
+                              ? 'bg-sky-50 text-sky-900 border border-sky-300 dark:bg-sky-950/50 dark:text-sky-200 dark:border-sky-700 font-semibold'
+                              : 'bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/35 font-semibold'
+                            : 'bg-m3-surface-high text-m3-on-variant font-medium hover:text-m3-on-surface active:bg-m3-surface-highest'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {canReviewDuplicates && (
+                <>
+                  <hr className="border-0 border-t border-m3-outline-variant/50 my-3 sm:my-4" />
+
+                  {/* 5. Trùng lặp */}
+                  <div className="space-y-2 min-w-0">
+                    <span className="block text-xs font-semibold text-m3-on-surface">
+                      5. Trùng lặp
+                    </span>
+                    <label
+                      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl w-fit cursor-pointer touch-manipulation active:scale-[0.98] m3-transition border min-h-[38px] ${
+                        dupOnly
+                          ? 'bg-red-100 border-red-400 text-red-800 dark:bg-red-950/50 dark:border-red-600 dark:text-red-200'
+                          : 'bg-red-50 border-red-200/80 text-red-700 dark:bg-red-950/30 dark:border-red-800/50 dark:text-red-300'
+                      }`}
+                      title="Chỉ hiện người trùng tên / trùng lặp"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={dupOnly}
+                        onChange={(e) => setDupOnly(e.target.checked)}
+                        className="h-4 w-4 rounded accent-red-600 shrink-0"
+                      />
+                      <span className="text-xs font-semibold whitespace-nowrap tabular-nums">
+                        Trùng lặp ({duplicateIndex.size})
+                      </span>
+                    </label>
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="sticky bottom-0 z-10 px-5 py-3 border-t border-m3-outline-variant/50 bg-m3-surface flex items-center justify-between gap-2 shrink-0">

@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, startTransition, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
@@ -193,6 +193,9 @@ function AppContent() {
   const initialInfo = getWeekInfoFromKey(initialWeekKey);
 
   const [activeTab, setActiveTab] = useState<TabId>('attendance');
+  const [visitedTabs, setVisitedTabs] = useState<Partial<Record<TabId, true>>>({
+    attendance: true,
+  });
 
   const scrollPositionsRef = useRef<Partial<Record<TabId, number>>>({});
   const prevTabRef = useRef<TabId>(activeTab);
@@ -204,15 +207,22 @@ function AppContent() {
       return;
     }
     scrollPositionsRef.current[activeTab] = window.scrollY;
-    setActiveTab(nextTab);
+    startTransition(() => {
+      setVisitedTabs((prev) => (prev[nextTab] ? prev : { ...prev, [nextTab]: true }));
+      setActiveTab(nextTab);
+    });
   };
 
   useTabBackNavigation(activeTab, 'attendance', (tab) => {
     scrollPositionsRef.current[activeTab] = window.scrollY;
-    setActiveTab(tab);
+    startTransition(() => {
+      setVisitedTabs((prev) => (prev[tab] ? prev : { ...prev, [tab]: true }));
+      setActiveTab(tab);
+    });
   });
 
   useEffect(() => {
+    setVisitedTabs((prev) => (prev[activeTab] ? prev : { ...prev, [activeTab]: true }));
     if (prevTabRef.current === activeTab) return;
     prevTabRef.current = activeTab;
     const savedY = scrollPositionsRef.current[activeTab] ?? 0;
@@ -839,176 +849,186 @@ function AppContent() {
             </div>
           ) : (
             <>
-              {activeTab === 'attendance' && (
-                <AttendanceTab
-                  members={store.members}
-                  groups={allGroups}
-                  attendance={store.attendance}
-                  targets={store.targets}
-                  selectedWeekKey={selectedWeekKey}
-                  onSelectWeekKey={setSelectedWeekKey}
-                  selectedYear={selectedYear}
-                  onSelectYear={setSelectedYear}
-                  selectedMonth={selectedMonth}
-                  onSelectMonth={setSelectedMonth}
-                  onToggleAttendance={(wk, mid, bit) => void toggleAttendance(wk, mid, bit)}
-                  onBulkSetAttendance={(wk, mids, bit, p) =>
-                    void bulkSetAttendance(wk, mids, bit, p)
-                  }
-                  onCommitAttendance={commitPendingAttendance}
-                  onCopyPreviousWeek={(wk) => void copyPreviousWeek(wk)}
-                  onUndoAttendance={undoLastAttendance}
-                  undoCount={attendanceUndoCount}
-                  lastAction={lastAttendanceAction}
-                  displayPrefs={displayPrefs}
-                  isLeader={isLeader}
-                  isViewer={isViewer}
-                  assignedGroups={assignedGroups}
-                  roleReady={!syncStatus.loading}
-                  userKey={user?.email?.toLowerCase() ?? 'guest'}
-                  canEditGroup={canEditGroup}
-                  onSaveMember={canEditStructure ? saveMember : undefined}
-                />
+              {visitedTabs.attendance && (
+                <div className={activeTab === 'attendance' ? '' : 'hidden'}>
+                  <AttendanceTab
+                    members={store.members}
+                    groups={allGroups}
+                    attendance={store.attendance}
+                    targets={store.targets}
+                    selectedWeekKey={selectedWeekKey}
+                    onSelectWeekKey={setSelectedWeekKey}
+                    selectedYear={selectedYear}
+                    onSelectYear={setSelectedYear}
+                    selectedMonth={selectedMonth}
+                    onSelectMonth={setSelectedMonth}
+                    onToggleAttendance={(wk, mid, bit) => void toggleAttendance(wk, mid, bit)}
+                    onBulkSetAttendance={(wk, mids, bit, p) =>
+                      void bulkSetAttendance(wk, mids, bit, p)
+                    }
+                    onCommitAttendance={commitPendingAttendance}
+                    onCopyPreviousWeek={(wk) => void copyPreviousWeek(wk)}
+                    onUndoAttendance={undoLastAttendance}
+                    undoCount={attendanceUndoCount}
+                    lastAction={lastAttendanceAction}
+                    displayPrefs={displayPrefs}
+                    isLeader={isLeader}
+                    isViewer={isViewer}
+                    assignedGroups={assignedGroups}
+                    roleReady={!syncStatus.loading}
+                    userKey={user?.email?.toLowerCase() ?? 'guest'}
+                    canEditGroup={canEditGroup}
+                    onSaveMember={canEditStructure ? saveMember : undefined}
+                  />
+                </div>
               )}
 
-              {activeTab === 'members' && (
-                <MembersTab
-                  members={store.members}
-                  groups={allGroups}
-                  attendance={store.attendance}
-                  onSaveMember={saveMember}
-                  onDeleteMembers={deleteMembers}
-                  canDelete={isSuperAdmin}
-                  canReviewDuplicates={isAdmin || isSuperAdmin}
-                  activeWorkspaceId={activeWorkspaceId}
-                  onDeleteDuplicates={async (targets) => {
-                    if (!isSuperAdmin) {
-                      showToast('Chỉ Super Admin mới có quyền xóa bản ghi trùng', 'error');
-                      return false;
-                    }
-                    try {
-                      for (const t of targets) {
-                        await deleteMembersCloud(t.workspaceId, t.ids);
+              {visitedTabs.members && (
+                <div className={activeTab === 'members' ? '' : 'hidden'}>
+                  <MembersTab
+                    members={store.members}
+                    groups={allGroups}
+                    attendance={store.attendance}
+                    onSaveMember={saveMember}
+                    onDeleteMembers={deleteMembers}
+                    canDelete={isSuperAdmin}
+                    canReviewDuplicates={isAdmin || isSuperAdmin}
+                    activeWorkspaceId={activeWorkspaceId}
+                    onDeleteDuplicates={async (targets) => {
+                      if (!isSuperAdmin) {
+                        showToast('Chỉ Super Admin mới có quyền xóa bản ghi trùng', 'error');
+                        return false;
                       }
-                      const removed = new Map(targets.map((t) => [t.workspaceId, new Set(t.ids)]));
-                      setOtherWorkspaces((prev) =>
-                        prev.map((src) => {
-                          const ids = src.workspaceId ? removed.get(src.workspaceId) : undefined;
-                          return ids ? { ...src, members: src.members.filter((m) => !ids.has(m.id)) } : src;
-                        })
-                      );
-                      showToast('Đã xóa bản ghi trùng và giữ lại phòng nhóm đã chọn.');
-                      return true;
-                    } catch (err) {
-                      console.error('Delete duplicates failed', err);
-                      showToast(
-                        'Không xóa được bản ghi trùng (có thể thiếu quyền Firestore ở phòng nhóm kia). Vui lòng thử lại.',
-                        'error'
-                      );
-                      return false;
+                      try {
+                        for (const t of targets) {
+                          await deleteMembersCloud(t.workspaceId, t.ids);
+                        }
+                        const removed = new Map(targets.map((t) => [t.workspaceId, new Set(t.ids)]));
+                        setOtherWorkspaces((prev) =>
+                          prev.map((src) => {
+                            const ids = src.workspaceId ? removed.get(src.workspaceId) : undefined;
+                            return ids ? { ...src, members: src.members.filter((m) => !ids.has(m.id)) } : src;
+                          })
+                        );
+                        showToast('Đã xóa bản ghi trùng và giữ lại phòng nhóm đã chọn.');
+                        return true;
+                      } catch (err) {
+                        console.error('Delete duplicates failed', err);
+                        showToast(
+                          'Không xóa được bản ghi trùng (có thể thiếu quyền Firestore ở phòng nhóm kia). Vui lòng thử lại.',
+                          'error'
+                        );
+                        return false;
+                      }
+                    }}
+                    otherWorkspaces={otherWorkspaces}
+                    onDeleteGroup={canEditStructure ? deleteGroup : undefined}
+                    displayPrefs={displayPrefs}
+                    canEdit={canEditStructure}
+                    isLeader={isLeader}
+                    assignedGroups={assignedGroups}
+                    roleReady={!syncStatus.loading}
+                    userKey={user?.email?.toLowerCase() ?? 'guest'}
+                    onToast={showToast}
+                    fabAddTrigger={memberFabTrigger}
+                    workspaceLabel={activeWorkspaceName}
+                    workspaceSlug={activeWorkspaceSlug}
+                    exportPdfTrigger={
+                      pendingReportExport?.action === 'members_pdf'
+                        ? pendingReportExport.nonce
+                        : 0
                     }
-                  }}
-                  otherWorkspaces={otherWorkspaces}
-                  onDeleteGroup={canEditStructure ? deleteGroup : undefined}
-                  displayPrefs={displayPrefs}
-                  canEdit={canEditStructure}
-                  isLeader={isLeader}
-                  assignedGroups={assignedGroups}
-                  roleReady={!syncStatus.loading}
-                  userKey={user?.email?.toLowerCase() ?? 'guest'}
-                  onToast={showToast}
-                  fabAddTrigger={memberFabTrigger}
-                  workspaceLabel={activeWorkspaceName}
-                  workspaceSlug={activeWorkspaceSlug}
-                  exportPdfTrigger={
-                    pendingReportExport?.action === 'members_pdf'
-                      ? pendingReportExport.nonce
-                      : 0
-                  }
-                  onExportPdfTriggerHandled={() => setPendingReportExport(null)}
-                />
+                    onExportPdfTriggerHandled={() => setPendingReportExport(null)}
+                  />
+                </div>
               )}
 
               <Suspense fallback={<TabLoadingFallback />}>
-              {activeTab === 'stats' && (
-                <StatsTab
-                  members={churchReportMembers}
-                  groups={allGroups}
-                  attendance={store.attendance}
-                  targets={store.targets}
-                  followups={Object.values(store.followups)}
-                  selectedWeekKey={selectedWeekKey}
-                  onSelectWeekKey={setSelectedWeekKey}
-                  selectedYear={selectedYear}
-                  onSelectYear={setSelectedYear}
-                  selectedMonth={selectedMonth}
-                  onSelectMonth={setSelectedMonth}
-                  onToast={showToast}
-                  displayPrefs={displayPrefs}
-                  workspaceLabel={activeWorkspaceName}
-                  workspaceShortName={activeWorkspaceShortName}
-                  workspaceSlug={activeWorkspaceSlug}
-                  exportPdfTrigger={
-                    pendingReportExport?.action === 'stats_pdf'
-                      ? pendingReportExport.nonce
-                      : 0
-                  }
-                  onExportPdfTriggerHandled={() => setPendingReportExport(null)}
-                />
-              )}
+                {visitedTabs.stats && (
+                  <div className={activeTab === 'stats' ? '' : 'hidden'}>
+                    <StatsTab
+                      members={churchReportMembers}
+                      groups={allGroups}
+                      attendance={store.attendance}
+                      targets={store.targets}
+                      followups={Object.values(store.followups)}
+                      selectedWeekKey={selectedWeekKey}
+                      onSelectWeekKey={setSelectedWeekKey}
+                      selectedYear={selectedYear}
+                      onSelectYear={setSelectedYear}
+                      selectedMonth={selectedMonth}
+                      onSelectMonth={setSelectedMonth}
+                      onToast={showToast}
+                      displayPrefs={displayPrefs}
+                      workspaceLabel={activeWorkspaceName}
+                      workspaceShortName={activeWorkspaceShortName}
+                      workspaceSlug={activeWorkspaceSlug}
+                      exportPdfTrigger={
+                        pendingReportExport?.action === 'stats_pdf'
+                          ? pendingReportExport.nonce
+                          : 0
+                      }
+                      onExportPdfTriggerHandled={() => setPendingReportExport(null)}
+                    />
+                  </div>
+                )}
 
-              {activeTab === 'targets' && (
-                <TargetsTab
-                  targets={store.targets}
-                  members={churchReportMembers}
-                  attendance={store.attendance}
-                  selectedYear={selectedYear}
-                  onSelectYear={setSelectedYear}
-                  onSaveTargets={saveTargets}
-                  canEdit={isSuperAdmin}
-                  onToast={showToast}
-                  workspaceLabel={activeWorkspaceName}
-                  workspaceSlug={activeWorkspaceSlug}
-                  exportPdfTrigger={
-                    pendingReportExport &&
-                    pendingReportExport.action.startsWith('targets_')
-                      ? {
-                          scope: pendingReportExport.action.startsWith('targets_group')
-                            ? 'group'
-                            : 'year',
-                          mode: pendingReportExport.action.endsWith('_share')
-                            ? 'share'
-                            : 'download',
-                          nonce: pendingReportExport.nonce,
-                        }
-                      : null
-                  }
-                  onExportPdfDone={() => {
-                    setPendingReportExport(null);
-                    handleSelectTab('reports');
-                  }}
-                />
-              )}
+                {visitedTabs.targets && (
+                  <div className={activeTab === 'targets' ? '' : 'hidden'}>
+                    <TargetsTab
+                      targets={store.targets}
+                      members={churchReportMembers}
+                      attendance={store.attendance}
+                      selectedYear={selectedYear}
+                      onSelectYear={setSelectedYear}
+                      onSaveTargets={saveTargets}
+                      canEdit={isSuperAdmin}
+                      onToast={showToast}
+                      workspaceLabel={activeWorkspaceName}
+                      workspaceSlug={activeWorkspaceSlug}
+                      exportPdfTrigger={
+                        pendingReportExport &&
+                        pendingReportExport.action.startsWith('targets_')
+                          ? {
+                              scope: pendingReportExport.action.startsWith('targets_group')
+                                ? 'group'
+                                : 'year',
+                              mode: pendingReportExport.action.endsWith('_share')
+                                ? 'share'
+                                : 'download',
+                              nonce: pendingReportExport.nonce,
+                            }
+                          : null
+                      }
+                      onExportPdfDone={() => {
+                        setPendingReportExport(null);
+                        handleSelectTab('reports');
+                      }}
+                    />
+                  </div>
+                )}
 
-              {activeTab === 'reports' && (
-                <ReportsTab
-                  defaultYear={selectedYear}
-                  defaultMonth={selectedMonth}
-                  selectedWeekKey={selectedWeekKey}
-                  groups={allGroups}
-                  members={churchReportMembers}
-                  attendance={store.attendance}
-                  targets={store.targets}
-                  workspaceNames={workspaceNames}
-                  activeWorkspaceId={activeWorkspaceId}
-                  workspaceLabel={activeWorkspaceName}
-                  workspaceShortName={activeWorkspaceShortName}
-                  workspaceSlug={activeWorkspaceSlug}
-                  canExportWestRegion={canExportWestRegion}
-                  onTriggerExport={handleTriggerReportExport}
-                  onToast={showToast}
-                />
-              )}
+                {visitedTabs.reports && (
+                  <div className={activeTab === 'reports' ? '' : 'hidden'}>
+                    <ReportsTab
+                      defaultYear={selectedYear}
+                      defaultMonth={selectedMonth}
+                      selectedWeekKey={selectedWeekKey}
+                      groups={allGroups}
+                      members={churchReportMembers}
+                      attendance={store.attendance}
+                      targets={store.targets}
+                      workspaceNames={workspaceNames}
+                      activeWorkspaceId={activeWorkspaceId}
+                      workspaceLabel={activeWorkspaceName}
+                      workspaceShortName={activeWorkspaceShortName}
+                      workspaceSlug={activeWorkspaceSlug}
+                      canExportWestRegion={canExportWestRegion}
+                      onTriggerExport={handleTriggerReportExport}
+                      onToast={showToast}
+                    />
+                  </div>
+                )}
               </Suspense>
             </>
           )}

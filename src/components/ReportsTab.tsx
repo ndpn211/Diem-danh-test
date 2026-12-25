@@ -39,6 +39,18 @@ import {
   WestRegionPeriodMode,
   WestRegionScope,
 } from '../utils/westRegionReport';
+import {
+  exportMembersListExcel,
+  exportStatsSnapshotExcel,
+  exportStudentAttendanceExcel,
+  exportTargetsGroupExcel,
+  exportTargetsYearExcel,
+} from '../utils/reportsBatchExport';
+import { computeMonthlyReportSummary } from '../utils/monthlyReportExcel';
+import {
+  getBaptizedMembersForYear,
+  getMonthlyBaptismCounts,
+} from '../utils/baptismHistoryExport';
 import { BaptismHistoryModal } from './BaptismHistoryModal';
 import { GroupChartExportModal } from './GroupChartExportModal';
 import { MonthlyReportExportModal } from './MonthlyReportExportModal';
@@ -105,6 +117,29 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
   const pdfPage1Ref = useRef<HTMLDivElement | null>(null);
   const pdfPage2Ref = useRef<HTMLDivElement | null>(null);
   const pdfPage3Ref = useRef<HTMLDivElement | null>(null);
+  const monthlySummaryPdfRef = useRef<HTMLDivElement | null>(null);
+  const baptismYearPdfRef = useRef<HTMLDivElement | null>(null);
+
+  const monthlySummary = useMemo(
+    () =>
+      computeMonthlyReportSummary({
+        year: defaultYear,
+        month: defaultMonth,
+        members,
+        attendance,
+      }),
+    [defaultYear, defaultMonth, members, attendance]
+  );
+
+  const baptismYearMembers = useMemo(
+    () => getBaptizedMembersForYear(members, defaultYear, 'ALL'),
+    [members, defaultYear]
+  );
+
+  const baptismMonthlyCounts = useMemo(
+    () => getMonthlyBaptismCounts(baptismYearMembers),
+    [baptismYearMembers]
+  );
 
   const loadData = useCallback(async () => {
     if (!canExportWestRegion) return;
@@ -184,6 +219,90 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
     } catch (err) {
       console.error('West region pdf export error:', err);
       onToast(`Xuất file PDF (${label}) không thành công.`, 'error');
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleItemExcelExport = async (itemStt: number) => {
+    if (busyKey) return;
+    setBusyKey(`item_${itemStt}_excel`);
+    try {
+      let savedName = '';
+      if (itemStt === 2) {
+        savedName = await exportMembersListExcel({
+          members,
+          year: defaultYear,
+          month: defaultMonth,
+          workspaceLabel,
+          workspaceSlug,
+        });
+      } else if (itemStt === 4) {
+        savedName = await exportStatsSnapshotExcel({
+          members,
+          attendance,
+          targets,
+          selectedWeekKey,
+          year: defaultYear,
+          month: defaultMonth,
+          workspaceLabel,
+          workspaceSlug,
+        });
+      } else if (itemStt === 5) {
+        savedName = await exportStudentAttendanceExcel({
+          members,
+          attendance,
+          year: defaultYear,
+          month: defaultMonth,
+          workspaceLabel,
+          workspaceSlug,
+        });
+      } else if (itemStt === 6) {
+        savedName = await exportTargetsYearExcel({
+          targets,
+          members,
+          attendance,
+          year: defaultYear,
+          workspaceLabel,
+          workspaceSlug,
+        });
+      } else if (itemStt === 7) {
+        savedName = await exportTargetsGroupExcel({
+          targets,
+          members,
+          year: defaultYear,
+          workspaceLabel,
+          workspaceSlug,
+        });
+      }
+      if (savedName) onToast(`Đã xuất Excel "${savedName}".`);
+    } catch (err) {
+      console.error(`Item ${itemStt} excel export error:`, err);
+      onToast('Xuất file Excel không thành công.', 'error');
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleItemPdfExport = async (itemStt: 1 | 3) => {
+    if (busyKey) return;
+    setBusyKey(`item_${itemStt}_pdf`);
+    try {
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 140)))
+      );
+      const refEl = itemStt === 1 ? monthlySummaryPdfRef.current : baptismYearPdfRef.current;
+      if (!refEl) throw new Error('Chưa sẵn sàng dữ liệu xuất PDF');
+      const mm = String(defaultMonth).padStart(2, '0');
+      const fileName =
+        itemStt === 1
+          ? `BaoCaoThang_${workspaceSlug}_${defaultYear}-${mm}.pdf`
+          : `LichSuBapTem_${workspaceSlug}_${defaultYear}.pdf`;
+      await exportSectionsToPDF([refEl], fileName);
+      onToast(`Đã xuất PDF "${fileName}".`);
+    } catch (err) {
+      console.error(`Item ${itemStt} pdf export error:`, err);
+      onToast('Xuất file PDF không thành công.', 'error');
     } finally {
       setBusyKey(null);
     }
@@ -519,128 +638,240 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
   }> = [
     {
       stt: 1,
-      title: `Báo cáo Excel tháng`,
-      description: `Phiếu thống kê số liệu hàng tháng định dạng .xlsx cho ${workspaceShortName}.`,
-      formatBadge: 'Excel',
+      title: 'Báo cáo tháng',
+      description: `Phiếu thống kê số liệu hàng tháng định dạng .xlsx và PDF A4 cho ${workspaceShortName}.`,
+      formatBadge: 'Excel / PDF',
       icon: FileSpreadsheet,
       iconWrapClass: 'bg-m3-secondary-container text-m3-primary',
       actions: (
-        <button
-          type="button"
-          onClick={() => setExcelModalOpen(true)}
-          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
-        >
-          <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
-          <span>Xuất Excel</span>
-        </button>
+        <>
+          <button
+            type="button"
+            disabled={Boolean(busyKey)}
+            onClick={() => setExcelModalOpen(true)}
+            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 disabled:opacity-50 m3-transition whitespace-nowrap"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+            <span>Excel</span>
+          </button>
+          <button
+            type="button"
+            disabled={Boolean(busyKey)}
+            onClick={() => void handleItemPdfExport(1)}
+            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 disabled:opacity-50 m3-transition whitespace-nowrap"
+          >
+            {busyKey === 'item_1_pdf' ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+            ) : (
+              <FileDown className="w-3.5 h-3.5 shrink-0" />
+            )}
+            <span>{busyKey === 'item_1_pdf' ? 'Đang xuất...' : 'PDF'}</span>
+          </button>
+        </>
       ),
     },
     {
       stt: 2,
       title: 'Danh sách thành viên',
       description: 'Tùy chọn cột/hạng mục đưa vào file, hỗ trợ lọc theo tổ và trạng thái tháng.',
-      formatBadge: 'PDF',
+      formatBadge: 'Excel / PDF',
       icon: Users,
       iconWrapClass: 'bg-m3-primary-container text-m3-on-primary-container',
       actions: (
-        <button
-          type="button"
-          onClick={() => onTriggerExport('members_pdf')}
-          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
-        >
-          <FileDown className="w-3.5 h-3.5 shrink-0" />
-          <span>Xuất PDF</span>
-        </button>
+        <>
+          <button
+            type="button"
+            disabled={Boolean(busyKey)}
+            onClick={() => void handleItemExcelExport(2)}
+            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 disabled:opacity-50 m3-transition whitespace-nowrap"
+          >
+            {busyKey === 'item_2_excel' ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+            ) : (
+              <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+            )}
+            <span>{busyKey === 'item_2_excel' ? 'Đang xuất...' : 'Excel'}</span>
+          </button>
+          <button
+            type="button"
+            disabled={Boolean(busyKey)}
+            onClick={() => onTriggerExport('members_pdf')}
+            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 disabled:opacity-50 m3-transition whitespace-nowrap"
+          >
+            <FileDown className="w-3.5 h-3.5 shrink-0" />
+            <span>PDF</span>
+          </button>
+        </>
       ),
     },
     {
       stt: 3,
       title: 'Lịch sử Báp-têm theo năm',
       description: 'Lọc theo năm & tổ, tự động thống kê phân bổ từ Tháng 1 → Tháng 12.',
-      formatBadge: 'Excel',
+      formatBadge: 'Excel / PDF',
       icon: Calendar,
       iconWrapClass: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
       actions: (
-        <button
-          type="button"
-          onClick={() => setBaptismModalOpen(true)}
-          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
-        >
-          <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
-          <span>Xuất Excel</span>
-        </button>
+        <>
+          <button
+            type="button"
+            disabled={Boolean(busyKey)}
+            onClick={() => setBaptismModalOpen(true)}
+            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 disabled:opacity-50 m3-transition whitespace-nowrap"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+            <span>Excel</span>
+          </button>
+          <button
+            type="button"
+            disabled={Boolean(busyKey)}
+            onClick={() => void handleItemPdfExport(3)}
+            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 disabled:opacity-50 m3-transition whitespace-nowrap"
+          >
+            {busyKey === 'item_3_pdf' ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+            ) : (
+              <FileDown className="w-3.5 h-3.5 shrink-0" />
+            )}
+            <span>{busyKey === 'item_3_pdf' ? 'Đang xuất...' : 'PDF'}</span>
+          </button>
+        </>
       ),
     },
     {
       stt: 4,
       title: 'Báo cáo Thống kê',
       description: 'Chọn kỳ Tuần / Tháng / Năm và các mục (KPI, bảng so sánh, biểu đồ).',
-      formatBadge: 'PDF',
+      formatBadge: 'Excel / PDF',
       icon: FileText,
       iconWrapClass: 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
       actions: (
-        <button
-          type="button"
-          onClick={() => onTriggerExport('stats_pdf')}
-          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
-        >
-          <FileDown className="w-3.5 h-3.5 shrink-0" />
-          <span>Xuất PDF</span>
-        </button>
+        <>
+          <button
+            type="button"
+            disabled={Boolean(busyKey)}
+            onClick={() => void handleItemExcelExport(4)}
+            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 disabled:opacity-50 m3-transition whitespace-nowrap"
+          >
+            {busyKey === 'item_4_excel' ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+            ) : (
+              <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+            )}
+            <span>{busyKey === 'item_4_excel' ? 'Đang xuất...' : 'Excel'}</span>
+          </button>
+          <button
+            type="button"
+            disabled={Boolean(busyKey)}
+            onClick={() => onTriggerExport('stats_pdf')}
+            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 disabled:opacity-50 m3-transition whitespace-nowrap"
+          >
+            <FileDown className="w-3.5 h-3.5 shrink-0" />
+            <span>PDF</span>
+          </button>
+        </>
       ),
     },
     {
       stt: 5,
       title: 'Biểu đồ chuyên cần NSV / SV',
-      description: 'Chọn kỳ & nhóm đối tượng (NSV, Sinh viên ngoài, hoặc cả 2) để xuất PDF.',
-      formatBadge: 'PDF',
+      description: 'Chọn kỳ & nhóm đối tượng (NSV, Sinh viên ngoài, hoặc cả 2) để xuất Excel / PDF.',
+      formatBadge: 'Excel / PDF',
       icon: BarChart3,
       iconWrapClass: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
       actions: (
-        <button
-          type="button"
-          onClick={() => setChartModalOpen(true)}
-          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
-        >
-          <FileDown className="w-3.5 h-3.5 shrink-0" />
-          <span>Xuất PDF</span>
-        </button>
+        <>
+          <button
+            type="button"
+            disabled={Boolean(busyKey)}
+            onClick={() => void handleItemExcelExport(5)}
+            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 disabled:opacity-50 m3-transition whitespace-nowrap"
+          >
+            {busyKey === 'item_5_excel' ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+            ) : (
+              <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+            )}
+            <span>{busyKey === 'item_5_excel' ? 'Đang xuất...' : 'Excel'}</span>
+          </button>
+          <button
+            type="button"
+            disabled={Boolean(busyKey)}
+            onClick={() => setChartModalOpen(true)}
+            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 disabled:opacity-50 m3-transition whitespace-nowrap"
+          >
+            <FileDown className="w-3.5 h-3.5 shrink-0" />
+            <span>PDF</span>
+          </button>
+        </>
       ),
     },
     {
       stt: 6,
       title: `Mục tiêu năm ${defaultYear}`,
-      description: `Tổng hợp mục tiêu & thực hiện TB cả phòng nhóm (A4 dọc).`,
-      formatBadge: 'PDF',
+      description: `Tổng hợp mục tiêu & thực hiện TB cả phòng nhóm.`,
+      formatBadge: 'Excel / PDF',
       icon: Target,
       iconWrapClass: 'bg-m3-primary-container text-m3-on-primary-container',
       actions: (
-        <button
-          type="button"
-          onClick={() => onTriggerExport('targets_year_pdf')}
-          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
-        >
-          <FileDown className="w-3.5 h-3.5 shrink-0" />
-          <span>Xuất PDF</span>
-        </button>
+        <>
+          <button
+            type="button"
+            disabled={Boolean(busyKey)}
+            onClick={() => void handleItemExcelExport(6)}
+            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 disabled:opacity-50 m3-transition whitespace-nowrap"
+          >
+            {busyKey === 'item_6_excel' ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+            ) : (
+              <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+            )}
+            <span>{busyKey === 'item_6_excel' ? 'Đang xuất...' : 'Excel'}</span>
+          </button>
+          <button
+            type="button"
+            disabled={Boolean(busyKey)}
+            onClick={() => onTriggerExport('targets_year_pdf')}
+            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 disabled:opacity-50 m3-transition whitespace-nowrap"
+          >
+            <FileDown className="w-3.5 h-3.5 shrink-0" />
+            <span>PDF</span>
+          </button>
+        </>
       ),
     },
     {
       stt: 7,
       title: `Mục tiêu tổ ${defaultYear}`,
-      description: `Chi tiết mục tiêu & thực hiện theo từng tổ (A4 dọc).`,
-      formatBadge: 'PDF',
+      description: `Chi tiết mục tiêu & thực hiện theo từng tổ.`,
+      formatBadge: 'Excel / PDF',
       icon: Target,
       iconWrapClass: 'bg-m3-secondary-container text-m3-on-secondary-container',
       actions: (
-        <button
-          type="button"
-          onClick={() => onTriggerExport('targets_group_pdf')}
-          className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 m3-transition whitespace-nowrap"
-        >
-          <FileDown className="w-3.5 h-3.5 shrink-0" />
-          <span>Xuất PDF</span>
-        </button>
+        <>
+          <button
+            type="button"
+            disabled={Boolean(busyKey)}
+            onClick={() => void handleItemExcelExport(7)}
+            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 disabled:opacity-50 m3-transition whitespace-nowrap"
+          >
+            {busyKey === 'item_7_excel' ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+            ) : (
+              <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+            )}
+            <span>{busyKey === 'item_7_excel' ? 'Đang xuất...' : 'Excel'}</span>
+          </button>
+          <button
+            type="button"
+            disabled={Boolean(busyKey)}
+            onClick={() => onTriggerExport('targets_group_pdf')}
+            className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container px-4 text-xs font-semibold text-m3-on-primary-container hover:brightness-95 disabled:opacity-50 m3-transition whitespace-nowrap"
+          >
+            <FileDown className="w-3.5 h-3.5 shrink-0" />
+            <span>PDF</span>
+          </button>
+        </>
       ),
     },
   ];
@@ -1064,6 +1295,194 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
           </div>
         </div>
       )}
+
+      {/* Off-screen A4 Landscape PDF Templates for Item 1 (Báo cáo tháng) & Item 3 (Lịch sử Báp-têm) */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'fixed',
+          left: '-12000px',
+          top: 0,
+          pointerEvents: 'none',
+          zIndex: -1,
+          fontFamily: '"Be Vietnam Pro", "Segoe UI", Arial, sans-serif',
+          letterSpacing: '0px',
+          wordSpacing: 'normal',
+          fontKerning: 'normal',
+          textRendering: 'geometricPrecision',
+        }}
+      >
+        {/* Item 1 PDF: Monthly Summary */}
+        <div
+          ref={monthlySummaryPdfRef}
+          style={{
+            width: '1120px',
+            background: '#FFFFFF',
+            color: '#1C1F1C',
+            padding: '26px 32px',
+            fontFamily: '"Be Vietnam Pro", "Segoe UI", Arial, sans-serif',
+            boxSizing: 'border-box',
+            lineHeight: 1.4,
+          }}
+        >
+          <div style={{ borderBottom: '2px solid #4F6D5A', paddingBottom: '12px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '20px' }}>
+            <div>
+              <div style={{ fontSize: '18px', fontWeight: 700, color: '#143220', wordBreak: 'break-word' }}>
+                BÁO CÁO THỐNG KÊ THÁNG {defaultMonth}/{defaultYear} — {workspaceLabel.toUpperCase()}
+              </div>
+              <div style={{ fontSize: '11.5px', color: '#4E5650', marginTop: '4px' }}>
+                Thành viên chính thức: {monthlySummary.currentActiveMembers} · Tuần có số liệu: {monthlySummary.recordedWeeksCount}/{monthlySummary.weeks.length} · Báp-têm mới: {monthlySummary.baptizedMembers.length}
+              </div>
+            </div>
+            <div style={{ textAlign: 'right', fontSize: '11px', color: '#4E5650', whiteSpace: 'nowrap' }}>
+              <div style={{ fontWeight: 700, fontSize: '13.5px', color: '#4F6D5A' }}>Tháng {defaultMonth}/{defaultYear}</div>
+              <div>Ngày xuất: {formatDateVN(new Date())}</div>
+            </div>
+          </div>
+
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11.5px' }}>
+            <thead>
+              <tr style={{ background: '#4F6D5A', color: '#FFFFFF', breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                <th style={{ padding: '8px 10px', textAlign: 'center', border: '1px solid #D7D1C6', width: '50px' }}>STT</th>
+                <th style={{ padding: '8px 10px', textAlign: 'left', border: '1px solid #D7D1C6' }}>Hạng mục</th>
+                {monthlySummary.weeks.map((w, idx) => (
+                  <th key={w.weekKey} style={{ padding: '8px 10px', textAlign: 'center', border: '1px solid #D7D1C6', whiteSpace: 'normal', wordBreak: 'break-word' }}>
+                    <div>Tuần {idx + 1}</div>
+                    <div style={{ fontSize: '9.5px', fontWeight: 400, opacity: 0.9 }}>{formatDateVN(w.startDate)}</div>
+                  </th>
+                ))}
+                <th style={{ padding: '8px 10px', textAlign: 'center', border: '1px solid #D7D1C6', background: '#395142', width: '100px' }}>TB tháng</th>
+              </tr>
+            </thead>
+            <tbody style={{ fontVariantNumeric: 'tabular-nums' }}>
+              {MEETINGS.map((mt, idx) => {
+                const counts = monthlySummary.weeklyCounts[mt.key] ?? [];
+                const avg = monthlySummary.averages[mt.key] ?? 0;
+                return (
+                  <tr
+                    key={mt.key}
+                    style={{
+                      background: idx % 2 === 1 ? '#F7F5F0' : '#FFFFFF',
+                      breakInside: 'avoid',
+                      pageBreakInside: 'avoid',
+                    }}
+                  >
+                    <td style={{ padding: '7px 10px', textAlign: 'center', border: '1px solid #D7D1C6', fontWeight: 600 }}>{idx + 1}</td>
+                    <td style={{ padding: '7px 10px', border: '1px solid #D7D1C6', fontWeight: 600, whiteSpace: 'normal', wordBreak: 'break-word' }}>{mt.label}</td>
+                    {monthlySummary.weeks.map((w, wIdx) => (
+                      <td key={w.weekKey} style={{ padding: '7px 10px', textAlign: 'center', border: '1px solid #D7D1C6' }}>
+                        {counts[wIdx] === null || counts[wIdx] === undefined ? '—' : counts[wIdx]}
+                      </td>
+                    ))}
+                    <td style={{ padding: '7px 10px', textAlign: 'center', border: '1px solid #D7D1C6', fontWeight: 700, background: '#E9F2EC', color: '#143220' }}>
+                      {avg}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+
+          <div style={{ marginTop: '14px', paddingTop: '8px', borderTop: '1px solid #D7D1C6', display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: '#4E5650' }}>
+            <span>{workspaceLabel} — Báo cáo tháng {defaultMonth}/{defaultYear}</span>
+            <span>Không tính Thành viên phụ vào báo cáo Hội Thánh</span>
+          </div>
+        </div>
+
+        {/* Item 3 PDF: Baptism History by Year */}
+        <div
+          ref={baptismYearPdfRef}
+          style={{
+            width: '1120px',
+            background: '#FFFFFF',
+            color: '#1C1F1C',
+            padding: '26px 32px',
+            fontFamily: '"Be Vietnam Pro", "Segoe UI", Arial, sans-serif',
+            boxSizing: 'border-box',
+            marginTop: '24px',
+            lineHeight: 1.4,
+          }}
+        >
+          <div style={{ borderBottom: '2px solid #0369A1', paddingBottom: '12px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '20px' }}>
+            <div>
+              <div style={{ fontSize: '18px', fontWeight: 700, color: '#0C4A6E', wordBreak: 'break-word' }}>
+                LỊCH SỬ BÁP-TÊM NĂM {defaultYear} — {workspaceLabel.toUpperCase()}
+              </div>
+              <div style={{ fontSize: '11.5px', color: '#4E5650', marginTop: '4px' }}>
+                Phân bổ từ Tháng 1 → Tháng 12 · Tổng số: {baptismYearMembers.length} người
+              </div>
+            </div>
+            <div style={{ textAlign: 'right', fontSize: '11px', color: '#4E5650', whiteSpace: 'nowrap' }}>
+              <div style={{ fontWeight: 700, fontSize: '13.5px', color: '#0369A1' }}>Năm {defaultYear}</div>
+              <div>Ngày xuất: {formatDateVN(new Date())}</div>
+            </div>
+          </div>
+
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px', marginBottom: '16px' }}>
+            <thead>
+              <tr style={{ background: '#0369A1', color: '#FFFFFF', breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                  <th key={m} style={{ padding: '7px 6px', textAlign: 'center', border: '1px solid #CBD5E1' }}>T{m}</th>
+                ))}
+                <th style={{ padding: '7px 8px', textAlign: 'center', border: '1px solid #CBD5E1', background: '#075985' }}>Tổng</th>
+              </tr>
+            </thead>
+            <tbody style={{ fontVariantNumeric: 'tabular-nums' }}>
+              <tr style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                {Array.from({ length: 12 }, (_, i) => (
+                  <td key={i} style={{ padding: '8px 6px', textAlign: 'center', border: '1px solid #CBD5E1', fontWeight: baptismMonthlyCounts[i] > 0 ? 700 : 400, color: baptismMonthlyCounts[i] > 0 ? '#0C4A6E' : '#94A3B8' }}>
+                    {baptismMonthlyCounts[i] ?? 0}
+                  </td>
+                ))}
+                <td style={{ padding: '8px 8px', textAlign: 'center', border: '1px solid #CBD5E1', fontWeight: 700, background: '#E0F2FE', color: '#0C4A6E' }}>
+                  {baptismYearMembers.length}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          {baptismYearMembers.length === 0 ? (
+            <div style={{ padding: '18px', border: '1px dashed #CBD5E1', borderRadius: '10px', textAlign: 'center', fontSize: '12px', color: '#64748B' }}>
+              Chưa có dữ liệu Báp-têm trong năm {defaultYear}.
+            </div>
+          ) : (
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px' }}>
+              <thead>
+                <tr style={{ background: '#E0F2FE', color: '#0C4A6E', breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                  <th style={{ padding: '6px 8px', textAlign: 'center', border: '1px solid #CBD5E1', width: '48px' }}>STT</th>
+                  <th style={{ padding: '6px 10px', textAlign: 'left', border: '1px solid #CBD5E1' }}>Họ và tên</th>
+                  <th style={{ padding: '6px 8px', textAlign: 'center', border: '1px solid #CBD5E1' }}>Tổ</th>
+                  <th style={{ padding: '6px 8px', textAlign: 'center', border: '1px solid #CBD5E1' }}>Phân loại</th>
+                  <th style={{ padding: '6px 10px', textAlign: 'center', border: '1px solid #CBD5E1' }}>Ngày Báp-têm</th>
+                </tr>
+              </thead>
+              <tbody>
+                {baptismYearMembers.map((entry, idx) => (
+                  <tr
+                    key={entry.member.id}
+                    style={{
+                      background: idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF',
+                      breakInside: 'avoid',
+                      pageBreakInside: 'avoid',
+                    }}
+                  >
+                    <td style={{ padding: '6px 8px', textAlign: 'center', border: '1px solid #CBD5E1' }}>{idx + 1}</td>
+                    <td style={{ padding: '6px 10px', border: '1px solid #CBD5E1', fontWeight: 600, whiteSpace: 'normal', wordBreak: 'break-word' }}>{entry.member.fullName}</td>
+                    <td style={{ padding: '6px 8px', textAlign: 'center', border: '1px solid #CBD5E1' }}>{entry.member.group}</td>
+                    <td style={{ padding: '6px 8px', textAlign: 'center', border: '1px solid #CBD5E1' }}>{entry.member.category}</td>
+                    <td style={{ padding: '6px 10px', textAlign: 'center', border: '1px solid #CBD5E1', fontVariantNumeric: 'tabular-nums' }}>{entry.dateIso ? formatDateVN(entry.dateIso) : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          <div style={{ marginTop: '14px', paddingTop: '8px', borderTop: '1px solid #CBD5E1', display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: '#4E5650' }}>
+            <span>{workspaceLabel} — Lịch sử Báp-têm năm {defaultYear}</span>
+            <span>Trang 1/1</span>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };

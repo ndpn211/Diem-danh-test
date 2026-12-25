@@ -103,7 +103,7 @@ export async function exportSectionsToPDF(
 
   const pageWidth = pdf.internal.pageSize.getWidth(); // 297mm
   const pageHeight = pdf.internal.pageSize.getHeight(); // 210mm
-  const margin = 8;
+  const margin = 11;
   const maxW = pageWidth - margin * 2;
   const maxH = pageHeight - margin * 2;
 

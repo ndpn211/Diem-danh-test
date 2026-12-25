@@ -320,7 +320,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
           >
             <div className="overflow-hidden min-h-0 min-w-0 flex flex-col">
               <aside
-                className={`flex-1 min-h-0 max-h-[45vh] landscape:max-h-none lg:max-h-none landscape:w-64 xl:w-72 border-b landscape:border-b-0 lg:border-b-0 landscape:border-r lg:border-r border-m3-outline-variant/50 bg-m3-surface-low/60 px-3 sm:px-4 py-2.5 landscape:py-3 lg:py-3 space-y-2.5 landscape:space-y-3 overflow-y-auto transform-gpu transition-transform duration-200 ease-out ${
+                className={`flex-1 min-h-0 max-h-[45vh] landscape:max-h-none lg:max-h-none landscape:w-64 xl:w-72 border-b landscape:border-b-0 lg:border-b-0 landscape:border-r lg:border-r border-m3-outline-variant/50 bg-m3-surface-low/60 px-2.5 sm:px-3 lg:px-4 py-1.5 lg:py-3 space-y-1.5 lg:space-y-3 overflow-y-auto transform-gpu transition-transform duration-200 ease-out ${
                   isFilterHidden
                     ? '-translate-y-2 landscape:translate-y-0 lg:translate-y-0 landscape:-translate-x-2 lg:-translate-x-2'
                     : 'translate-y-0 translate-x-0'
@@ -328,28 +328,28 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
               >
             {/* Search box */}
             <div className="relative">
-              <Search className="w-4 h-4 text-m3-on-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-m3-on-variant absolute left-2.5 lg:left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Tìm tên nhanh..."
-                className="w-full min-h-[38px] rounded-full bg-m3-surface-high pl-9 pr-8 text-xs sm:text-sm text-m3-on-surface placeholder:text-m3-on-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                className="w-full min-h-[32px] lg:min-h-[38px] rounded-full bg-m3-surface-high pl-8 lg:pl-9 pr-7 lg:pr-8 py-1.5 lg:py-0 text-xs lg:text-sm text-m3-on-surface placeholder:text-m3-on-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
               />
               {search && (
                 <button
                   type="button"
                   onClick={() => setSearch('')}
                   aria-label="Xóa tìm kiếm"
-                  className="absolute right-1 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-highest"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 lg:w-7 lg:h-7 flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-highest"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-3 h-3 lg:w-3.5 lg:h-3.5" />
                 </button>
               )}
             </div>
 
             {/* Bulk actions & count */}
-            <div className="flex items-center justify-between gap-2 text-xs">
+            <div className="flex items-center justify-between gap-2 text-[11px] lg:text-xs">
               <span className="text-m3-on-variant tabular-nums">
                 Hiện <strong className="text-m3-on-surface">{filteredMembers.length}</strong> người
               </span>
@@ -387,7 +387,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                         ? `Hoàn tác: ${lastActionLabel} (Ctrl+Z)`
                         : 'Chưa có thao tác để hoàn tác'
                     }
-                    className={`flex-1 min-h-[32px] inline-flex items-center justify-center gap-1 rounded-full px-2.5 text-[0.6875rem] font-medium m3-transition whitespace-nowrap ${
+                    className={`flex-1 min-h-[28px] lg:min-h-[32px] py-1 lg:py-0 inline-flex items-center justify-center gap-1 rounded-full px-2 lg:px-2.5 text-[11px] lg:text-[0.6875rem] font-medium m3-transition whitespace-nowrap ${
                       undoCount > 0
                         ? 'bg-m3-secondary-container text-m3-on-secondary-container hover:brightness-95'
                         : 'bg-m3-surface text-m3-on-variant/60 cursor-not-allowed'
@@ -407,7 +407,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                     type="button"
                     disabled={!hasAnyEditable || saving}
                     onClick={onCopyPreviousWeek}
-                    className="flex-1 min-h-[32px] inline-flex items-center justify-center gap-1 rounded-full bg-m3-surface-high px-2.5 text-[0.6875rem] font-medium text-m3-on-surface hover:bg-m3-surface-highest disabled:opacity-45 disabled:cursor-not-allowed m3-transition whitespace-nowrap"
+                    className="flex-1 min-h-[28px] lg:min-h-[32px] py-1 lg:py-0 inline-flex items-center justify-center gap-1 rounded-full bg-m3-surface-high px-2 lg:px-2.5 text-[11px] lg:text-[0.6875rem] font-medium text-m3-on-surface hover:bg-m3-surface-highest disabled:opacity-45 disabled:cursor-not-allowed m3-transition whitespace-nowrap"
                   >
                     <Copy className="w-3 h-3 shrink-0" />
                     <span>Chép tuần trước</span>
@@ -417,7 +417,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
             )}
 
             {/* Member kind quick filters */}
-            <div className="space-y-1">
+            <div className="space-y-0.5 lg:space-y-1">
               <div className="hidden landscape:block lg:block text-[0.65rem] font-semibold uppercase tracking-wide text-m3-on-variant px-0.5">
                 Loại thành viên
               </div>
@@ -441,7 +441,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                       role="tab"
                       aria-selected={active}
                       onClick={() => setKindFilter(tab.id)}
-                      className={`min-h-[28px] px-2.5 py-1 rounded-full text-[0.6875rem] font-semibold max-w-full text-left leading-tight tabular-nums m3-transition ${
+                      className={`min-h-[26px] lg:min-h-[28px] px-2.5 py-1 rounded-full text-[11px] lg:text-[0.6875rem] font-semibold max-w-full text-left leading-tight tabular-nums m3-transition ${
                         active
                           ? 'bg-m3-primary-container text-m3-on-primary-container'
                           : 'bg-m3-surface-high/80 text-m3-on-variant hover:text-m3-on-surface hover:bg-m3-surface-highest'
@@ -455,7 +455,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
             </div>
 
             {/* Group filters */}
-            <div className="space-y-1">
+            <div className="space-y-0.5 lg:space-y-1">
               <div className="hidden landscape:block lg:block text-[0.65rem] font-semibold uppercase tracking-wide text-m3-on-variant px-0.5">
                 Tổ
               </div>
@@ -463,7 +463,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setGroupFilter('ALL')}
-                  className={`min-h-[30px] px-2.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 m3-transition ${
+                  className={`min-h-[26px] lg:min-h-[30px] px-2.5 py-1 lg:py-0 rounded-full text-[11px] lg:text-xs font-medium whitespace-nowrap shrink-0 m3-transition ${
                     groupFilter === 'ALL'
                       ? 'bg-m3-primary text-m3-on-primary'
                       : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest'
@@ -476,7 +476,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                     key={g}
                     type="button"
                     onClick={() => setGroupFilter(g)}
-                    className={`min-h-[30px] px-2.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 m3-transition ${
+                    className={`min-h-[26px] lg:min-h-[30px] px-2.5 py-1 lg:py-0 rounded-full text-[11px] lg:text-xs font-medium whitespace-nowrap shrink-0 m3-transition ${
                       groupFilter === g
                         ? 'bg-m3-primary text-m3-on-primary'
                         : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest'
@@ -490,7 +490,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
 
             {/* Category filters */}
             {availableCategories.length > 1 && (
-              <div className="space-y-1">
+              <div className="space-y-0.5 lg:space-y-1">
                 <div className="hidden landscape:block lg:block text-[0.65rem] font-semibold uppercase tracking-wide text-m3-on-variant px-0.5">
                   Phân loại
                 </div>
@@ -498,7 +498,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setCategoryFilter('ALL')}
-                    className={`min-h-[28px] px-2.5 rounded-full text-[0.6875rem] font-medium whitespace-nowrap shrink-0 m3-transition ${
+                    className={`min-h-[26px] lg:min-h-[28px] px-2.5 py-1 lg:py-0 rounded-full text-[11px] lg:text-[0.6875rem] font-medium whitespace-nowrap shrink-0 m3-transition ${
                       categoryFilter === 'ALL'
                         ? 'bg-m3-secondary-container text-m3-on-secondary-container font-semibold'
                         : 'bg-m3-surface-high/70 text-m3-on-variant hover:bg-m3-surface-highest'
@@ -511,7 +511,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                       key={cat}
                       type="button"
                       onClick={() => setCategoryFilter(cat)}
-                      className={`min-h-[28px] px-2.5 rounded-full text-[0.6875rem] font-medium whitespace-nowrap shrink-0 m3-transition ${
+                      className={`min-h-[26px] lg:min-h-[28px] px-2.5 py-1 lg:py-0 rounded-full text-[11px] lg:text-[0.6875rem] font-medium whitespace-nowrap shrink-0 m3-transition ${
                         categoryFilter === cat
                           ? 'bg-m3-secondary-container text-m3-on-secondary-container font-semibold'
                           : 'bg-m3-surface-high/70 text-m3-on-variant hover:bg-m3-surface-highest'
@@ -532,14 +532,14 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
           </div>
 
           {/* Scrollable member grid (always immediately visible on the right in landscape) */}
-          <div className="flex-1 min-w-0 min-h-0 overflow-y-auto px-2 sm:px-3 lg:px-4 py-2 lg:py-2.5">
+          <div className="flex-1 min-w-0 min-h-0 overflow-y-auto px-2.5 sm:px-4 py-2.5">
             {filteredMembers.length === 0 ? (
               <div className="py-12 text-center text-sm text-m3-on-variant">
                 Không tìm thấy thành viên nào phù hợp.
               </div>
             ) : (
               <div
-                className={`grid grid-cols-2 landscape:grid-cols-3 gap-1 sm:gap-1.5 lg:gap-2 ${
+                className={`grid grid-cols-2 landscape:grid-cols-3 gap-1.5 sm:gap-2 ${
                   isFilterHidden ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
                 }`}
               >
@@ -556,7 +556,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                       type="button"
                       disabled={!editable || saving}
                       onClick={() => toggleMember(m.id, editable)}
-                      className={`w-full text-left flex items-center justify-between gap-1.5 lg:gap-2 rounded-xl lg:rounded-2xl px-2 py-1.5 sm:px-2.5 lg:px-3 lg:py-2 m3-transition min-w-0 ${
+                      className={`w-full text-left flex items-center justify-between gap-2 rounded-2xl px-2.5 sm:px-3 py-2 m3-transition min-w-0 ${
                         isNewlyChecked
                           ? 'bg-m3-primary-container ring-1 ring-m3-primary/60 shadow-sm'
                           : isSavedUnchanged
@@ -567,36 +567,32 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                       } ${!editable ? 'opacity-60 cursor-not-allowed' : 'active:scale-[0.98]'}`}
                     >
                       <div className="min-w-0 flex-1">
-                        <div className="text-[13.5px] lg:text-sm font-semibold text-m3-on-surface leading-tight line-clamp-2 break-words">
-                          <span className="font-mono text-[10px] lg:text-[0.65rem] font-normal text-m3-on-variant/75 mr-1 tabular-nums">
+                        <div className="text-xs sm:text-sm font-semibold text-m3-on-surface leading-tight line-clamp-2 break-words">
+                          <span className="font-mono text-[0.65rem] font-normal text-m3-on-variant/75 mr-1 tabular-nums">
                             {idx + 1}.
                           </span>
                           {m.fullName}
                           {isStarAuxiliaryMember(m) && (
                             <span
                               title="Thành viên phụ — không cộng vào mục tiêu tuần/tháng hay báo cáo gửi Hội Thánh"
-                              className="ml-1 inline-flex items-center rounded px-1.5 py-0.5 text-[9px] lg:text-[0.6rem] font-semibold leading-none align-middle bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                              className="ml-1 inline-flex items-center rounded px-1.5 py-0.5 text-[0.6rem] font-semibold leading-none align-middle bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
                             >
                               Phụ
                             </span>
                           )}
                         </div>
-                        <div className="text-[10px] sm:text-[11px] lg:text-xs text-m3-on-variant flex items-center gap-0.5 lg:gap-1 mt-0.5 flex-wrap leading-tight">
+                        <div className="text-[0.65rem] sm:text-xs text-m3-on-variant flex items-center gap-1 mt-0.5 flex-wrap">
                           <span className="truncate">{m.group}</span>
                           <span>·</span>
                           <span className="truncate">{m.category}</span>
-                          {isInStudentDorm(m) && (
-                            <span className="inline-flex scale-90 origin-left lg:scale-100">
-                              <NsvBadge />
-                            </span>
-                          )}
+                          {isInStudentDorm(m) && <NsvBadge />}
                           {!editable && !isViewer && (
                             <Lock className="w-2.5 h-2.5 text-m3-tertiary shrink-0" />
                           )}
                         </div>
                       </div>
                       <div
-                        className={`w-4 h-4 lg:w-5 lg:h-5 rounded-full flex items-center justify-center shrink-0 m3-transition ${
+                        className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 m3-transition ${
                           isNewlyChecked
                             ? 'bg-m3-primary text-m3-on-primary shadow-sm'
                             : isSavedUnchanged
@@ -604,7 +600,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                             : 'border-2 border-m3-outline-variant bg-m3-surface-lowest dark:bg-m3-surface'
                         }`}
                       >
-                        {checked && <Check className="w-2.5 h-2.5 lg:w-3 lg:h-3 stroke-[3]" />}
+                        {checked && <Check className="w-3 h-3 stroke-[3]" />}
                       </div>
                     </button>
                   );

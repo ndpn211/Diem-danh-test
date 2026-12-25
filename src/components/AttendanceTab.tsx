@@ -339,25 +339,52 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     return totals;
   }, [filteredMembers, weekDoc]);
 
-  const prayerWeeklyTarget = useMemo(() => {
+  const weeklyTargetPills = useMemo(() => {
     const yearDoc = targets[weekInfo.year];
-    const pair =
-      groupFilter !== 'ALL'
-        ? yearDoc?.groupTargets?.[groupFilter]?.prayer
-        : yearDoc?.items?.prayer;
-    if (!pair) return 0;
-    if (typeof pair.weekly === 'number' && pair.weekly > 0) {
-      return Math.round(pair.weekly);
-    }
     const weeksCount = getWeeksInMonth(weekInfo.year, weekInfo.month).length || 4;
-    if (typeof pair.monthly === 'number' && pair.monthly > 0) {
-      return Math.round(pair.monthly / weeksCount);
+    const pills: {
+      key: MeetingKey;
+      label: string;
+      shortLabel: string;
+      actual: number;
+      target: number;
+      source: string;
+    }[] = [];
+
+    for (const mt of MEETINGS) {
+      const pair =
+        groupFilter !== 'ALL'
+          ? yearDoc?.groupTargets?.[groupFilter]?.[mt.key]
+          : yearDoc?.items?.[mt.key];
+      if (!pair) continue;
+
+      let targetVal = 0;
+      let source = '';
+      if (typeof pair.weekly === 'number' && pair.weekly > 0) {
+        targetVal = Math.round(pair.weekly);
+        source = 'mục tiêu tuần';
+      } else if (typeof pair.monthly === 'number' && pair.monthly > 0) {
+        targetVal = Math.round(pair.monthly / weeksCount);
+        source = `suy từ mục tiêu tháng (${pair.monthly}/${weeksCount} tuần)`;
+      } else if (typeof pair.annual === 'number' && pair.annual > 0) {
+        targetVal = Math.round(pair.annual / 52);
+        source = `suy từ mục tiêu năm (${pair.annual}/52 tuần)`;
+      }
+
+      if (targetVal > 0) {
+        pills.push({
+          key: mt.key,
+          label: mt.label,
+          shortLabel: mt.key === 'prayer' ? 'Cầu nguyện' : mt.shortLabel,
+          actual: meetingTotals[mt.key] ?? 0,
+          target: targetVal,
+          source,
+        });
+      }
     }
-    if (typeof pair.annual === 'number' && pair.annual > 0) {
-      return Math.round(pair.annual / 52);
-    }
-    return 0;
-  }, [targets, weekInfo.year, weekInfo.month, groupFilter]);
+
+    return pills;
+  }, [targets, weekInfo.year, weekInfo.month, groupFilter, meetingTotals]);
 
   const availableYears = useMemo(() => {
     const yrs = new Set<number>([2024, 2025, 2026, selectedYear, viewYear]);
@@ -648,21 +675,35 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
         )}
       </div>
 
-      {viewMode === 'week' && prayerWeeklyTarget > 0 && (
-        <div className="flex items-center">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold tabular-nums border ${
-              meetingTotals.prayer >= prayerWeeklyTarget
-                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-200 dark:border-emerald-800/70'
-                : 'bg-m3-surface-low text-m3-on-surface border-m3-outline-variant/60'
-            }`}
-            title={`Số người tham gia Cầu nguyện tuần ${weekInfo.label} so với mục tiêu tuần (${prayerWeeklyTarget})`}
-          >
-            <span className="text-m3-on-variant font-medium">Cầu nguyện:</span>
-            <strong className="font-bold">
-              {meetingTotals.prayer}/{prayerWeeklyTarget}
-            </strong>
-          </span>
+      {viewMode === 'week' && weeklyTargetPills.length > 0 && (
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {weeklyTargetPills.map((pill) => {
+              const met = pill.actual >= pill.target;
+              const scopeText =
+                groupFilter !== 'ALL' ? `tổ ${groupFilter}` : 'toàn phòng nhóm';
+              return (
+                <span
+                  key={pill.key}
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.7rem] font-semibold tabular-nums border whitespace-nowrap ${
+                    met
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-200 dark:border-emerald-800/70'
+                      : 'bg-m3-surface-low text-m3-on-surface border-m3-outline-variant/60'
+                  }`}
+                  title={`${pill.label} (${scopeText}) — Tuần ${weekInfo.label}: ${pill.actual}/${pill.target} (${pill.source}). Chỉ hiện ở chế độ Theo tuần khi có mục tiêu (> 0).`}
+                >
+                  <span className="text-m3-on-variant font-medium">{pill.shortLabel}:</span>
+                  <strong className="font-bold">
+                    {pill.actual}/{pill.target}
+                  </strong>
+                </span>
+              );
+            })}
+          </div>
+          <p className="text-[0.65rem] text-m3-on-variant/80 leading-snug px-0.5">
+            Chỉ hiện ở chế độ Theo tuần khi đã có mục tiêu (&gt; 0). Tỷ lệ thực tế / mục tiêu tuần (tự suy ra từ tháng/năm nếu chưa nhập riêng mục tiêu tuần)
+            {groupFilter !== 'ALL' ? ` · Đang lọc theo tổ ${groupFilter}.` : '.'}
+          </p>
         </div>
       )}
 

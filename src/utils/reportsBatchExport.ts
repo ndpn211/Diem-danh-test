@@ -6,6 +6,7 @@ import {
   isAttending,
   isExcludedInactiveGroup,
   isInStudentDorm,
+  isStarAuxiliaryMember,
   MEETINGS,
   Member,
   METRICS,
@@ -71,7 +72,7 @@ async function downloadWorkbook(workbook: ExcelJS.Workbook, fileName: string): P
   return safeName;
 }
 
-/** Mục 2 — Xuất Excel Danh sách thành viên (chỉ gồm thành viên chính thức gửi Hội Thánh). */
+/** Mục 2 — Xuất Excel Danh sách thành viên gồm 3 sheet: Tất cả thành viên, Thành viên chính, Thành viên phụ. */
 export async function exportMembersListExcel(params: {
   members: Member[];
   year: number;
@@ -81,73 +82,107 @@ export async function exportMembersListExcel(params: {
 }): Promise<string> {
   const { members, year, month, workspaceLabel, workspaceSlug } = params;
   const monthKey = makeMonthKey(year, month);
-  const official = getChurchReportMembers(members)
+  const eligible = members
     .filter((m) => !isExcludedInactiveGroup(m.group))
     .sort(compareMembersByGroupThenNameAZ);
+  const official = getChurchReportMembers(eligible);
+  const secondary = eligible.filter((m) => isStarAuxiliaryMember(m));
 
   const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet('Danh sách thành viên');
-  const headers = [
-    'STT',
-    'Họ và tên',
-    'Tổ',
-    'Phân loại',
-    'NSV',
-    `Trạng thái T${month}/${year}`,
-    'Ngày Báp-têm',
-    'Số điện thoại',
-    'Ghi chú',
-  ];
-  styleTitleRow(
-    ws,
-    `DANH SÁCH THÀNH VIÊN — ${workspaceLabel.toUpperCase()}`,
-    `Kỳ: Tháng ${month}/${year} · Tổng: ${official.length} thành viên · Ngày xuất: ${formatDateVN(new Date())}`,
-    headers.length
-  );
+  const buildMemberSheet = (
+    sheetName: string,
+    title: string,
+    list: Member[],
+    includeKindColumn: boolean
+  ) => {
+    const ws = wb.addWorksheet(sheetName);
+    const headers = [
+      'STT',
+      'Họ và tên',
+      'Tổ',
+      ...(includeKindColumn ? ['Loại thành viên'] : []),
+      'Phân loại',
+      'NSV',
+      `Trạng thái T${month}/${year}`,
+      'Ngày Báp-têm',
+      'Số điện thoại',
+      'Ghi chú',
+    ];
+    styleTitleRow(
+      ws,
+      `${title} — ${workspaceLabel.toUpperCase()}`,
+      `Kỳ: Tháng ${month}/${year} · Tổng: ${list.length} thành viên · Ngày xuất: ${formatDateVN(new Date())}`,
+      headers.length
+    );
 
-  const headerRow = ws.getRow(4);
-  headerRow.values = headers;
-  styleHeaderRow(headerRow);
+    const headerRow = ws.getRow(4);
+    headerRow.values = headers;
+    styleHeaderRow(headerRow);
 
-  official.forEach((m, idx) => {
-    const st = getMemberStatusForMonth(m, monthKey);
-    const statusText =
-      st === 'new_transfer' ? 'Mới vào' : st === 'left' ? 'Đã rời đi' : 'Đang sinh hoạt';
-    const row = ws.addRow([
-      idx + 1,
-      m.fullName,
-      m.group || '',
-      m.category || '',
-      isInStudentDorm(m) ? 'Có' : '',
-      statusText,
-      m.baptismDate ? formatDateVN(m.baptismDate) : '',
-      m.phone || '',
-      m.note || '',
-    ]);
-    row.eachCell((cell, colNumber) => {
-      cell.font = { name: 'Arial', size: 10 };
-      cell.border = THIN_BORDER;
-      cell.alignment = {
-        vertical: 'middle',
-        horizontal: colNumber === 1 || colNumber === 5 || colNumber === 7 ? 'center' : 'left',
-        wrapText: true,
-      };
-      if (idx % 2 === 1) cell.fill = ALT_FILL;
-    });
-  });
+    if (list.length === 0) {
+      const emptyRow = ws.addRow(['—', 'Chưa có thành viên trong danh sách này.']);
+      ws.mergeCells(emptyRow.number, 2, emptyRow.number, headers.length);
+      emptyRow.getCell(2).font = { name: 'Arial', size: 10, italic: true, color: { argb: 'FF64748B' } };
+      emptyRow.eachCell((cell) => {
+        cell.border = THIN_BORDER;
+      });
+    } else {
+      list.forEach((m, idx) => {
+        const st = getMemberStatusForMonth(m, monthKey);
+        const statusText =
+          st === 'new_transfer' ? 'Mới vào' : st === 'left' ? 'Đã rời đi' : 'Đang sinh hoạt';
+        const kindLabel = isStarAuxiliaryMember(m) ? 'TV phụ' : 'TV chính';
+        const row = ws.addRow([
+          idx + 1,
+          m.fullName,
+          m.group || '',
+          ...(includeKindColumn ? [kindLabel] : []),
+          m.category || '',
+          isInStudentDorm(m) ? 'Có' : '',
+          statusText,
+          m.baptismDate ? formatDateVN(m.baptismDate) : '',
+          m.phone || '',
+          m.note || '',
+        ]);
+        const nsvCol = includeKindColumn ? 6 : 5;
+        const bapCol = includeKindColumn ? 8 : 7;
+        row.eachCell((cell, colNumber) => {
+          cell.font = { name: 'Arial', size: 10 };
+          cell.border = THIN_BORDER;
+          cell.alignment = {
+            vertical: 'middle',
+            horizontal:
+              colNumber === 1 ||
+              colNumber === nsvCol ||
+              colNumber === bapCol ||
+              (includeKindColumn && colNumber === 4)
+                ? 'center'
+                : 'left',
+            wrapText: true,
+          };
+          if (idx % 2 === 1) cell.fill = ALT_FILL;
+        });
+      });
+    }
 
-  ws.columns = [
-    { width: 7 },
-    { width: 26 },
-    { width: 12 },
-    { width: 16 },
-    { width: 8 },
-    { width: 18 },
-    { width: 15 },
-    { width: 16 },
-    { width: 32 },
-  ];
-  ws.views = [{ state: 'frozen', ySplit: 4 }];
+    ws.columns = [
+      { width: 7 },
+      { width: 26 },
+      { width: 12 },
+      ...(includeKindColumn ? [{ width: 16 }] : []),
+      { width: 16 },
+      { width: 8 },
+      { width: 18 },
+      { width: 15 },
+      { width: 16 },
+      { width: 32 },
+    ];
+    ws.views = [{ state: 'frozen', ySplit: 4 }];
+  };
+
+  buildMemberSheet('Tất cả thành viên', 'DANH SÁCH TẤT CẢ THÀNH VIÊN', eligible, true);
+  buildMemberSheet('Thành viên chính', 'DANH SÁCH THÀNH VIÊN CHÍNH', official, false);
+  buildMemberSheet('Thành viên phụ', 'DANH SÁCH THÀNH VIÊN PHỤ', secondary, false);
 
   const mm = String(month).padStart(2, '0');
   return downloadWorkbook(wb, `DanhSachThanhVien_${workspaceSlug}_${year}-${mm}.xlsx`);

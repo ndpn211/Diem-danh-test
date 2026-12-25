@@ -1016,6 +1016,7 @@ function AppContent() {
                       selectedWeekKey={selectedWeekKey}
                       groups={allGroups}
                       members={churchReportMembers}
+                      allMembers={store.members}
                       attendance={store.attendance}
                       targets={store.targets}
                       workspaceNames={workspaceNames}

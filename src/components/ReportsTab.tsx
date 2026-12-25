@@ -59,6 +59,7 @@ interface ReportsTabProps {
   selectedWeekKey: string;
   groups: string[];
   members: Member[];
+  allMembers?: Member[];
   attendance: Record<string, AttendanceWeekDoc>;
   targets: Record<number, TargetYearDoc>;
   workspaceNames: Record<WorkspaceId, string>;
@@ -77,6 +78,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
   selectedWeekKey,
   groups,
   members,
+  allMembers,
   attendance,
   targets,
   workspaceNames,
@@ -214,7 +216,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
       let savedName = '';
       if (itemStt === 2) {
         savedName = await exportMembersListExcel({
-          members,
+          members: allMembers ?? members,
           year: defaultYear,
           month: defaultMonth,
           workspaceLabel,
@@ -321,7 +323,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
     {
       stt: 2,
       title: 'Danh sách thành viên',
-      description: 'Tùy chọn cột/hạng mục đưa vào file Excel, hỗ trợ lọc theo tổ và trạng thái tháng.',
+      description: 'Xuất file Excel gồm 3 sheet: Tất cả thành viên, Thành viên chính và Thành viên phụ.',
       icon: Users,
       iconWrapClass: 'bg-m3-primary-container text-m3-on-primary-container',
       onClick: () => void handleItemExcelExport(2),

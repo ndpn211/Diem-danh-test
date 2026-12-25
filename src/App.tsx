@@ -39,15 +39,16 @@ import { logAccessOncePerSession } from './services/accessLogService';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
-const StatsTab = lazy(() =>
-  import('./components/StatsTab').then((m) => ({ default: m.StatsTab }))
-);
-const TargetsTab = lazy(() =>
-  import('./components/TargetsTab').then((m) => ({ default: m.TargetsTab }))
-);
-const ReportsTab = lazy(() =>
-  import('./components/ReportsTab').then((m) => ({ default: m.ReportsTab }))
-);
+const loadStatsTab = () =>
+  import('./components/StatsTab').then((m) => ({ default: m.StatsTab }));
+const loadTargetsTab = () =>
+  import('./components/TargetsTab').then((m) => ({ default: m.TargetsTab }));
+const loadReportsTab = () =>
+  import('./components/ReportsTab').then((m) => ({ default: m.ReportsTab }));
+
+const StatsTab = lazy(loadStatsTab);
+const TargetsTab = lazy(loadTargetsTab);
+const ReportsTab = lazy(loadReportsTab);
 const AccountModal = lazy(() =>
   import('./components/AccountModal').then((m) => ({ default: m.AccountModal }))
 );
@@ -83,6 +84,37 @@ const NAV_TABS: { id: TabId; label: string; shortLabel: string; icon: React.Comp
 
 function AppContent() {
   const [otherWorkspaces, setOtherWorkspaces] = useState<DupSource[]>([]);
+
+  // Silently prefetch secondary tab chunks once initial screen settles so first tab switch feels instant
+  useEffect(() => {
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (conn?.saveData) return;
+
+    const prefetch = () => {
+      void loadStatsTab();
+      void loadTargetsTab();
+      void loadReportsTab();
+    };
+
+    const timer = window.setTimeout(() => {
+      const win = window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number;
+        cancelIdleCallback?: (id: number) => void;
+      };
+      if (typeof win.requestIdleCallback === 'function') {
+        const idleId = win.requestIdleCallback(prefetch, { timeout: 3000 });
+        cleanupIdle = () => win.cancelIdleCallback?.(idleId);
+      } else {
+        prefetch();
+      }
+    }, 1800);
+
+    let cleanupIdle: (() => void) | null = null;
+    return () => {
+      window.clearTimeout(timer);
+      cleanupIdle?.();
+    };
+  }, []);
   const {
     user,
     workspace,

@@ -204,7 +204,7 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
                 <select
                   value={month}
                   onChange={(e) => setMonth(Number(e.target.value))}
-                  className="flex-1 min-w-0 bg-transparent px-1 py-1 text-sm font-semibold text-m3-on-surface text-center focus:outline-none focus:ring-2 focus:ring-m3-primary/40 rounded-full tabular-nums"
+                  className="flex-1 min-w-0 appearance-none cursor-pointer bg-transparent px-1 py-1 text-sm font-semibold text-m3-on-surface text-center [text-align-last:center] focus:outline-none focus:ring-2 focus:ring-m3-primary/40 rounded-full tabular-nums"
                 >
                   {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                     <option key={m} value={m} className="bg-m3-surface-low text-m3-on-surface">
@@ -243,7 +243,7 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
                 <select
                   value={year}
                   onChange={(e) => setYear(Number(e.target.value))}
-                  className="flex-1 min-w-0 bg-transparent px-1 py-1 text-sm font-semibold text-m3-on-surface text-center focus:outline-none focus:ring-2 focus:ring-m3-primary/40 rounded-full tabular-nums"
+                  className="flex-1 min-w-0 appearance-none cursor-pointer bg-transparent px-1 py-1 text-sm font-semibold text-m3-on-surface text-center [text-align-last:center] focus:outline-none focus:ring-2 focus:ring-m3-primary/40 rounded-full tabular-nums"
                 >
                   {availableYears.map((y) => (
                     <option key={y} value={y} className="bg-m3-surface-low text-m3-on-surface">

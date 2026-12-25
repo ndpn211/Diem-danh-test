@@ -21,6 +21,7 @@ export interface PeriodStats {
 }
 
 export interface EvaluationTableRow {
+  metricId: number;     // Mã gốc 1..7 để đối chiếu xuất file
   metricName: string;
   avgText: string;
   totalText: string;
@@ -28,6 +29,48 @@ export interface EvaluationTableRow {
   statusLabel: string;
   statusTone: 'empty' | 'strong-down' | 'down' | 'flat' | 'up';
   actionText: string;
+}
+
+export interface RankedEvaluationRow extends EvaluationTableRow {
+  stt: number;          // STT hiển thị: 1, 2, 3...
+}
+
+export type EvaluationSortBy = 'default' | 'deltaAsc' | 'deltaDesc';
+
+export function withDisplayStt(
+  rows: EvaluationTableRow[],
+  options?: {
+    sortBy?: EvaluationSortBy;
+    parseDelta?: (deltaText: string) => number;
+  }
+): RankedEvaluationRow[] {
+  const sortBy = options?.sortBy ?? 'default';
+  const parseDelta = options?.parseDelta ?? ((t: string) => Number.parseFloat(t));
+
+  const list = [...rows];
+
+  if (sortBy === 'deltaAsc' || sortBy === 'deltaDesc') {
+    list.sort((a, b) => {
+      const da = parseDelta(a.deltaText);
+      const db = parseDelta(b.deltaText);
+      const aValid = Number.isFinite(da);
+      const bValid = Number.isFinite(db);
+
+      // Đưa "Chưa có dữ liệu" xuống cuối để STT top 1..n phản ánh đúng số liệu
+      if (!aValid && !bValid) return a.metricId - b.metricId;
+      if (!aValid) return 1;
+      if (!bValid) return -1;
+
+      return sortBy === 'deltaAsc' ? da - db : db - da;
+    });
+  } else {
+    list.sort((a, b) => a.metricId - b.metricId);
+  }
+
+  return list.map((row, idx) => ({
+    ...row,
+    stt: idx + 1,
+  }));
 }
 
 export interface PeriodEvaluation {
@@ -153,6 +196,7 @@ export function buildPeriodEvaluation(stats?: PeriodStats | null): PeriodEvaluat
       highlightSummary: `${stats.periodLabel}: ${EMPTY_TEXT}.`,
       coverageText: `0/${stats.expectedCount} ${unitLabel} có dữ liệu`,
       rows: stats.items.map((item) => ({
+        metricId: item.id,
         metricName: item.name,
         avgText: EMPTY_TEXT,
         totalText: EMPTY_TEXT,
@@ -175,6 +219,7 @@ export function buildPeriodEvaluation(stats?: PeriodStats | null): PeriodEvaluat
     const hasItemData = item.total !== null && Number.isFinite(item.total);
     if (!hasItemData) {
       return {
+        metricId: item.id,
         metricName: item.name,
         avgText: EMPTY_TEXT,
         totalText: EMPTY_TEXT,
@@ -211,6 +256,7 @@ export function buildPeriodEvaluation(stats?: PeriodStats | null): PeriodEvaluat
     }
 
     return {
+      metricId: item.id,
       metricName: item.name,
       avgText: item.avg !== null ? `${item.avg}` : EMPTY_TEXT,
       totalText: `${item.total}`,

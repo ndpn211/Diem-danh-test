@@ -1,5 +1,11 @@
-import React, { useMemo } from 'react';
-import { buildPeriodEvaluation, EvaluationTableRow, PeriodStats } from '../utils/periodEvaluation';
+import React, { useMemo, useState } from 'react';
+import {
+  buildPeriodEvaluation,
+  EvaluationSortBy,
+  EvaluationTableRow,
+  PeriodStats,
+  withDisplayStt,
+} from '../utils/periodEvaluation';
 
 function statusBadgeClass(tone: EvaluationTableRow['statusTone']): string {
   switch (tone) {
@@ -16,12 +22,23 @@ function statusBadgeClass(tone: EvaluationTableRow['statusTone']): string {
   }
 }
 
+const SORT_OPTIONS: { id: EvaluationSortBy; label: string }[] = [
+  { id: 'default', label: 'Mặc định' },
+  { id: 'deltaAsc', label: 'Giảm sâu nhất' },
+  { id: 'deltaDesc', label: 'Tăng cao nhất' },
+];
+
 export const PeriodEvaluationBlock: React.FC<{ stats?: PeriodStats | null }> = ({ stats }) => {
+  const [sortBy, setSortBy] = useState<EvaluationSortBy>('default');
   const evalData = useMemo(() => buildPeriodEvaluation(stats), [stats]);
+  const rankedRows = useMemo(
+    () => withDisplayStt(evalData.rows, { sortBy }),
+    [evalData.rows, sortBy]
+  );
 
   return (
     <div className="bg-m3-surface-low rounded-2xl overflow-hidden m3-transition">
-      <div className="px-4 sm:px-5 py-3.5 border-b border-m3-outline-variant/60 space-y-1">
+      <div className="px-4 sm:px-5 py-3.5 border-b border-m3-outline-variant/60 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm sm:text-base font-bold text-m3-on-surface">
             Bảng đánh giá theo kỳ — {evalData.periodLabel}
@@ -30,12 +47,32 @@ export const PeriodEvaluationBlock: React.FC<{ stats?: PeriodStats | null }> = (
             Độ phủ: {evalData.coverageText}
           </span>
         </div>
-        <p className="text-xs sm:text-sm font-medium text-m3-on-surface/90">
-          {evalData.highlightSummary}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs sm:text-sm font-medium text-m3-on-surface/90">
+            {evalData.highlightSummary}
+          </p>
+          {evalData.hasData && (
+            <div className="inline-flex items-center gap-1 rounded-full bg-m3-surface-high p-0.5 shrink-0">
+              {SORT_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setSortBy(opt.id)}
+                  className={`px-2.5 py-1 rounded-full text-[0.65rem] sm:text-xs font-semibold whitespace-nowrap m3-transition ${
+                    sortBy === opt.id
+                      ? 'bg-m3-primary-container text-m3-on-primary-container'
+                      : 'text-m3-on-variant hover:text-m3-on-surface'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
-      {!evalData.hasData && evalData.rows.length === 0 ? (
+      {!evalData.hasData && rankedRows.length === 0 ? (
         <div className="p-4 sm:p-5">
           <div className="rounded-xl border border-dashed border-m3-outline-variant p-4 text-center text-sm text-m3-on-variant">
             Chưa có dữ liệu
@@ -43,9 +80,10 @@ export const PeriodEvaluationBlock: React.FC<{ stats?: PeriodStats | null }> = (
         </div>
       ) : (
         <div className="w-full overflow-x-auto scroll-smooth-x p-3 sm:p-4">
-          <table className="w-full min-w-[600px] text-xs sm:text-sm text-left border-collapse">
+          <table className="w-full min-w-[660px] text-xs sm:text-sm text-left border-collapse">
             <thead>
               <tr className="border-b border-m3-outline-variant/60 text-[0.65rem] sm:text-xs uppercase tracking-wide text-m3-on-variant">
+                <th className="px-3 py-2 w-14 text-center font-semibold">STT</th>
                 <th className="px-3 py-2 font-semibold">Nội dung</th>
                 <th className="px-3 py-2 font-semibold text-right">TB</th>
                 <th className="px-3 py-2 font-semibold text-right">Tổng</th>
@@ -55,13 +93,24 @@ export const PeriodEvaluationBlock: React.FC<{ stats?: PeriodStats | null }> = (
               </tr>
             </thead>
             <tbody>
-              {evalData.rows.map((r) => (
+              {rankedRows.map((r) => (
                 <tr
-                  key={`${evalData.periodKey}-${r.metricName}`}
+                  key={`${evalData.periodKey}-${r.metricId}`}
                   className="border-b last:border-b-0 border-m3-outline-variant/40 hover:bg-m3-surface-high/40 m3-transition"
                 >
+                  <td className="px-3 py-2.5 text-center font-semibold tabular-nums text-m3-on-surface whitespace-nowrap">
+                    {r.stt}
+                  </td>
                   <td className="px-3 py-2.5 font-semibold text-m3-on-surface whitespace-nowrap">
-                    {r.metricName}
+                    <span>{r.metricName}</span>
+                    {sortBy !== 'default' && (
+                      <span
+                        title={`Mã gốc xuất file: #${r.metricId}`}
+                        className="ml-1.5 inline-flex items-center rounded bg-m3-surface-high px-1.5 py-0.5 text-[0.6rem] font-semibold text-m3-on-variant tabular-nums"
+                      >
+                        #{r.metricId}
+                      </span>
+                    )}
                   </td>
                   <td className="px-3 py-2.5 text-right tabular-nums text-m3-on-surface whitespace-nowrap">
                     {r.avgText}

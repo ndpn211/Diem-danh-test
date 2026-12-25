@@ -701,7 +701,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
             })}
           </div>
           <p className="text-[0.65rem] text-m3-on-variant/80 leading-snug px-0.5">
-            Số đạt được trên mục tiêu tuần.
+            Ghi chú: Đây là số đạt được so với mục tiêu tuần
             {groupFilter !== 'ALL' ? ` · Đang lọc theo tổ ${groupFilter}.` : ''}
           </p>
         </div>

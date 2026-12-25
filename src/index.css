@@ -111,15 +111,14 @@
     -webkit-text-size-adjust: 100%;
     background-color: var(--m3-bg);
     color: var(--m3-on-surface);
-    overflow-x: hidden;
-    overscroll-behavior-y: none;
+    overflow-x: clip;
+    overscroll-behavior-y: contain;
     max-width: 100%;
     transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1), color 200ms cubic-bezier(0.2, 0, 0, 1);
   }
 
   body {
-    overflow-x: hidden;
-    overscroll-behavior-y: none;
+    overflow-x: clip;
     max-width: 100%;
     min-height: 100dvh;
     background-color: var(--m3-bg);

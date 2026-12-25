@@ -310,7 +310,7 @@ export async function exportStatsSnapshotExcel(params: {
   return downloadWorkbook(wb, `BaoCaoThongKe_${workspaceSlug}_${year}-${mm}.xlsx`);
 }
 
-/** Mục 5 — Xuất Excel chuyên cần NSV / Sinh viên ngoài / Cả hai. */
+/** Mục 5 — Xuất Excel 3 sheet: Nhà sinh viên, Sinh viên ngoài NSV, NSV + SV (tổng hợp hạng mục theo đuổi + danh sách chi tiết từng người). */
 export async function exportStudentAttendanceExcel(params: {
   members: Member[];
   attendance: Record<string, AttendanceWeekDoc>;
@@ -320,32 +320,59 @@ export async function exportStudentAttendanceExcel(params: {
   workspaceSlug: string;
 }): Promise<string> {
   const { members, attendance, year, month, workspaceLabel, workspaceSlug } = params;
-  const official = getChurchReportMembers(members).filter(
-    (m) => m.isActive !== false && !isExcludedInactiveGroup(m.group)
-  );
+  const official = getChurchReportMembers(members)
+    .filter((m) => m.isActive !== false && m.membershipStatus !== 'left' && !isExcludedInactiveGroup(m.group))
+    .sort(compareMembersByGroupThenNameAZ);
   const weeks = getWeeksInMonth(year, month);
 
   const isSvCat = (m: Member) => /^SV[1-6]$/i.test((m.category || '').trim());
   const groupsSpec = [
-    { name: 'Chỉ NSV', list: official.filter((m) => isInStudentDorm(m)) },
-    { name: 'SV ngoài', list: official.filter((m) => isSvCat(m) && !isInStudentDorm(m)) },
-    { name: 'NSV + SV', list: official.filter((m) => isInStudentDorm(m) || isSvCat(m)) },
+    { name: 'Nhà sinh viên', includeDormCol: false, list: official.filter((m) => isInStudentDorm(m)) },
+    { name: 'Sinh viên ngoài NSV', includeDormCol: false, list: official.filter((m) => isSvCat(m) && !isInStudentDorm(m)) },
+    { name: 'NSV + SV', includeDormCol: true, list: official.filter((m) => isInStudentDorm(m) || isSvCat(m)) },
   ];
 
   const wb = new ExcelJS.Workbook();
-  groupsSpec.forEach(({ name, list }) => {
+  groupsSpec.forEach(({ name, includeDormCol, list }) => {
     const ws = wb.addWorksheet(name);
-    const cols = ['STT', 'Hạng mục', ...weeks.map((w, i) => `Tuần ${i + 1} (${formatDateVN(w.startDate)})`), 'TB/tuần', 'Tổng lượt'];
+    const detailCols = [
+      'STT',
+      'Họ và tên',
+      'Tổ',
+      'Phân loại',
+      ...(includeDormCol ? ['Ở NSV'] : []),
+      'Báp-têm',
+      ...MEETINGS.map((m) => m.label),
+      'Tổng lượt',
+    ];
+    const summaryCols = [
+      'STT',
+      'Hạng mục theo đuổi',
+      ...weeks.map((w, i) => `Tuần ${i + 1} (${formatDateVN(w.startDate)})`),
+      'TB/tuần',
+      'Tổng lượt',
+    ];
+    const totalCols = Math.max(detailCols.length, summaryCols.length);
+
     styleTitleRow(
       ws,
-      `CHUYÊN CẦN ${name.toUpperCase()} — ${workspaceLabel.toUpperCase()}`,
+      `${name.toUpperCase()} — ${workspaceLabel.toUpperCase()}`,
       `Tháng ${month}/${year} · Tổng đối tượng: ${list.length} người · Ngày xuất: ${formatDateVN(new Date())}`,
-      cols.length
+      totalCols
     );
 
-    const headerRow = ws.getRow(4);
-    headerRow.values = cols;
-    styleHeaderRow(headerRow);
+    // Section I: Summary of 7 meetings by week
+    const secIRow = ws.getRow(4);
+    ws.mergeCells(4, 1, 4, summaryCols.length);
+    secIRow.getCell(1).value = `I. TỔNG HỢP CÁC HẠNG MỤC THEO ĐUỔI — THÁNG ${month}/${year}`;
+    secIRow.getCell(1).font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FF143220' } };
+    secIRow.getCell(1).fill = SUBHEADER_FILL;
+    secIRow.getCell(1).alignment = { vertical: 'middle', horizontal: 'left' };
+    secIRow.height = 22;
+
+    const summaryHeader = ws.getRow(5);
+    summaryHeader.values = summaryCols;
+    styleHeaderRow(summaryHeader);
 
     const idSet = new Set(list.map((m) => m.id));
     MEETINGS.forEach((mt, idx) => {
@@ -380,14 +407,109 @@ export async function exportStudentAttendanceExcel(params: {
       });
     });
 
+    // Blank spacer
+    ws.addRow([]);
+
+    // Section II: Detailed member list & individual 7-meeting attendance
+    const secIIIdx = ws.lastRow ? ws.lastRow.number + 1 : 14;
+    const secIIRow = ws.getRow(secIIIdx);
+    ws.mergeCells(secIIIdx, 1, secIIIdx, detailCols.length);
+    secIIRow.getCell(1).value = `II. DANH SÁCH ${name.toUpperCase()} (${list.length} người) & SỐ LIỆU THỰC HIỆN`;
+    secIIRow.getCell(1).font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FF143220' } };
+    secIIRow.getCell(1).fill = SUBHEADER_FILL;
+    secIIRow.getCell(1).alignment = { vertical: 'middle', horizontal: 'left' };
+    secIIRow.height = 22;
+
+    const detailHeader = ws.getRow(secIIIdx + 1);
+    detailHeader.values = detailCols;
+    styleHeaderRow(detailHeader);
+
+    const fixedColCount = includeDormCol ? 6 : 5;
+    if (list.length === 0) {
+      const emptyRow = ws.addRow(['—', `Chưa có thành viên trong nhóm ${name}.`]);
+      ws.mergeCells(emptyRow.number, 2, emptyRow.number, detailCols.length);
+      emptyRow.getCell(2).font = { name: 'Arial', size: 10, italic: true, color: { argb: 'FF64748B' } };
+      emptyRow.eachCell((cell) => {
+        cell.border = THIN_BORDER;
+      });
+    } else {
+      const activeWeekDocs = weeks
+        .map((w) => attendance[w.weekKey])
+        .filter((doc): doc is AttendanceWeekDoc => Boolean(doc && doc.records && Object.keys(doc.records).length > 0));
+
+      const meetingGrandTotals = MEETINGS.map(() => 0);
+      let overallGrandTotal = 0;
+
+      list.forEach((m, idx) => {
+        let memberTotal = 0;
+        const perMeeting = MEETINGS.map((mt, mIdx) => {
+          let count = 0;
+          activeWeekDocs.forEach((doc) => {
+            if (isAttending(doc.records[m.id], mt.bit)) {
+              count += 1;
+            }
+          });
+          memberTotal += count;
+          meetingGrandTotals[mIdx] += count;
+          return count;
+        });
+        overallGrandTotal += memberTotal;
+
+        const row = ws.addRow([
+          idx + 1,
+          m.fullName,
+          m.group || '',
+          m.category || '',
+          ...(includeDormCol ? [isInStudentDorm(m) ? 'Có' : 'Không'] : []),
+          m.baptismDate ? formatDateVN(m.baptismDate) : '—',
+          ...perMeeting,
+          memberTotal,
+        ]);
+        row.eachCell((cell, colNumber) => {
+          cell.font = {
+            name: 'Arial',
+            size: 10,
+            bold: colNumber === 2 || colNumber === detailCols.length,
+          };
+          cell.border = THIN_BORDER;
+          cell.alignment = {
+            vertical: 'middle',
+            horizontal: colNumber === 2 ? 'left' : 'center',
+            wrapText: colNumber === 2,
+          };
+          if (idx % 2 === 1) cell.fill = ALT_FILL;
+        });
+      });
+
+      const totalRow = ws.addRow([
+        '',
+        `Tổng cộng (${list.length} người)`,
+        ...Array(fixedColCount - 2).fill(''),
+        ...meetingGrandTotals,
+        overallGrandTotal,
+      ]);
+      ws.mergeCells(totalRow.number, 1, totalRow.number, fixedColCount);
+      totalRow.eachCell((cell, colNumber) => {
+        cell.fill = SUBHEADER_FILL;
+        cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF143220' } };
+        cell.border = THIN_BORDER;
+        cell.alignment = {
+          vertical: 'middle',
+          horizontal: colNumber <= fixedColCount ? 'right' : 'center',
+        };
+      });
+    }
+
     ws.columns = [
       { width: 7 },
-      { width: 22 },
-      ...weeks.map(() => ({ width: 16 })),
+      { width: 26 },
       { width: 12 },
+      { width: 14 },
+      ...(includeDormCol ? [{ width: 10 }] : []),
+      { width: 14 },
+      ...MEETINGS.map(() => ({ width: 14 })),
       { width: 12 },
     ];
-    ws.views = [{ state: 'frozen', ySplit: 4 }];
   });
 
   const mm = String(month).padStart(2, '0');

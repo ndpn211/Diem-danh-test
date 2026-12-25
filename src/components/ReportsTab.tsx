@@ -350,7 +350,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
     {
       stt: 5,
       title: 'Biểu đồ chuyên cần NSV / SV',
-      description: 'Thống kê số liệu chuyên cần theo kỳ & nhóm đối tượng (NSV, Sinh viên ngoài, hoặc cả 2) ra Excel.',
+      description: 'Xuất file Excel gồm 3 sheet: Nhà sinh viên, Sinh viên ngoài NSV và NSV + SV (tổng hợp danh sách và các hạng mục theo đuổi).',
       icon: BarChart3,
       iconWrapClass: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
       onClick: () => void handleItemExcelExport(5),

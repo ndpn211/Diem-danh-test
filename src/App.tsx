@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   BarChart3,
   Building2,
+  ChevronDown,
   ClipboardCheck,
   Cloud,
   Eye,
@@ -29,7 +30,7 @@ import { getTodayWeekKey, getWeekInfoFromKey } from './utils/dates';
 import { useAppData } from './hooks/useAppData';
 import { useDisplayPrefs } from './hooks/useDisplayPrefs';
 import { useTheme } from './hooks/useTheme';
-import { useTabBackNavigation } from './hooks/useBackButton';
+import { useBackButton, useTabBackNavigation } from './hooks/useBackButton';
 import { AttendanceTab } from './components/AttendanceTab';
 import { MembersTab } from './components/MembersTab';
 import { StatsTab } from './components/StatsTab';
@@ -180,6 +181,8 @@ function AppContent() {
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [displayModalOpen, setDisplayModalOpen] = useState(false);
   const [excelModalOpen, setExcelModalOpen] = useState(false);
+  const [workspacePickerOpen, setWorkspacePickerOpen] = useState(false);
+  useBackButton(workspacePickerOpen, () => setWorkspacePickerOpen(false));
 
   // Load members of the other phòng nhóm (read-only) for cross-room duplicate warnings.
   useEffect(() => {
@@ -420,21 +423,18 @@ function AppContent() {
                       {activeWorkspaceName}
                     </span>
                   </button>
-                  <div className="relative inline-flex items-center min-w-0 max-w-full flex-1 xl:flex-none">
-                    <Building2 className="w-3.5 h-3.5 text-m3-primary absolute left-2.5 pointer-events-none shrink-0" />
-                    <select
-                      value={activeWorkspaceId}
-                      onChange={(e) => selectWorkspace(e.target.value as WorkspaceId)}
-                      aria-label="Chọn phòng nhóm"
-                      className="min-w-0 w-full xl:w-auto min-h-[36px] max-w-full sm:max-w-[220px] rounded-full bg-m3-primary-container/75 hover:bg-m3-primary-container pl-7 pr-6 text-[0.725rem] sm:text-xs font-semibold text-m3-on-primary-container focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition truncate"
-                    >
-                      {WORKSPACE_LIST.filter((ws) => allowedWorkspaces.includes(ws.id)).map((ws) => (
-                        <option key={ws.id} value={ws.id}>
-                          {workspaceNames[ws.id] || ws.defaultName}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setWorkspacePickerOpen(true)}
+                    aria-label="Chọn phòng nhóm"
+                    aria-haspopup="dialog"
+                    aria-expanded={workspacePickerOpen}
+                    className="inline-flex items-center gap-1.5 min-w-0 max-w-full sm:max-w-[240px] min-h-[36px] rounded-full bg-m3-primary-container/75 hover:bg-m3-primary-container pl-2.5 pr-2.5 text-[0.725rem] sm:text-xs font-semibold text-m3-on-primary-container focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
+                  >
+                    <Building2 className="w-3.5 h-3.5 text-m3-primary shrink-0" />
+                    <span className="truncate min-w-0">{activeWorkspaceName}</span>
+                    <ChevronDown className="w-3.5 h-3.5 text-m3-on-primary-container/80 shrink-0" />
+                  </button>
                 </>
               ) : (
                 <button
@@ -1106,6 +1106,71 @@ function AppContent() {
         onUpdatePrefs={updatePrefs}
         onResetPrefs={resetPrefs}
       />
+
+      {/* Custom M3 Workspace Picker Modal (avoids Android dark native select popup) */}
+      {workspacePickerOpen && canAccessTabs && !isPasscodeViewer && allowedWorkspaces.length > 1 && (
+        <div
+          className="print-hidden fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-[2px] p-3 sm:p-4"
+          onClick={() => setWorkspacePickerOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Chọn phòng nhóm"
+        >
+          <div
+            className="w-full max-w-sm rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-xl border border-m3-outline-variant/50 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-b border-m3-outline-variant/40">
+              <div className="flex items-center gap-2 min-w-0">
+                <Building2 className="w-4 h-4 text-m3-primary shrink-0" />
+                <h2 className="text-sm font-bold text-m3-on-surface truncate">
+                  Chọn phòng nhóm
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setWorkspacePickerOpen(false)}
+                aria-label="Đóng"
+                className="h-8 w-8 inline-flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-high hover:text-m3-on-surface m3-transition shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-2.5 space-y-1">
+              {WORKSPACE_LIST.filter((ws) => allowedWorkspaces.includes(ws.id)).map((ws) => {
+                const selected = activeWorkspaceId === ws.id;
+                const label = workspaceNames[ws.id] || ws.defaultName;
+                return (
+                  <button
+                    key={ws.id}
+                    type="button"
+                    onClick={() => {
+                      selectWorkspace(ws.id as WorkspaceId);
+                      setWorkspacePickerOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl text-left text-sm font-medium m3-transition ${
+                      selected
+                        ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
+                        : 'text-m3-on-surface hover:bg-m3-surface-high'
+                    }`}
+                  >
+                    <span className="truncate">{label}</span>
+                    <span
+                      className={`w-4.5 h-4.5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                        selected
+                          ? 'border-m3-primary bg-m3-primary'
+                          : 'border-m3-outline-variant'
+                      }`}
+                    >
+                      {selected && <span className="w-1.5 h-1.5 rounded-full bg-m3-on-primary" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* M3 Snackbar / Toast Feedback */}
       {toast && (

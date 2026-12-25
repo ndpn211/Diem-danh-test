@@ -469,17 +469,17 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   }, [attendance, filteredMembers, viewYear]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5 sm:space-y-4 min-w-0 max-w-full overflow-x-clip">
       {/* Toolbar: Mode Tuần/Tháng/Năm + Date picker */}
-      <div className="bg-m3-surface-low rounded-2xl p-3 sm:p-4 space-y-2.5 sm:space-y-3 border border-m3-outline-variant/40 m3-transition">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-m3-outline-variant/40">
+      <div className="bg-m3-surface-low rounded-xl sm:rounded-2xl p-2 sm:p-4 space-y-2 sm:space-y-3 border border-m3-outline-variant/40 m3-transition min-w-0 overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-2.5 pb-2 sm:pb-2.5 border-b border-m3-outline-variant/40 min-w-0">
           {/* Tuần/Tháng/Năm toggle */}
-          <div className="flex items-center shrink-0">
-            <div className="inline-flex items-center p-0.5 bg-m3-surface-high rounded-full shrink-0 gap-0.5">
+          <div className="flex items-center min-w-0 max-w-full">
+            <div className="flex flex-wrap items-center p-0.5 bg-m3-surface-high rounded-2xl sm:rounded-full gap-0.5 min-w-0 max-w-full">
               <button
                 type="button"
                 onClick={() => setViewMode('week')}
-                className={`min-h-[32px] px-2.5 sm:px-3 text-[0.6875rem] font-medium rounded-full m3-transition whitespace-nowrap ${
+                className={`min-h-[30px] sm:min-h-[32px] px-2 sm:px-3 text-[clamp(0.65rem,2.6vw,0.75rem)] font-medium rounded-full m3-transition ${
                   viewMode === 'week'
                     ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
                     : 'text-m3-on-variant hover:text-m3-on-surface'
@@ -491,7 +491,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               <button
                 type="button"
                 onClick={() => setViewMode('month')}
-                className={`min-h-[32px] px-2.5 sm:px-3 text-[0.6875rem] font-medium rounded-full m3-transition whitespace-nowrap ${
+                className={`min-h-[30px] sm:min-h-[32px] px-2 sm:px-3 text-[clamp(0.65rem,2.6vw,0.75rem)] font-medium rounded-full m3-transition ${
                   viewMode === 'month'
                     ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
                     : 'text-m3-on-variant hover:text-m3-on-surface'
@@ -503,7 +503,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               <button
                 type="button"
                 onClick={() => setViewMode('year')}
-                className={`min-h-[32px] px-2.5 sm:px-3 text-[0.6875rem] font-medium rounded-full m3-transition whitespace-nowrap ${
+                className={`min-h-[30px] sm:min-h-[32px] px-2 sm:px-3 text-[clamp(0.65rem,2.6vw,0.75rem)] font-medium rounded-full m3-transition ${
                   viewMode === 'year'
                     ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
                     : 'text-m3-on-variant hover:text-m3-on-surface'
@@ -517,7 +517,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
 
           {/* Week / Month / Year stepper */}
           {viewMode === 'week' ? (
-            <div className="flex items-center gap-2 min-w-0 w-full lg:w-auto flex-wrap sm:flex-nowrap">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 w-full lg:w-auto flex-wrap">
               <div className="inline-flex items-center rounded-full bg-m3-surface-high p-0.5 shrink-0">
                 <button
                   type="button"
@@ -565,7 +565,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <div className="min-h-[28px] flex-1 min-w-0 lg:flex-none flex items-center justify-center px-2 rounded-full bg-m3-surface text-[0.6875rem] font-medium text-m3-on-surface tabular-nums whitespace-nowrap">
+                <div className="min-h-[28px] flex-1 min-w-0 lg:flex-none flex items-center justify-center px-2 py-0.5 rounded-2xl sm:rounded-full bg-m3-surface text-[clamp(0.65rem,2.6vw,0.75rem)] font-medium text-m3-on-surface tabular-nums text-center leading-tight break-words sm:whitespace-nowrap">
                   {(() => {
                     const fmt = (d: Date) =>
                       `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(-2)}`;
@@ -587,18 +587,18 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectMonth(selectedMonth === 1 ? 12 : selectedMonth - 1)}
-                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
+                className="min-h-[30px] min-w-[30px] sm:min-h-[32px] sm:min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
                 aria-label="Tháng trước"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
-              <div className="min-h-[32px] flex-1 min-w-0 lg:flex-none flex items-center justify-center px-3 rounded-full bg-m3-surface text-[0.6875rem] font-medium text-m3-on-surface tabular-nums whitespace-nowrap select-none">
+              <div className="min-h-[30px] sm:min-h-[32px] flex-1 min-w-0 lg:flex-none flex items-center justify-center px-2.5 py-0.5 rounded-2xl sm:rounded-full bg-m3-surface text-[clamp(0.65rem,2.6vw,0.75rem)] font-medium text-m3-on-surface tabular-nums text-center leading-tight break-words sm:whitespace-nowrap select-none">
                 {formatMonthYearLabel(selectedYear, selectedMonth)}
               </div>
               <button
                 type="button"
                 onClick={() => onSelectMonth(selectedMonth === 12 ? 1 : selectedMonth + 1)}
-                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
+                className="min-h-[30px] min-w-[30px] sm:min-h-[32px] sm:min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
                 aria-label="Tháng sau"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -676,8 +676,8 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
       </div>
 
       {viewMode === 'week' && weeklyTargetPills.length > 0 && (
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div className="space-y-1 min-w-0 max-w-full">
+          <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 min-w-0 max-w-full">
             {weeklyTargetPills.map((pill) => {
               const met = pill.actual >= pill.target;
               const scopeText =
@@ -685,7 +685,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               return (
                 <span
                   key={pill.key}
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.7rem] font-semibold tabular-nums border whitespace-nowrap ${
+                  className={`inline-flex flex-wrap items-center gap-x-1 rounded-full px-2 sm:px-2.5 py-0.5 text-[clamp(0.625rem,2.6vw,0.7rem)] font-semibold tabular-nums border max-w-full [overflow-wrap:anywhere] ${
                     met
                       ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-200 dark:border-emerald-800/70'
                       : 'bg-m3-surface-low text-m3-on-surface border-m3-outline-variant/60'
@@ -700,7 +700,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               );
             })}
           </div>
-          <p className="text-[0.65rem] text-m3-on-variant/80 leading-snug px-0.5">
+          <p className="text-[clamp(0.625rem,2.4vw,0.6875rem)] text-m3-on-variant/80 leading-snug px-0.5 break-words min-w-0">
             Ghi chú: Đây là số đạt được so với mục tiêu tuần
             {groupFilter !== 'ALL' ? ` · Đang lọc theo tổ ${groupFilter}.` : ''}
           </p>
@@ -709,7 +709,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
 
       {/* Empty state */}
       {filteredMembers.length === 0 ? (
-        <div className="bg-m3-surface-low rounded-2xl p-10 text-center">
+        <div className="bg-m3-surface-low rounded-xl sm:rounded-2xl p-6 sm:p-10 text-center">
           <p className="text-sm font-medium text-m3-on-surface">
             Chưa có thành viên nào phù hợp bộ lọc.
           </p>
@@ -718,7 +718,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           </p>
         </div>
       ) : viewMode === 'week' ? (
-        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3 min-w-0 items-stretch">
+        <div className="grid grid-cols-1 min-[340px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-1.5 sm:gap-3 min-w-0 items-stretch">
           {MEETINGS.map((mt) => {
             const totalMembersCount = filteredMembers.length;
             const checkedCount = meetingTotals[mt.key] ?? 0;
@@ -730,34 +730,34 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 key={mt.key}
                 type="button"
                 onClick={() => setActiveMeeting(mt)}
-                className={`group text-left rounded-2xl p-3 sm:p-4 flex flex-col justify-between h-full gap-2 sm:gap-3 m3-transition active:scale-[0.98] min-w-0 shadow-sm ${
+                className={`group text-left rounded-xl sm:rounded-2xl p-2.5 sm:p-4 flex flex-col justify-between h-full gap-1.5 sm:gap-3 m3-transition active:scale-[0.98] min-w-0 shadow-sm ${
                   isDone
                     ? 'bg-m3-surface-lowest dark:bg-m3-surface ring-1 ring-m3-primary/35 hover:ring-m3-primary'
                     : 'bg-m3-surface-lowest dark:bg-m3-surface ring-1 ring-m3-outline-variant/50 hover:ring-m3-primary/50'
                 }`}
               >
                 <div className="min-w-0">
-                  <h3 className="text-[0.8125rem] sm:text-base font-bold text-m3-on-surface leading-tight sm:leading-snug group-hover:text-m3-primary m3-transition line-clamp-2">
+                  <h3 className="text-[clamp(0.75rem,3.3vw,0.95rem)] sm:text-base font-bold text-m3-on-surface leading-tight sm:leading-snug group-hover:text-m3-primary m3-transition break-words [overflow-wrap:anywhere]">
                     {mt.label}
                   </h3>
                 </div>
 
                 <div className="space-y-1.5 sm:space-y-2 min-w-0">
-                  <div className="flex items-baseline justify-between gap-1 flex-wrap">
-                    <div className="flex items-baseline gap-0.5 sm:gap-1 min-w-0">
+                  <div className="flex items-baseline justify-between gap-1 flex-wrap min-w-0">
+                    <div className="flex items-baseline gap-0.5 sm:gap-1 min-w-0 flex-wrap">
                       <span
-                        className={`text-xl sm:text-3xl font-bold tabular-nums leading-none ${
+                        className={`text-[clamp(1.15rem,5vw,1.875rem)] font-bold tabular-nums leading-none ${
                           isDone ? 'text-m3-primary' : 'text-m3-on-variant/75'
                         }`}
                       >
                         {checkedCount}
                       </span>
-                      <span className="text-[0.65rem] sm:text-xs text-m3-on-variant font-medium tabular-nums whitespace-nowrap">
+                      <span className="text-[clamp(0.625rem,2.5vw,0.75rem)] text-m3-on-variant font-medium tabular-nums break-words">
                         / {totalMembersCount}
                         <span className="hidden sm:inline"> người</span>
                       </span>
                     </div>
-                    <span className="text-[0.65rem] sm:text-xs font-semibold text-m3-primary inline-flex items-center gap-0.5 opacity-85 group-hover:translate-x-0.5 m3-transition whitespace-nowrap">
+                    <span className="text-[clamp(0.625rem,2.5vw,0.75rem)] font-semibold text-m3-primary inline-flex items-center gap-0.5 opacity-85 group-hover:translate-x-0.5 m3-transition shrink-0">
                       <span className="sm:hidden">{isViewer ? 'Xem' : 'Chọn'}</span>
                       <span className="hidden sm:inline">{isViewer ? 'Xem' : 'Điểm danh'}</span>
                       <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
@@ -789,35 +789,35 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               <button
                 type="button"
                 onClick={() => setBaptismModalOpen(true)}
-                className={`group text-left rounded-2xl p-3 sm:p-4 flex flex-col justify-between gap-2 sm:gap-3 m3-transition active:scale-[0.98] min-w-0 shadow-sm ${
+                className={`group text-left rounded-xl sm:rounded-2xl p-2.5 sm:p-4 flex flex-col justify-between gap-1.5 sm:gap-3 m3-transition active:scale-[0.98] min-w-0 shadow-sm ${
                   hasBap
                     ? 'bg-sky-50/70 dark:bg-sky-950/25 ring-1 ring-sky-500/40 hover:ring-sky-500'
                     : 'bg-m3-surface-lowest dark:bg-m3-surface ring-1 ring-m3-outline-variant/50 hover:ring-sky-500/50'
                 }`}
               >
                 <div className="flex items-center justify-between gap-1.5 min-w-0">
-                  <h3 className="text-[0.8125rem] sm:text-base font-bold text-m3-on-surface leading-tight sm:leading-snug group-hover:text-sky-700 dark:group-hover:text-sky-300 m3-transition truncate">
+                  <h3 className="text-[clamp(0.75rem,3.3vw,0.95rem)] sm:text-base font-bold text-m3-on-surface leading-tight sm:leading-snug group-hover:text-sky-700 dark:group-hover:text-sky-300 m3-transition break-words min-w-0">
                     Báp-têm
                   </h3>
                   <Droplets className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-600 dark:text-sky-400 shrink-0" />
                 </div>
 
                 <div className="space-y-1 sm:space-y-2 min-w-0">
-                  <div className="flex items-baseline justify-between gap-1 flex-wrap">
-                    <div className="flex items-baseline gap-0.5 sm:gap-1 min-w-0">
+                  <div className="flex items-baseline justify-between gap-1 flex-wrap min-w-0">
+                    <div className="flex items-baseline gap-0.5 sm:gap-1 min-w-0 flex-wrap">
                       <span
-                        className={`text-xl sm:text-3xl font-bold tabular-nums leading-none ${
+                        className={`text-[clamp(1.15rem,5vw,1.875rem)] font-bold tabular-nums leading-none ${
                           hasBap ? 'text-sky-700 dark:text-sky-300' : 'text-m3-on-variant/75'
                         }`}
                       >
                         {bapCount}
                       </span>
-                      <span className="text-[0.65rem] sm:text-xs text-m3-on-variant font-medium whitespace-nowrap">
+                      <span className="text-[clamp(0.625rem,2.5vw,0.75rem)] text-m3-on-variant font-medium break-words">
                         <span className="sm:hidden">(T{weekInfo.month}/{weekInfo.year})</span>
                         <span className="hidden sm:inline">người (T{weekInfo.month}/{weekInfo.year})</span>
                       </span>
                     </div>
-                    <span className="text-[0.65rem] sm:text-xs font-semibold text-sky-700 dark:text-sky-300 inline-flex items-center gap-0.5 opacity-85 group-hover:translate-x-0.5 m3-transition whitespace-nowrap">
+                    <span className="text-[clamp(0.625rem,2.5vw,0.75rem)] font-semibold text-sky-700 dark:text-sky-300 inline-flex items-center gap-0.5 opacity-85 group-hover:translate-x-0.5 m3-transition shrink-0">
                       <span className="sm:hidden">{isViewer || !onSaveMember ? 'Xem' : 'Thêm'}</span>
                       <span className="hidden sm:inline">{isViewer || !onSaveMember ? 'Xem' : 'Thêm / Xem'}</span>
                       <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />

@@ -9,6 +9,8 @@ import {
   Lock,
   Save,
   Share2,
+  Undo2,
+  Unlock,
   Users,
 } from 'lucide-react';
 import {
@@ -66,6 +68,9 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
       : createEmptyTargets(selectedYear)
   );
   const [saving, setSaving] = useState(false);
+  const [undoStack, setUndoStack] = useState<TargetYearDoc[]>([]);
+  const [lockedGroups, setLockedGroups] = useState<Record<string, boolean>>({});
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
   const [groupPeriod, setGroupPeriod] = useState<'weekly' | 'monthly' | 'annual'>('monthly');
   const [pdfAction, setPdfAction] = useState<
     'year_share' | 'year_download' | 'group_share' | 'group_download' | null
@@ -97,14 +102,22 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
         ? structuredClone(targets[selectedYear])
         : createEmptyTargets(selectedYear)
     );
+    setUndoStack([]);
+    setConfirmSaveOpen(false);
   }, [selectedYear, targets]);
+
+  const pushUndo = (snapshot: TargetYearDoc) => {
+    setUndoStack((prev) => [...prev.slice(-19), structuredClone(snapshot)]);
+  };
 
   const handleFieldChange = (
     metricKey: MetricKey,
     field: 'annual' | 'monthly' | 'weekly',
     raw: string
   ) => {
+    if (!canEdit) return;
     const val = raw === '' ? 0 : Math.max(0, Math.round(Number(raw) || 0));
+    pushUndo(draft);
     setDraft((prev) => ({
       ...prev,
       items: {
@@ -139,79 +152,140 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
     return Math.round(total);
   };
 
+  const rebalanceGroupValues = (
+    values: number[],
+    targetTotal: number,
+    lockedFlags: boolean[],
+    changedIdx?: number
+  ): number[] => {
+    const cleanTotal = Math.max(0, Math.round(Number.isFinite(targetTotal) ? targetTotal : 0));
+    const next = values.map((v) => Math.max(0, Math.round(Number.isFinite(v) ? v : 0)));
+    if (next.length === 0) return next;
+
+    const pinned = new Set<number>();
+    if (changedIdx !== undefined && changedIdx >= 0 && changedIdx < next.length) {
+      pinned.add(changedIdx);
+    }
+    lockedFlags.forEach((isLocked, idx) => {
+      if (isLocked) pinned.add(idx);
+    });
+
+    const pinnedSum = Array.from(pinned).reduce((s, idx) => s + next[idx], 0);
+
+    // If edited group pushes pinned sum above base total, clamp it down to remaining headroom
+    if (changedIdx !== undefined && pinnedSum > cleanTotal) {
+      const otherLockedSum = next.reduce(
+        (s, v, idx) => (lockedFlags[idx] && idx !== changedIdx ? s + v : s),
+        0
+      );
+      next[changedIdx] = Math.max(0, cleanTotal - otherLockedSum);
+      next.forEach((_, idx) => {
+        if (!pinned.has(idx)) next[idx] = 0;
+      });
+      return next;
+    }
+
+    const remaining = Math.max(0, cleanTotal - pinnedSum);
+    const adjustableIndices = next
+      .map((_, idx) => idx)
+      .filter((idx) => !pinned.has(idx));
+
+    if (adjustableIndices.length > 0) {
+      const adjSum = adjustableIndices.reduce((s, idx) => s + next[idx], 0);
+      if (adjSum === 0) {
+        const base = Math.floor(remaining / adjustableIndices.length);
+        let rem = remaining - base * adjustableIndices.length;
+        adjustableIndices.forEach((idx) => {
+          next[idx] = base + (rem > 0 ? 1 : 0);
+          if (rem > 0) rem -= 1;
+        });
+      } else {
+        let allocated = 0;
+        adjustableIndices.forEach((idx, i) => {
+          if (i === adjustableIndices.length - 1) {
+            next[idx] = Math.max(0, remaining - allocated);
+          } else {
+            const share = Math.max(0, Math.round((next[idx] / adjSum) * remaining));
+            next[idx] = share;
+            allocated += share;
+          }
+        });
+      }
+    }
+
+    // Reconcile rounding diff into the largest adjustable group so Σ groups === cleanTotal
+    const diff = cleanTotal - next.reduce((s, v) => s + v, 0);
+    if (diff !== 0) {
+      const candidate =
+        adjustableIndices.slice().sort((a, b) => next[b] - next[a])[0] ??
+        next.findIndex((_, idx) => idx !== changedIdx);
+      if (candidate !== undefined && candidate >= 0) {
+        next[candidate] = Math.max(0, next[candidate] + diff);
+      }
+    }
+
+    return next;
+  };
+
+  const handleToggleGroupLock = (grp: string) => {
+    if (!canEdit) return;
+    setLockedGroups((prev) => ({ ...prev, [grp]: !prev[grp] }));
+  };
+
   const handleGroupFieldChange = (
     grp: string,
     metricKey: MetricKey,
     field: 'annual' | 'monthly' | 'weekly',
     raw: string
   ) => {
+    if (!canEdit) return;
     const val = raw === '' ? 0 : Math.max(0, Math.round(Number(raw) || 0));
+    pushUndo(draft);
     setDraft((prev) => {
+      const baseTotal = Math.round(prev.items[metricKey]?.[field] ?? 0);
+      const changedIdx = activeGroups.indexOf(grp);
+      const rawVals = activeGroups.map((g, idx) =>
+        idx === changedIdx ? val : getGroupVal(prev, g, metricKey, field)
+      );
+      const lockedFlags = activeGroups.map((g) => Boolean(lockedGroups[g]));
+      const balanced =
+        baseTotal > 0
+          ? rebalanceGroupValues(rawVals, baseTotal, lockedFlags, changedIdx)
+          : rawVals;
+
       const nextGroupTargets = { ...(prev.groupTargets ?? {}) };
-      const prevGrpMap = { ...(nextGroupTargets[grp] ?? {}) };
-      const prevPair = prevGrpMap[metricKey] ?? { annual: 0, monthly: 0, weekly: 0 };
-      prevGrpMap[metricKey] = { ...prevPair, [field]: val };
-      nextGroupTargets[grp] = prevGrpMap;
+      activeGroups.forEach((g, idx) => {
+        const prevGrpMap = { ...(nextGroupTargets[g] ?? {}) };
+        const prevPair = prevGrpMap[metricKey] ?? { annual: 0, monthly: 0, weekly: 0 };
+        prevGrpMap[metricKey] = { ...prevPair, [field]: balanced[idx] };
+        nextGroupTargets[g] = prevGrpMap;
+      });
 
-      // Auto-sum all active groups and sync upward to the total Targets table
-      let sum = 0;
-      for (const g of activeGroups) {
-        const gv = nextGroupTargets[g]?.[metricKey]?.[field];
-        sum += typeof gv === 'number' && Number.isFinite(gv) ? Math.round(gv) : 0;
-      }
-
+      // Keep base total target hard-locked (do NOT overwrite prev.items)
       return {
         ...prev,
         groupTargets: nextGroupTargets,
-        items: {
-          ...prev.items,
-          [metricKey]: {
-            ...prev.items[metricKey],
-            [field]: Math.round(sum),
-          },
-        },
       };
     });
-  };
-
-  const distributeIntegerAcrossGroups = (total: number, currentVals: number[]): number[] => {
-    const count = currentVals.length;
-    if (count === 0) return [];
-    const target = Math.max(0, Math.round(total));
-    if (target === 0) return currentVals.map(() => 0);
-
-    const curSum = currentVals.reduce((s, v) => s + v, 0);
-    const weights = curSum > 0 ? currentVals : currentVals.map(() => 1);
-    const weightSum = weights.reduce((s, w) => s + w, 0);
-
-    const exact = weights.map((w) => (w / weightSum) * target);
-    const floors = exact.map((e) => Math.floor(e));
-    let remainder = target - floors.reduce((s, v) => s + v, 0);
-
-    const order = exact
-      .map((e, idx) => ({ idx, frac: e - floors[idx] }))
-      .sort((a, b) => b.frac - a.frac);
-    for (let i = 0; i < remainder && i < order.length; i++) {
-      floors[order[i].idx] += 1;
-    }
-    return floors;
   };
 
   const handleDistributeTotalToGroups = (
     field: 'annual' | 'monthly' | 'weekly',
     onlyMetricKey?: MetricKey
   ) => {
-    if (activeGroups.length === 0) return;
+    if (!canEdit || activeGroups.length === 0) return;
+    pushUndo(draft);
     setDraft((prev) => {
       const nextGroupTargets = { ...(prev.groupTargets ?? {}) };
       const metricsToSync = onlyMetricKey
         ? TARGET_METRICS.filter((m) => m.key === onlyMetricKey)
         : TARGET_METRICS;
+      const lockedFlags = activeGroups.map((g) => Boolean(lockedGroups[g]));
 
       for (const m of metricsToSync) {
         const totalTarget = Math.round(prev.items[m.key]?.[field] ?? 0);
         const curVals = activeGroups.map((g) => getGroupVal(prev, g, m.key, field));
-        const distributed = distributeIntegerAcrossGroups(totalTarget, curVals);
+        const distributed = rebalanceGroupValues(curVals, totalTarget, lockedFlags);
 
         activeGroups.forEach((g, idx) => {
           const prevGrpMap = { ...(nextGroupTargets[g] ?? {}) };
@@ -225,13 +299,15 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
     });
     onToast?.(
       onlyMetricKey
-        ? 'Đã chia đều / tỷ lệ mục tiêu từ bảng Tổng xuống các Tổ.'
-        : `Đã đồng bộ toàn bộ mục tiêu ${field === 'weekly' ? 'Tuần' : field === 'monthly' ? 'Tháng' : 'Năm'} từ Tổng xuống các Tổ.`,
+        ? 'Đã phân bổ lại mục tiêu từ mục tiêu gốc xuống các Tổ (chưa lưu).'
+        : `Đã phân bổ mục tiêu ${field === 'weekly' ? 'Tuần' : field === 'monthly' ? 'Tháng' : 'Năm'} từ mục tiêu gốc xuống các Tổ (chưa lưu).`,
       'info'
     );
   };
 
   const handleAutoDivideMonthly = () => {
+    if (!canEdit) return;
+    pushUndo(draft);
     setDraft((prev) => {
       const nextItems = { ...prev.items };
       for (const m of TARGET_METRICS) {
@@ -249,13 +325,24 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
       }
       return { ...prev, items: nextItems };
     });
-    onToast?.('Đã phân bổ mục tiêu: Mục tiêu tháng bằng mục tiêu tuần.', 'success');
+    onToast?.('Đã phân bổ mục tiêu: Mục tiêu tháng bằng mục tiêu tuần (chưa lưu).', 'info');
+  };
+
+  const handleUndo = () => {
+    if (!canEdit || undoStack.length === 0) return;
+    const prevDoc = undoStack[undoStack.length - 1];
+    setUndoStack((s) => s.slice(0, -1));
+    setDraft(prevDoc);
+    onToast?.('Đã hoàn tác thao tác gần nhất.', 'info');
   };
 
   const handleSave = async () => {
+    if (!canEdit) return;
     setSaving(true);
     try {
       await onSaveTargets(draft);
+      setUndoStack([]);
+      setConfirmSaveOpen(false);
     } finally {
       setSaving(false);
     }
@@ -428,20 +515,30 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
         </div>
 
         {canEdit && (
-          <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2 shrink-0 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0 w-full sm:w-auto">
             <button
               type="button"
               onClick={handleAutoDivideMonthly}
-              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-secondary-container px-3 sm:px-3.5 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-secondary-container hover:brightness-95 dark:hover:brightness-110 m3-transition whitespace-nowrap"
+              disabled={saving}
+              className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-secondary-container px-3 sm:px-3.5 text-[0.6875rem] font-medium text-m3-on-secondary-container hover:brightness-95 dark:hover:brightness-110 disabled:opacity-50 m3-transition whitespace-nowrap"
             >
               <Calculator className="w-3.5 h-3.5 shrink-0" />
               <span>Phân bổ mục tiêu</span>
             </button>
             <button
               type="button"
+              disabled={undoStack.length === 0 || saving}
+              onClick={handleUndo}
+              className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-surface-high px-3 text-[0.6875rem] font-medium text-m3-on-surface hover:bg-m3-surface-highest disabled:opacity-40 m3-transition whitespace-nowrap"
+            >
+              <Undo2 className="w-3.5 h-3.5 shrink-0" />
+              <span>Hoàn tác ({undoStack.length})</span>
+            </button>
+            <button
+              type="button"
               disabled={saving}
-              onClick={() => void handleSave()}
-              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-3.5 sm:px-4 text-[0.6875rem] sm:text-[0.6875rem] font-medium text-m3-on-primary hover:bg-m3-primary-hover disabled:opacity-60 m3-transition whitespace-nowrap"
+              onClick={() => setConfirmSaveOpen(true)}
+              className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-3.5 sm:px-4 text-[0.6875rem] font-medium text-m3-on-primary hover:bg-m3-primary-hover disabled:opacity-60 m3-transition whitespace-nowrap"
             >
               <Save className="w-3.5 h-3.5 shrink-0" />
               <span>{saving ? 'Đang lưu...' : 'Lưu mục tiêu'}</span>
@@ -450,11 +547,38 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
         )}
       </div>
 
+      {canEdit && confirmSaveOpen && (
+        <div className="rounded-2xl border border-m3-primary/40 bg-m3-primary-container/40 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <p className="text-xs sm:text-sm font-medium text-m3-on-surface">
+            Xác nhận lưu mục tiêu năm <strong>{selectedYear}</strong>? Mọi thay đổi hiện tại đang là bản nháp.
+          </p>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void handleSave()}
+              className="min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary px-4 text-xs font-semibold text-m3-on-primary hover:bg-m3-primary-hover disabled:opacity-60 m3-transition whitespace-nowrap"
+            >
+              <Check className="w-3.5 h-3.5 shrink-0" />
+              <span>{saving ? 'Đang lưu...' : 'Xác nhận lưu'}</span>
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => setConfirmSaveOpen(false)}
+              className="min-h-[34px] inline-flex items-center justify-center rounded-full bg-m3-surface-high px-3.5 text-xs font-medium text-m3-on-surface hover:bg-m3-surface-highest disabled:opacity-50 m3-transition whitespace-nowrap"
+            >
+              Hủy
+            </button>
+          </div>
+        </div>
+      )}
+
       {!canEdit && (
         <div className="flex items-center gap-2 rounded-2xl bg-m3-tertiary-container px-3 py-2 text-[0.65rem] text-m3-on-tertiary-container">
           <Lock className="w-3 h-3 shrink-0" />
           <span>
-            <strong>Chỉ xem</strong> — Chỉ Quản trị viên mới được chỉnh sửa mục tiêu.
+            <strong>Chỉ xem</strong> — Chỉ tài khoản chủ sở hữu (Super Admin) mới được chỉnh sửa mục tiêu.
           </span>
         </div>
       )}
@@ -466,7 +590,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
             Mục tiêu tổng — Năm {selectedYear}
           </h2>
           <p className="text-[0.6875rem] text-m3-on-variant leading-snug mt-0.5">
-            {TARGET_METRICS.length} hạng mục chỉ số · Đồng bộ 2 chiều với bảng Mục tiêu theo từng Tổ phía dưới.
+            {TARGET_METRICS.length} hạng mục chỉ số · Mục tiêu gốc được khóa cứng (sửa từng Tổ sẽ tự cân bằng các Tổ còn lại).
           </p>
         </div>
         <div className="w-full overflow-x-auto scroll-smooth-x">
@@ -599,9 +723,6 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                 <h2 className="text-xs sm:text-sm font-semibold text-m3-on-surface leading-tight">
                   Mục tiêu theo từng Tổ — {groupPeriodLabel} {selectedYear}
                 </h2>
-                <p className="text-[0.6875rem] text-m3-on-variant leading-snug mt-0.5">
-                  Nhập số cho từng Tổ sẽ tự cộng lên bảng Mục tiêu tổng phía trên · Làm tròn số nguyên (Math.round).
-                </p>
               </div>
             </div>
 
@@ -634,11 +755,11 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                 <button
                   type="button"
                   onClick={() => handleDistributeTotalToGroups(groupPeriod)}
-                  title="Phân bổ mục tiêu từ bảng Tổng phía trên xuống các Tổ theo tỷ lệ (hoặc chia đều nếu chưa nhập)"
+                  title="Phân bổ lại từ mục tiêu gốc xuống các Tổ không bị khóa (tổng luôn khớp mục tiêu gốc)"
                   className="min-h-[32px] inline-flex items-center gap-1.5 rounded-full bg-m3-secondary-container text-m3-on-secondary-container hover:brightness-95 px-3 text-[0.6875rem] font-semibold m3-transition whitespace-nowrap"
                 >
                   <ArrowDownUp className="w-3.5 h-3.5 shrink-0" />
-                  <span>Chia từ Tổng → Tổ</span>
+                  <span>Phân bổ mục tiêu</span>
                 </button>
               )}
             </div>
@@ -660,14 +781,43 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
                   <th className="px-2 sm:px-3 py-2.5 text-center text-xs font-semibold bg-m3-primary-container text-m3-on-primary-container min-w-[104px] sm:min-w-[128px] whitespace-nowrap">
                     Tổng các Tổ
                   </th>
-                  {activeGroups.map((g) => (
-                    <th
-                      key={g}
-                      className="px-2 sm:px-3 py-2.5 text-center text-xs font-semibold bg-m3-surface-high/60 text-m3-on-surface min-w-[92px] sm:min-w-[108px] whitespace-nowrap"
-                    >
-                      {g}
-                    </th>
-                  ))}
+                  {activeGroups.map((g) => {
+                    const isLocked = Boolean(lockedGroups[g]);
+                    return (
+                      <th
+                        key={g}
+                        className="px-2 sm:px-3 py-2 text-center text-xs font-semibold bg-m3-surface-high/60 text-m3-on-surface min-w-[92px] sm:min-w-[108px] whitespace-nowrap"
+                      >
+                        <div className="flex flex-col items-center gap-1">
+                          <span>{g}</span>
+                          {canEdit && (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleGroupLock(g)}
+                              title={isLocked ? `Mở khóa ${g}` : `Khóa giữ nguyên ${g} khi cân bằng`}
+                              className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[0.6rem] font-semibold m3-transition ${
+                                isLocked
+                                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+                                  : 'bg-m3-surface text-m3-on-variant hover:text-m3-on-surface'
+                              }`}
+                            >
+                              {isLocked ? (
+                                <>
+                                  <Lock className="w-2.5 h-2.5" />
+                                  <span>Đã khóa</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Unlock className="w-2.5 h-2.5" />
+                                  <span>Khóa</span>
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </div>
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody className="divide-y divide-m3-outline-variant/40">

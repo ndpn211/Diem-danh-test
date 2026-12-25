@@ -899,7 +899,7 @@ function AppContent() {
                   selectedYear={selectedYear}
                   onSelectYear={setSelectedYear}
                   onSaveTargets={saveTargets}
-                  canEdit={canEditStructure}
+                  canEdit={isSuperAdmin}
                   onToast={showToast}
                   workspaceLabel={activeWorkspaceName}
                   workspaceSlug={activeWorkspaceSlug}

@@ -1,7 +1,8 @@
 import { RefObject, useEffect, useRef, useState } from 'react';
 
 /**
- * Tracks scroll direction with rAF throttling and an anti-jitter threshold.
+ * Tracks scroll direction with rAF throttling, anti-jitter threshold, and toggle cooldown
+ * so collapsing/expanding a sticky bar never re-triggers scroll jitter.
  * Supports either window scroll or an internal scrollable container via `containerRef`.
  */
 export function useAutoHideOnScroll(
@@ -9,18 +10,25 @@ export function useAutoHideOnScroll(
   options?: {
     threshold?: number;
     topOffset?: number;
+    cooldownMs?: number;
     containerRef?: RefObject<HTMLElement | null>;
   }
 ): boolean {
-  const threshold = options?.threshold ?? 12;
+  const threshold = options?.threshold ?? 18;
   const topOffset = options?.topOffset ?? 24;
+  const cooldownMs = options?.cooldownMs ?? 220;
   const containerRef = options?.containerRef;
   const [hidden, setHidden] = useState(false);
+  const hiddenRef = useRef(false);
   const lastYRef = useRef(0);
+  const lastToggleRef = useRef(0);
 
   useEffect(() => {
     if (!enabled) {
-      setHidden(false);
+      if (hiddenRef.current) {
+        hiddenRef.current = false;
+        setHidden(false);
+      }
       return;
     }
 
@@ -29,7 +37,15 @@ export function useAutoHideOnScroll(
     const target: HTMLElement | Window = el ?? window;
 
     lastYRef.current = getScrollY();
+    lastToggleRef.current = 0;
     let ticking = false;
+
+    const commitHidden = (nextHidden: boolean, now: number) => {
+      if (nextHidden === hiddenRef.current) return;
+      hiddenRef.current = nextHidden;
+      lastToggleRef.current = now;
+      setHidden(nextHidden);
+    };
 
     const onScroll = () => {
       if (ticking) return;
@@ -38,13 +54,17 @@ export function useAutoHideOnScroll(
       window.requestAnimationFrame(() => {
         const currentY = getScrollY();
         const diff = currentY - lastYRef.current;
+        const now = performance.now();
+        const inCooldown = now - lastToggleRef.current < cooldownMs;
 
         if (currentY <= topOffset) {
-          setHidden(false);
-        } else if (diff > threshold) {
-          setHidden(true);
-        } else if (diff < -threshold) {
-          setHidden(false);
+          commitHidden(false, now);
+        } else if (!inCooldown) {
+          if (diff > threshold) {
+            commitHidden(true, now);
+          } else if (diff < -threshold) {
+            commitHidden(false, now);
+          }
         }
 
         lastYRef.current = currentY;
@@ -54,7 +74,7 @@ export function useAutoHideOnScroll(
 
     target.addEventListener('scroll', onScroll, { passive: true });
     return () => target.removeEventListener('scroll', onScroll);
-  }, [enabled, threshold, topOffset, containerRef]);
+  }, [enabled, threshold, topOffset, cooldownMs, containerRef]);
 
   return hidden;
 }

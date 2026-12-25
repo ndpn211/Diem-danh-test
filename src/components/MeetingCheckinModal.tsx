@@ -97,8 +97,9 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
 
   const hideFiltersOnScroll = useAutoHideOnScroll(open && isMobilePortrait, {
     containerRef: listScrollRef,
-    threshold: 14,
+    threshold: 18,
     topOffset: 24,
+    cooldownMs: 220,
   });
 
   useBackButton(open, () => {
@@ -286,16 +287,28 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
 
         {/* Body: Portrait = filters top + list bottom; Landscape/Desktop = list left + filters right */}
         <div className="flex-1 min-h-0 flex flex-col landscape:flex-row lg:flex-row overflow-hidden">
-          {/* Filter panel (Top in portrait — auto-hides on scroll down; Left sidebar in landscape/desktop) */}
-          <aside
-            className={`order-first shrink-0 landscape:w-64 xl:w-72 border-b landscape:border-b-0 lg:border-b-0 landscape:border-r lg:border-r border-m3-outline-variant/50 bg-m3-surface-low/60 px-3 sm:px-4 landscape:py-3 lg:py-3 space-y-2.5 landscape:space-y-3 transition-all duration-200 ease-out ${
+          {/* Filter panel (Top in portrait — GPU-smooth grid-rows collapse on scroll down; Left sidebar in landscape/desktop) */}
+          <div
+            className={
               isMobilePortrait
-                ? hideFiltersOnScroll
-                  ? 'max-h-0 py-0 overflow-hidden border-b-0 -translate-y-2 opacity-0 pointer-events-none'
-                  : 'max-h-[45vh] py-2.5 overflow-y-auto translate-y-0 opacity-100'
-                : 'py-2.5 overflow-y-auto'
-            }`}
+                ? `order-first shrink-0 grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+                    hideFiltersOnScroll
+                      ? 'grid-rows-[0fr] opacity-0 pointer-events-none'
+                      : 'grid-rows-[1fr] opacity-100'
+                  }`
+                : 'contents'
+            }
           >
+            <div className={isMobilePortrait ? 'overflow-hidden min-h-0' : 'contents'}>
+              <aside
+                className={`order-first shrink-0 landscape:w-64 xl:w-72 border-b landscape:border-b-0 lg:border-b-0 landscape:border-r lg:border-r border-m3-outline-variant/50 bg-m3-surface-low/60 px-3 sm:px-4 py-2.5 landscape:py-3 lg:py-3 space-y-2.5 landscape:space-y-3 overflow-y-auto ${
+                  isMobilePortrait
+                    ? `max-h-[45vh] transform-gpu transition-transform duration-200 ease-out ${
+                        hideFiltersOnScroll ? '-translate-y-2 border-b-0' : 'translate-y-0'
+                      }`
+                    : ''
+                }`}
+              >
             {/* Search box */}
             <div className="relative">
               <Search className="w-4 h-4 text-m3-on-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -498,7 +511,9 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
             <p className="hidden landscape:block lg:block text-[0.65rem] text-m3-on-variant/80 pt-1 leading-snug">
               {weekLabel} · Chạm vào từng ô bên phải để tích Có mặt nhanh.
             </p>
-          </aside>
+              </aside>
+            </div>
+          </div>
 
           {/* Scrollable member grid (always immediately visible on the right in landscape) */}
           <div

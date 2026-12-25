@@ -1131,11 +1131,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
 
         <div className="flex items-center justify-between gap-2 text-xs text-m3-on-variant flex-wrap">
           <div className="flex items-center gap-x-2 gap-y-0.5 flex-wrap">
-            <span>
-              Danh sách T{filterMonth}/{filterYear}:{' '}
-              <strong className="text-m3-primary font-bold tabular-nums">{statusCounts.active}</strong>{' '}
-              thành viên
-            </span>
             {statusCounts.left > 0 && (
               <span className="text-[0.65rem] text-m3-on-variant/90">
                 (-{statusCounts.left} rời đi · hồ sơ gốc: <strong className="tabular-nums text-m3-on-surface">{baseFilteredMembers.length}</strong> để xem/chỉnh lại)

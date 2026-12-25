@@ -424,8 +424,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
               <div
                 role="tablist"
                 aria-label="Lọc loại thành viên"
-                className="flex flex-row flex-nowrap items-center gap-1 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                style={{ WebkitOverflowScrolling: 'touch' }}
+                className="flex flex-wrap items-center gap-1.5 pb-0.5"
               >
                 {(
                   [
@@ -442,7 +441,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                       role="tab"
                       aria-selected={active}
                       onClick={() => setKindFilter(tab.id)}
-                      className={`min-h-[28px] px-2.5 rounded-full text-[0.6875rem] font-semibold whitespace-nowrap shrink-0 tabular-nums m3-transition ${
+                      className={`min-h-[28px] px-2.5 py-1 rounded-full text-[0.6875rem] font-semibold max-w-full text-left leading-tight tabular-nums m3-transition ${
                         active
                           ? 'bg-m3-primary-container text-m3-on-primary-container'
                           : 'bg-m3-surface-high/80 text-m3-on-variant hover:text-m3-on-surface hover:bg-m3-surface-highest'

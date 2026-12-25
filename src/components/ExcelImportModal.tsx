@@ -431,33 +431,46 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                   </div>
                 )}
 
-                {/* Preview: valid members vs excluded "*" (Ấu nhi / Thiếu nhi) */}
-                {parsed.excludedMembers !== undefined && (
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="rounded-2xl bg-m3-primary-container text-m3-on-primary-container p-3">
-                      <div className="text-[0.7rem] font-semibold opacity-80">Thành viên hợp lệ (tính vào tổng)</div>
-                      <div className="text-xl font-bold tabular-nums">{parsed.members.length}</div>
-                    </div>
-                    <div className="rounded-2xl bg-m3-surface-high text-m3-on-surface p-3">
-                      <div className="text-[0.7rem] font-semibold text-m3-on-variant">Ấu nhi / Thiếu nhi "*" (đã loại trừ)</div>
-                      <div className="text-xl font-bold tabular-nums">{parsed.excludedMembers.length}</div>
-                    </div>
-                  </div>
-                )}
-                {parsed.excludedMembers && parsed.excludedMembers.length > 0 && (
-                  <details className="rounded-2xl bg-m3-surface-low p-3 text-xs text-m3-on-surface">
-                    <summary className="cursor-pointer font-semibold">
-                      Xem {parsed.excludedMembers.length} mục "*" bị loại khỏi tổng
-                    </summary>
-                    <ul className="mt-2 max-h-32 overflow-y-auto space-y-0.5 pl-4 list-disc">
-                      {parsed.excludedMembers.slice(0, 100).map((x, i) => (
-                        <li key={i}>
-                          [{x.sheet}] dòng {x.rowNumber}: {x.fullName} · {x.reason}
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
+                {/* Preview: Danh sách (1/0) vs Danh sách phụ * (Ấu nhi / Thiếu nhi / chưa BT) */}
+                {parsed.members.length > 0 && (() => {
+                  const officialCount = parsed.members.filter((m) => !m.isStarUnlisted).length;
+                  const starCount = parsed.members.length - officialCount;
+                  return (
+                    <>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="rounded-2xl bg-m3-primary-container text-m3-on-primary-container p-3">
+                          <div className="text-[0.7rem] font-semibold opacity-80">
+                            Danh sách (1/0)
+                          </div>
+                          <div className="text-xl font-bold tabular-nums">{officialCount}</div>
+                        </div>
+                        <div className="rounded-2xl bg-m3-surface-high text-m3-on-surface p-3">
+                          <div className="text-[0.7rem] font-semibold text-m3-on-variant">
+                            Danh sách phụ * (Ấu nhi/Thiếu nhi/chưa BT)
+                          </div>
+                          <div className="text-xl font-bold tabular-nums">{starCount}</div>
+                        </div>
+                      </div>
+                      {starCount > 0 && (
+                        <details className="rounded-2xl bg-m3-surface-low p-3 text-xs text-m3-on-surface">
+                          <summary className="cursor-pointer font-semibold">
+                            Xem {starCount} mục "*" sẽ nhập vào Danh sách phụ
+                          </summary>
+                          <ul className="mt-2 max-h-32 overflow-y-auto space-y-0.5 pl-4 list-disc">
+                            {parsed.members
+                              .filter((m) => m.isStarUnlisted)
+                              .slice(0, 100)
+                              .map((x) => (
+                                <li key={x.id}>
+                                  dòng {x.rowNumber}: {x.fullName} · {x.group} ({x.category})
+                                </li>
+                              ))}
+                          </ul>
+                        </details>
+                      )}
+                    </>
+                  );
+                })()}
 
                 {/* Validation Errors & Warnings */}
                 {errorIssues.length > 0 && (
@@ -584,6 +597,11 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                                     </td>
                                     <td className="px-3 py-2 font-medium text-m3-on-surface whitespace-nowrap">
                                       {m.fullName}
+                                      {m.isStarUnlisted && (
+                                        <span className="ml-1.5 inline-flex items-center rounded-full bg-m3-surface-high text-m3-on-variant border border-m3-outline-variant/60 px-1.5 py-[1px] text-[10px] font-semibold leading-none align-middle">
+                                          * Phụ
+                                        </span>
+                                      )}
                                       {importDup?.byMember.get(m.id)?.map((lb) => (
                                         <div key={lb} className="text-[0.65rem] font-bold text-red-600 dark:text-red-400">
                                           ⚠ {lb}

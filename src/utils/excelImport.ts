@@ -529,13 +529,20 @@ function formatGroupFromCell(raw: unknown): string {
 function isSummaryRowName(name: string): boolean {
   const norm = normalizeText(name);
   if (!norm) return true;
+  if (isExcelErrorValue(name)) return true;
   return (
     norm.startsWith('tong ') ||
     norm === 'tong' ||
     norm.startsWith('cong ') ||
     norm.startsWith('so td ') ||
     norm.includes('phan tram') ||
-    norm.startsWith('so thanh do')
+    norm.startsWith('so thanh do') ||
+    norm === 'ho ten' ||
+    norm === 'ho va ten' ||
+    norm === 'gioi tinh' ||
+    norm.includes('kho cham') ||
+    norm.includes('chua cham') ||
+    norm === 'stt'
   );
 }
 
@@ -758,26 +765,32 @@ function parseMonthlyMatrixWorkbook(
       // Ignore pure numbers/symbols in name column
       if (!/[a-zA-ZÀ-ỹ]/.test(fullName)) continue;
 
-      // "*" rule: Ấu nhi / Thiếu nhi are never counted in totals or attendance rates
-      {
-        const rawCatCell = categoryCol !== -1 ? row[categoryCol] : '';
-        const rawGroupCell = groupCol !== -1 ? row[groupCol] : '';
-        const hasStar =
-          row.some((cell, ci) => ci !== hoCol && ci !== tenCol && ci !== fullNameCol && isStarCell(cell));
-        if (hasStar || isChildGroupLabel(rawCatCell) || isChildGroupLabel(rawGroupCell)) {
-          excludedMembers.push({
-            sheet: sheetEntry.name,
-            rowNumber: r + 1,
-            fullName,
-            reason: 'Ấu nhi / Thiếu nhi - *',
-          });
-          continue;
-        }
-      }
-
+      // "*" rule: Ấu nhi / Thiếu nhi / Thiếu niên chưa BT with "*" are IMPORTED into Danh sách phụ (*)
+      // (flagged isStarUnlisted + "* Phụ" in note so Firestore rules stay compatible), NOT dropped,
+      // and excluded from official 1/0 attendance rates.
+      const rawCatCell = categoryCol !== -1 ? row[categoryCol] : '';
+      const rawGroupCell = groupCol !== -1 ? row[groupCol] : '';
+      const hasStar = row.some(
+        (cell, ci) => ci !== hoCol && ci !== tenCol && ci !== fullNameCol && isStarCell(cell)
+      );
       const normName = normalizePersonName(fullName);
       const existing = existingByName.get(normName) || null;
       const prevParsed = memberMap.get(normName);
+
+      const isStarAuxiliary =
+        hasStar ||
+        isChildGroupLabel(rawCatCell) ||
+        isChildGroupLabel(rawGroupCell) ||
+        prevParsed?.isStarUnlisted === true;
+
+      if (isStarAuxiliary && !prevParsed?.isStarUnlisted) {
+        excludedMembers.push({
+          sheet: sheetEntry.name,
+          rowNumber: r + 1,
+          fullName,
+          reason: 'Danh sách phụ * (Ấu nhi / Thiếu nhi / chưa BT)',
+        });
+      }
 
       const rawGroup = groupCol !== -1 ? row[groupCol] : '';
       const group = String(rawGroup ?? '').trim()
@@ -797,7 +810,10 @@ function parseMonthlyMatrixWorkbook(
       const noteParts: string[] = [];
       if (/^\d{4}$/.test(birthYear)) noteParts.push(`NS: ${birthYear}`);
       if (gender) noteParts.push(gender);
-      const note = noteParts.length > 0 ? noteParts.join(' · ') : prevParsed?.note || existing?.note || '';
+      let note = noteParts.length > 0 ? noteParts.join(' · ') : prevParsed?.note || existing?.note || '';
+      if (isStarAuxiliary && !/\*/.test(note)) {
+        note = [note, '* Phụ'].filter(Boolean).join(' · ');
+      }
 
       const memberId = prevParsed?.id || existing?.id || createSafeId('m');
       const memberRow: ParsedMemberRow = {
@@ -811,9 +827,13 @@ function parseMonthlyMatrixWorkbook(
         phone: existing?.phone ?? '',
         note,
         isActive: existing?.isActive ?? true,
+        ...(isStarAuxiliary ? { isStarUnlisted: true } : {}),
       };
       memberMap.set(normName, memberRow);
       sheetMemberCount++;
+
+      // Do not count auxiliary "*" rows into official 1/0 attendance totals
+      if (isStarAuxiliary) continue;
 
       // Parse each weekly attendance block on this row
       for (const wg of weekGroups) {

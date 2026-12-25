@@ -77,6 +77,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
   const pdfPage2Ref = useRef<HTMLDivElement | null>(null);
   const pdfPage2DetailRef = useRef<HTMLDivElement | null>(null);
   const pdfPage3Ref = useRef<HTMLDivElement | null>(null);
+  const pdfPage3DetailRef = useRef<HTMLDivElement | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -146,7 +147,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
           ? [pdfPage1Ref.current]
           : targetScope === 'students'
           ? [pdfPage2Ref.current, pdfPage2DetailRef.current]
-          : [pdfPage3Ref.current];
+          : [pdfPage3Ref.current, pdfPage3DetailRef.current];
       const validRefs = targetRefs.filter((el): el is HTMLDivElement => Boolean(el));
       if (validRefs.length === 0) {
         throw new Error('Chưa sẵn sàng dữ liệu xuất PDF');
@@ -156,7 +157,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
           ? `BaoCao_Tong_3PN_${report.filePeriodSlug}.pdf`
           : targetScope === 'students'
           ? `BaoCao_Nha_Sinh_Vien_Khu_Vuc_${report.filePeriodSlug}.pdf`
-          : `BaoCao_NSV_Va_SinhVien_${report.filePeriodSlug}.pdf`;
+          : `BaoCao_Sinh_Vien_Khu_Vuc_${report.filePeriodSlug}.pdf`;
       await exportSectionsToPDF(validRefs, fileName, 'landscape');
       onToast(`Đã xuất PDF "${fileName}" (${label}).`);
     } catch (err) {
@@ -476,8 +477,8 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
     },
     {
       scope: 'students_plus_dorm',
-      title: 'Danh sách NSV + Sinh viên các độ tuổi',
-      description: 'Gộp người đang ở NSV + sinh viên bên ngoài (không đếm trùng, loại trừ người đã rời đi).',
+      title: 'Sinh viên khu vực',
+      description: 'Danh sách gộp người đang ở NSV + sinh viên các độ tuổi bên ngoài tại 3 PN kèm số liệu thực hiện các nội dung (không đếm trùng, loại trừ người đã rời đi).',
       icon: GraduationCap,
       iconWrapClass: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
     },
@@ -762,7 +763,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
 
           <DormStudentDetailPdfPage ref={pdfPage2DetailRef} report={report} />
 
-          {/* PAGE 3: DANH SÁCH NSV + SINH VIÊN CÁC ĐỘ TUỔI */}
+          {/* PAGE 3: SINH VIÊN KHU VỰC */}
           <div
             ref={pdfPage3Ref}
             style={{
@@ -779,10 +780,10 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             <div style={{ borderBottom: '2px solid #7A4E1D', paddingBottom: '12px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '20px' }}>
               <div>
                 <div style={{ fontSize: '17px', fontWeight: 700, color: '#5C3A14' }}>
-                  BÁO CÁO TỔNG HỢP — NSV + SINH VIÊN CÁC ĐỘ TUỔI
+                  BÁO CÁO TỔNG HỢP KHU VỰC PHÍA TÂY — SINH VIÊN KHU VỰC
                 </div>
                 <div style={{ fontSize: '11.5px', color: '#4E5650', marginTop: '4px' }}>
-                  Gộp người đang ở NSV + sinh viên các độ tuổi bên ngoài tại {report.rooms.map((r) => r.workspaceName).join(' • ')}
+                  Gộp người đang ở NSV + sinh viên các độ tuổi bên ngoài tại {report.rooms.map((r) => r.workspaceName).join(' • ')} (không đếm trùng, loại trừ người đã rời đi)
                 </div>
               </div>
               <div style={{ textAlign: 'right', fontSize: '11px', color: '#4E5650', whiteSpace: 'nowrap' }}>
@@ -792,10 +793,12 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
             </div>
             {renderCombinedTablePdf()}
             <div style={{ marginTop: '14px', paddingTop: '8px', borderTop: '1px solid #CBD5E1', display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: '#4E5650' }}>
-              <span>Khu vực Phía Tây — NSV + Sinh viên các độ tuổi</span>
+              <span>Khu vực Phía Tây — Sinh viên khu vực (Trang 1/2: Tổng hợp)</span>
               <span>{report.periodLabel}</span>
             </div>
           </div>
+
+          <DormStudentDetailPdfPage ref={pdfPage3DetailRef} report={report} variant="combined" />
         </div>
       )}
     </div>

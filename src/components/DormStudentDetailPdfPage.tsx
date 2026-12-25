@@ -5,14 +5,21 @@ import type { WestRegionReportSummary } from '../utils/westRegionReport';
 
 interface DormStudentDetailPdfPageProps {
   report: WestRegionReportSummary;
+  variant?: 'dorm' | 'combined';
 }
 
 export const DormStudentDetailPdfPage = React.forwardRef<
   HTMLDivElement,
   DormStudentDetailPdfPageProps
->(({ report }, ref) => {
-  const details = report.dormStudentDetails;
+>(({ report, variant = 'dorm' }, ref) => {
+  const isCombined = variant === 'combined';
+  const details = isCombined ? report.combinedStudentDormDetails : report.dormStudentDetails;
   const cellBorder = '1px solid #CBD5E1';
+  const accentColor = isCombined ? '#7A4E1D' : '#1E3A5F';
+  const accentDark = isCombined ? '#5C3A14' : '#152A45';
+  const altBg = isCombined ? '#FFFBEB' : '#F4F7FB';
+  const totalBadgeBg = isCombined ? '#FEF3C7' : '#DBEAFE';
+  const fixedColCount = isCombined ? 7 : 6;
 
   return (
     <div
@@ -32,7 +39,7 @@ export const DormStudentDetailPdfPage = React.forwardRef<
     >
       <div
         style={{
-          borderBottom: '2px solid #1E3A5F',
+          borderBottom: `2px solid ${accentColor}`,
           paddingBottom: '10px',
           marginBottom: '14px',
           display: 'flex',
@@ -42,15 +49,19 @@ export const DormStudentDetailPdfPage = React.forwardRef<
         }}
       >
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: '16.5px', fontWeight: 700, color: '#1E3A5F', whiteSpace: 'normal', wordBreak: 'break-word' }}>
-            DANH SÁCH CHI TIẾT NHÀ SINH VIÊN KHU VỰC — {report.periodLabel.toUpperCase()}
+          <div style={{ fontSize: '16.5px', fontWeight: 700, color: accentColor, whiteSpace: 'normal', wordBreak: 'break-word' }}>
+            {isCombined
+              ? `DANH SÁCH CHI TIẾT SINH VIÊN KHU VỰC — ${report.periodLabel.toUpperCase()}`
+              : `DANH SÁCH CHI TIẾT NHÀ SINH VIÊN KHU VỰC — ${report.periodLabel.toUpperCase()}`}
           </div>
           <div style={{ fontSize: '11px', color: '#4E5650', marginTop: '3px' }}>
-            Tổng cộng: {details.length} thành viên đang ở Nhà Sinh Viên tại {report.rooms.map((r) => r.workspaceName).join(' • ')} (loại trừ người đã rời đi)
+            {isCombined
+              ? `Tổng cộng: ${details.length} thành viên (NSV + sinh viên các độ tuổi bên ngoài tại ${report.rooms.map((r) => r.workspaceName).join(' • ')}, không đếm trùng, loại trừ người đã rời đi)`
+              : `Tổng cộng: ${details.length} thành viên đang ở Nhà Sinh Viên tại ${report.rooms.map((r) => r.workspaceName).join(' • ')} (loại trừ người đã rời đi)`}
           </div>
         </div>
         <div style={{ textAlign: 'right', fontSize: '10.5px', color: '#4E5650', whiteSpace: 'nowrap', flexShrink: 0 }}>
-          <div style={{ fontWeight: 700, fontSize: '13px', color: '#1E3A5F' }}>{report.periodLabel}</div>
+          <div style={{ fontWeight: 700, fontSize: '13px', color: accentColor }}>{report.periodLabel}</div>
           <div>Ngày xuất: {formatDateVN(new Date())}</div>
         </div>
       </div>
@@ -66,18 +77,23 @@ export const DormStudentDetailPdfPage = React.forwardRef<
             color: '#64748B',
           }}
         >
-          Chưa có thành viên đang ở Nhà Sinh Viên trong kỳ báo cáo.
+          {isCombined
+            ? 'Chưa có thành viên thuộc nhóm Sinh viên khu vực trong kỳ báo cáo.'
+            : 'Chưa có thành viên đang ở Nhà Sinh Viên trong kỳ báo cáo.'}
         </div>
       ) : (
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '9.8px' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '9.5px' }}>
           <thead>
-            <tr style={{ background: '#1E3A5F', color: '#FFFFFF', breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-              <th style={{ padding: '6px 4px', textAlign: 'center', border: cellBorder, width: '32px' }}>STT</th>
-              <th style={{ padding: '6px 6px', textAlign: 'left', border: cellBorder, width: '155px' }}>Họ và tên</th>
-              <th style={{ padding: '6px 5px', textAlign: 'left', border: cellBorder, width: '100px' }}>Phòng nhóm</th>
-              <th style={{ padding: '6px 4px', textAlign: 'center', border: cellBorder, width: '50px' }}>Tổ</th>
-              <th style={{ padding: '6px 4px', textAlign: 'center', border: cellBorder, width: '74px' }}>Phân loại</th>
-              <th style={{ padding: '6px 4px', textAlign: 'center', border: cellBorder, width: '72px' }}>Báp-têm</th>
+            <tr style={{ background: accentColor, color: '#FFFFFF', breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+              <th style={{ padding: '6px 4px', textAlign: 'center', border: cellBorder, width: '30px' }}>STT</th>
+              <th style={{ padding: '6px 6px', textAlign: 'left', border: cellBorder, width: '148px' }}>Họ và tên</th>
+              <th style={{ padding: '6px 5px', textAlign: 'left', border: cellBorder, width: '96px' }}>Phòng nhóm</th>
+              <th style={{ padding: '6px 4px', textAlign: 'center', border: cellBorder, width: '48px' }}>Tổ</th>
+              <th style={{ padding: '6px 4px', textAlign: 'center', border: cellBorder, width: '70px' }}>Phân loại</th>
+              {isCombined && (
+                <th style={{ padding: '6px 4px', textAlign: 'center', border: cellBorder, width: '48px' }}>Ở NSV</th>
+              )}
+              <th style={{ padding: '6px 4px', textAlign: 'center', border: cellBorder, width: '68px' }}>Báp-têm</th>
               {MEETINGS.map((mt) => (
                 <th
                   key={mt.key}
@@ -93,7 +109,7 @@ export const DormStudentDetailPdfPage = React.forwardRef<
                   {mt.label}
                 </th>
               ))}
-              <th style={{ padding: '6px 5px', textAlign: 'center', border: cellBorder, background: '#152A45', width: '58px' }}>
+              <th style={{ padding: '6px 5px', textAlign: 'center', border: cellBorder, background: accentDark, width: '56px' }}>
                 Tổng lượt
               </th>
             </tr>
@@ -103,7 +119,7 @@ export const DormStudentDetailPdfPage = React.forwardRef<
               <tr
                 key={st.id}
                 style={{
-                  background: idx % 2 === 1 ? '#F4F7FB' : '#FFFFFF',
+                  background: idx % 2 === 1 ? altBg : '#FFFFFF',
                   breakInside: 'avoid',
                   pageBreakInside: 'avoid',
                 }}
@@ -119,6 +135,19 @@ export const DormStudentDetailPdfPage = React.forwardRef<
                 <td style={{ padding: '4.5px 4px', textAlign: 'center', border: cellBorder, whiteSpace: 'normal', wordBreak: 'break-word' }}>
                   {st.category || '—'}
                 </td>
+                {isCombined && (
+                  <td
+                    style={{
+                      padding: '4.5px 4px',
+                      textAlign: 'center',
+                      border: cellBorder,
+                      fontWeight: st.inDorm ? 700 : 400,
+                      color: st.inDorm ? '#0369A1' : '#64748B',
+                    }}
+                  >
+                    {st.inDorm ? 'Có' : 'Không'}
+                  </td>
+                )}
                 <td style={{ padding: '4.5px 4px', textAlign: 'center', border: cellBorder }}>
                   {st.baptismDate ? formatDateVN(st.baptismDate) : '—'}
                 </td>
@@ -142,8 +171,8 @@ export const DormStudentDetailPdfPage = React.forwardRef<
                     textAlign: 'center',
                     border: cellBorder,
                     fontWeight: 700,
-                    background: '#DBEAFE',
-                    color: '#1E3A5F',
+                    background: totalBadgeBg,
+                    color: accentColor,
                   }}
                 >
                   {st.totalVisits}
@@ -158,7 +187,7 @@ export const DormStudentDetailPdfPage = React.forwardRef<
                 pageBreakInside: 'avoid',
               }}
             >
-              <td colSpan={6} style={{ padding: '6px 8px', textAlign: 'right', border: cellBorder }}>
+              <td colSpan={fixedColCount} style={{ padding: '6px 8px', textAlign: 'right', border: cellBorder }}>
                 Tổng cộng ({details.length} người)
               </td>
               {MEETINGS.map((mt) => (
@@ -166,7 +195,7 @@ export const DormStudentDetailPdfPage = React.forwardRef<
                   {details.reduce((sum, st) => sum + (st.meetingCounts[mt.key] ?? 0), 0)}
                 </td>
               ))}
-              <td style={{ padding: '6px 5px', textAlign: 'center', border: cellBorder, background: '#DBEAFE', color: '#1E3A5F' }}>
+              <td style={{ padding: '6px 5px', textAlign: 'center', border: cellBorder, background: totalBadgeBg, color: accentColor }}>
                 {details.reduce((sum, st) => sum + st.totalVisits, 0)}
               </td>
             </tr>
@@ -185,7 +214,11 @@ export const DormStudentDetailPdfPage = React.forwardRef<
           color: '#4E5650',
         }}
       >
-        <span>Khu vực Phía Tây — Nhà sinh viên khu vực (Trang 2/2: Danh sách chi tiết)</span>
+        <span>
+          {isCombined
+            ? 'Khu vực Phía Tây — Sinh viên khu vực (Trang 2/2: Danh sách chi tiết)'
+            : 'Khu vực Phía Tây — Nhà sinh viên khu vực (Trang 2/2: Danh sách chi tiết)'}
+        </span>
         <span>{report.periodLabel}</span>
       </div>
     </div>

@@ -3,6 +3,7 @@ import {
   ArrowDownUp,
   Calculator,
   Check,
+  ChevronDown,
   FileDown,
   FileText,
   Loader2,
@@ -12,6 +13,7 @@ import {
   Undo2,
   Unlock,
   Users,
+  X,
 } from 'lucide-react';
 import {
   AttendanceWeekDoc,
@@ -27,6 +29,7 @@ import { getAvailableYears } from '../utils/year';
 import { exportOrShareElementToPDF } from '../utils/export';
 import { computeMonthlyTargetProgress } from '../utils/statistics';
 import { compareGroupsNatural } from '../utils/sort';
+import { useBackButton } from '../hooks/useBackButton';
 
 const TARGET_METRICS = METRICS.filter((m) => m.key !== 'newBelievers');
 
@@ -72,6 +75,8 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
   const [undoStack, setUndoStack] = useState<TargetYearDoc[]>([]);
   const [lockedGroups, setLockedGroups] = useState<Record<string, boolean>>({});
   const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
+  const [yearPickerOpen, setYearPickerOpen] = useState(false);
+  useBackButton(yearPickerOpen, () => setYearPickerOpen(false));
   const [groupPeriod, setGroupPeriod] = useState<'weekly' | 'monthly' | 'annual'>('monthly');
   const [pdfAction, setPdfAction] = useState<
     'year_share' | 'year_download' | 'group_share' | 'group_download' | null
@@ -501,18 +506,18 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
     <div className="space-y-4">
       <div className="bg-m3-surface-low rounded-2xl p-2.5 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-2.5 m3-transition">
         <div className="flex items-center gap-1.5">
-          <label className="text-[0.65rem] font-semibold text-m3-on-variant shrink-0">Năm cài đặt:</label>
-          <select
-            value={selectedYear}
-            onChange={(e) => onSelectYear(Number(e.target.value))}
-            className="flex-1 sm:flex-none min-h-[34px] rounded-full bg-m3-surface-high px-3 text-[0.6875rem] sm:text-[0.6875rem] font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
+          <span className="text-[0.65rem] font-semibold text-m3-on-variant shrink-0">Năm cài đặt:</span>
+          <button
+            type="button"
+            onClick={() => setYearPickerOpen(true)}
+            aria-label="Chọn năm cài đặt"
+            aria-haspopup="dialog"
+            aria-expanded={yearPickerOpen}
+            className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-between gap-2 rounded-full bg-m3-surface-high hover:bg-m3-surface-highest border border-m3-outline-variant/50 px-3.5 text-xs font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums whitespace-nowrap m3-transition"
           >
-            {getAvailableYears().map((y) => (
-              <option key={y} value={y}>
-                Năm {y}
-              </option>
-            ))}
-          </select>
+            <span>Năm {selectedYear}</span>
+            <ChevronDown className="w-3.5 h-3.5 text-m3-on-variant shrink-0" />
+          </button>
         </div>
 
         {canEdit && (
@@ -1347,6 +1352,67 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Custom M3 Year Picker Modal (avoids Android dark native select popup) */}
+      {yearPickerOpen && (
+        <div
+          className="print-hidden fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-[2px] p-3 sm:p-4"
+          onClick={() => setYearPickerOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Chọn năm cài đặt"
+        >
+          <div
+            className="w-full max-w-xs rounded-3xl bg-m3-surface-low text-m3-on-surface shadow-xl border border-m3-outline-variant/50 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-b border-m3-outline-variant/40">
+              <h2 className="text-sm font-bold text-m3-on-surface">
+                Chọn năm cài đặt
+              </h2>
+              <button
+                type="button"
+                onClick={() => setYearPickerOpen(false)}
+                aria-label="Đóng"
+                className="h-8 w-8 inline-flex items-center justify-center rounded-full text-m3-on-variant hover:bg-m3-surface-high hover:text-m3-on-surface m3-transition shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-2.5 space-y-1">
+              {getAvailableYears().map((y) => {
+                const selected = y === selectedYear;
+                return (
+                  <button
+                    key={y}
+                    type="button"
+                    onClick={() => {
+                      onSelectYear(y);
+                      setYearPickerOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl text-left text-sm tabular-nums m3-transition ${
+                      selected
+                        ? 'bg-m3-primary-container text-m3-on-primary-container font-semibold'
+                        : 'text-m3-on-surface hover:bg-m3-surface-high font-medium'
+                    }`}
+                  >
+                    <span>Năm {y}</span>
+                    <span
+                      className={`w-4.5 h-4.5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                        selected
+                          ? 'border-m3-primary bg-m3-primary'
+                          : 'border-m3-outline-variant'
+                      }`}
+                    >
+                      {selected && <span className="w-1.5 h-1.5 rounded-full bg-m3-on-primary" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

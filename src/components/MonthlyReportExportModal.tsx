@@ -6,6 +6,7 @@ import {
   exportMonthlyReportExcel,
 } from '../utils/monthlyReportExcel';
 import { useBackButton } from '../hooks/useBackButton';
+import { getAvailableYears } from '../utils/year';
 
 interface MonthlyReportExportModalProps {
   open: boolean;
@@ -179,7 +180,7 @@ export const MonthlyReportExportModal: React.FC<MonthlyReportExportModalProps> =
                 onChange={(e) => setYear(Number(e.target.value))}
                 className="w-full min-h-[42px] rounded-full bg-m3-surface-high px-4 text-sm font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
               >
-                {[2025, 2026, 2027, 2028].map((y) => (
+                {getAvailableYears().map((y) => (
                   <option key={y} value={y}>
                     {y}
                   </option>

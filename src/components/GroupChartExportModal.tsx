@@ -24,6 +24,7 @@ import {
   getWeeksInYear,
   WeekInfo,
 } from '../utils/dates';
+import { getAvailableYears } from '../utils/year';
 import { exportSectionsToPDF } from '../utils/export';
 import { AnalyticsMode } from '../utils/statsAnalytics';
 import {
@@ -590,13 +591,7 @@ export const GroupChartExportModal: React.FC<GroupChartExportModalProps> = ({
     if (!busy) onClose();
   });
 
-  const yearOptions = useMemo(
-    () =>
-      Array.from(
-        new Set([selectedYear - 1, selectedYear, selectedYear + 1, 2026, 2027])
-      ).sort(),
-    [selectedYear]
-  );
+  const yearOptions = useMemo(() => getAvailableYears(), []);
 
   const { weeks, periodLabel, fileSlug } = useMemo(
     () => getTargetWeeks(periodMode, selectedWeekKey, year, month, quarter),

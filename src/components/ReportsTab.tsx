@@ -30,6 +30,7 @@ import {
   WorkspaceReportSnapshot,
 } from '../services/dataService';
 import { formatDateVN, getQuarterOfMonth } from '../utils/dates';
+import { getAvailableYears } from '../utils/year';
 import { exportSectionsToPDF } from '../utils/export';
 import {
   computeWestRegionReport,
@@ -140,9 +141,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
     return computeWestRegionReport({ snapshots, mode, year, month, quarter });
   }, [snapshots, mode, year, month, quarter]);
 
-  const yearOptions = Array.from(
-    new Set([defaultYear - 1, defaultYear, defaultYear + 1, 2026, 2027])
-  ).sort();
+  const yearOptions = getAvailableYears();
 
   const handleExportExcel = async (targetScope: WestRegionScope, label: string) => {
     if (!report || busyKey) return;

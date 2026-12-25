@@ -33,6 +33,7 @@ import {
   getWeeksInMonth,
   shiftWeekKey,
 } from '../utils/dates';
+import { MIN_YEAR } from '../utils/year';
 import { DisplayPreferences } from '../hooks/useDisplayPrefs';
 import { useBackButton } from '../hooks/useBackButton';
 import type { AttendanceHistoryEntry } from '../hooks/useAppData';
@@ -457,8 +458,10 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               <div className="inline-flex items-center rounded-full bg-m3-surface-high p-0.5 shrink-0">
                 <button
                   type="button"
+                  disabled={weekInfo.year <= MIN_YEAR && weekInfo.month <= 1}
                   onClick={() => {
                     const prevYear = weekInfo.month === 1 ? weekInfo.year - 1 : weekInfo.year;
+                    if (prevYear < MIN_YEAR) return;
                     const prevMonth = weekInfo.month === 1 ? 12 : weekInfo.month - 1;
                     onSelectYear?.(prevYear);
                     onSelectMonth(prevMonth);
@@ -467,7 +470,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                       onSelectWeekKey(monthWeeks[0].weekKey);
                     }
                   }}
-                  className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:pointer-events-none m3-transition shrink-0"
                   aria-label="Tháng trước"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
@@ -497,8 +500,13 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               <div className="flex items-center gap-1 min-w-0 max-w-full">
                 <button
                   type="button"
-                  onClick={() => onSelectWeekKey(shiftWeekKey(selectedWeekKey, -1))}
-                  className="h-7 w-7 flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
+                  disabled={getWeekInfoFromKey(shiftWeekKey(selectedWeekKey, -1)).year < MIN_YEAR}
+                  onClick={() => {
+                    const prevWk = shiftWeekKey(selectedWeekKey, -1);
+                    if (getWeekInfoFromKey(prevWk).year < MIN_YEAR) return;
+                    onSelectWeekKey(prevWk);
+                  }}
+                  className="h-7 w-7 flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest disabled:opacity-35 disabled:pointer-events-none m3-transition shrink-0"
                   aria-label="Tuần trước"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
@@ -524,15 +532,17 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
             <div className="flex items-center gap-1.5 min-w-0 max-w-full">
               <button
                 type="button"
+                disabled={selectedYear <= MIN_YEAR && selectedMonth <= 1}
                 onClick={() => {
                   if (selectedMonth === 1) {
+                    if (selectedYear <= MIN_YEAR) return;
                     onSelectYear?.(selectedYear - 1);
                     onSelectMonth(12);
                   } else {
                     onSelectMonth(selectedMonth - 1);
                   }
                 }}
-                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
+                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest disabled:opacity-35 disabled:pointer-events-none m3-transition shrink-0"
                 aria-label="Tháng trước"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />

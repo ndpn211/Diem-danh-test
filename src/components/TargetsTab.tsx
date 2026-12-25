@@ -23,6 +23,7 @@ import {
   TargetYearDoc,
 } from '../types';
 import { formatDateVN } from '../utils/dates';
+import { getAvailableYears } from '../utils/year';
 import { exportOrShareElementToPDF } from '../utils/export';
 import { computeMonthlyTargetProgress } from '../utils/statistics';
 import { compareGroupsNatural } from '../utils/sort';
@@ -506,7 +507,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
             onChange={(e) => onSelectYear(Number(e.target.value))}
             className="flex-1 sm:flex-none min-h-[34px] rounded-full bg-m3-surface-high px-3 text-[0.6875rem] sm:text-[0.6875rem] font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums"
           >
-            {[2025, 2026, 2027, 2028].map((y) => (
+            {getAvailableYears().map((y) => (
               <option key={y} value={y}>
                 Năm {y}
               </option>

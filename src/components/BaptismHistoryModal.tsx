@@ -9,6 +9,7 @@ import {
   parseBaptismDateParts,
 } from '../utils/baptismHistoryExport';
 import { useBackButton } from '../hooks/useBackButton';
+import { getAvailableYears, MIN_YEAR } from '../utils/year';
 
 interface BaptismHistoryModalProps {
   open: boolean;
@@ -42,13 +43,13 @@ export const BaptismHistoryModal: React.FC<BaptismHistoryModalProps> = ({
   });
 
   const availableYears = useMemo(() => {
-    const yrs = new Set<number>([defaultYear, new Date().getFullYear(), 2026, 2027]);
+    const yrs = new Set<number>(getAvailableYears());
     for (const m of members) {
       const parsed = parseBaptismDateParts(m.baptismDate);
-      if (parsed) yrs.add(parsed.year);
+      if (parsed && parsed.year >= MIN_YEAR) yrs.add(parsed.year);
     }
     return Array.from(yrs).sort((a, b) => b - a);
-  }, [members, defaultYear]);
+  }, [members]);
 
   const previewList = useMemo(
     () => getBaptizedMembersForYear(members, year, groupFilter),

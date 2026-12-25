@@ -27,6 +27,7 @@ import { BOOTSTRAP_ADMIN_EMAIL } from './services/firebase';
 import { deleteMembersCloud, fetchOtherWorkspaceMembers } from './services/dataService';
 import type { DupSource } from './utils/duplicates';
 import { getTodayWeekKey, getWeekInfoFromKey } from './utils/dates';
+import { clampYear, readClampedUrlYear } from './utils/year';
 import { useAppData } from './hooks/useAppData';
 import { useDisplayPrefs } from './hooks/useDisplayPrefs';
 import { useTheme } from './hooks/useTheme';
@@ -164,13 +165,20 @@ function AppContent() {
     return () => window.cancelAnimationFrame(rafId);
   }, [activeTab]);
   const [selectedWeekKey, setSelectedWeekKey] = useState<string>(initialWeekKey);
-  const [selectedYear, setSelectedYear] = useState<number>(() => {
+  const [selectedYear, setSelectedYearRaw] = useState<number>(() => {
     if (typeof window !== 'undefined') {
-      const raw = Number(new URLSearchParams(window.location.search).get('my'));
-      if (Number.isInteger(raw) && raw >= 2020 && raw <= 2100) return raw;
+      const params = new URLSearchParams(window.location.search);
+      const { year, wasClamped } = readClampedUrlYear(params, 'my');
+      if (wasClamped) {
+        params.set('my', String(year));
+        const nextUrl = `${window.location.pathname}?${params.toString()}${window.location.hash}`;
+        window.history.replaceState(window.history.state, '', nextUrl);
+      }
+      return year;
     }
-    return initialInfo.year;
+    return clampYear(initialInfo.year);
   });
+  const setSelectedYear = (nextYear: number) => setSelectedYearRaw(clampYear(nextYear));
   const [selectedMonth, setSelectedMonth] = useState<number>(() => {
     if (typeof window !== 'undefined') {
       const raw = Number(new URLSearchParams(window.location.search).get('mm'));

@@ -32,6 +32,7 @@ import {
   MembershipStatus,
 } from '../types';
 import { formatDateVN, formatFullDateVN } from '../utils/dates';
+import { clampYear, MIN_YEAR } from '../utils/year';
 import { BaptismHistoryModal } from './BaptismHistoryModal';
 import { ConfirmModal } from './ConfirmModal';
 import {
@@ -280,8 +281,11 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
   const [baptismModalOpen, setBaptismModalOpen] = useState(false);
   const [filterYear, setFilterYear] = useState<number>(() => {
-    const raw = Number(readMembersUrlParams()?.get('my'));
-    return Number.isInteger(raw) && raw >= 2020 && raw <= 2100 ? raw : new Date().getFullYear();
+    const rawStr = readMembersUrlParams()?.get('my');
+    if (rawStr !== null && rawStr !== undefined && rawStr !== '') {
+      return clampYear(Number(rawStr));
+    }
+    return clampYear(new Date().getFullYear());
   });
   const [filterMonth, setFilterMonth] = useState<number>(() => {
     const raw = Number(readMembersUrlParams()?.get('mm'));
@@ -1156,13 +1160,15 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           <div className="inline-flex items-center rounded-full bg-m3-surface-high p-0.5 shrink-0">
             <button
               type="button"
+              disabled={filterYear <= MIN_YEAR && filterMonth <= 1}
               onClick={() => {
                 const next = shiftMonthKey(filterYear, filterMonth, -1);
+                if (next.year < MIN_YEAR) return;
                 setFilterYear(next.year);
                 setFilterMonth(next.month);
               }}
               aria-label="Tháng trước"
-              className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
+              className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 disabled:opacity-35 disabled:pointer-events-none m3-transition shrink-0"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>

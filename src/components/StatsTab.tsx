@@ -42,6 +42,7 @@ import {
   getWeeksInYear,
   shiftWeekKey,
 } from '../utils/dates';
+import { getAvailableYears } from '../utils/year';
 import { computeMonthlyTurnover, getMemberStatusForMonth, makeMonthKey } from '../utils/memberTurnover';
 
 interface StatsTabProps {
@@ -2057,7 +2058,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 </div>
               ) : timePicker === 'year' ? (
                 <div className="grid grid-cols-2 gap-2">
-                  {[2024, 2025, 2026, 2027, 2028].map((y) => {
+                  {getAvailableYears().map((y) => {
                     const active = y === selectedYear;
                     return (
                       <button

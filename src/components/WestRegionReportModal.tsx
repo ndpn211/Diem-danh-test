@@ -24,6 +24,7 @@ import {
   WorkspaceId,
 } from '../types';
 import { formatDateVN, getQuarterOfMonth } from '../utils/dates';
+import { getAvailableYears } from '../utils/year';
 import { exportSectionsToPDF } from '../utils/export';
 import {
   computeWestRegionReport,
@@ -113,9 +114,7 @@ export const WestRegionReportModal: React.FC<WestRegionReportModalProps> = ({
 
   if (!open) return null;
 
-  const yearOptions = Array.from(
-    new Set([defaultYear - 1, defaultYear, defaultYear + 1, 2026, 2027])
-  ).sort();
+  const yearOptions = getAvailableYears();
 
   const handleExportExcel = async (targetScope: WestRegionScope, label: string) => {
     if (!report || busyKey) return;

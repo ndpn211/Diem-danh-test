@@ -2,8 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   FileDown,
   FileSpreadsheet,
   Filter,
@@ -40,7 +38,6 @@ import {
   formatDateVN,
   getWeekInfoFromKey,
   getWeeksInYear,
-  shiftWeekKey,
 } from '../utils/dates';
 import { getAvailableYears } from '../utils/year';
 import { computeMonthlyTurnover, getMemberStatusForMonth, makeMonthKey } from '../utils/memberTurnover';
@@ -381,14 +378,6 @@ export const StatsTab: React.FC<StatsTabProps> = ({
     : groupFilter === 'ALL'
     ? 'Tất cả các tổ'
     : groupFilter;
-
-  const handleShiftWeek = (delta: number) => {
-    const nextKey = shiftWeekKey(selectedWeekKey, delta);
-    const info = getWeekInfoFromKey(nextKey);
-    onSelectWeekKey(nextKey);
-    onSelectYear(info.year);
-    onSelectMonth(info.month);
-  };
 
   const handleSelectWeekOption = (wk: string) => {
     const info = getWeekInfoFromKey(wk);
@@ -1012,143 +1001,59 @@ export const StatsTab: React.FC<StatsTabProps> = ({
         {/* Time picker + Compare toggle + Group filter */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 sm:flex-wrap pt-2 border-t border-m3-outline-variant/60">
           {mode === 'week' && (
-            <div className="flex items-center gap-1.5 w-full sm:w-auto">
-              <button
-                type="button"
-                onClick={() => handleShiftWeek(-1)}
-                aria-label="Tuần trước"
-                className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-              </button>
+            <div className="flex items-center w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setTimePicker('week')}
                 aria-haspopup="dialog"
                 aria-label="Chọn tuần"
-                className="flex-1 min-w-0 sm:flex-none min-h-[32px] inline-flex items-center justify-between gap-1.5 rounded-full bg-m3-surface-high hover:bg-m3-surface-highest border border-m3-outline-variant/50 px-3 text-[0.6875rem] font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 sm:max-w-[230px] m3-transition"
+                className="w-full sm:w-auto min-h-[34px] inline-flex items-center justify-between gap-2 rounded-full bg-m3-surface-high hover:bg-m3-surface-highest border border-m3-outline-variant/50 px-3.5 text-xs font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 m3-transition"
               >
-                <span className="truncate tabular-nums">
+                <span className="tabular-nums whitespace-nowrap">
                   {yearWeekOptions.find((w) => w.weekKey === selectedWeekKey)?.label ?? selectedWeekKey}
                 </span>
                 <ChevronDown className="w-3.5 h-3.5 text-m3-on-variant shrink-0" />
-              </button>
-              <button
-                type="button"
-                onClick={() => handleShiftWeek(1)}
-                aria-label="Tuần sau"
-                className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest m3-transition shrink-0"
-              >
-                <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
 
           {mode === 'month' && (
             <div className="flex items-center gap-1.5 w-full sm:w-auto flex-wrap">
-              <div className="inline-flex items-center rounded-full bg-m3-surface-high border border-m3-outline-variant/40 p-0.5 flex-1 sm:flex-none">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (selectedMonth === 1) {
-                      onSelectMonth(12);
-                      onSelectYear(selectedYear - 1);
-                    } else {
-                      onSelectMonth(selectedMonth - 1);
-                    }
-                  }}
-                  aria-label="Tháng trước"
-                  className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTimePicker('month')}
-                  aria-haspopup="dialog"
-                  aria-label="Chọn tháng"
-                  className="flex-1 sm:flex-none min-h-[28px] inline-flex items-center justify-center gap-1 rounded-full px-2.5 text-[0.6875rem] font-semibold text-m3-on-surface hover:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums whitespace-nowrap m3-transition"
-                >
-                  <span>Tháng {selectedMonth}</span>
-                  <ChevronDown className="w-3 h-3 text-m3-on-variant shrink-0" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (selectedMonth === 12) {
-                      onSelectMonth(1);
-                      onSelectYear(selectedYear + 1);
-                    } else {
-                      onSelectMonth(selectedMonth + 1);
-                    }
-                  }}
-                  aria-label="Tháng sau"
-                  className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
-                >
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-              <div className="inline-flex items-center rounded-full bg-m3-surface-high border border-m3-outline-variant/40 p-0.5 flex-1 sm:flex-none">
-                <button
-                  type="button"
-                  onClick={() => onSelectYear(selectedYear - 1)}
-                  aria-label="Năm trước"
-                  className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTimePicker('year')}
-                  aria-haspopup="dialog"
-                  aria-label="Chọn năm"
-                  className="flex-1 sm:flex-none min-h-[28px] inline-flex items-center justify-center gap-1 rounded-full px-2.5 text-[0.6875rem] font-semibold text-m3-on-surface hover:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums whitespace-nowrap m3-transition"
-                >
-                  <span>Năm {selectedYear}</span>
-                  <ChevronDown className="w-3 h-3 text-m3-on-variant shrink-0" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onSelectYear(selectedYear + 1)}
-                  aria-label="Năm sau"
-                  className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
-                >
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setTimePicker('month')}
+                aria-haspopup="dialog"
+                aria-label="Chọn tháng"
+                className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-surface-high hover:bg-m3-surface-highest border border-m3-outline-variant/50 px-3.5 text-xs font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums whitespace-nowrap m3-transition"
+              >
+                <span>Tháng {selectedMonth}</span>
+                <ChevronDown className="w-3.5 h-3.5 text-m3-on-variant shrink-0" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setTimePicker('year')}
+                aria-haspopup="dialog"
+                aria-label="Chọn năm"
+                className="flex-1 sm:flex-none min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-surface-high hover:bg-m3-surface-highest border border-m3-outline-variant/50 px-3.5 text-xs font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums whitespace-nowrap m3-transition"
+              >
+                <span>Năm {selectedYear}</span>
+                <ChevronDown className="w-3.5 h-3.5 text-m3-on-variant shrink-0" />
+              </button>
             </div>
           )}
 
           {mode === 'year' && (
             <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 w-full sm:w-auto">
-              <div className="inline-flex items-center rounded-full bg-m3-surface-high border border-m3-outline-variant/40 p-0.5 w-full sm:w-auto">
-                <button
-                  type="button"
-                  onClick={() => onSelectYear(selectedYear - 1)}
-                  aria-label="Năm trước"
-                  className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTimePicker('year')}
-                  aria-haspopup="dialog"
-                  aria-label="Chọn năm"
-                  className="flex-1 sm:flex-none min-h-[28px] inline-flex items-center justify-center gap-1 rounded-full px-2.5 text-[0.6875rem] font-semibold text-m3-on-surface hover:bg-m3-surface-highest focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums whitespace-nowrap m3-transition"
-                >
-                  <span>Năm {selectedYear}</span>
-                  <ChevronDown className="w-3 h-3 text-m3-on-variant shrink-0" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onSelectYear(selectedYear + 1)}
-                  aria-label="Năm sau"
-                  className="h-7 w-7 inline-flex items-center justify-center rounded-full text-m3-on-surface hover:bg-m3-surface-highest active:scale-95 m3-transition shrink-0"
-                >
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setTimePicker('year')}
+                aria-haspopup="dialog"
+                aria-label="Chọn năm"
+                className="w-full sm:w-auto min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-surface-high hover:bg-m3-surface-highest border border-m3-outline-variant/50 px-3.5 text-xs font-semibold text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40 tabular-nums whitespace-nowrap m3-transition"
+              >
+                <span>Năm {selectedYear}</span>
+                <ChevronDown className="w-3.5 h-3.5 text-m3-on-variant shrink-0" />
+              </button>
               <div className="grid grid-cols-2 sm:inline-flex items-center p-0.5 bg-m3-surface-high rounded-full w-full sm:w-auto">
                 <button
                   type="button"

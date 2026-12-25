@@ -1,6 +1,7 @@
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -1103,6 +1104,58 @@ export interface BatchImportSummary {
   deletedDocs: number;
 }
 
+/**
+ * Clears baptism fields (baptismDate -> '', removes legacy baptismYear / isBaptized)
+ * for every member NOT in `keepMemberIds`, preserving all member profiles and attendance history.
+ */
+export async function clearOldBaptismFieldsCloud(params: {
+  workspaceId: string;
+  uid: string;
+  keepMemberIds: string[];
+  onProgress?: (stage: string) => void;
+}): Promise<number> {
+  const { workspaceId, uid, keepMemberIds, onProgress } = params;
+  const keepSet = new Set(keepMemberIds.map((id) => sanitizeId(id)));
+  const pathBase = `workspaces/${workspaceId}/members`;
+  const CHUNK_SIZE = 400;
+
+  try {
+    onProgress?.('Đang kiểm tra các bản ghi Báp-têm cũ...');
+    const snap = await getDocs(query(collection(db, 'workspaces', workspaceId, 'members'), limit(1000)));
+    const toClear = snap.docs.filter((d) => {
+      if (keepSet.has(d.id)) return false;
+      const v = d.data();
+      const hasDate = typeof v.baptismDate === 'string' && v.baptismDate.trim() !== '';
+      const hasYear = v.baptismYear !== undefined && v.baptismYear !== null && String(v.baptismYear).trim() !== '';
+      const hasFlag = v.isBaptized === true;
+      return hasDate || hasYear || hasFlag;
+    });
+
+    if (toClear.length === 0) return 0;
+
+    for (let i = 0; i < toClear.length; i += CHUNK_SIZE) {
+      const chunk = toClear.slice(i, i + CHUNK_SIZE);
+      onProgress?.(`Đang dọn BT cũ (${Math.min(i + chunk.length, toClear.length)}/${toClear.length})...`);
+      const batch = writeBatch(db);
+      chunk.forEach((d) => {
+        batch.update(doc(db, 'workspaces', workspaceId, 'members', d.id), {
+          baptismDate: '',
+          baptismYear: deleteField(),
+          isBaptized: deleteField(),
+          updatedAt: serverTimestamp(),
+          updatedBy: uid,
+        });
+      });
+      await batch.commit();
+    }
+
+    void markAccessEditedOncePerSession();
+    return toClear.length;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, pathBase);
+  }
+}
+
 export async function batchImportToCloud(params: {
   workspaceId: string;
   uid: string;
@@ -1123,6 +1176,7 @@ export async function batchImportToCloud(params: {
   targetRowCount: number;
   existingAttendance: Record<string, AttendanceWeekDoc>;
   existingTargets: Record<number, TargetYearDoc>;
+  clearUnmatchedBaptism?: boolean;
   onProgress?: (p: BatchImportProgress) => void;
 }): Promise<BatchImportSummary> {
   const {
@@ -1385,6 +1439,18 @@ export async function batchImportToCloud(params: {
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, pathBase);
+  }
+
+  if (params.clearUnmatchedBaptism) {
+    const keepIds = members
+      .filter((m) => sanitizeBaptismDate(m.baptismDate) !== '')
+      .map((m) => m.id);
+    await clearOldBaptismFieldsCloud({
+      workspaceId,
+      uid,
+      keepMemberIds: keepIds,
+      onProgress: (stage) => report(stage),
+    });
   }
 
   completedRows = totalRows;

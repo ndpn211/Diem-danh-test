@@ -110,6 +110,7 @@ function AppContent() {
     saveUserPermission,
     deleteUserPermission,
     importExcelData,
+    clearOldBaptismRecords,
     restoreFromBackup,
   } = useAppData();
 
@@ -1032,6 +1033,7 @@ function AppContent() {
           existingAttendanceCount={Object.keys(store.attendance).length}
           existingTargetsCount={Object.keys(store.targets).length}
           onRunImport={importExcelData}
+          onClearOldBaptism={clearOldBaptismRecords}
           onToast={showToast}
         />
       )}

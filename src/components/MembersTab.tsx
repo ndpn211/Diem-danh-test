@@ -2734,7 +2734,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   {(
                     [
                       { value: 'ALL', label: `Tất cả (${baseFilteredMembers.length})`, tone: 'primary' as const },
-                      { value: 'HAS', label: `Mới báp-têm (${baptismCounts.has})`, tone: 'sky' as const },
                       ...(baptismCounts.inCurrentMonth > 0 || baptismFilter === 'MONTH'
                         ? [{ value: 'MONTH', label: `BT T${filterMonth}/${filterYear} (${baptismCounts.inCurrentMonth})`, tone: 'sky' as const }]
                         : []),

@@ -297,7 +297,12 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   });
   const [baptismFilter, setBaptismFilter] = useState<string>(() => {
     const raw = readMembersUrlParams()?.get('bt');
-    if (raw === 'HAS' || raw === 'NONE' || raw === 'MONTH' || (raw && /^YEAR:\d{4}$/.test(raw))) {
+    if (
+      raw === 'HAS' ||
+      raw === 'NONE' ||
+      raw === 'MONTH' ||
+      (raw && /^(?:YEAR:\d{4}|MONTH:\d{4}-\d{2})$/.test(raw))
+    ) {
       return raw;
     }
     return 'ALL';
@@ -595,7 +600,12 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     else if (monthStatusFilter === 'LEFT') labels.push('Rời đi');
     if (baptismFilter === 'HAS') labels.push('Mới báp-têm');
     else if (baptismFilter === 'NONE') labels.push('Chưa báp-têm');
-    else if (baptismFilter === 'MONTH') labels.push(`BT T${filterMonth}/${filterYear}`);
+    else if (baptismFilter === 'MONTH') labels.push(`BT T${String(filterMonth).padStart(2, '0')}/${filterYear}`);
+    else if (baptismFilter.startsWith('MONTH:')) {
+      const mk = baptismFilter.slice(6);
+      const [y, mo] = mk.split('-');
+      labels.push(y && mo ? `BT T${mo}/${y}` : `BT ${mk}`);
+    }
     else if (baptismFilter.startsWith('YEAR:')) labels.push(`BT ${baptismFilter.slice(5)}`);
     if (nsvFilter === 'YES') labels.push('Đang ở NSV');
     else if (nsvFilter === 'NO') labels.push('Không ở NSV');
@@ -622,12 +632,16 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     let none = 0;
     let inCurrentMonth = 0;
     const yearMap = new Map<string, number>();
+    const byMonthKey = new Map<string, number>();
     for (const m of scopedMembers) {
       const info = baptismInfoByMember.get(m.id);
       if (info?.isBaptized) {
         has += 1;
         if (info.year) {
           yearMap.set(info.year, (yearMap.get(info.year) ?? 0) + 1);
+        }
+        if (info.monthKey) {
+          byMonthKey.set(info.monthKey, (byMonthKey.get(info.monthKey) ?? 0) + 1);
         }
         if (info.monthKey === filterMonthKey) {
           inCurrentMonth += 1;
@@ -637,7 +651,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       }
     }
     const byYear = Array.from(yearMap.entries()).sort((a, b) => b[0].localeCompare(a[0]));
-    return { has, none, inCurrentMonth, byYear };
+    return { has, none, inCurrentMonth, byYear, byMonthKey, yearMap };
   }, [scopedMembers, baptismInfoByMember, filterMonthKey]);
 
   const filteredMembers = useMemo(() => {
@@ -657,6 +671,10 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           if (baptismFilter === 'HAS' && !bInfo?.isBaptized) return false;
           if (baptismFilter === 'NONE' && bInfo?.isBaptized) return false;
           if (baptismFilter === 'MONTH' && !baptizedThisMonth) return false;
+          if (baptismFilter.startsWith('MONTH:')) {
+            const targetMk = baptismFilter.slice(6);
+            if (!bInfo?.isBaptized || bInfo.monthKey !== targetMk) return false;
+          }
           if (baptismFilter.startsWith('YEAR:')) {
             const targetYr = baptismFilter.slice(5);
             if (!bInfo?.isBaptized || bInfo.year !== targetYr) return false;
@@ -2730,39 +2748,76 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 <span className="block text-xs font-semibold text-m3-on-surface">
                   4. Báp-têm
                 </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {(
-                    [
-                      { value: 'ALL', label: `Tất cả (${baseFilteredMembers.length})`, tone: 'primary' as const },
-                      ...(baptismCounts.inCurrentMonth > 0 || baptismFilter === 'MONTH'
-                        ? [{ value: 'MONTH', label: `BT T${filterMonth}/${filterYear} (${baptismCounts.inCurrentMonth})`, tone: 'sky' as const }]
-                        : []),
-                      ...baptismCounts.byYear.map(([yr, cnt]) => ({
-                        value: `YEAR:${yr}`,
-                        label: `BT ${yr} (${cnt})`,
-                        tone: 'sky' as const,
-                      })),
-                    ]
-                  ).map((opt) => {
-                    const active = baptismFilter === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => setBaptismFilter(opt.value)}
-                        className={`min-h-[32px] px-3 rounded-full text-xs whitespace-nowrap touch-manipulation active:scale-[0.98] m3-transition ${
-                          active
-                            ? opt.tone === 'sky'
+                {(() => {
+                  const yearStr = String(filterYear);
+                  const yearCount = baptismCounts.yearMap.get(yearStr) ?? 0;
+                  const yearValue = `YEAR:${yearStr}`;
+                  return (
+                    <>
+                      {/* Row 1: Tất cả + BT {year} */}
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setBaptismFilter('ALL')}
+                          className={`min-h-[32px] px-3 rounded-full text-xs whitespace-nowrap touch-manipulation active:scale-[0.98] m3-transition ${
+                            baptismFilter === 'ALL'
+                              ? 'bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/35 font-semibold'
+                              : 'bg-m3-surface-high text-m3-on-variant font-medium hover:text-m3-on-surface active:bg-m3-surface-highest'
+                          }`}
+                        >
+                          Tất cả ({baseFilteredMembers.length})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setBaptismFilter((prev) => (prev === yearValue ? 'ALL' : yearValue))
+                          }
+                          className={`min-h-[32px] px-3 rounded-full text-xs whitespace-nowrap touch-manipulation active:scale-[0.98] m3-transition tabular-nums ${
+                            baptismFilter === yearValue
                               ? 'bg-sky-50 text-sky-900 border border-sky-300 dark:bg-sky-950/50 dark:text-sky-200 dark:border-sky-700 font-semibold'
-                              : 'bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/35 font-semibold'
-                            : 'bg-m3-surface-high text-m3-on-variant font-medium hover:text-m3-on-surface active:bg-m3-surface-highest'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                              : yearCount > 0
+                              ? 'bg-m3-surface-high text-m3-on-surface font-medium hover:text-sky-800 dark:hover:text-sky-200 active:bg-m3-surface-highest'
+                              : 'bg-m3-surface-high text-m3-on-variant font-normal opacity-50 hover:opacity-80 active:bg-m3-surface-highest'
+                          }`}
+                        >
+                          BT {yearStr} ({yearCount})
+                        </button>
+                      </div>
+
+                      {/* Row 2: 12-month grid T01–T12 */}
+                      <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5 min-w-0">
+                        {Array.from({ length: 12 }, (_, idx) => {
+                          const mm = String(idx + 1).padStart(2, '0');
+                          const mk = `${yearStr}-${mm}`;
+                          const val = `MONTH:${mk}`;
+                          const count = baptismCounts.byMonthKey.get(mk) ?? 0;
+                          const active =
+                            baptismFilter === val ||
+                            (baptismFilter === 'MONTH' && mk === filterMonthKey);
+                          return (
+                            <button
+                              key={mk}
+                              type="button"
+                              onClick={() =>
+                                setBaptismFilter((prev) => (prev === val ? 'ALL' : val))
+                              }
+                              title={`Lọc thành viên báp-têm Tháng ${mm}/${yearStr} (${count} người)`}
+                              className={`min-h-[32px] px-2 rounded-full text-xs whitespace-nowrap touch-manipulation active:scale-[0.98] m3-transition tabular-nums text-center ${
+                                active
+                                  ? 'bg-sky-50 text-sky-900 border border-sky-300 dark:bg-sky-950/50 dark:text-sky-200 dark:border-sky-700 font-semibold'
+                                  : count > 0
+                                  ? 'bg-m3-surface-high text-m3-on-surface font-medium hover:text-sky-800 dark:hover:text-sky-200 active:bg-m3-surface-highest'
+                                  : 'bg-m3-surface-high text-m3-on-variant font-normal opacity-50 hover:opacity-80 active:bg-m3-surface-highest'
+                              }`}
+                            >
+                              T{mm} ({count})
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
 
               {canReviewDuplicates && (

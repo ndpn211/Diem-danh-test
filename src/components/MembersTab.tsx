@@ -1308,36 +1308,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 Tất cả ({baseFilteredMembers.length})
               </button>
             </div>
-            <button
-              type="button"
-              onClick={() =>
-                setBaptismFilter((prev) =>
-                  prev === 'HAS' || prev.startsWith('YEAR:') ? 'ALL' : 'HAS'
-                )
-              }
-              className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition whitespace-nowrap shrink-0 ${
-                baptismFilter === 'HAS' || baptismFilter.startsWith('YEAR:')
-                  ? 'bg-sky-600 text-white'
-                  : 'bg-sky-50 text-sky-800 border border-sky-200 dark:bg-sky-950/40 dark:text-sky-200 dark:border-sky-800/70'
-              }`}
-              title="Bấm để lọc thành viên đã báp-têm (bấm lại để bỏ lọc)"
-            >
-              BT ({baptismCounts.has})
-            </button>
-            {(baptismCounts.inCurrentMonth > 0 || baptismFilter === 'MONTH') && (
-              <button
-                type="button"
-                onClick={() => setBaptismFilter((prev) => (prev === 'MONTH' ? 'ALL' : 'MONTH'))}
-                className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold m3-transition whitespace-nowrap shrink-0 ${
-                  baptismFilter === 'MONTH'
-                    ? 'bg-sky-600 text-white'
-                    : 'bg-sky-50 text-sky-800 border border-sky-200 dark:bg-sky-950/40 dark:text-sky-200 dark:border-sky-800/70'
-                }`}
-                title={`Bấm để lọc thành viên báp-têm Tháng ${filterMonth}/${filterYear}`}
-              >
-                BT T{filterMonth}/{filterYear} ({baptismCounts.inCurrentMonth})
-              </button>
-            )}
             {duplicateIndex.size > 0 && (
               <button
                 type="button"

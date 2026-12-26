@@ -279,18 +279,10 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
       iconWrapClass: 'bg-m3-primary-container text-m3-on-primary-container',
     },
     {
-      scope: 'students',
-      title: 'Nhà sinh viên khu vực',
-      description:
-        'Danh sách tất cả thành viên đang ở Nhà Sinh Viên tại 3 PN kèm số liệu thực hiện các nội dung (loại trừ người đã rời đi).',
-      icon: Home,
-      iconWrapClass: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
-    },
-    {
       scope: 'students_plus_dorm',
       title: 'Sinh viên khu vực',
       description:
-        'Danh sách gộp người đang ở NSV + sinh viên các độ tuổi bên ngoài tại 3 PN kèm số liệu thực hiện các nội dung (không đếm trùng, loại trừ người đã rời đi).',
+        'Chọn tháng/năm để xuất danh sách gộp người đang ở NSV + sinh viên các độ tuổi bên ngoài tại 3 PN kèm số liệu thực hiện các nội dung (không đếm trùng, loại trừ người đã rời đi).',
       icon: GraduationCap,
       iconWrapClass: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
     },
@@ -647,7 +639,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                           type="button"
                           disabled={isExportDisabled}
                           onClick={() => {
-                            if (item.scope === 'students') {
+                            if (item.scope === 'students_plus_dorm') {
                               setWestDormModalOpen(true);
                             } else {
                               void handleExportExcel(item.scope, item.title);
@@ -710,7 +702,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
         onToast={onToast}
       />
 
-      {/* STT 9: West Region Dorm Students Export Modal (choose month & year) */}
+      {/* STT 9: West Region Students Export Modal (choose month & year) */}
       <WestDormExportModal
         open={westDormModalOpen}
         onClose={() => setWestDormModalOpen(false)}

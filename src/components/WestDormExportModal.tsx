@@ -4,7 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FileSpreadsheet,
-  Home,
+  GraduationCap,
   Loader2,
   X,
 } from 'lucide-react';
@@ -60,18 +60,27 @@ export const WestDormExportModal: React.FC<WestDormExportModalProps> = ({
     });
   }, [snapshots, year, month]);
 
-  const roomCounts = useMemo(() => {
-    if (!modalReport) return [];
+  const counts = useMemo(() => {
+    if (!modalReport) return { total: 0, dorm: 0, outside: 0, rooms: [] as Array<{ workspaceId: string; label: string; count: number }> };
     const map = new Map<string, number>();
     modalReport.rooms.forEach((r) => map.set(r.workspaceId, 0));
-    modalReport.dormStudentDetails.forEach((d) => {
+    let dorm = 0;
+    let outside = 0;
+    modalReport.combinedStudentDormDetails.forEach((d) => {
       map.set(d.workspaceId, (map.get(d.workspaceId) ?? 0) + 1);
+      if (d.inDorm) dorm += 1;
+      else outside += 1;
     });
-    return modalReport.rooms.map((r) => ({
-      workspaceId: r.workspaceId,
-      label: r.workspaceName,
-      count: map.get(r.workspaceId) ?? 0,
-    }));
+    return {
+      total: modalReport.combinedStudentDormDetails.length,
+      dorm,
+      outside,
+      rooms: modalReport.rooms.map((r) => ({
+        workspaceId: r.workspaceId,
+        label: r.workspaceName,
+        count: map.get(r.workspaceId) ?? 0,
+      })),
+    };
   }, [modalReport]);
 
   if (!open) return null;
@@ -113,19 +122,19 @@ export const WestDormExportModal: React.FC<WestDormExportModalProps> = ({
 
   const mm = String(month).padStart(2, '0');
   const fileNamePreview = modalReport
-    ? `BaoCao_Nha_Sinh_Vien_Khu_Vuc_${modalReport.filePeriodSlug}.xlsx`
-    : `BaoCao_Nha_Sinh_Vien_Khu_Vuc_${year}-${mm}.xlsx`;
+    ? `BaoCao_Sinh_Vien_Khu_Vuc_${modalReport.filePeriodSlug}.xlsx`
+    : `BaoCao_Sinh_Vien_Khu_Vuc_${year}-${mm}.xlsx`;
 
   const handleDownload = async () => {
     if (!modalReport || exporting) return;
     setExporting(true);
     try {
-      const savedName = await exportWestRegionScopedExcel(modalReport, 'students');
-      onToast(`Đã xuất Excel "${savedName}" (Nhà sinh viên khu vực).`);
+      const savedName = await exportWestRegionScopedExcel(modalReport, 'students_plus_dorm');
+      onToast(`Đã xuất Excel "${savedName}" (Sinh viên khu vực).`);
       onClose();
     } catch (err) {
-      console.error('Export west dorm excel failed:', err);
-      onToast('Không thể xuất file Excel Nhà sinh viên khu vực. Vui lòng thử lại.', 'error');
+      console.error('Export west student excel failed:', err);
+      onToast('Không thể xuất file Excel Sinh viên khu vực. Vui lòng thử lại.', 'error');
     } finally {
       setExporting(false);
     }
@@ -139,19 +148,19 @@ export const WestDormExportModal: React.FC<WestDormExportModalProps> = ({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Xuất Excel Nhà sinh viên khu vực"
+        aria-label="Xuất Excel Sinh viên khu vực"
         className="w-[95vw] sm:w-full sm:max-w-lg bg-m3-surface-low text-m3-on-surface rounded-3xl shadow-xl max-h-[85dvh] flex flex-col overflow-hidden m3-transition"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="px-5 sm:px-6 py-4 border-b border-m3-outline-variant/50 flex items-center justify-between gap-2.5 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-sky-500/15 text-sky-700 dark:text-sky-300 flex items-center justify-center shrink-0">
-              <Home className="w-5 h-5" />
+            <div className="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0">
+              <GraduationCap className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <h3 className="text-sm sm:text-base font-bold text-m3-on-surface truncate">
-                Nhà sinh viên khu vực
+                Sinh viên khu vực
               </h3>
               <p className="text-[0.65rem] sm:text-xs text-m3-on-surface-variant truncate">
                 3 Phòng Nhóm · Xuất Excel (.xlsx)
@@ -250,29 +259,42 @@ export const WestDormExportModal: React.FC<WestDormExportModalProps> = ({
           </div>
 
           {/* Summary */}
-          <div className="rounded-2xl bg-m3-surface p-3.5 space-y-2">
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-m3-on-surface">
-                Tổng NSV khu vực (Tháng {month}/{year}):
-              </span>
-              <span className="font-bold text-m3-primary tabular-nums">
-                {modalReport ? `${modalReport.dormStudentDetails.length} người` : '—'}
-              </span>
+          <div className="rounded-2xl bg-m3-surface p-3.5 space-y-2.5">
+            <div className="text-xs font-semibold text-m3-on-surface">
+              Tổng hợp khu vực (Tháng {month}/{year}):
             </div>
-            {roomCounts.length > 0 && (
-              <div className="grid grid-cols-3 gap-2 text-center">
-                {roomCounts.map((r) => (
-                  <div
-                    key={r.workspaceId}
-                    className="flex flex-col justify-between rounded-2xl bg-m3-surface-low py-2 px-1.5 min-h-[60px]"
-                  >
-                    <div className="flex-1 flex items-center justify-center text-[0.625rem] text-m3-on-surface-variant leading-tight">
-                      {r.label}
-                    </div>
-                    <div className="text-sm font-bold text-m3-on-surface tabular-nums mt-1">
-                      {r.count}
-                    </div>
-                  </div>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="flex flex-col justify-between rounded-2xl bg-m3-surface-low py-2 px-1.5 min-h-[60px]">
+                <div className="flex-1 flex items-center justify-center text-[0.625rem] text-m3-on-surface-variant leading-tight">
+                  Tổng NSV + SV
+                </div>
+                <div className="text-sm font-bold text-m3-tertiary tabular-nums mt-1">
+                  {modalReport ? counts.total : '—'}
+                </div>
+              </div>
+              <div className="flex flex-col justify-between rounded-2xl bg-m3-surface-low py-2 px-1.5 min-h-[60px]">
+                <div className="flex-1 flex items-center justify-center text-[0.625rem] text-m3-on-surface-variant leading-tight">
+                  Đang ở NSV
+                </div>
+                <div className="text-sm font-bold text-m3-primary tabular-nums mt-1">
+                  {modalReport ? counts.dorm : '—'}
+                </div>
+              </div>
+              <div className="flex flex-col justify-between rounded-2xl bg-m3-surface-low py-2 px-1.5 min-h-[60px]">
+                <div className="flex-1 flex items-center justify-center text-[0.625rem] text-m3-on-surface-variant leading-tight">
+                  SV ngoài NSV
+                </div>
+                <div className="text-sm font-bold text-m3-on-surface tabular-nums mt-1">
+                  {modalReport ? counts.outside : '—'}
+                </div>
+              </div>
+            </div>
+            {counts.rooms.length > 0 && (
+              <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[0.65rem] text-m3-on-surface-variant">
+                {counts.rooms.map((r) => (
+                  <span key={r.workspaceId} className="whitespace-nowrap">
+                    {r.label}: <strong className="text-m3-on-surface tabular-nums">{r.count}</strong>
+                  </span>
                 ))}
               </div>
             )}

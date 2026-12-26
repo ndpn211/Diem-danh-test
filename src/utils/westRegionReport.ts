@@ -1,6 +1,16 @@
 import ExcelJS from 'exceljs';
 import { WorkspaceReportSnapshot } from '../services/dataService';
-import { getChurchReportMembers, isAttending, isInStudentDorm, MeetingKey, MEETINGS, Member, WorkspaceId } from '../types';
+import {
+  getChurchReportMembers,
+  isAttending,
+  isExcludedInactiveGroup,
+  isInStudentDorm,
+  MeetingKey,
+  MEETINGS,
+  Member,
+  WorkspaceId,
+} from '../types';
+import { getMemberStatusForMonth, makeMonthKey } from './memberTurnover';
 import {
   formatDateVN,
   getQuarterLabel,
@@ -267,6 +277,13 @@ export function computeWestRegionReport(params: {
   }));
   const weeksInPeriod = getWeeksForPeriod(mode, year, month, quarter);
 
+  const monthKey = mode === 'month' ? makeMonthKey(year, month) : null;
+  const isMemberActiveForReport = (m: Member): boolean => {
+    if (m.isActive === false || isExcludedInactiveGroup(m.group)) return false;
+    if (monthKey) return getMemberStatusForMonth(m, monthKey) !== 'left';
+    return m.membershipStatus !== 'left';
+  };
+
   const rooms: WorkspacePeriodSummary[] = snapshots.map((snap) => {
     const officialIds = new Set(snap.members.map((m) => m.id));
     const activeMembers = snap.members.filter((m) => m.isActive !== false);
@@ -298,10 +315,14 @@ export function computeWestRegionReport(params: {
     );
 
     // Combined: SV ở ngoài (active, category SV1–SV6, not in dorm) + NSV (active, inStudentDorm) — deduplicated & excluding inactive/left
-    const combinedSvDormActive = snap.members.filter(isCombinedStudentOrDormMember);
-    const outsideStudentsCount = snap.members.filter(isOutsideStudentMember).length;
+    const combinedSvDormActive = snap.members.filter(
+      (m) => isMemberActiveForReport(m) && (isStudentCategory(m) || isInStudentDorm(m))
+    );
+    const outsideStudentsCount = snap.members.filter(
+      (m) => isMemberActiveForReport(m) && isStudentCategory(m) && !isInStudentDorm(m)
+    ).length;
     const dormMembersCount = snap.members.filter(
-      (m) => m.isActive !== false && m.membershipStatus !== 'left' && isInStudentDorm(m)
+      (m) => isMemberActiveForReport(m) && isInStudentDorm(m)
     ).length;
     const combinedSvDormIds = new Set(combinedSvDormActive.map((m) => m.id));
     const combinedSvDormBaptisms = combinedSvDormActive.filter((m) =>
@@ -603,9 +624,11 @@ export function computeWestRegionReport(params: {
   };
 
   const dormStudentDetails = buildMemberDetails(
-    (m) => m.isActive !== false && m.membershipStatus !== 'left' && isInStudentDorm(m)
+    (m) => isMemberActiveForReport(m) && isInStudentDorm(m)
   );
-  const combinedStudentDormDetails = buildMemberDetails(isCombinedStudentOrDormMember);
+  const combinedStudentDormDetails = buildMemberDetails(
+    (m) => isMemberActiveForReport(m) && (isStudentCategory(m) || isInStudentDorm(m))
+  );
 
   return {
     mode,
@@ -1554,7 +1577,7 @@ export async function exportWestRegionScopedExcel(
           st.workspaceName,
           st.group,
           st.category,
-          ...(isCombined ? [st.inDorm ? 'Có' : 'Không'] : []),
+          ...(isCombined ? [st.inDorm ? 'Có' : ''] : []),
           st.baptismDate ? formatDateVN(st.baptismDate) : '—',
           ...MEETINGS.map((m) => st.meetingCounts[m.key] ?? 0),
           st.totalVisits,

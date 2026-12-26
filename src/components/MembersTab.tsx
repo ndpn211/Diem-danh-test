@@ -517,7 +517,9 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     for (const m of baseFilteredMembers) {
       const g = (m.group || '').trim();
       if (!g || /^chưa (?:phân|có) tổ$/i.test(g)) noGroup += 1;
-      if (typeof m.inStudentDorm !== 'boolean') noNsv += 1;
+      if (/^SV[1-6]$/i.test((m.category || '').trim()) && typeof m.inStudentDorm !== 'boolean') {
+        noNsv += 1;
+      }
       if (isStarAuxiliaryMember(m)) {
         starCount += 1;
       } else if (getMemberStatusForMonth(m, filterMonthKey) === 'left') {
@@ -763,12 +765,12 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         }
 
         if (nsvFilter === 'YES' && !isInStudentDorm(m)) return false;
-        if (nsvFilter === 'NO' && isInStudentDorm(m)) return false;
+        if (nsvFilter === 'NO' && (!/^SV[1-6]$/i.test((m.category || '').trim()) || isInStudentDorm(m))) return false;
         if (missingFilter === 'NO_GROUP') {
           const g = (m.group || '').trim();
           if (g && !/^chưa (?:phân|có) tổ$/i.test(g)) return false;
         } else if (missingFilter === 'NO_NSV') {
-          if (typeof m.inStudentDorm === 'boolean') return false;
+          if (!/^SV[1-6]$/i.test((m.category || '').trim()) || typeof m.inStudentDorm === 'boolean') return false;
         }
         if (dupOnly && !duplicateIndex.has(m.id)) return false;
 

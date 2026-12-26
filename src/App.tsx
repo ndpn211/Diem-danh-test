@@ -441,7 +441,7 @@ function AppContent() {
       >
         {/* M3 Top App Bar (compact tonal translucent header, rounded-full action pills) */}
         <header className="print-hidden sticky top-0 z-20 bg-m3-bg/92 backdrop-blur-md border-b border-m3-outline-variant/40 pt-safe m3-transition">
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 min-h-[52px] md:min-h-[62px] flex items-center justify-between gap-2 min-w-0">
+          <div className="max-w-[1440px] mx-auto pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:px-6 min-h-[52px] md:min-h-[60px] flex items-center justify-between gap-2 min-w-0">
             <div className="flex items-center gap-2 min-w-0 flex-1">
               {canAccessTabs && !isPasscodeViewer && allowedWorkspaces.length > 1 ? (
                 <>
@@ -582,7 +582,7 @@ function AppContent() {
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 min-w-0 max-w-[1440px] w-full mx-auto px-2.5 sm:px-6 pt-2 sm:pt-3 pb-28 md:pb-12 overflow-x-hidden">
+        <main className="flex-1 min-w-0 max-w-[1440px] w-full mx-auto pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] sm:px-6 pt-2.5 sm:pt-3.5 pb-28 md:pb-12 overflow-x-clip">
           {syncStatus.error && (
             <div
               role="alert"

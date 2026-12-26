@@ -929,9 +929,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4 min-w-0 max-w-full overflow-x-clip">
       {/* 1. Control Bar */}
-      <div className="print-hidden bg-m3-surface-low rounded-2xl p-2.5 sm:p-3.5 space-y-2 sm:space-y-2.5 m3-transition">
+      <div className="print-hidden bg-m3-surface-low rounded-2xl p-2.5 sm:p-3.5 space-y-2 sm:space-y-2.5 border border-m3-outline-variant/45 m3-transition min-w-0 max-w-full overflow-x-clip">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-2.5">
           {/* 3-mode switch: Theo Tuần | Theo Tháng | Theo Năm */}
           <div

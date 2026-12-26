@@ -410,8 +410,8 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="bg-m3-surface-low rounded-2xl p-2.5 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-2.5 m3-transition">
+    <div className="space-y-3 sm:space-y-4 min-w-0 max-w-full overflow-x-clip">
+      <div className="bg-m3-surface-low rounded-2xl p-2.5 sm:p-3.5 border border-m3-outline-variant/45 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-2.5 m3-transition min-w-0 max-w-full overflow-x-clip">
         <div className="flex items-center gap-1.5">
           <span className="text-[0.65rem] font-semibold text-m3-on-variant shrink-0">Năm cài đặt:</span>
           <button
@@ -497,7 +497,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
       )}
 
       {/* Metrics Form */}
-      <div className="bg-m3-surface-low rounded-2xl overflow-hidden m3-transition">
+      <div className="bg-m3-surface-low rounded-2xl border border-m3-outline-variant/45 overflow-hidden m3-transition min-w-0 max-w-full">
         <div className="px-4 py-3 border-b border-m3-outline-variant/60 bg-m3-surface">
           <h2 className="text-xs sm:text-sm font-semibold text-m3-on-surface leading-tight">
             Mục tiêu tổng — Năm {selectedYear}

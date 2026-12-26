@@ -355,9 +355,9 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
   const isExportDisabled = !report || loading || Boolean(busyKey);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4 min-w-0 max-w-full overflow-x-clip">
       {/* Section 1: All Active Workspace Exports (STT 1 → 7) */}
-      <section className="bg-m3-surface-low rounded-2xl overflow-hidden m3-transition">
+      <section className="bg-m3-surface-low rounded-2xl border border-m3-outline-variant/45 overflow-hidden m3-transition min-w-0 max-w-full">
         <div className="px-4 sm:px-5 py-3.5 border-b border-m3-outline-variant/50 flex items-center justify-between gap-2">
           <div className="min-w-0">
             <h2 className="text-sm sm:text-base font-bold text-m3-on-surface leading-tight">
@@ -430,7 +430,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
       </div>
 
       {/* Section 2: West Region 3-Room Combined Reports (STT 8 → 9) */}
-      <section className="bg-m3-surface-low rounded-2xl overflow-hidden m3-transition">
+      <section className="bg-m3-surface-low rounded-2xl border border-m3-outline-variant/45 overflow-hidden m3-transition min-w-0 max-w-full">
         <div className="px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-m3-outline-variant/50 flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl sm:rounded-2xl bg-m3-primary-container text-m3-on-primary-container flex items-center justify-center shrink-0">

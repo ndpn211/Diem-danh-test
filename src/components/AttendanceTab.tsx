@@ -363,9 +363,9 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   }, [targets, weekInfo.year, weekInfo.month, groupFilter, officialMeetingTotals]);
 
   return (
-    <div className="space-y-2.5 sm:space-y-4 min-w-0 max-w-full overflow-x-clip">
+    <div className="space-y-3 sm:space-y-4 min-w-0 max-w-full overflow-x-clip">
       {/* Toolbar: Mode Tuần/Tháng + Date picker */}
-      <div className="bg-m3-surface-low rounded-xl sm:rounded-2xl p-2 sm:p-4 space-y-2 sm:space-y-3 border border-m3-outline-variant/40 m3-transition min-w-0 max-w-full overflow-x-clip">
+      <div className="bg-m3-surface-low rounded-2xl p-2.5 sm:p-3.5 space-y-2 sm:space-y-2.5 border border-m3-outline-variant/45 m3-transition min-w-0 max-w-full overflow-x-clip">
         <div
           className={`w-full min-w-0 max-w-full ${
             viewMode === 'week'

@@ -217,7 +217,7 @@
   scrollbar-width: none;
 }
 
-/* Orientation-aware responsive card grids for mobile & desktop */
+/* Orientation- & viewport-aware responsive card grids for mobile, tablet & desktop */
 .attendance-card-grid {
   display: grid;
   grid-template-columns: repeat(1, minmax(0, 1fr));
@@ -228,7 +228,17 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-@media (orientation: landscape) {
+@media (min-width: 640px) {
+  .attendance-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .members-card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (orientation: landscape) and (min-width: 560px) {
   .attendance-card-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

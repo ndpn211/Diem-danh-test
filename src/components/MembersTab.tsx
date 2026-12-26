@@ -1189,9 +1189,9 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   };
 
   return (
-    <div className="space-y-4 min-w-0 max-w-full overflow-x-clip">
+    <div className="space-y-3 sm:space-y-4 min-w-0 max-w-full overflow-x-clip">
       {/* Toolbar */}
-      <div className="bg-m3-surface-low rounded-2xl p-2 sm:p-3 space-y-2 m3-transition min-w-0 overflow-hidden">
+      <div className="bg-m3-surface-low rounded-2xl p-2.5 sm:p-3.5 space-y-2 sm:space-y-2.5 border border-m3-outline-variant/45 m3-transition min-w-0 max-w-full overflow-x-clip">
         {/* Row 1: Month Stepper + Search + Bộ lọc (+ desktop Add) */}
         <div className="flex items-center gap-1.5 w-full min-w-0">
           <div className="inline-flex items-center rounded-full bg-m3-surface-high p-0.5 shrink-0">

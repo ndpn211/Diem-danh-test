@@ -519,7 +519,7 @@ export async function exportStudentAttendanceExcel(params: {
   });
 
   const mm = String(month).padStart(2, '0');
-  return downloadWorkbook(wb, `ChuyenCan_NSV_SV_${workspaceSlug}_${year}-${mm}.xlsx`);
+  return downloadWorkbook(wb, `SinhVienPhongNhom_${workspaceSlug}_${year}-${mm}.xlsx`);
 }
 
 /** Mục 6 — Xuất Excel Mục tiêu năm & thực hiện TB cả phòng nhóm. */

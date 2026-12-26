@@ -190,11 +190,13 @@ export function getChurchReportMembers<
 }
 
 /**
- * Returns true if the member has the explicit Nhà Sinh Viên (NSV) label (`inStudentDorm === true`),
- * including both students and working adults. SV1–SV6 members without the flag count as outside students.
+ * Returns true if the member lives in Nhà Sinh Viên (NSV), including both students and working adults.
+ * Respects explicit boolean values (`true` = NSV, `false` = outside); falls back to SV1–SV6 only for
+ * legacy records where `inStudentDorm` has not been saved yet (`undefined`).
  */
 export function isInStudentDorm(m: Pick<Member, 'inStudentDorm' | 'category'>): boolean {
-  return m.inStudentDorm === true;
+  if (typeof m.inStudentDorm === 'boolean') return m.inStudentDorm;
+  return /^SV[1-6]$/i.test((m.category || '').trim());
 }
 
 export interface AttendanceWeekDoc {

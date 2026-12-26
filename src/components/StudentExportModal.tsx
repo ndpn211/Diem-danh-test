@@ -113,7 +113,7 @@ export const StudentExportModal: React.FC<StudentExportModalProps> = ({
   };
 
   const mm = String(month).padStart(2, '0');
-  const fileNamePreview = `ChuyenCan_NSV_SV_${workspaceSlug}_${year}-${mm}.xlsx`;
+  const fileNamePreview = `SinhVienPhongNhom_${workspaceSlug}_${year}-${mm}.xlsx`;
 
   const handleDownload = async () => {
     setExporting(true);

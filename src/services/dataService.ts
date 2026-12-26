@@ -1170,6 +1170,9 @@ export async function batchImportToCloud(params: {
     phone: string;
     note: string;
     isActive: boolean;
+    inStudentDorm?: boolean;
+    isStarUnlisted?: boolean;
+    membershipStatus?: Member['membershipStatus'];
   }>;
   attendanceWeeks: AttendanceWeekDoc[];
   attendanceRowCount: number;
@@ -1315,6 +1318,9 @@ export async function batchImportToCloud(params: {
       phone: clip(m.phone, 24),
       note: clip(m.note, 300),
       isActive: m.isActive !== false,
+      ...(typeof m.inStudentDorm === 'boolean' ? { inStudentDorm: m.inStudentDorm } : {}),
+      ...(typeof m.isStarUnlisted === 'boolean' ? { isStarUnlisted: m.isStarUnlisted } : {}),
+      ...(m.membershipStatus ? { membershipStatus: m.membershipStatus } : {}),
       updatedAt: serverTimestamp(),
       updatedBy: uid,
     };

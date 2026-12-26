@@ -35,8 +35,12 @@ export interface ParsedMemberRow {
   phone: string;
   note: string;
   isActive: boolean;
-  /** True when marked "*" (Ấu nhi / Thiếu nhi / Thiếu niên chưa BT). */
+  /** True when the member currently lives in Nhà Sinh Viên (NSV). */
+  inStudentDorm?: boolean;
+  /** True when marked "*" / Thành viên phụ (excluded from official totals and church reports). */
   isStarUnlisted?: boolean;
+  /** Current membership status ('active' | 'new_transfer' | 'left'). */
+  membershipStatus?: Member['membershipStatus'];
 }
 
 export interface ParsedAttendanceRow {
@@ -374,22 +378,39 @@ export async function downloadExcelTemplate(): Promise<void> {
   const wb = XLSX.utils.book_new();
   const sampleWeek = getTodayWeekKey();
 
-  // Sheet 1: ThanhVien
+  // Sheet 1: ThanhVien (đầy đủ tất cả trường thông tin mà app đọc hiểu)
   const membersAoA: (string | number)[][] = [
-    ['Họ tên', 'Nhóm/Phân loại', 'Tổ', 'Ngày báp-têm', 'Số điện thoại', 'Ghi chú'],
-    ['Nguyễn Minh Khôi', 'Gia đình trẻ', 'Tổ 1', '2021-05-16', '0903123456', 'Phụ trách tổ 1'],
-    ['Trần Thảo Vy', 'SV2', 'Tổ 2', '2024-08-18', '0918456789', 'ĐH Kinh tế'],
-    ['Lê Quốc Bảo', 'Thiếu niên', 'Tổ 1', '', '0932987654', 'Học sinh lớp 11'],
-    ['Phạm Văn Hùng', 'Trung lão', 'Tổ 3', '2018-03-10', '0909112233', 'Nhóm tư gia tối thứ 5'],
+    [
+      'ID',
+      'Họ tên',
+      'Nhóm/Phân loại',
+      'Tổ',
+      'Ở NSV',
+      'Thành viên phụ',
+      'Trạng thái',
+      'Ngày báp-têm',
+      'Số điện thoại',
+      'Ghi chú',
+      'Thường xuyên',
+    ],
+    ['', 'Nguyễn Minh Khôi', 'Gia đình trẻ', 'Tổ 1', 'Không', 'Không', 'Đang sinh hoạt', '2021-05-16', '0903123456', 'Phụ trách tổ 1', 'Có'],
+    ['', 'Trần Thảo Vy', 'SV2', 'Tổ 2', 'Có', 'Không', 'Đang sinh hoạt', '2024-08-18', '0918456789', 'ĐH Kinh tế', 'Có'],
+    ['', 'Lê Quốc Bảo', 'Thiếu niên', 'Tổ 1', 'Không', 'Có', 'Mới chuyển vào', '', '0932987654', 'Học sinh lớp 11 (TV phụ *)', 'Có'],
+    ['', 'Phạm Văn Hùng', 'TN đi làm', 'Tổ 3', 'Có', 'Không', 'Đang sinh hoạt', '2018-03-10', '0909112233', 'Người đi làm ở NSV', 'Có'],
   ];
   const wsMembers = XLSX.utils.aoa_to_sheet(membersAoA);
   wsMembers['!cols'] = [
+    { wch: 12 },
     { wch: 24 },
     { wch: 18 },
     { wch: 12 },
+    { wch: 10 },
+    { wch: 16 },
+    { wch: 18 },
     { wch: 15 },
     { wch: 16 },
     { wch: 30 },
+    { wch: 14 },
   ];
   XLSX.utils.book_append_sheet(wb, wsMembers, 'ThanhVien');
 
@@ -448,7 +469,29 @@ export async function downloadExcelTemplate(): Promise<void> {
   wsTargets['!cols'] = [{ wch: 10 }, { wch: 24 }, { wch: 16 }, { wch: 16 }];
   XLSX.utils.book_append_sheet(wb, wsTargets, 'MucTieu');
 
-  XLSX.writeFile(wb, 'Mau_NhapDuLieu_DiemDanhTanPhu.xlsx');
+  // Sheet 4: HuongDan (app tự bỏ qua sheet này khi nhập)
+  const guideAoA: (string | number)[][] = [
+    ['Sheet', 'Cột', 'Bắt buộc', 'Giá trị hợp lệ / Ghi chú'],
+    ['ThanhVien', 'ID', 'Không', 'Để trống khi thêm mới. Điền ID cũ nếu muốn cập nhật đúng người khi trùng tên.'],
+    ['ThanhVien', 'Họ tên', 'Có', 'Họ và tên đầy đủ của thành viên.'],
+    ['ThanhVien', 'Nhóm/Phân loại', 'Không', 'Thiếu niên, SV1..SV6, TN đi làm, Gia đình trẻ, Trung lão, Mới, Thành viên phụ.'],
+    ['ThanhVien', 'Tổ', 'Không', 'Ví dụ: Tổ 1, Tổ 2, Tổ 3... Nếu để trống sẽ giữ tổ cũ hoặc gán "Chưa phân tổ".'],
+    ['ThanhVien', 'Ở NSV', 'Không', 'Có / Không (hoặc 1 / 0). Để trống nếu không muốn thay đổi.'],
+    ['ThanhVien', 'Thành viên phụ', 'Không', 'Có / Không (hoặc 1 / 0 / *). Thành viên phụ sẽ không cộng vào báo cáo Hội Thánh.'],
+    ['ThanhVien', 'Trạng thái', 'Không', 'Đang sinh hoạt | Mới chuyển vào | Rời đi.'],
+    ['ThanhVien', 'Ngày báp-têm', 'Không', 'Định dạng YYYY-MM-DD (vd: 2024-08-18) hoặc DD/MM/YYYY (vd: 18/08/2024).'],
+    ['ThanhVien', 'Số điện thoại', 'Không', 'Tối đa 24 ký tự.'],
+    ['ThanhVien', 'Ghi chú', 'Không', 'Tối đa 300 ký tự.'],
+    ['ThanhVien', 'Thường xuyên', 'Không', 'Có / Không (hoặc 1 / 0). Mặc định là Có.'],
+    ['DiemDanh', 'Ngày/Tuần', 'Có', 'Dạng 2026-W52 hoặc DD/MM/YYYY (vd: 20/12/2026).'],
+    ['DiemDanh', '7 cột buổi nhóm', 'Có', 'Đánh dấu 1 / 0 hoặc Có / Không (hoặc x / trống).'],
+    ['MucTieu', 'Năm / Hạng mục', 'Có', `Năm từ 2026 trở đi (vd: ${targetYear}); nhập Mục tiêu năm & Mục tiêu tháng.`],
+  ];
+  const wsGuide = XLSX.utils.aoa_to_sheet(guideAoA);
+  wsGuide['!cols'] = [{ wch: 14 }, { wch: 20 }, { wch: 10 }, { wch: 70 }];
+  XLSX.utils.book_append_sheet(wb, wsGuide, 'HuongDan');
+
+  XLSX.writeFile(wb, 'Mau_NhapDuLieu_DiemDanhPN.xlsx');
 }
 
 // ---------- 2. Parse & Validate (.xlsx / .csv) ----------
@@ -1419,6 +1462,10 @@ export async function parseImportFile(
 
   for (const sheetName of wb.SheetNames) {
     if (baptismResult.matchedSheets.has(sheetName)) continue;
+    const normSheetName = normalizeText(sheetName);
+    if (normSheetName === 'huong dan' || normSheetName === 'huongdan' || normSheetName === 'guide') {
+      continue;
+    }
     const ws = wb.Sheets[sheetName];
     if (!ws) continue;
     const rawRows = XLSX.utils.sheet_to_json<unknown[]>(ws, {
@@ -1494,6 +1541,9 @@ export async function parseImportFile(
     const phoneIdx = findColumnIndex(headers, ['Số điện thoại', 'Điện thoại', 'SĐT', 'Phone']);
     const noteIdx = findColumnIndex(headers, ['Ghi chú', 'Note']);
     const activeIdx = findColumnIndex(headers, ['Thường xuyên', 'Hoạt động', 'Active']);
+    const dormIdx = findColumnIndex(headers, ['Ở NSV', 'NSV', 'Nhà sinh viên', 'inStudentDorm']);
+    const starIdx = findColumnIndex(headers, ['Thành viên phụ', 'TV phụ', 'Danh sách phụ', '* Phụ', 'isStarUnlisted']);
+    const statusIdx = findColumnIndex(headers, ['Trạng thái', 'Trang thai', 'Status', 'membershipStatus']);
 
     if (nameIdx === -1) {
       issues.push({
@@ -1560,6 +1610,56 @@ export async function parseImportFile(
         const activeCell = activeIdx !== -1 ? parseBoolCell(row[activeIdx]) : null;
         const isActive = activeCell === null ? (matchedExisting ? matchedExisting.isActive : true) : activeCell;
 
+        const dormCell = dormIdx !== -1 ? parseBoolCell(row[dormIdx]) : null;
+        const inStudentDorm =
+          dormCell === null ? matchedExisting?.inStudentDorm : dormCell;
+
+        let starCell: boolean | null = null;
+        if (starIdx !== -1) {
+          const rawStar = String(row[starIdx] ?? '').trim();
+          if (rawStar === '*' || normalizeText(rawStar).includes('phu')) {
+            starCell = true;
+          } else {
+            starCell = parseBoolCell(row[starIdx]);
+          }
+        }
+        const isStarUnlisted =
+          starCell === null
+            ? category === 'Thành viên phụ'
+              ? true
+              : matchedExisting?.isStarUnlisted
+            : starCell;
+
+        let membershipStatus: Member['membershipStatus'] = matchedExisting?.membershipStatus;
+        if (statusIdx !== -1) {
+          const rawStatus = normalizeText(row[statusIdx]);
+          if (rawStatus) {
+            if (rawStatus.includes('roi') || rawStatus === 'left' || rawStatus.includes('nghi')) {
+              membershipStatus = 'left';
+            } else if (
+              rawStatus.includes('moi chuyen') ||
+              rawStatus.includes('chuyen vao') ||
+              rawStatus === 'new_transfer' ||
+              rawStatus === 'new'
+            ) {
+              membershipStatus = 'new_transfer';
+            } else if (
+              rawStatus.includes('dang sinh hoat') ||
+              rawStatus.includes('sinh hoat') ||
+              rawStatus === 'active'
+            ) {
+              membershipStatus = 'active';
+            } else {
+              issues.push({
+                sheet: memberSheet.name,
+                row: rowNum,
+                severity: 'warning',
+                message: `Dòng ${rowNum} (${fullName}): Trạng thái "${String(row[statusIdx])}" chưa chuẩn (dùng: Đang sinh hoạt | Mới chuyển vào | Rời đi).`,
+              });
+            }
+          }
+        }
+
         const memberId =
           alreadyInFile?.id ||
           matchedExisting?.id ||
@@ -1576,6 +1676,9 @@ export async function parseImportFile(
           phone,
           note,
           isActive,
+          ...(typeof inStudentDorm === 'boolean' ? { inStudentDorm } : {}),
+          ...(typeof isStarUnlisted === 'boolean' ? { isStarUnlisted } : {}),
+          ...(membershipStatus ? { membershipStatus } : {}),
         };
 
         if (alreadyInFile) {

@@ -108,7 +108,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
     setDownloadingTpl(true);
     try {
       await downloadExcelTemplate();
-      onToast('Đã tải file Excel mẫu (ThanhVien, DiemDanh, MucTieu).');
+      onToast('Đã tải file Excel mẫu (ThanhVien, DiemDanh, MucTieu, HuongDan).');
     } catch {
       onToast('Không thể tạo file mẫu Excel.', 'error');
     } finally {
@@ -259,9 +259,9 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                     1. Tải file Excel mẫu chuẩn
                   </div>
                   <p className="mt-1 text-xs text-m3-on-surface-variant leading-relaxed">
-                    Gồm sẵn 3 sheet chuẩn cột: <strong className="text-m3-on-surface">ThanhVien</strong>,{' '}
-                    <strong className="text-m3-on-surface">DiemDanh</strong> (đánh dấu 1/0 hoặc Có/Không) và{' '}
-                    <strong className="text-m3-on-surface">MucTieu</strong>.
+                    Gồm sẵn 3 sheet dữ liệu: <strong className="text-m3-on-surface">ThanhVien</strong> (đủ cột Tổ, Phân loại, Ở NSV, TV phụ, Trạng thái, Báp-têm…),{' '}
+                    <strong className="text-m3-on-surface">DiemDanh</strong> (1/0 hoặc Có/Không),{' '}
+                    <strong className="text-m3-on-surface">MucTieu</strong> và sheet <strong className="text-m3-on-surface">HuongDan</strong>.
                   </p>
                 </div>
                 <button

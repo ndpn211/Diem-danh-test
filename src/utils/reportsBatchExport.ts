@@ -310,7 +310,7 @@ export async function exportStatsSnapshotExcel(params: {
   return downloadWorkbook(wb, `BaoCaoThongKe_${workspaceSlug}_${year}-${mm}.xlsx`);
 }
 
-/** Mục 5 — Xuất Excel 3 sheet: Nhà sinh viên, Sinh viên ngoài NSV, NSV + SV (tổng hợp hạng mục theo đuổi + danh sách chi tiết từng người). */
+/** Mục 5 — Xuất Excel 1 sheet: NSV + SV (tổng hợp hạng mục theo đuổi + danh sách chi tiết kèm ghi chú NSV). */
 export async function exportStudentAttendanceExcel(params: {
   members: Member[];
   attendance: Record<string, AttendanceWeekDoc>;
@@ -333,8 +333,6 @@ export async function exportStudentAttendanceExcel(params: {
 
   const isSvCat = (m: Member) => /^SV[1-6]$/i.test((m.category || '').trim());
   const groupsSpec = [
-    { name: 'Nhà sinh viên', includeDormCol: false, list: official.filter((m) => isInStudentDorm(m)) },
-    { name: 'Sinh viên ngoài NSV', includeDormCol: false, list: official.filter((m) => isSvCat(m) && !isInStudentDorm(m)) },
     { name: 'NSV + SV', includeDormCol: true, list: official.filter((m) => isInStudentDorm(m) || isSvCat(m)) },
   ];
 
@@ -346,7 +344,7 @@ export async function exportStudentAttendanceExcel(params: {
       'Họ và tên',
       'Tổ',
       'Phân loại',
-      ...(includeDormCol ? ['Ở NSV'] : []),
+      ...(includeDormCol ? ['Ghi chú'] : []),
       'Báp-têm',
       ...MEETINGS.map((m) => m.label),
       'Tổng lượt',
@@ -466,7 +464,7 @@ export async function exportStudentAttendanceExcel(params: {
           m.fullName,
           m.group || '',
           m.category || '',
-          ...(includeDormCol ? [isInStudentDorm(m) ? 'Có' : 'Không'] : []),
+          ...(includeDormCol ? [isInStudentDorm(m) ? 'NSV' : ''] : []),
           m.baptismDate ? formatDateVN(m.baptismDate) : '—',
           ...perMeeting,
           memberTotal,

@@ -159,7 +159,7 @@ export const StudentExportModal: React.FC<StudentExportModalProps> = ({
                 Sinh viên phòng nhóm
               </h3>
               <p className="text-[0.65rem] sm:text-xs text-m3-on-surface-variant truncate">
-                {workspaceShortName} · Xuất Excel 3 sheet (.xlsx)
+                {workspaceShortName} · Xuất Excel 1 sheet NSV + SV (.xlsx)
               </p>
             </div>
           </div>
@@ -254,15 +254,23 @@ export const StudentExportModal: React.FC<StudentExportModalProps> = ({
             </div>
           </div>
 
-          {/* 3-sheet summary */}
+          {/* 1-sheet summary */}
           <div className="rounded-2xl bg-m3-surface p-3.5 space-y-2">
             <div className="text-xs font-semibold text-m3-on-surface">
-              Nội dung 3 sheet sẽ xuất (Tháng {month}/{year}):
+              Nội dung sheet NSV + SV (Tháng {month}/{year}):
             </div>
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="flex flex-col justify-between rounded-2xl bg-m3-surface-low py-2 px-1.5 min-h-[60px]">
                 <div className="flex-1 flex items-center justify-center text-[0.625rem] text-m3-on-surface-variant leading-tight">
-                  1. Nhà sinh viên
+                  Tổng NSV + SV
+                </div>
+                <div className="text-sm font-bold text-m3-tertiary tabular-nums mt-1">
+                  {counts.combined}
+                </div>
+              </div>
+              <div className="flex flex-col justify-between rounded-2xl bg-m3-surface-low py-2 px-1.5 min-h-[60px]">
+                <div className="flex-1 flex items-center justify-center text-[0.625rem] text-m3-on-surface-variant leading-tight">
+                  Gắn nhãn NSV
                 </div>
                 <div className="text-sm font-bold text-m3-primary tabular-nums mt-1">
                   {counts.dorm}
@@ -270,18 +278,10 @@ export const StudentExportModal: React.FC<StudentExportModalProps> = ({
               </div>
               <div className="flex flex-col justify-between rounded-2xl bg-m3-surface-low py-2 px-1.5 min-h-[60px]">
                 <div className="flex-1 flex items-center justify-center text-[0.625rem] text-m3-on-surface-variant leading-tight">
-                  2. SV ngoài NSV
+                  SV ngoài NSV
                 </div>
                 <div className="text-sm font-bold text-m3-on-surface tabular-nums mt-1">
                   {counts.outside}
-                </div>
-              </div>
-              <div className="flex flex-col justify-between rounded-2xl bg-m3-surface-low py-2 px-1.5 min-h-[60px]">
-                <div className="flex-1 flex items-center justify-center text-[0.625rem] text-m3-on-surface-variant leading-tight">
-                  3. NSV + SV
-                </div>
-                <div className="text-sm font-bold text-m3-tertiary tabular-nums mt-1">
-                  {counts.combined}
                 </div>
               </div>
             </div>

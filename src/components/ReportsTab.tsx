@@ -342,7 +342,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
     {
       stt: 5,
       title: 'Sinh viên phòng nhóm',
-      description: 'Chọn tháng/năm để xuất file Excel gồm 3 sheet: Nhà sinh viên, Sinh viên ngoài NSV và NSV + SV.',
+      description: 'Chọn tháng/năm để xuất file Excel (1 sheet NSV + SV) kèm ghi chú nhãn NSV và các hạng mục theo đuổi.',
       icon: BarChart3,
       iconWrapClass: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
       onClick: () => setStudentModalOpen(true),
@@ -688,7 +688,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
         onToast={onToast}
       />
 
-      {/* STT 5: Student Export Modal (choose month & year, 3 sheets) */}
+      {/* STT 5: Student Export Modal (choose month & year, 1 sheet NSV + SV) */}
       <StudentExportModal
         open={studentModalOpen}
         onClose={() => setStudentModalOpen(false)}

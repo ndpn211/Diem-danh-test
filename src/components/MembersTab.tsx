@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Calendar,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -13,8 +12,6 @@ import {
   Search,
   Share2,
   Trash2,
-  UserCheck,
-  UserMinus,
   X,
 } from 'lucide-react';
 import {
@@ -31,7 +28,6 @@ import {
   MEMBER_CATEGORIES,
   MembershipStatus,
 } from '../types';
-import { formatDateVN, formatFullDateVN } from '../utils/dates';
 import { clampYear, MIN_YEAR } from '../utils/year';
 import { BaptismHistoryModal } from './BaptismHistoryModal';
 import { ConfirmModal } from './ConfirmModal';
@@ -213,7 +209,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   otherWorkspaces = [],
   baptismPreviewRows = [],
   onDeleteGroup,
-  displayPrefs,
   canEdit = true,
   isLeader = false,
   assignedGroups = [],
@@ -223,8 +218,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   fabAddTrigger = 0,
   workspaceLabel = 'PN Tân Phú',
   workspaceSlug = 'PNTanPhu',
-  exportPdfTrigger = 0,
-  onExportPdfTriggerHandled,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const sortedGroups = useMemo(
@@ -329,7 +322,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   useBackButton(pdfModalOpen, () => setPdfModalOpen(false));
   useBackButton(advancedFilterOpen, () => setAdvancedFilterOpen(false));
   useBackButton(Boolean(selectPicker), () => setSelectPicker(null));
-  const [pdfCategories, setPdfCategories] = useState<Set<string>>(new Set());
   const [pdfColumns, setPdfColumns] = useState<Set<MemberPdfColumnKey>>(
     () => new Set<MemberPdfColumnKey>(['group', 'category', 'baptism', 'status', 'phone', 'note'])
   );
@@ -403,9 +395,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   }, [baseFilteredMembers]);
 
   const filterMonthKey = makeMonthKey(filterYear, filterMonth);
-
-  const getEffectiveStatus = (m: Member): MembershipStatus =>
-    getMemberStatusForMonth(m, filterMonthKey);
 
   const dedupedBaptismPreviewRows = useMemo(
     () => dedupeBaptismRows(baptismPreviewRows),
@@ -758,41 +747,8 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const selectAllCategories = () => setSelectedCategories(null);
   const clearAllCategories = () => setSelectedCategories(new Set());
 
-  const categoryButtonLabel = useMemo(() => {
-    if (isAllCategoriesSelected) return 'Phân loại: Tất cả';
-    if (activeCategoryList.length === 0) return 'Phân loại: 0 đã chọn';
-    if (activeCategoryList.length === 1) return activeCategoryList[0];
-    return `Phân loại: ${activeCategoryList.length} đã chọn`;
-  }, [isAllCategoriesSelected, activeCategoryList]);
-
   const groupFilterLabel =
     groupFilter === 'ALL' ? 'Tất cả các tổ' : groupFilter;
-
-  const openPdfModal = () => {
-    const initial =
-      selectedCategories === null
-        ? new Set(availableCategories)
-        : new Set(availableCategories.filter((c) => selectedCategories.has(c)));
-    setPdfCategories(initial);
-    setPdfModalOpen(true);
-  };
-
-  const lastExportTriggerRef = useRef(0);
-  useEffect(() => {
-    if (!exportPdfTrigger || exportPdfTrigger === lastExportTriggerRef.current) return;
-    lastExportTriggerRef.current = exportPdfTrigger;
-    openPdfModal();
-    onExportPdfTriggerHandled?.();
-  });
-
-  const togglePdfCategory = (cat: string) => {
-    setPdfCategories((prev) => {
-      const next = new Set(prev);
-      if (next.has(cat)) next.delete(cat);
-      else next.add(cat);
-      return next;
-    });
-  };
 
   const availableStatsYears = useMemo(() => {
     const currentYear = new Date().getFullYear();
@@ -832,15 +788,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   }, [filteredMembers, filterMonthKey, monthStatusFilter]);
 
   const pdfExcludedInactiveCount = filteredMembers.length - pdfEligibleMembers.length;
-
-  const pdfCategoryCounts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const m of pdfEligibleMembers) {
-      const cat = getMemberCategoryKey(m);
-      map.set(cat, (map.get(cat) ?? 0) + 1);
-    }
-    return map;
-  }, [pdfEligibleMembers]);
 
   const pdfMatchedMembers = pdfEligibleMembers;
 

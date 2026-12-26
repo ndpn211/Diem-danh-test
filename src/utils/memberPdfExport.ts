@@ -375,7 +375,6 @@ function createHeaderElement(params: {
     titleText,
     statsPeriodText,
     displayModeText,
-    categoriesLabel,
     groupFilterLabel,
     groupingLabel,
     searchQuery,

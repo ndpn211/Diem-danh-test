@@ -1,5 +1,5 @@
 import React from 'react';
-import { Minus, Plus, RotateCcw, Smartphone, Type, X } from 'lucide-react';
+import { Minus, Plus, RotateCcw, Type, X } from 'lucide-react';
 import {
   DEFAULT_FONT_SCALE,
   DisplayPreferences,

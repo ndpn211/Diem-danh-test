@@ -4,12 +4,8 @@ import {
   Calculator,
   Check,
   ChevronDown,
-  FileDown,
-  FileText,
-  Loader2,
   Lock,
   Save,
-  Share2,
   Undo2,
   Unlock,
   Users,
@@ -26,7 +22,6 @@ import {
 } from '../types';
 import { formatDateVN } from '../utils/dates';
 import { getAvailableYears } from '../utils/year';
-import { exportOrShareElementToPDF } from '../utils/export';
 import { computeMonthlyTargetProgress } from '../utils/statistics';
 import { compareGroupsNatural } from '../utils/sort';
 import { useBackButton } from '../hooks/useBackButton';
@@ -44,12 +39,6 @@ interface TargetsTabProps {
   onToast?: (message: string, type?: 'success' | 'info' | 'error') => void;
   workspaceLabel?: string;
   workspaceSlug?: string;
-  exportPdfTrigger?: {
-    scope: 'year' | 'group';
-    mode: 'share' | 'download';
-    nonce: number;
-  } | null;
-  onExportPdfDone?: () => void;
 }
 
 export const TargetsTab: React.FC<TargetsTabProps> = ({
@@ -62,9 +51,6 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
   canEdit = true,
   onToast,
   workspaceLabel = 'PN Tân Phú',
-  workspaceSlug = 'PNTanPhu',
-  exportPdfTrigger = null,
-  onExportPdfDone,
 }) => {
   const [draft, setDraft] = useState<TargetYearDoc>(() =>
     targets[selectedYear]
@@ -78,14 +64,8 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
   const [yearPickerOpen, setYearPickerOpen] = useState(false);
   useBackButton(yearPickerOpen, () => setYearPickerOpen(false));
   const [groupPeriod, setGroupPeriod] = useState<'weekly' | 'monthly' | 'annual'>('monthly');
-  const [pdfAction, setPdfAction] = useState<
-    'year_share' | 'year_download' | 'group_share' | 'group_download' | null
-  >(null);
   const pdfSheetRef = useRef<HTMLDivElement>(null);
   const pdfGroupSheetRef = useRef<HTMLDivElement>(null);
-
-  const canShareFiles =
-    typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
   const activeGroups = useMemo(() => {
     const set = new Set<string>();
@@ -359,19 +339,6 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
   const groupPeriodLabel =
     groupPeriod === 'weekly' ? 'Tuần' : groupPeriod === 'monthly' ? 'Tháng' : 'Năm';
 
-  const getStatusColor = (pct: number | null) => {
-    if (pct === null) {
-      return { text: 'text-m3-on-variant/70', bar: 'bg-m3-surface-highest', pdfText: '#94A3B8', pdfBg: '#E2E8F0' };
-    }
-    if (pct >= 100) {
-      return { text: 'text-m3-primary', bar: 'bg-m3-primary', pdfText: '#047857', pdfBg: '#10B981' };
-    }
-    if (pct >= 75) {
-      return { text: 'text-m3-tertiary', bar: 'bg-m3-tertiary', pdfText: '#B45309', pdfBg: '#F59E0B' };
-    }
-    return { text: 'text-m3-error', bar: 'bg-m3-error', pdfText: '#DC2626', pdfBg: '#EF4444' };
-  };
-
   const progressReport = useMemo(
     () =>
       computeMonthlyTargetProgress({
@@ -381,11 +348,6 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
         targetDoc: draft,
       }),
     [selectedYear, members, attendance, draft]
-  );
-
-  const visibleProgressRows = useMemo(
-    () => progressReport.rows.filter((r) => r.metricKey !== 'newBelievers'),
-    [progressReport.rows]
   );
 
   const sampledMonthsLabel = useMemo(() => {
@@ -446,61 +408,6 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
       pdfColor: '#64748B',
     };
   };
-
-  const handleExportPdf = async (scope: 'year' | 'group', mode: 'share' | 'download') => {
-    const el = scope === 'year' ? pdfSheetRef.current : pdfGroupSheetRef.current;
-    if (!el) return;
-    setPdfAction(`${scope}_${mode}`);
-    try {
-      await new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 100)))
-      );
-      const isGroup = scope === 'group';
-      const fileName = isGroup
-        ? `MucTieu_To_${selectedYear}_${workspaceSlug}.pdf`
-        : `MucTieu_${selectedYear}_${workspaceSlug}.pdf`;
-      const title = isGroup
-        ? `Bảng mục tiêu theo Tổ năm ${selectedYear} – ${workspaceLabel}`
-        : `Bảng mục tiêu năm ${selectedYear} – ${workspaceLabel}`;
-      const label = isGroup ? 'Bảng mục tiêu tổ' : 'Bảng mục tiêu năm';
-      const result = await exportOrShareElementToPDF({
-        element: el,
-        fileName,
-        title,
-        orientation: 'portrait',
-        mode,
-      });
-      if (result === 'shared') {
-        onToast?.(`Đã chia sẻ PDF ${label} ${selectedYear}.`, 'success');
-      } else if (result === 'downloaded') {
-        onToast?.(
-          mode === 'share'
-            ? `Trình duyệt không hỗ trợ gửi trực tiếp — đã tải PDF ${label} để bạn gửi ngay.`
-            : `Đã tải PDF ${label} ${selectedYear}.`,
-          'success'
-        );
-      }
-    } catch (err) {
-      console.error(err);
-      onToast?.('Không thể tạo file PDF trên trình duyệt này.', 'error');
-    } finally {
-      setPdfAction(null);
-      if (exportPdfTrigger) {
-        onExportPdfDone?.();
-      }
-    }
-  };
-
-  const lastExportNonceRef = useRef(0);
-  useEffect(() => {
-    if (!exportPdfTrigger || exportPdfTrigger.nonce === lastExportNonceRef.current) return;
-    lastExportNonceRef.current = exportPdfTrigger.nonce;
-    const timer = window.setTimeout(() => {
-      void handleExportPdf(exportPdfTrigger.scope, exportPdfTrigger.mode);
-    }, 120);
-    return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [exportPdfTrigger]);
 
   return (
     <div className="space-y-4">
@@ -1054,7 +961,6 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
             <tbody>
               {TARGET_METRICS.map((metric, idx) => {
                 const pair = draft.items[metric.key] ?? { annual: 0, monthly: 0 };
-                const prevActual = prevActualMap.get(metric.key) ?? 0;
                 const prevAnnualTarget = targets[prevYear]?.items?.[metric.key]?.annual ?? 0;
                 const vsPrev = getPrevYearComparison(pair.annual, prevAnnualTarget);
                 const kindLabel =

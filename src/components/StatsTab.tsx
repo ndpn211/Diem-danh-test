@@ -1,12 +1,9 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
-  BarChart3,
   ChevronDown,
   FileDown,
-  FileSpreadsheet,
   Filter,
   GitCompareArrows,
-  Loader2,
   RotateCcw,
   TrendingDown,
   TrendingUp,
@@ -23,8 +20,6 @@ import {
 import { exportSectionsToPDF } from '../utils/export';
 import { DisplayPreferences } from '../hooks/useDisplayPrefs';
 import { useBackButton } from '../hooks/useBackButton';
-import { GroupChartExportModal } from './GroupChartExportModal';
-import { MonthlyReportExportModal } from './MonthlyReportExportModal';
 import { StatsCharts, StatsChartsPdfSheet } from './StatsCharts';
 import {
   AnalyticsCategoryFilter,
@@ -58,10 +53,7 @@ interface StatsTabProps {
   onToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
   displayPrefs: DisplayPreferences;
   workspaceLabel?: string;
-  workspaceShortName?: string;
   workspaceSlug?: string;
-  exportPdfTrigger?: number;
-  onExportPdfTriggerHandled?: () => void;
 }
 
 const MODE_BUTTONS: { id: AnalyticsMode; label: string }[] = [
@@ -228,10 +220,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
   onToast,
   displayPrefs,
   workspaceLabel = 'PN Tân Phú',
-  workspaceShortName = 'Tân Phú',
   workspaceSlug = 'PNTanPhu',
-  exportPdfTrigger = 0,
-  onExportPdfTriggerHandled,
 }) => {
   const [mode, setMode] = useState<AnalyticsMode>('month');
   const [yearGranularity, setYearGranularity] = useState<YearGranularity>('quarter');
@@ -249,13 +238,6 @@ export const StatsTab: React.FC<StatsTabProps> = ({
   const [pdfIncludeKpi, setPdfIncludeKpi] = useState(true);
   const [pdfIncludeTable, setPdfIncludeTable] = useState(true);
   const [pdfIncludeCharts, setPdfIncludeCharts] = useState(true);
-  const lastExportTriggerRef = useRef(0);
-  useEffect(() => {
-    if (!exportPdfTrigger || exportPdfTrigger === lastExportTriggerRef.current) return;
-    lastExportTriggerRef.current = exportPdfTrigger;
-    setPdfModalOpen(true);
-    onExportPdfTriggerHandled?.();
-  }, [exportPdfTrigger, onExportPdfTriggerHandled]);
   const [selectedTrendKeys, setSelectedTrendKeys] = useState<AnalyticsMetricKey[]>(
     DEFAULT_TREND_METRICS
   );
@@ -745,19 +727,6 @@ export const StatsTab: React.FC<StatsTabProps> = ({
           {snapshot.rows.map((row, idx) => {
             const isEven = idx % 2 === 1;
             const rowBg = isEven ? p.rowAltBg : p.rowBg;
-            const dColor =
-              row.delta.direction === 'up'
-                ? p.up
-                : row.delta.direction === 'down'
-                ? p.down
-                : p.subtle;
-            const arrow =
-              row.delta.direction === 'up'
-                ? '▲'
-                : row.delta.direction === 'down'
-                ? '▼'
-                : '—';
-
             return (
               <tr key={row.key}>
                 <td

@@ -590,7 +590,6 @@ function parseMonthlyMatrixWorkbook(
     let categoryCol = -1;
 
     const maxScan = Math.min(20, rawRows.length);
-    let sttCol = -1;
     for (let r = 0; r < maxScan; r++) {
       const row = rawRows[r] || [];
       let meetingHits = 0;
@@ -619,7 +618,6 @@ function parseMonthlyMatrixWorkbook(
 
       const hasHoTen = (tmpHo !== -1 && tmpTen !== -1) || tmpFull !== -1;
       if ((meetingHits >= 4 && hasHoTen) || (tmpStt !== -1 && tmpHo !== -1 && tmpTen !== -1 && r < 15)) {
-        sttCol = tmpStt;
         headerRowIdx = r;
         hoCol = tmpHo;
         tenCol = tmpTen;

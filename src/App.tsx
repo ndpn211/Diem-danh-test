@@ -14,7 +14,6 @@ import {
   LogIn,
   LogOut,
   Moon,
-  Plus,
   Sun,
   Target,
   Type,
@@ -163,8 +162,6 @@ function AppContent() {
     attendanceUndoCount,
     lastAttendanceAction,
     saveTargets,
-    saveFollowUp,
-    deleteFollowUp,
     saveUserPermission,
     deleteUserPermission,
     importExcelData,
@@ -297,18 +294,7 @@ function AppContent() {
   const [showLockPwd, setShowLockPwd] = useState(false);
   const [lockPwdErr, setLockPwdErr] = useState('');
   const [lockPwdBusy, setLockPwdBusy] = useState(false);
-  const [memberFabTrigger, setMemberFabTrigger] = useState(0);
-  const [followUpFabTrigger, setFollowUpFabTrigger] = useState(0);
-  const [pendingReportExport, setPendingReportExport] = useState<{
-    action:
-      | 'members_pdf'
-      | 'stats_pdf'
-      | 'targets_year_pdf'
-      | 'targets_year_share'
-      | 'targets_group_pdf'
-      | 'targets_group_share';
-    nonce: number;
-  } | null>(null);
+  const memberFabTrigger = 0;
 
   const hasGoogleSession = !!user && !user.isAnonymous;
   const showSignInGate = !hasGoogleSession && !isPasscodeViewer;
@@ -360,21 +346,6 @@ function AppContent() {
       : 'Chỉ xem';
     void logAccessOncePerSession({ ten, vaiTro });
   }, [canAccessTabs, hasGoogleSession, user?.displayName, user?.email, accountRoleLabel, activeWorkspaceShortName]);
-
-  // Contextual M3 FAB — strictly hidden in Read-Only Viewer mode or when user cannot edit structure
-  const showFab =
-    canAccessTabs &&
-    !isViewer &&
-    canEditStructure &&
-    activeTab === 'members';
-
-  const handleFabClick = () => {
-    if (activeTab === 'members') {
-      setMemberFabTrigger((n) => n + 1);
-    }
-  };
-
-  const fabLabel = 'Thêm thành viên';
 
   return (
     <div className="min-h-dvh w-full max-w-full overflow-x-clip bg-m3-bg text-m3-on-surface flex m3-transition">
@@ -914,12 +885,6 @@ function AppContent() {
                     fabAddTrigger={memberFabTrigger}
                     workspaceLabel={activeWorkspaceName}
                     workspaceSlug={activeWorkspaceSlug}
-                    exportPdfTrigger={
-                      pendingReportExport?.action === 'members_pdf'
-                        ? pendingReportExport.nonce
-                        : 0
-                    }
-                    onExportPdfTriggerHandled={() => setPendingReportExport(null)}
                   />
                 </div>
               )}
@@ -942,14 +907,7 @@ function AppContent() {
                       onToast={showToast}
                       displayPrefs={displayPrefs}
                       workspaceLabel={activeWorkspaceName}
-                      workspaceShortName={activeWorkspaceShortName}
                       workspaceSlug={activeWorkspaceSlug}
-                      exportPdfTrigger={
-                        pendingReportExport?.action === 'stats_pdf'
-                          ? pendingReportExport.nonce
-                          : 0
-                      }
-                      onExportPdfTriggerHandled={() => setPendingReportExport(null)}
                     />
                   </div>
                 )}
@@ -967,24 +925,6 @@ function AppContent() {
                       onToast={showToast}
                       workspaceLabel={activeWorkspaceName}
                       workspaceSlug={activeWorkspaceSlug}
-                      exportPdfTrigger={
-                        pendingReportExport &&
-                        pendingReportExport.action.startsWith('targets_')
-                          ? {
-                              scope: pendingReportExport.action.startsWith('targets_group')
-                                ? 'group'
-                                : 'year',
-                              mode: pendingReportExport.action.endsWith('_share')
-                                ? 'share'
-                                : 'download',
-                              nonce: pendingReportExport.nonce,
-                            }
-                          : null
-                      }
-                      onExportPdfDone={() => {
-                        setPendingReportExport(null);
-                        handleSelectTab('reports');
-                      }}
                     />
                   </div>
                 )}

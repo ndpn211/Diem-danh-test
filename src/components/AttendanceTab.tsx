@@ -4,20 +4,17 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Copy,
   Droplets,
   ListChecks,
   Loader2,
   Lock,
   RotateCcw,
-  Search,
   Undo2,
   X,
   XCircle,
 } from 'lucide-react';
 import {
   AttendanceWeekDoc,
-  countMeetings,
   getChurchReportMembers,
   isAttending,
   isExcludedInactiveGroup,
@@ -113,7 +110,6 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   selectedMonth,
   onSelectMonth,
   onToggleAttendance,
-  onBulkSetAttendance,
   onCommitAttendance,
   onCopyPreviousWeek,
   onUndoAttendance,
@@ -153,28 +149,6 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
 
   const pendingCount = Object.keys(pendingChanges).length;
 
-  const handleToggleCell = useCallback(
-    (memberId: string, bit: number) => {
-      if (!onCommitAttendance) {
-        onToggleAttendance(selectedWeekKey, memberId, bit);
-        return;
-      }
-      const savedMask = attendance[selectedWeekKey]?.records[memberId] ?? 0;
-      setPendingChanges((prev) => {
-        const currentMask = prev[memberId] !== undefined ? prev[memberId] : savedMask;
-        const nextMask = currentMask ^ bit;
-        if (nextMask === savedMask) {
-          if (prev[memberId] === undefined) return prev;
-          const next = { ...prev };
-          delete next[memberId];
-          return next;
-        }
-        return { ...prev, [memberId]: nextMask };
-      });
-    },
-    [onCommitAttendance, onToggleAttendance, selectedWeekKey, attendance]
-  );
-
   const handleRevertPending = useCallback(() => {
     setPendingChanges({});
   }, []);
@@ -208,29 +182,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
 
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [showUndoBar, setShowUndoBar] = useState(false);
-  const [highlightedIds, setHighlightedIds] = useState<Set<string>>(() => new Set());
   const prevActionIdRef = useRef<string | null>(lastAction?.id ?? null);
-  const highlightTimerRef = useRef<number | null>(null);
-
-  const flashHighlights = useCallback((ids: string[]) => {
-    if (ids.length === 0) return;
-    if (highlightTimerRef.current) {
-      window.clearTimeout(highlightTimerRef.current);
-    }
-    setHighlightedIds(new Set(ids));
-    highlightTimerRef.current = window.setTimeout(() => {
-      setHighlightedIds(new Set());
-      highlightTimerRef.current = null;
-    }, 1800);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (highlightTimerRef.current) {
-        window.clearTimeout(highlightTimerRef.current);
-      }
-    };
-  }, []);
 
   // Show floating undo bar whenever a new attendance action is pushed
   useEffect(() => {
@@ -242,13 +194,12 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     if (lastAction.id !== prevActionIdRef.current) {
       prevActionIdRef.current = lastAction.id;
       setShowUndoBar(true);
-      flashHighlights(lastAction.affectedMemberIds);
       const timer = window.setTimeout(() => {
         setShowUndoBar(false);
       }, 8000);
       return () => window.clearTimeout(timer);
     }
-  }, [lastAction, flashHighlights]);
+  }, [lastAction]);
 
   const handleUndo = useCallback(async () => {
     if (!onUndoAttendance || undoCount === 0) return;
@@ -257,9 +208,8 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
       if (restored.weekKey !== selectedWeekKey) {
         onSelectWeekKey(restored.weekKey);
       }
-      flashHighlights(restored.affectedMemberIds);
     }
-  }, [onUndoAttendance, undoCount, selectedWeekKey, onSelectWeekKey, flashHighlights]);
+  }, [onUndoAttendance, undoCount, selectedWeekKey, onSelectWeekKey]);
 
   // Keyboard shortcut: Ctrl+Z / Cmd+Z
   useEffect(() => {

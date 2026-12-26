@@ -30,7 +30,6 @@ import {
   saveMemberCloud,
   saveTargetsCloud,
   saveUserPermissionCloud,
-  saveViewerPasswordCloud,
   saveWorkspaceNameCloud,
   saveWorkspacePasswordCloud,
   subscribeAppConfig,

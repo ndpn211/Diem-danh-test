@@ -326,7 +326,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
     {
       stt: 5,
       title: 'Sinh viên phòng nhóm',
-      description: 'Chọn tháng/năm để xuất file Excel (1 sheet NSV + SV) kèm ghi chú nhãn NSV và các hạng mục theo đuổi.',
+      description: 'Chọn tháng/năm để xuất file Excel (1 sheet NSV + SV) kèm cột Ở NSV và các hạng mục theo đuổi.',
       icon: BarChart3,
       iconWrapClass: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
       onClick: () => setStudentModalOpen(true),

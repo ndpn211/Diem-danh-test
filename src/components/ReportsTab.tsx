@@ -44,6 +44,7 @@ import {
 import { BaptismHistoryModal } from './BaptismHistoryModal';
 import { MonthlyReportExportModal } from './MonthlyReportExportModal';
 import { StudentExportModal } from './StudentExportModal';
+import { WestDormExportModal } from './WestDormExportModal';
 
 export type ReportExportAction =
   | 'members_pdf'
@@ -92,6 +93,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
   const [excelModalOpen, setExcelModalOpen] = useState(false);
   const [baptismModalOpen, setBaptismModalOpen] = useState(false);
   const [studentModalOpen, setStudentModalOpen] = useState(false);
+  const [westDormModalOpen, setWestDormModalOpen] = useState(false);
 
   // West Region 3-room report state
   const [mode, setMode] = useState<WestRegionPeriodMode>('month');
@@ -644,7 +646,13 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
                         <button
                           type="button"
                           disabled={isExportDisabled}
-                          onClick={() => void handleExportExcel(item.scope, item.title)}
+                          onClick={() => {
+                            if (item.scope === 'students') {
+                              setWestDormModalOpen(true);
+                            } else {
+                              void handleExportExcel(item.scope, item.title);
+                            }
+                          }}
                           className="flex-1 sm:flex-none min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-full bg-m3-primary-container hover:brightness-95 px-4 text-xs font-semibold text-m3-on-primary-container disabled:opacity-50 m3-transition whitespace-nowrap"
                         >
                           {excelBusy ? (
@@ -699,6 +707,16 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
         workspaceLabel={workspaceLabel}
         workspaceShortName={workspaceShortName}
         workspaceSlug={workspaceSlug}
+        onToast={onToast}
+      />
+
+      {/* STT 9: West Region Dorm Students Export Modal (choose month & year) */}
+      <WestDormExportModal
+        open={westDormModalOpen}
+        onClose={() => setWestDormModalOpen(false)}
+        defaultYear={year}
+        defaultMonth={month}
+        snapshots={snapshots}
         onToast={onToast}
       />
     </div>

@@ -740,7 +740,7 @@ export async function reassignMembersGroupCloud(
   nextGroup: string
 ): Promise<void> {
   if (ids.length === 0) return;
-  const safeGroup = clip(nextGroup, 40) || 'Chưa có tổ';
+  const safeGroup = clip(nextGroup, 40) || 'Chưa phân tổ';
   const path = `workspaces/${workspaceId}/members`;
   try {
     const chunkSize = 400;

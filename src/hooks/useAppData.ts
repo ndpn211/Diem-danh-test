@@ -513,7 +513,12 @@ export function useAppData() {
   }, [activeWorkspaceId]);
 
   const deletedGroupSet = new Set(deletedGroups);
-  const memberGroups = store.members.map((m) => m.group).filter(Boolean);
+  const memberGroups = store.members
+    .map((m) => {
+      const g = (m.group || '').trim();
+      return !g || g === 'Chưa có tổ' ? 'Chưa phân tổ' : g;
+    })
+    .filter(Boolean);
   const defaultCandidates = [...DEFAULT_GROUPS.slice(0, 4), 'Người mới'].filter(
     (g) => !deletedGroupSet.has(g)
   );
@@ -521,7 +526,7 @@ export function useAppData() {
     new Set([
       ...defaultCandidates,
       ...memberGroups,
-      'Chưa có tổ',
+      'Chưa phân tổ',
     ])
   ).sort(compareGroupsNatural);
 
@@ -829,7 +834,7 @@ export function useAppData() {
       const affectedIds = store.members.filter((m) => m.group === target).map((m) => m.id);
       try {
         if (affectedIds.length > 0) {
-          await reassignMembersGroupCloud(workspace.id, user.uid, affectedIds, 'Chưa có tổ');
+          await reassignMembersGroupCloud(workspace.id, user.uid, affectedIds, 'Chưa phân tổ');
         }
         setDeletedGroups((prev) => {
           const next = Array.from(new Set([...prev, target]));
@@ -843,7 +848,7 @@ export function useAppData() {
         clearSyncError();
         showToast(
           affectedIds.length > 0
-            ? `Đã xóa "${target}" và chuyển ${affectedIds.length} thành viên sang "Chưa có tổ".`
+            ? `Đã xóa "${target}" và chuyển ${affectedIds.length} thành viên sang "Chưa phân tổ".`
             : `Đã xóa "${target}".`,
           'success'
         );

@@ -387,7 +387,14 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const baseFilteredMembers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return members.filter((m) => {
-      if (groupFilter !== 'ALL' && m.group !== groupFilter) return false;
+      if (groupFilter !== 'ALL') {
+        if (groupFilter === 'Chưa phân tổ') {
+          const g = (m.group || '').trim();
+          if (g && !/^chưa (?:phân|có) tổ$/i.test(g)) return false;
+        } else if (m.group !== groupFilter) {
+          return false;
+        }
+      }
       if (
         q &&
         !m.fullName.toLowerCase().includes(q) &&
@@ -1501,7 +1508,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                   <button
                     type="button"
                     onClick={() => setConfirmDeleteGroupOpen(true)}
-                    title={`Xóa "${groupFilter}" (chuyển thành viên sang Chưa có tổ)`}
+                    title={`Xóa "${groupFilter}" (chuyển thành viên sang Chưa phân tổ)`}
                     aria-label={`Xóa ${groupFilter}`}
                     className="min-h-[28px] min-w-[28px] shrink-0 inline-flex items-center justify-center rounded-full bg-m3-error-container text-m3-error hover:bg-m3-error hover:text-white m3-transition"
                   >
@@ -2390,7 +2397,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         description={(() => {
           const count = members.filter((m) => m.group === groupFilter).length;
           return count > 0
-            ? `${count} thành viên hiện thuộc "${groupFilter}" sẽ được chuyển sang "Chưa có tổ". Toàn bộ lịch sử điểm danh, báp-têm và ghi chú vẫn được giữ nguyên.`
+            ? `${count} thành viên hiện thuộc "${groupFilter}" sẽ được chuyển sang "Chưa phân tổ". Toàn bộ lịch sử điểm danh, báp-têm và ghi chú vẫn được giữ nguyên.`
             : `Tổ "${groupFilter}" hiện chưa có thành viên nào và sẽ bị xóa khỏi danh sách tổ.`;
         })()}
         confirmLabel="Xóa tổ"

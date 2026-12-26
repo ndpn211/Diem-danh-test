@@ -323,12 +323,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
     const newTransferCount = scopedMembers.filter((m) => statusOf(m) === 'new_transfer').length;
     const leftStatusCount = scopedMembers.filter((m) => statusOf(m) === 'left').length;
     const hasExplicitStatus = newTransferCount > 0 || leftStatusCount > 0;
-    const netListCount = hasExplicitStatus
-      ? scopedMembers.filter((m) => {
-          const st = statusOf(m);
-          return st === 'active' || st === 'new_transfer';
-        }).length
-      : snapshot.kpi.totalMembers;
+    const netListCount = scopedMembers.filter((m) => statusOf(m) !== 'left').length;
     const plusCount = hasExplicitStatus ? newTransferCount : monthlyTurnover.joined.length;
     const minusCount = hasExplicitStatus ? leftStatusCount : monthlyTurnover.left.length;
     const showDelta = hasExplicitStatus || hasMonthlyTurnoverData;
@@ -345,7 +340,6 @@ export const StatsTab: React.FC<StatsTabProps> = ({
     selectedMonth,
     groupFilter,
     categoryFilter,
-    snapshot.kpi.totalMembers,
     monthlyTurnover.joined.length,
     monthlyTurnover.left.length,
     hasMonthlyTurnoverData,

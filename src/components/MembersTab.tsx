@@ -422,14 +422,30 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     return map;
   }, [attendance, filterYear, filterMonth]);
 
-  const { officialMembers, starMembers, baptismYearMembers, scopedMembers } = useMemo(() => {
+  const {
+    officialMembers,
+    officialCurrentCount,
+    starMembers,
+    baptismYearMembers,
+    scopedMembers,
+  } = useMemo(() => {
     const official: Member[] = [];
     const star: Member[] = [];
     const btYear: Member[] = [];
+    let officialCurrent = 0;
     const targetYearStr = String(filterYear);
     for (const m of baseFilteredMembers) {
-      if (isStarAuxiliaryMember(m)) star.push(m);
-      else official.push(m);
+      if (isStarAuxiliaryMember(m)) {
+        star.push(m);
+      } else {
+        official.push(m);
+        if (
+          !isExcludedInactiveGroup(m.group) &&
+          getMemberStatusForMonth(m, filterMonthKey) !== 'left'
+        ) {
+          officialCurrent += 1;
+        }
+      }
       const info = baptismInfoByMember.get(m.id);
       if (info?.isBaptized && info.year === targetYearStr) {
         btYear.push(m);
@@ -445,11 +461,12 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         : baseFilteredMembers;
     return {
       officialMembers: official,
+      officialCurrentCount: officialCurrent,
       starMembers: star,
       baptismYearMembers: btYear,
       scopedMembers: scoped,
     };
-  }, [baseFilteredMembers, listScope, baptismInfoByMember, filterYear]);
+  }, [baseFilteredMembers, listScope, baptismInfoByMember, filterYear, filterMonthKey]);
 
   const statusCounts = useMemo(() => {
     let active = 0;
@@ -1203,7 +1220,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             }`}
             title="Thành viên chính thức (1/0) — mẫu số duy nhất cho điểm danh & thống kê"
           >
-            Thành viên hiện tại ({officialMembers.length})
+            Thành viên hiện tại ({officialCurrentCount})
           </button>
           <button
             type="button"

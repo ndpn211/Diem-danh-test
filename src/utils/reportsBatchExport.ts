@@ -102,16 +102,18 @@ export async function exportMembersListExcel(params: {
       'Tổ',
       ...(includeKindColumn ? ['Loại thành viên'] : []),
       'Phân loại',
-      'NSV',
+      'Ở NSV',
       `Trạng thái T${month}/${year}`,
       'Ngày Báp-têm',
       'Số điện thoại',
       'Ghi chú',
     ];
+    const currentCount = list.filter((m) => getMemberStatusForMonth(m, monthKey) !== 'left').length;
+    const leftCount = list.length - currentCount;
     styleTitleRow(
       ws,
       `${title} — ${workspaceLabel.toUpperCase()}`,
-      `Kỳ: Tháng ${month}/${year} · Tổng: ${list.length} thành viên · Ngày xuất: ${formatDateVN(new Date())}`,
+      `Kỳ: Tháng ${month}/${year} · Hiện tại: ${currentCount} người · Rời đi: ${leftCount} · Tổng danh sách tháng: ${list.length} · Ngày xuất: ${formatDateVN(new Date())}`,
       headers.length
     );
 

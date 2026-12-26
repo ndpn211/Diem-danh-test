@@ -1,4 +1,11 @@
-import { AttendanceWeekDoc, countMeetings, isStarAuxiliaryMember, Member, MembershipStatus } from '../types';
+import {
+  AttendanceWeekDoc,
+  countMeetings,
+  isExcludedInactiveGroup,
+  isStarAuxiliaryMember,
+  Member,
+  MembershipStatus,
+} from '../types';
 import { normalizeBaptismDateToIso } from './baptismMatch';
 
 function normalizeStatusValue(val: unknown): MembershipStatus | undefined {
@@ -211,7 +218,9 @@ export function computeYearRosterLedger(params: {
   const yearEnd = `${year}-12`;
   const attendedMap = buildAttendedMonthsByMember(attendance);
 
-  const official = members.filter((m) => !isStarAuxiliaryMember(m));
+  const official = members.filter(
+    (m) => !isStarAuxiliaryMember(m) && !isExcludedInactiveGroup(m.group)
+  );
 
   let openingCount = 0;
   let newBaptisms = 0;
@@ -338,7 +347,9 @@ export function computeMonthRosterLedger(params: {
   const anchorYear = year < 2026 ? year : 2026;
   const anchorStart = `${anchorYear}-01`;
   const attendedMap = buildAttendedMonthsByMember(attendance);
-  const official = members.filter((m) => !isStarAuxiliaryMember(m));
+  const official = members.filter(
+    (m) => !isStarAuxiliaryMember(m) && !isExcludedInactiveGroup(m.group)
+  );
 
   // Pre-classify each official member's events cleanly once
   let openingAtAnchor = 0;

@@ -1,7 +1,6 @@
 import {
   AttendanceWeekDoc,
   countMeetings,
-  isExcludedInactiveGroup,
   isStarAuxiliaryMember,
   Member,
   MembershipStatus,
@@ -218,9 +217,7 @@ export function computeYearRosterLedger(params: {
   const yearEnd = `${year}-12`;
   const attendedMap = buildAttendedMonthsByMember(attendance);
 
-  const official = members.filter(
-    (m) => !isStarAuxiliaryMember(m) && !isExcludedInactiveGroup(m.group)
-  );
+  const official = members.filter((m) => !isStarAuxiliaryMember(m));
 
   let openingCount = 0;
   let newBaptisms = 0;
@@ -347,9 +344,7 @@ export function computeMonthRosterLedger(params: {
   const anchorYear = year < 2026 ? year : 2026;
   const anchorStart = `${anchorYear}-01`;
   const attendedMap = buildAttendedMonthsByMember(attendance);
-  const official = members.filter(
-    (m) => !isStarAuxiliaryMember(m) && !isExcludedInactiveGroup(m.group)
-  );
+  const official = members.filter((m) => !isStarAuxiliaryMember(m));
 
   // Pre-classify each official member's events cleanly once
   let openingAtAnchor = 0;

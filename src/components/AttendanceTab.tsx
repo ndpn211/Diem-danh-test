@@ -17,7 +17,6 @@ import {
   AttendanceWeekDoc,
   getChurchReportMembers,
   isAttending,
-  isExcludedInactiveGroup,
   isStarAuxiliaryMember,
   MeetingKey,
   MEETINGS,
@@ -248,11 +247,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
 
   const activeMonthMembers = useMemo(() => {
     return members
-      .filter(
-        (m) =>
-          !isExcludedInactiveGroup(m.group) &&
-          getMemberStatusForMonth(m, activeMonthKey) !== 'left'
-      )
+      .filter((m) => getMemberStatusForMonth(m, activeMonthKey) !== 'left')
       .sort(compareMembersByGroupThenNameAZ);
   }, [members, activeMonthKey]);
 
@@ -260,7 +255,6 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     const q = searchQuery.trim().toLowerCase();
     return members
       .filter((m) => {
-        if (isExcludedInactiveGroup(m.group)) return false;
         const status = getMemberStatusForMonth(m, activeMonthKey);
         if (status === 'left') return false;
         if (groupFilter !== 'ALL' && m.group !== groupFilter) return false;

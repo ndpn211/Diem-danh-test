@@ -82,9 +82,7 @@ export async function exportMembersListExcel(params: {
 }): Promise<string> {
   const { members, year, month, workspaceLabel, workspaceSlug } = params;
   const monthKey = makeMonthKey(year, month);
-  const eligible = members
-    .filter((m) => !isExcludedInactiveGroup(m.group))
-    .sort(compareMembersByGroupThenNameAZ);
+  const eligible = [...members].sort(compareMembersByGroupThenNameAZ);
   const official = getChurchReportMembers(eligible);
   const secondary = eligible.filter((m) => isStarAuxiliaryMember(m));
 
@@ -327,8 +325,7 @@ export async function exportStudentAttendanceExcel(params: {
     .filter(
       (m) =>
         m.isActive !== false &&
-        getMemberStatusForMonth(m, monthKey) !== 'left' &&
-        !isExcludedInactiveGroup(m.group)
+        getMemberStatusForMonth(m, monthKey) !== 'left'
     )
     .sort(compareMembersByGroupThenNameAZ);
   const weeks = getWeeksInMonth(year, month);

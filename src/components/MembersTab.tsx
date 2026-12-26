@@ -31,6 +31,7 @@ import {
 import { clampYear, MIN_YEAR } from '../utils/year';
 import { BaptismHistoryModal } from './BaptismHistoryModal';
 import { ConfirmModal } from './ConfirmModal';
+import { MemberCard } from './MemberCard';
 import {
   parseBirthYearFromNote,
   parseGenderFromNote,
@@ -308,6 +309,17 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     const raw = readMembersUrlParams()?.get('nsv');
     return raw === 'YES' || raw === 'NO' ? raw : 'ALL';
   });
+  const [missingFilter, setMissingFilter] = useState<'ALL' | 'NO_GROUP' | 'NO_NSV'>(() => {
+    const raw = readMembersUrlParams()?.get('miss');
+    return raw === 'NO_GROUP' || raw === 'NO_NSV' ? raw : 'ALL';
+  });
+  const [bulkEditOpen, setBulkEditOpen] = useState(false);
+  const [bulkEditSaving, setBulkEditSaving] = useState(false);
+  const [bulkGroup, setBulkGroup] = useState('');
+  const [bulkCategory, setBulkCategory] = useState('');
+  const [bulkNsv, setBulkNsv] = useState<'KEEP' | 'YES' | 'NO'>('KEEP');
+  const [bulkKind, setBulkKind] = useState<'KEEP' | 'OFFICIAL' | 'SECONDARY'>('KEEP');
+  const [bulkStatus, setBulkStatus] = useState<'KEEP' | MembershipStatus>('KEEP');
   const [dupOnly, setDupOnly] = useState<boolean>(() => readMembersUrlParams()?.get('dup') === '1');
   const [dupModalMemberId, setDupModalMemberId] = useState<string | null>(null);
   const [dupResolving, setDupResolving] = useState(false);
@@ -322,6 +334,9 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   useBackButton(pdfModalOpen, () => setPdfModalOpen(false));
   useBackButton(advancedFilterOpen, () => setAdvancedFilterOpen(false));
   useBackButton(Boolean(selectPicker), () => setSelectPicker(null));
+  useBackButton(bulkEditOpen, () => {
+    if (!bulkEditSaving) setBulkEditOpen(false);
+  });
   const [pdfColumns, setPdfColumns] = useState<Set<MemberPdfColumnKey>>(
     () => new Set<MemberPdfColumnKey>(['group', 'category', 'baptism', 'status', 'phone', 'note'])
   );
@@ -493,6 +508,34 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     return { active, joined, left };
   }, [scopedMembers, filterMonthKey, baptismInfoByMember]);
 
+  const reconcileCounts = useMemo(() => {
+    let officialActive = 0;
+    let officialLeft = 0;
+    let starCount = 0;
+    let noGroup = 0;
+    let noNsv = 0;
+    for (const m of baseFilteredMembers) {
+      const g = (m.group || '').trim();
+      if (!g || /^chưa (?:phân|có) tổ$/i.test(g)) noGroup += 1;
+      if (typeof m.inStudentDorm !== 'boolean') noNsv += 1;
+      if (isStarAuxiliaryMember(m)) {
+        starCount += 1;
+      } else if (getMemberStatusForMonth(m, filterMonthKey) === 'left') {
+        officialLeft += 1;
+      } else {
+        officialActive += 1;
+      }
+    }
+    return {
+      officialActive,
+      officialLeft,
+      starCount,
+      total: baseFilteredMembers.length,
+      noGroup,
+      noNsv,
+    };
+  }, [baseFilteredMembers, filterMonthKey]);
+
   const monthLedger = useMemo(
     () =>
       computeMonthRosterLedger({
@@ -512,6 +555,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const activeExtraFilterCount =
     (baptismFilter !== 'ALL' ? 1 : 0) +
     (nsvFilter !== 'ALL' ? 1 : 0) +
+    (missingFilter !== 'ALL' ? 1 : 0) +
     (dupOnly ? 1 : 0) +
     activeMeetingFilterCount;
 
@@ -531,6 +575,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     setSearchQuery('');
     setBaptismFilter('ALL');
     setNsvFilter('ALL');
+    setMissingFilter('ALL');
     setDupOnly(false);
     setMeetingFilters({});
   };
@@ -591,6 +636,8 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       else params.delete('bt');
       if (nsvFilter !== 'ALL') params.set('nsv', nsvFilter);
       else params.delete('nsv');
+      if (missingFilter !== 'ALL') params.set('miss', missingFilter);
+      else params.delete('miss');
       if (dupOnly) params.set('dup', '1');
       else params.delete('dup');
       if (groupFilter !== 'ALL') params.set('grp', groupFilter);
@@ -613,6 +660,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     monthStatusFilter,
     baptismFilter,
     nsvFilter,
+    missingFilter,
     dupOnly,
     groupFilter,
   ]);
@@ -639,6 +687,8 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     else if (baptismFilter.startsWith('YEAR:')) labels.push(`BT ${baptismFilter.slice(5)}`);
     if (nsvFilter === 'YES') labels.push('Đang ở NSV');
     else if (nsvFilter === 'NO') labels.push('Không ở NSV');
+    if (missingFilter === 'NO_GROUP') labels.push('Chưa phân tổ');
+    else if (missingFilter === 'NO_NSV') labels.push('Chưa xác nhận NSV');
     if (dupOnly) labels.push('Trùng tên');
     if (activeMeetingFilterCount > 0) labels.push(`${activeMeetingFilterCount} hạng mục sinh hoạt`);
     if (searchQuery.trim()) labels.push(`“${searchQuery.trim()}”`);
@@ -652,6 +702,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     filterMonth,
     filterYear,
     nsvFilter,
+    missingFilter,
     dupOnly,
     activeMeetingFilterCount,
     searchQuery,
@@ -713,6 +764,12 @@ export const MembersTab: React.FC<MembersTabProps> = ({
 
         if (nsvFilter === 'YES' && !isInStudentDorm(m)) return false;
         if (nsvFilter === 'NO' && isInStudentDorm(m)) return false;
+        if (missingFilter === 'NO_GROUP') {
+          const g = (m.group || '').trim();
+          if (g && !/^chưa (?:phân|có) tổ$/i.test(g)) return false;
+        } else if (missingFilter === 'NO_NSV') {
+          if (typeof m.inStudentDorm === 'boolean') return false;
+        }
         if (dupOnly && !duplicateIndex.has(m.id)) return false;
 
         if (activeMeetingFilterCount > 0) {
@@ -736,6 +793,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     baptismFilter,
     baptismInfoByMember,
     nsvFilter,
+    missingFilter,
     dupOnly,
     duplicateIndex,
     meetingFilters,
@@ -1286,6 +1344,84 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           </button>
         </div>
 
+        {/* Reconciliation bar — X + Y + Z = Total */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-m3-on-variant leading-snug">
+          <button
+            type="button"
+            onClick={() => {
+              setListScope('official');
+              setMonthStatusFilter('ACTIVE');
+            }}
+            className="hover:text-m3-primary hover:underline tabular-nums whitespace-nowrap"
+          >
+            Chính thức đang SH: <strong className="text-m3-on-surface font-semibold">{reconcileCounts.officialActive}</strong>
+          </button>
+          <span aria-hidden="true">·</span>
+          <button
+            type="button"
+            onClick={() => {
+              setListScope('official');
+              setMonthStatusFilter('LEFT');
+            }}
+            className="hover:text-m3-error hover:underline tabular-nums whitespace-nowrap"
+          >
+            Rời đi (chính): <strong className="text-m3-on-surface font-semibold">{reconcileCounts.officialLeft}</strong>
+          </button>
+          <span aria-hidden="true">·</span>
+          <button
+            type="button"
+            onClick={() => {
+              setListScope('star');
+              setMonthStatusFilter('ALL');
+            }}
+            className="hover:text-m3-primary hover:underline tabular-nums whitespace-nowrap"
+          >
+            TV phụ: <strong className="text-m3-on-surface font-semibold">{reconcileCounts.starCount}</strong>
+          </button>
+          <span aria-hidden="true">=</span>
+          <button
+            type="button"
+            onClick={() => {
+              setListScope('all');
+              setMonthStatusFilter('ALL');
+            }}
+            className="hover:text-m3-primary hover:underline tabular-nums whitespace-nowrap"
+          >
+            Tổng hồ sơ: <strong className="text-m3-primary font-bold">{reconcileCounts.total}</strong>
+          </button>
+          {(reconcileCounts.noGroup > 0 || reconcileCounts.noNsv > 0) && (
+            <>
+              <span aria-hidden="true">·</span>
+              {reconcileCounts.noGroup > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setMissingFilter((prev) => (prev === 'NO_GROUP' ? 'ALL' : 'NO_GROUP'))}
+                  className={`rounded-full px-2 py-0.5 text-[0.625rem] font-semibold whitespace-nowrap m3-transition ${
+                    missingFilter === 'NO_GROUP'
+                      ? 'bg-amber-600 text-white'
+                      : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                  }`}
+                >
+                  Chưa phân tổ: {reconcileCounts.noGroup}
+                </button>
+              )}
+              {reconcileCounts.noNsv > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setMissingFilter((prev) => (prev === 'NO_NSV' ? 'ALL' : 'NO_NSV'))}
+                  className={`rounded-full px-2 py-0.5 text-[0.625rem] font-semibold whitespace-nowrap m3-transition ${
+                    missingFilter === 'NO_NSV'
+                      ? 'bg-amber-600 text-white'
+                      : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                  }`}
+                >
+                  Chưa xác nhận NSV: {reconcileCounts.noNsv}
+                </button>
+              )}
+            </>
+          )}
+        </div>
+
         {isSubsetCategorySelected && (
           <div className="flex flex-wrap items-center gap-1.5">
             {activeCategoryList.map((cat) => (
@@ -1370,6 +1506,22 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 )}
+              {canEdit && selectedIds.size > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBulkGroup('');
+                    setBulkCategory('');
+                    setBulkNsv('KEEP');
+                    setBulkKind('KEEP');
+                    setBulkStatus('KEEP');
+                    setBulkEditOpen(true);
+                  }}
+                  className="min-h-[28px] shrink-0 inline-flex items-center justify-center gap-1 rounded-full bg-m3-primary px-2.5 text-[0.65rem] font-medium text-m3-on-primary hover:brightness-95 m3-transition whitespace-nowrap"
+                >
+                  <span>Sửa hàng loạt ({selectedIds.size})</span>
+                </button>
+              )}
               {canEdit && canDelete && selectedIds.size > 0 && (
                 <button
                   type="button"
@@ -1502,141 +1654,28 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         ) : (
           <div className="members-card-grid grid grid-cols-2 landscape:grid-cols-3 lg:grid-cols-4 gap-1.5 sm:gap-2 min-w-0 items-stretch">
             {filteredMembers.map((m, idx) => {
-              const checked = selectedIds.has(m.id);
-              const inDorm = isInStudentDorm(m);
-              const status = getMemberStatusForMonth(m, filterMonthKey);
-              const statusLabel =
-                status === 'new_transfer'
-                  ? 'Mới chuyển vào'
-                  : status === 'left'
-                  ? 'Rời đi'
-                  : 'Đang sinh hoạt';
-              const statusFrameClass =
-                status === 'new_transfer'
-                  ? 'ring-1 ring-m3-primary/45 hover:ring-m3-primary'
-                  : 'ring-1 ring-m3-outline-variant/50 hover:ring-m3-primary/50';
               const bInfo = baptismInfoByMember.get(m.id);
-              const matchedBaptismPreview = bInfo?.matchedPreview ?? null;
-              const baptismBadge = bInfo?.badge ?? null;
-              const hasMeta = Boolean(baptismBadge || m.phone || m.note);
-              const dup = duplicateIndex.get(m.id);
-
               return (
-                <div
+                <MemberCard
                   key={m.id}
-                  title={statusLabel}
-                  onPointerDown={(e) => handleCardPointerDown(e, m.id)}
+                  member={m}
+                  index={idx}
+                  status={getMemberStatusForMonth(m, filterMonthKey)}
+                  inDorm={isInStudentDorm(m)}
+                  checked={selectedIds.has(m.id)}
+                  canEdit={canEdit}
+                  isSelectionMode={isSelectionMode}
+                  listScope={listScope}
+                  dup={duplicateIndex.get(m.id)}
+                  baptismBadge={bInfo?.badge ?? null}
+                  matchedBaptismSheet={bInfo?.matchedPreview?.sheet}
+                  showMonthBaptismLabel={baptismFilter !== 'ALL'}
+                  onPointerDown={handleCardPointerDown}
                   onPointerMove={handleCardPointerMove}
-                  onPointerUp={cancelLongPress}
-                  onPointerCancel={cancelLongPress}
-                  onPointerLeave={cancelLongPress}
-                  onClick={(e) => handleCardClick(e, m)}
-                  className={`group rounded-xl p-2 sm:p-2.5 flex flex-col h-full gap-1 sm:gap-1.5 m3-transition active:scale-[0.98] min-w-0 overflow-hidden select-none shadow-sm ${
-                    dup ? 'bg-red-50 dark:bg-red-950/40 border-2 border-red-500' : 'bg-transparent'
-                  } ${
-                    canEdit || dup ? 'cursor-pointer' : ''
-                  } ${
-                    dup
-                      ? ''
-                      : checked && canEdit
-                      ? 'ring-2 ring-m3-primary/60'
-                      : statusFrameClass
-                  }`}
-                >
-                  {/* Name header uses flex-1 so horizontal dividers align per row without forcing empty space */}
-                  <div className="flex items-start justify-between gap-1 min-w-0 flex-1">
-                    <div className="flex items-start gap-1 min-w-0 flex-1">
-                      {isSelectionMode && canEdit && (
-                        <button
-                          type="button"
-                          onClick={() => toggleSelectOne(m.id)}
-                          className="mt-0.5 h-4 w-4 flex items-center justify-center shrink-0"
-                          aria-label={`Chọn ${m.fullName}`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            readOnly
-                            className="h-3.5 w-3.5 rounded accent-[#4F6D5A] pointer-events-none"
-                          />
-                        </button>
-                      )}
-                      <div
-                        className={`text-[0.8125rem] sm:text-[0.9375rem] font-bold leading-tight line-clamp-2 break-words min-w-0 m3-transition ${
-                          status === 'left'
-                            ? 'text-m3-error group-hover:opacity-85'
-                            : 'text-m3-on-surface group-hover:text-m3-primary'
-                        }`}
-                        title={status === 'left' ? `${m.fullName} (Rời đi)` : m.fullName}
-                      >
-                        <span
-                          className={`text-[0.6875rem] sm:text-xs font-medium mr-1 tabular-nums ${
-                            status === 'left' ? 'text-m3-error/75' : 'text-m3-on-variant/75'
-                          }`}
-                        >
-                          {idx + 1}.
-                        </span>
-                        {m.fullName}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Aligned horizontal divider & metadata section */}
-                  <div className="pt-1.5 border-t border-m3-outline-variant/45 space-y-0.5 text-[0.6875rem] sm:text-xs text-m3-on-variant font-medium leading-tight min-w-0">
-                    <div
-                      className="flex items-center gap-1.5 flex-wrap min-w-0"
-                      title={`${m.group} · ${m.category}`}
-                    >
-                      <span className="truncate">{m.group} · {m.category}</span>
-                      {inDorm && <NsvBadge />}
-                      {(listScope === 'all' || listScope === 'star') && isStarAuxiliaryMember(m) && (
-                        <span
-                          title="Danh sách phụ (*) — không tính vào mẫu số điểm danh chính thức"
-                          className="inline-flex items-center align-middle rounded-full bg-m3-surface-high text-m3-on-variant border border-m3-outline-variant/60 px-1.5 py-[1px] text-[10px] font-semibold leading-none tracking-tight whitespace-nowrap shrink-0"
-                        >
-                          * Phụ
-                        </span>
-                      )}
-                    </div>
-                    {dup && (
-                      <div
-                        className="min-w-0 text-[0.65rem] font-bold leading-tight text-red-600 dark:text-red-400 break-words"
-                        title={describeDuplicate(dup) + (dup.strong ? ' (trùng cả năm sinh + giới tính)' : '')}
-                      >
-                        ⚠ {describeDuplicate(dup)}
-                      </div>
-                    )}
-
-                    {hasMeta && (
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-m3-on-surface/80 font-normal min-w-0 tabular-nums">
-                        {baptismBadge && (
-                          <span
-                            className="inline-flex items-center align-middle rounded-full bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 px-1.5 py-[1px] text-[10px] font-semibold text-sky-800 dark:text-sky-200 leading-none tracking-tight whitespace-nowrap shrink-0"
-                            title={
-                              matchedBaptismPreview
-                                ? `${baptismBadge.title} (từ ${matchedBaptismPreview.sheet})`
-                                : baptismBadge.title
-                            }
-                          >
-                            {baptismFilter !== 'ALL' && baptismBadge.monthLabel
-                              ? baptismBadge.monthLabel
-                              : baptismBadge.label}
-                          </span>
-                        )}
-                        {m.phone && (
-                          <span className="truncate max-w-full" title={m.phone}>
-                            {m.phone}
-                          </span>
-                        )}
-                        {m.note && (
-                          <span className="font-medium truncate min-w-0 max-w-full" title={m.note}>
-                            {m.note}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
+                  onCancelLongPress={cancelLongPress}
+                  onClick={handleCardClick}
+                  onToggleSelect={toggleSelectOne}
+                />
               );
             })}
           </div>
@@ -2783,6 +2822,42 @@ export const MembersTab: React.FC<MembersTabProps> = ({
 
               <hr className="border-0 border-t border-m3-outline-variant/50 my-3 sm:my-4" />
 
+              {/* Kiểm tra hồ sơ thiếu (không kiểm tra SĐT và ngày BT cũ) */}
+              <div className="space-y-2 min-w-0">
+                <span className="block text-xs font-semibold text-m3-on-surface">
+                  Kiểm tra hồ sơ thiếu
+                </span>
+                <div className="inline-flex flex-wrap items-center p-1 rounded-2xl sm:rounded-full bg-m3-surface-high gap-1 max-w-full">
+                  {(
+                    [
+                      { value: 'ALL' as const, label: 'Tất cả' },
+                      { value: 'NO_GROUP' as const, label: `Chưa phân tổ (${reconcileCounts.noGroup})` },
+                      { value: 'NO_NSV' as const, label: `Chưa xác nhận NSV (${reconcileCounts.noNsv})` },
+                    ]
+                  ).map((opt) => {
+                    const active = missingFilter === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setMissingFilter(opt.value)}
+                        className={`min-h-[30px] px-3 rounded-full text-xs whitespace-nowrap touch-manipulation active:scale-[0.98] m3-transition ${
+                          active
+                            ? opt.value === 'ALL'
+                              ? 'bg-m3-surface-lowest text-m3-on-surface shadow-sm font-semibold'
+                              : 'bg-amber-500/20 text-amber-900 dark:text-amber-200 ring-1 ring-amber-500/40 font-semibold'
+                            : 'text-m3-on-variant font-medium hover:text-m3-on-surface'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <hr className="border-0 border-t border-m3-outline-variant/50 my-3 sm:my-4" />
+
               {/* 4. Báp-têm */}
               <div className="space-y-2 min-w-0">
                 <span className="block text-xs font-semibold text-m3-on-surface">
@@ -3062,6 +3137,200 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           </div>
         );
       })()}
+
+      {/* Bulk Edit Modal */}
+      {bulkEditOpen && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-3 sm:p-4"
+          onClick={() => !bulkEditSaving && setBulkEditOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Sửa hàng loạt thành viên"
+            className="w-[95vw] sm:w-full sm:max-w-md bg-m3-surface-low text-m3-on-surface rounded-3xl shadow-xl max-h-[85dvh] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-m3-outline-variant/50 flex items-center justify-between gap-2 shrink-0">
+              <div>
+                <h3 className="text-sm sm:text-base font-bold text-m3-on-surface">
+                  Sửa hàng loạt ({selectedIds.size} người)
+                </h3>
+                <p className="text-[0.65rem] text-m3-on-surface-variant">
+                  Mục để &ldquo;Không đổi&rdquo; sẽ giữ nguyên giá trị hiện tại.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={bulkEditSaving}
+                onClick={() => setBulkEditOpen(false)}
+                className="min-h-[38px] min-w-[38px] -mr-2 rounded-full flex items-center justify-center text-m3-on-variant hover:bg-m3-surface-high"
+                aria-label="Đóng"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="px-5 py-4 overflow-y-auto space-y-3 text-xs">
+              <div>
+                <label className="block font-semibold text-m3-on-surface-variant mb-1">
+                  Chuyển Tổ
+                </label>
+                <select
+                  value={bulkGroup}
+                  onChange={(e) => setBulkGroup(e.target.value)}
+                  className="w-full min-h-[40px] rounded-xl bg-m3-surface-high px-3 text-sm text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                >
+                  <option value="">— Không đổi —</option>
+                  {sortedGroups.map((g) => (
+                    <option key={g} value={g}>
+                      {g}
+                    </option>
+                  ))}
+                  <option value="Tổ 99">Tổ 99 (Ngừng SH)</option>
+                  <option value="Tổ 100">Tổ 100 (Ngừng SH)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-m3-on-surface-variant mb-1">
+                  Đổi Phân loại
+                </label>
+                <select
+                  value={bulkCategory}
+                  onChange={(e) => setBulkCategory(e.target.value)}
+                  className="w-full min-h-[40px] rounded-xl bg-m3-surface-high px-3 text-sm text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                >
+                  <option value="">— Không đổi —</option>
+                  {MEMBER_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-m3-on-surface-variant mb-1">
+                  Ở Nhà Sinh Viên (NSV)
+                </label>
+                <select
+                  value={bulkNsv}
+                  onChange={(e) => setBulkNsv(e.target.value as 'KEEP' | 'YES' | 'NO')}
+                  className="w-full min-h-[40px] rounded-xl bg-m3-surface-high px-3 text-sm text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                >
+                  <option value="KEEP">— Không đổi —</option>
+                  <option value="YES">Đang ở NSV</option>
+                  <option value="NO">Không ở NSV</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-m3-on-surface-variant mb-1">
+                  Loại thành viên
+                </label>
+                <select
+                  value={bulkKind}
+                  onChange={(e) => setBulkKind(e.target.value as 'KEEP' | 'OFFICIAL' | 'SECONDARY')}
+                  className="w-full min-h-[40px] rounded-xl bg-m3-surface-high px-3 text-sm text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                >
+                  <option value="KEEP">— Không đổi —</option>
+                  <option value="OFFICIAL">Thành viên chính</option>
+                  <option value="SECONDARY">Thành viên phụ (*)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-m3-on-surface-variant mb-1">
+                  Trạng thái tháng {filterMonth}/{filterYear}
+                </label>
+                <select
+                  value={bulkStatus}
+                  onChange={(e) => setBulkStatus(e.target.value as 'KEEP' | MembershipStatus)}
+                  className="w-full min-h-[40px] rounded-xl bg-m3-surface-high px-3 text-sm text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                >
+                  <option value="KEEP">— Không đổi —</option>
+                  <option value="active">Đang sinh hoạt</option>
+                  <option value="new_transfer">Mới chuyển vào</option>
+                  <option value="left">Rời đi</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="px-5 py-3.5 border-t border-m3-outline-variant/50 bg-m3-surface flex items-center justify-end gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={bulkEditSaving}
+                onClick={() => setBulkEditOpen(false)}
+                className="min-h-[40px] px-4 rounded-full bg-m3-surface-high text-xs sm:text-sm font-medium text-m3-on-surface hover:bg-m3-surface-highest"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                disabled={
+                  bulkEditSaving ||
+                  (!bulkGroup &&
+                    !bulkCategory &&
+                    bulkNsv === 'KEEP' &&
+                    bulkKind === 'KEEP' &&
+                    bulkStatus === 'KEEP')
+                }
+                onClick={async () => {
+                  const targets = members.filter((m) => selectedIds.has(m.id));
+                  if (targets.length === 0) return;
+                  setBulkEditSaving(true);
+                  try {
+                    for (const m of targets) {
+                      const nextMonthly =
+                        bulkStatus !== 'KEEP'
+                          ? { ...(m.monthlyStatuses ?? {}), [filterMonthKey]: bulkStatus }
+                          : m.monthlyStatuses;
+                      const updated: Member = {
+                        ...m,
+                        ...(bulkGroup ? { group: bulkGroup } : {}),
+                        ...(bulkCategory ? { category: bulkCategory as MemberCategory } : {}),
+                        ...(bulkNsv !== 'KEEP' ? { inStudentDorm: bulkNsv === 'YES' } : {}),
+                        ...(bulkKind === 'OFFICIAL'
+                          ? {
+                              isStarUnlisted: false,
+                              memberKind: 'official',
+                              excludeFromChurchReport: false,
+                            }
+                          : bulkKind === 'SECONDARY'
+                          ? {
+                              isStarUnlisted: true,
+                              memberKind: 'secondary',
+                              excludeFromChurchReport: true,
+                            }
+                          : {}),
+                        ...(bulkStatus !== 'KEEP'
+                          ? {
+                              monthlyStatuses: nextMonthly,
+                              isActive: bulkStatus !== 'left',
+                            }
+                          : {}),
+                      };
+                      await onSaveMember(updated, false);
+                    }
+                    onToast?.(`Đã cập nhật ${targets.length} thành viên.`, 'success');
+                    setSelectedIds(new Set());
+                    setBulkEditOpen(false);
+                  } catch {
+                    onToast?.('Có lỗi khi cập nhật hàng loạt. Vui lòng thử lại.', 'error');
+                  } finally {
+                    setBulkEditSaving(false);
+                  }
+                }}
+                className="min-h-[40px] px-5 rounded-full bg-m3-primary text-xs sm:text-sm font-semibold text-m3-on-primary hover:brightness-95 disabled:opacity-50 inline-flex items-center gap-1.5"
+              >
+                {bulkEditSaving && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>{bulkEditSaving ? 'Đang lưu...' : 'Áp dụng thay đổi'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

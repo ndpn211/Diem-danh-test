@@ -3,7 +3,6 @@ import { WorkspaceReportSnapshot } from '../services/dataService';
 import {
   getChurchReportMembers,
   isAttending,
-  isExcludedInactiveGroup,
   isInStudentDorm,
   MeetingKey,
   MEETINGS,
@@ -279,7 +278,7 @@ export function computeWestRegionReport(params: {
 
   const monthKey = mode === 'month' ? makeMonthKey(year, month) : null;
   const isMemberActiveForReport = (m: Member): boolean => {
-    if (m.isActive === false || isExcludedInactiveGroup(m.group)) return false;
+    if (m.isActive === false) return false;
     if (monthKey) return getMemberStatusForMonth(m, monthKey) !== 'left';
     return m.membershipStatus !== 'left';
   };

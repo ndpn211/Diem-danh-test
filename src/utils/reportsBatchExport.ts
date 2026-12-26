@@ -320,8 +320,14 @@ export async function exportStudentAttendanceExcel(params: {
   workspaceSlug: string;
 }): Promise<string> {
   const { members, attendance, year, month, workspaceLabel, workspaceSlug } = params;
+  const monthKey = makeMonthKey(year, month);
   const official = getChurchReportMembers(members)
-    .filter((m) => m.isActive !== false && m.membershipStatus !== 'left' && !isExcludedInactiveGroup(m.group))
+    .filter(
+      (m) =>
+        m.isActive !== false &&
+        getMemberStatusForMonth(m, monthKey) !== 'left' &&
+        !isExcludedInactiveGroup(m.group)
+    )
     .sort(compareMembersByGroupThenNameAZ);
   const weeks = getWeeksInMonth(year, month);
 

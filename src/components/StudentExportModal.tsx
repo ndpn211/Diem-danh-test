@@ -15,6 +15,7 @@ import {
   Member,
 } from '../types';
 import { exportStudentAttendanceExcel } from '../utils/reportsBatchExport';
+import { getMemberStatusForMonth, makeMonthKey } from '../utils/memberTurnover';
 import { useBackButton } from '../hooks/useBackButton';
 import { getAvailableYears, MIN_YEAR } from '../utils/year';
 
@@ -61,17 +62,18 @@ export const StudentExportModal: React.FC<StudentExportModalProps> = ({
   }, [open, defaultYear, defaultMonth]);
 
   const counts = useMemo(() => {
+    const monthKey = makeMonthKey(year, month);
     const official = getChurchReportMembers(members).filter(
       (m) =>
         m.isActive !== false &&
-        m.membershipStatus !== 'left' &&
+        getMemberStatusForMonth(m, monthKey) !== 'left' &&
         !isExcludedInactiveGroup(m.group)
     );
     const dorm = official.filter((m) => isInStudentDorm(m)).length;
     const outside = official.filter((m) => isSvCat(m) && !isInStudentDorm(m)).length;
     const combined = official.filter((m) => isInStudentDorm(m) || isSvCat(m)).length;
     return { dorm, outside, combined };
-  }, [members]);
+  }, [members, year, month]);
 
   if (!open) return null;
 

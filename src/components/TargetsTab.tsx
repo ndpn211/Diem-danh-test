@@ -461,7 +461,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
       </div>
 
       {canEdit && confirmSaveOpen && (
-        <div className="rounded-2xl border border-m3-primary/40 bg-m3-primary-container/40 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="rounded-xl border border-m3-primary/40 bg-m3-primary-container/40 px-3.5 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <p className="text-xs sm:text-sm font-medium text-m3-on-surface">
             Xác nhận lưu mục tiêu năm <strong>{selectedYear}</strong>? Mọi thay đổi hiện tại đang là bản nháp.
           </p>
@@ -488,7 +488,7 @@ export const TargetsTab: React.FC<TargetsTabProps> = ({
       )}
 
       {!canEdit && (
-        <div className="flex items-center gap-2 rounded-2xl bg-m3-tertiary-container px-3 py-2 text-[0.65rem] text-m3-on-tertiary-container">
+        <div className="flex items-center gap-2 rounded-xl bg-m3-tertiary-container px-3 py-2 text-[0.65rem] text-m3-on-tertiary-container">
           <Lock className="w-3 h-3 shrink-0" />
           <span>
             <strong>Chỉ xem</strong> — Chỉ tài khoản chủ sở hữu (Super Admin) mới được chỉnh sửa mục tiêu.

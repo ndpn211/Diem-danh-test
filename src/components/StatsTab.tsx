@@ -1044,48 +1044,49 @@ export const StatsTab: React.FC<StatsTabProps> = ({
             </div>
           )}
 
-          {/* Compare toggle button */}
-          <button
-            type="button"
-            onClick={() => setShowCompare((v) => !v)}
-            className={`w-full sm:w-auto min-h-[32px] inline-flex items-center justify-center gap-1.5 rounded-full px-3 text-[0.6875rem] sm:text-[0.6875rem] font-medium m3-transition whitespace-nowrap shrink-0 ${
-              showCompare
-                ? 'bg-m3-primary-container text-m3-on-primary-container'
-                : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest'
-            }`}
-          >
-            <GitCompareArrows className="w-3.5 h-3.5 shrink-0" />
-            <span>{showCompare ? 'Đang so sánh kỳ trước' : 'Bật so sánh kỳ trước'}</span>
-          </button>
+          {/* Compare toggle + Unified Bộ lọc (side-by-side on mobile to save vertical space) */}
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2 w-full sm:w-auto sm:ml-auto">
+            <button
+              type="button"
+              onClick={() => setShowCompare((v) => !v)}
+              className={`min-h-[32px] inline-flex items-center justify-center gap-1.5 rounded-full px-2.5 sm:px-3 text-[0.6875rem] font-medium m3-transition whitespace-nowrap shrink-0 ${
+                showCompare
+                  ? 'bg-m3-primary-container text-m3-on-primary-container'
+                  : 'bg-m3-surface-high text-m3-on-variant hover:bg-m3-surface-highest'
+              }`}
+            >
+              <GitCompareArrows className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{showCompare ? 'So sánh kỳ trước' : 'Bật so sánh'}</span>
+            </button>
 
-          {/* Unified Bộ lọc button (matching MembersTab) */}
-          {(() => {
-            const activeCount =
-              (groupFilter !== 'ALL' ? 1 : 0) +
-              (categoryFilter !== 'ALL' ? 1 : 0) +
-              (nsvOnly ? 1 : 0);
-            return (
-              <button
-                type="button"
-                onClick={() => setFilterModalOpen(true)}
-                className={`w-full sm:w-auto min-h-[32px] inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 text-[0.6875rem] font-semibold m3-transition whitespace-nowrap shrink-0 ${
-                  activeCount > 0
-                    ? 'bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/40'
-                    : 'bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest'
-                }`}
-              >
-                <Filter className="w-3.5 h-3.5 shrink-0" />
-                <span>Bộ lọc{activeCount > 0 ? ` (${activeCount})` : ''}</span>
-              </button>
-            );
-          })()}
+            {(() => {
+              const activeCount =
+                (groupFilter !== 'ALL' ? 1 : 0) +
+                (categoryFilter !== 'ALL' ? 1 : 0) +
+                (nsvOnly ? 1 : 0);
+              return (
+                <button
+                  type="button"
+                  onClick={() => setFilterModalOpen(true)}
+                  className={`min-h-[32px] inline-flex items-center justify-center gap-1.5 rounded-full px-2.5 sm:px-3.5 text-[0.6875rem] font-semibold m3-transition whitespace-nowrap shrink-0 ${
+                    activeCount > 0
+                      ? 'bg-m3-primary-container text-m3-on-primary-container ring-1 ring-m3-primary/40'
+                      : 'bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest'
+                  }`}
+                >
+                  <Filter className="w-3.5 h-3.5 shrink-0" />
+                  <span>Bộ lọc{activeCount > 0 ? ` (${activeCount})` : ''}</span>
+                </button>
+              );
+            })()}
+          </div>
         </div>
       </div>
 
       {/* 2. 4 KPI Summary Cards (2x2 grid on mobile portrait) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
         {/* KPI 1: Tổng danh sách */}
-        <div className="bg-m3-surface-lowest dark:bg-m3-surface rounded-2xl p-4 flex flex-col justify-between gap-2 min-w-0 m3-transition">
+        <div className="bg-m3-surface-lowest dark:bg-m3-surface border border-m3-outline-variant/45 rounded-xl sm:rounded-2xl p-3 sm:p-4 flex flex-col justify-between gap-1.5 sm:gap-2 min-w-0 m3-transition">
           <div className="text-[0.65rem] sm:text-xs font-medium text-m3-on-variant truncate">
             Tổng danh sách
           </div>
@@ -1120,7 +1121,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
         </div>
 
         {/* KPI 2: TB Bàn-Chúa */}
-        <div className="bg-m3-surface-lowest dark:bg-m3-surface rounded-2xl p-4 flex flex-col justify-between gap-2 min-w-0 m3-transition">
+        <div className="bg-m3-surface-lowest dark:bg-m3-surface border border-m3-outline-variant/45 rounded-xl sm:rounded-2xl p-3 sm:p-4 flex flex-col justify-between gap-1.5 sm:gap-2 min-w-0 m3-transition">
           <div className="text-[0.65rem] sm:text-xs font-medium text-m3-on-variant truncate">
             {mode === 'week' ? 'Nhóm Bàn-Chúa' : 'TB Bàn-Chúa'}
           </div>
@@ -1133,7 +1134,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
         </div>
 
         {/* KPI 3: Nhóm thường xuyên */}
-        <div className="bg-m3-surface-lowest dark:bg-m3-surface rounded-2xl p-4 flex flex-col justify-between gap-2 min-w-0 m3-transition">
+        <div className="bg-m3-surface-lowest dark:bg-m3-surface border border-m3-outline-variant/45 rounded-xl sm:rounded-2xl p-3 sm:p-4 flex flex-col justify-between gap-1.5 sm:gap-2 min-w-0 m3-transition">
           <div className="text-[0.65rem] sm:text-xs font-medium text-m3-on-variant truncate">Nhóm thường xuyên</div>
           <div className="text-2xl sm:text-[1.75rem] font-bold text-m3-secondary tabular-nums leading-none">
             {Math.round(snapshot.kpi.regularValue)}
@@ -1144,7 +1145,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
         </div>
 
         {/* KPI 4: Biến động nổi bật */}
-        <div className="bg-m3-surface-lowest dark:bg-m3-surface rounded-2xl p-4 flex flex-col justify-between gap-2 min-w-0 m3-transition">
+        <div className="bg-m3-surface-lowest dark:bg-m3-surface border border-m3-outline-variant/45 rounded-xl sm:rounded-2xl p-3 sm:p-4 flex flex-col justify-between gap-1.5 sm:gap-2 min-w-0 m3-transition">
           <div className="text-[0.65rem] sm:text-xs font-medium text-m3-on-variant truncate">Biến động nổi bật</div>
           <div className="space-y-1.5 text-[0.65rem] sm:text-xs">
             <div className="flex items-center justify-between gap-1.5 min-w-0">

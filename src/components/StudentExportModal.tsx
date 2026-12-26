@@ -258,27 +258,27 @@ export const StudentExportModal: React.FC<StudentExportModalProps> = ({
               Nội dung 3 sheet sẽ xuất (Tháng {month}/{year}):
             </div>
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-2xl bg-m3-surface-low py-2 px-1.5">
-                <div className="text-[0.625rem] text-m3-on-surface-variant leading-tight">
+              <div className="flex flex-col justify-between rounded-2xl bg-m3-surface-low py-2 px-1.5 min-h-[60px]">
+                <div className="flex-1 flex items-center justify-center text-[0.625rem] text-m3-on-surface-variant leading-tight">
                   1. Nhà sinh viên
                 </div>
-                <div className="text-sm font-bold text-m3-primary tabular-nums mt-0.5">
+                <div className="text-sm font-bold text-m3-primary tabular-nums mt-1">
                   {counts.dorm}
                 </div>
               </div>
-              <div className="rounded-2xl bg-m3-surface-low py-2 px-1.5">
-                <div className="text-[0.625rem] text-m3-on-surface-variant leading-tight">
+              <div className="flex flex-col justify-between rounded-2xl bg-m3-surface-low py-2 px-1.5 min-h-[60px]">
+                <div className="flex-1 flex items-center justify-center text-[0.625rem] text-m3-on-surface-variant leading-tight">
                   2. SV ngoài NSV
                 </div>
-                <div className="text-sm font-bold text-m3-on-surface tabular-nums mt-0.5">
+                <div className="text-sm font-bold text-m3-on-surface tabular-nums mt-1">
                   {counts.outside}
                 </div>
               </div>
-              <div className="rounded-2xl bg-m3-surface-low py-2 px-1.5">
-                <div className="text-[0.625rem] text-m3-on-surface-variant leading-tight">
+              <div className="flex flex-col justify-between rounded-2xl bg-m3-surface-low py-2 px-1.5 min-h-[60px]">
+                <div className="flex-1 flex items-center justify-center text-[0.625rem] text-m3-on-surface-variant leading-tight">
                   3. NSV + SV
                 </div>
-                <div className="text-sm font-bold text-m3-tertiary tabular-nums mt-0.5">
+                <div className="text-sm font-bold text-m3-tertiary tabular-nums mt-1">
                   {counts.combined}
                 </div>
               </div>

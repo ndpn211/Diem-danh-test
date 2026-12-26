@@ -353,7 +353,7 @@ function AppContent() {
       {canAccessTabs && (
         <aside
           aria-label="Điều hướng chính"
-          className="print-hidden hidden md:flex flex-col items-center justify-between w-[calc(88px+env(safe-area-inset-left))] lg:w-[calc(96px+env(safe-area-inset-left))] pl-[env(safe-area-inset-left)] fixed top-0 left-0 bottom-0 h-dvh z-30 bg-m3-surface-low py-3 md:py-4 [@media(max-height:540px)]:py-2 overflow-y-auto no-scrollbar m3-transition"
+          className="print-hidden hidden landscape:flex xl:flex flex-col items-center justify-between w-[calc(88px+env(safe-area-inset-left))] xl:w-[calc(96px+env(safe-area-inset-left))] pl-[env(safe-area-inset-left)] fixed top-0 left-0 bottom-0 h-dvh z-30 bg-m3-surface-low border-r border-m3-outline-variant/35 py-3 md:py-4 [@media(max-height:540px)]:py-2 overflow-y-auto no-scrollbar m3-transition"
         >
           <div className="flex flex-col items-center gap-4 [@media(max-height:540px)]:gap-2 w-full">
             <button
@@ -435,7 +435,7 @@ function AppContent() {
       <div
         className={`flex-1 min-w-0 flex flex-col min-h-dvh overflow-x-clip ${
           canAccessTabs
-            ? 'md:pl-[calc(88px+env(safe-area-inset-left))] lg:pl-[calc(96px+env(safe-area-inset-left))]'
+            ? 'landscape:pl-[calc(88px+env(safe-area-inset-left))] xl:pl-[calc(96px+env(safe-area-inset-left))]'
             : ''
         }`}
       >
@@ -473,7 +473,7 @@ function AppContent() {
                   onClick={() => canAccessTabs && setActiveTab('attendance')}
                   className="flex items-center gap-2 min-w-0 text-left"
                 >
-                  <span className="md:hidden w-8 h-8 rounded-xl bg-m3-primary-container text-m3-on-primary-container text-[0.65rem] font-bold flex items-center justify-center shrink-0">
+                  <span className="landscape:hidden xl:hidden w-8 h-8 rounded-xl bg-m3-primary-container text-m3-on-primary-container text-[0.65rem] font-bold flex items-center justify-center shrink-0">
                     {activeWorkspaceBadge}
                   </span>
                   <span className="text-[0.9375rem] sm:text-[1.0625rem] md:text-[1.1875rem] font-bold tracking-tight text-m3-on-surface truncate">
@@ -488,7 +488,7 @@ function AppContent() {
               <button
                 type="button"
                 onClick={toggleTheme}
-                className="h-9 w-9 sm:min-h-[40px] sm:min-w-[40px] inline-flex items-center justify-center rounded-full bg-m3-surface-low hover:bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface m3-transition shrink-0 md:hidden"
+                className="h-9 w-9 sm:min-h-[40px] sm:min-w-[40px] inline-flex items-center justify-center rounded-full bg-m3-surface-low hover:bg-m3-surface-high text-m3-on-variant hover:text-m3-on-surface m3-transition shrink-0 landscape:hidden xl:hidden"
                 aria-label={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
                 title={isDark ? 'Chế độ sáng' : 'Chế độ tối'}
               >
@@ -499,7 +499,7 @@ function AppContent() {
               <button
                 type="button"
                 onClick={() => setDisplayModalOpen(true)}
-                className={`h-9 w-9 sm:h-auto sm:w-auto sm:min-h-[40px] sm:min-w-[40px] inline-flex items-center justify-center gap-1 rounded-full sm:px-3 text-[0.6875rem] font-semibold m3-transition whitespace-nowrap shrink-0 md:hidden ${
+                className={`h-9 w-9 sm:h-auto sm:w-auto sm:min-h-[40px] sm:min-w-[40px] inline-flex items-center justify-center gap-1 rounded-full sm:px-3 text-[0.6875rem] font-semibold m3-transition whitespace-nowrap shrink-0 landscape:hidden xl:hidden ${
                   displayPrefs.fontScale !== 100 || displayPrefs.compactMobile
                     ? 'bg-m3-secondary-container text-m3-on-secondary-container'
                     : 'bg-m3-surface-low hover:bg-m3-surface-high text-m3-on-variant'
@@ -582,7 +582,7 @@ function AppContent() {
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 min-w-0 max-w-[1440px] w-full mx-auto pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] sm:px-6 pt-2.5 sm:pt-3.5 pb-28 md:pb-12 overflow-x-clip">
+        <main className="flex-1 min-w-0 max-w-[1440px] w-full mx-auto pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] sm:px-6 pt-2.5 sm:pt-3.5 pb-28 landscape:pb-12 xl:pb-12 overflow-x-clip">
           {syncStatus.error && (
             <div
               role="alert"
@@ -962,7 +962,7 @@ function AppContent() {
       {canAccessTabs && (
         <nav
           aria-label="Thanh điều hướng di động"
-          className="print-hidden md:hidden fixed bottom-0 left-0 right-0 z-40 bg-m3-surface-low/95 backdrop-blur-md pb-safe m3-transition"
+          className="print-hidden landscape:hidden xl:hidden fixed bottom-0 left-0 right-0 z-40 bg-m3-surface-low/95 backdrop-blur-md border-t border-m3-outline-variant/40 pb-safe m3-transition"
         >
           <div className="grid grid-cols-5 items-center min-h-[64px] py-1.5 gap-0.5">
             {NAV_TABS.map((tab) => {

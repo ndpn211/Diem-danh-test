@@ -1353,83 +1353,147 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           </button>
         </div>
 
-        {/* Reconciliation bar — X + Y + Z = Total */}
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-m3-on-variant leading-snug">
-          <button
-            type="button"
-            onClick={() => {
-              setListScope('official');
-              setMonthStatusFilter('ACTIVE');
-            }}
-            className="hover:text-m3-primary hover:underline tabular-nums whitespace-nowrap"
-          >
-            Chính thức đang SH: <strong className="text-m3-on-surface font-semibold">{reconcileCounts.officialActive}</strong>
-          </button>
-          <span aria-hidden="true">·</span>
-          <button
-            type="button"
-            onClick={() => {
-              setListScope('official');
-              setMonthStatusFilter('LEFT');
-            }}
-            className="hover:text-m3-error hover:underline tabular-nums whitespace-nowrap"
-          >
-            Rời đi (chính): <strong className="text-m3-on-surface font-semibold">{reconcileCounts.officialLeft}</strong>
-          </button>
-          <span aria-hidden="true">·</span>
-          <button
-            type="button"
-            onClick={() => {
-              setListScope('star');
-              setMonthStatusFilter('ALL');
-            }}
-            className="hover:text-m3-primary hover:underline tabular-nums whitespace-nowrap"
-          >
-            TV phụ: <strong className="text-m3-on-surface font-semibold">{reconcileCounts.starCount}</strong>
-          </button>
-          <span aria-hidden="true">=</span>
-          <button
-            type="button"
-            onClick={() => {
-              setListScope('all');
-              setMonthStatusFilter('ALL');
-            }}
-            className="hover:text-m3-primary hover:underline tabular-nums whitespace-nowrap"
-          >
-            Tổng hồ sơ: <strong className="text-m3-primary font-bold">{reconcileCounts.total}</strong>
-          </button>
-          {(reconcileCounts.noGroup > 0 || reconcileCounts.noNsv > 0) && (
-            <>
-              <span aria-hidden="true">·</span>
-              {reconcileCounts.noGroup > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setMissingFilter((prev) => (prev === 'NO_GROUP' ? 'ALL' : 'NO_GROUP'))}
-                  className={`rounded-full px-2 py-0.5 text-[0.625rem] font-semibold whitespace-nowrap m3-transition ${
-                    missingFilter === 'NO_GROUP'
-                      ? 'bg-amber-600 text-white'
-                      : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                  }`}
-                >
-                  Chưa phân tổ: {reconcileCounts.noGroup}
-                </button>
+        {/* Unified Summary Card: Month Ledger + Reconciliation Pills */}
+        <div className="rounded-xl bg-m3-surface border border-m3-outline-variant/45 px-2.5 sm:px-3 py-2 space-y-2 min-w-0 max-w-full">
+          {listScope === 'official' && (
+            <div className="min-w-0 max-w-full flex flex-wrap items-baseline gap-x-2 gap-y-0.5 pb-1.5 border-b border-m3-outline-variant/40">
+              <span className="text-sm font-semibold text-m3-on-surface tabular-nums whitespace-nowrap">
+                Danh sách T{monthLedger.month}/{monthLedger.year}:{' '}
+                <strong className="font-bold text-m3-primary tabular-nums">
+                  {monthLedger.closingCount}
+                </strong>
+              </span>
+              <span className="not-italic text-xs font-normal text-m3-on-variant tabular-nums break-words min-w-0">
+                (Đầu tháng {monthLedger.openingCount} + BT mới {monthLedger.newBaptisms} − Rời đi {monthLedger.transfersOut} + Thêm vào {monthLedger.transfersIn} = Cuối tháng {monthLedger.closingCount})
+              </span>
+              {monthLedger.existingBaptized > 0 && (
+                <span className="not-italic text-xs font-normal text-m3-on-variant break-words min-w-0">
+                  (+{monthLedger.existingBaptized} BT có sẵn, không cộng trùng)
+                </span>
               )}
-              {reconcileCounts.noNsv > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setMissingFilter((prev) => (prev === 'NO_NSV' ? 'ALL' : 'NO_NSV'))}
-                  className={`rounded-full px-2 py-0.5 text-[0.625rem] font-semibold whitespace-nowrap m3-transition ${
-                    missingFilter === 'NO_NSV'
-                      ? 'bg-amber-600 text-white'
-                      : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                  }`}
-                >
-                  Chưa xác nhận NSV: {reconcileCounts.noNsv}
-                </button>
-              )}
-            </>
+            </div>
           )}
+
+          {/* Clickable reconciliation pills: X + Y + Z = Total */}
+          <div className="flex flex-wrap items-center gap-1.5 text-[0.6875rem] min-w-0">
+            <button
+              type="button"
+              onClick={() => {
+                setListScope('official');
+                setMonthStatusFilter('ACTIVE');
+              }}
+              className="inline-flex items-center gap-1 rounded-full bg-m3-primary-container/55 hover:bg-m3-primary-container px-2.5 py-0.5 text-m3-on-surface tabular-nums whitespace-nowrap m3-transition"
+            >
+              <span className="text-m3-on-variant">Đang SH:</span>
+              <strong className="font-bold text-m3-primary">{reconcileCounts.officialActive}</strong>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setListScope('official');
+                setMonthStatusFilter('LEFT');
+              }}
+              className="inline-flex items-center gap-1 rounded-full bg-m3-error-container/50 hover:bg-m3-error-container px-2.5 py-0.5 text-m3-on-surface tabular-nums whitespace-nowrap m3-transition"
+            >
+              <span className="text-m3-on-variant">Rời đi:</span>
+              <strong className="font-bold text-m3-error">{reconcileCounts.officialLeft}</strong>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setListScope('star');
+                setMonthStatusFilter('ALL');
+              }}
+              className="inline-flex items-center gap-1 rounded-full bg-m3-surface-high hover:bg-m3-surface-highest px-2.5 py-0.5 text-m3-on-surface tabular-nums whitespace-nowrap m3-transition"
+            >
+              <span className="text-m3-on-variant">TV phụ:</span>
+              <strong className="font-semibold">{reconcileCounts.starCount}</strong>
+            </button>
+            <span className="text-m3-on-variant/70 text-xs font-medium px-0.5" aria-hidden="true">=</span>
+            <button
+              type="button"
+              onClick={() => {
+                setListScope('all');
+                setMonthStatusFilter('ALL');
+              }}
+              className="inline-flex items-center gap-1 rounded-full bg-m3-surface-lowest border border-m3-outline-variant/60 hover:border-m3-primary/50 px-2.5 py-0.5 text-m3-on-surface tabular-nums whitespace-nowrap m3-transition"
+            >
+              <span className="text-m3-on-variant">Tổng hồ sơ:</span>
+              <strong className="font-bold text-m3-on-surface">{reconcileCounts.total}</strong>
+            </button>
+          </div>
         </div>
+
+        {/* Data quality alerts & deletable group icon (only rendered when needed) */}
+        {(duplicateIndex.size > 0 ||
+          reconcileCounts.noGroup > 0 ||
+          reconcileCounts.noNsv > 0 ||
+          (canEdit &&
+            canDelete &&
+            onDeleteGroup &&
+            groupFilter !== 'ALL' &&
+            groupFilter !== 'Chưa có tổ' &&
+            groupFilter !== 'Chưa phân tổ')) && (
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
+            {duplicateIndex.size > 0 && (
+              <button
+                type="button"
+                onClick={() => setDupOnly((v) => !v)}
+                className={`rounded-full px-2.5 py-1 text-[0.65rem] font-bold m3-transition whitespace-nowrap shrink-0 ${
+                  dupOnly
+                    ? 'bg-red-600 text-white'
+                    : 'bg-red-100 text-red-700 dark:bg-red-500/25 dark:text-red-200 hover:brightness-95'
+                }`}
+                title="Bấm để lọc chỉ người trùng tên"
+              >
+                ⚠ {duplicateIndex.size} trùng tên
+              </button>
+            )}
+            {reconcileCounts.noGroup > 0 && (
+              <button
+                type="button"
+                onClick={() => setMissingFilter((prev) => (prev === 'NO_GROUP' ? 'ALL' : 'NO_GROUP'))}
+                className={`rounded-full px-2.5 py-1 text-[0.65rem] font-semibold whitespace-nowrap shrink-0 m3-transition ${
+                  missingFilter === 'NO_GROUP'
+                    ? 'bg-amber-600 text-white'
+                    : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 hover:bg-amber-500/25'
+                }`}
+              >
+                Chưa phân tổ: {reconcileCounts.noGroup}
+              </button>
+            )}
+            {reconcileCounts.noNsv > 0 && (
+              <button
+                type="button"
+                onClick={() => setMissingFilter((prev) => (prev === 'NO_NSV' ? 'ALL' : 'NO_NSV'))}
+                className={`rounded-full px-2.5 py-1 text-[0.65rem] font-semibold whitespace-nowrap shrink-0 m3-transition ${
+                  missingFilter === 'NO_NSV'
+                    ? 'bg-amber-600 text-white'
+                    : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 hover:bg-amber-500/25'
+                }`}
+              >
+                Chưa xác nhận NSV: {reconcileCounts.noNsv}
+              </button>
+            )}
+            {canEdit &&
+              canDelete &&
+              onDeleteGroup &&
+              groupFilter !== 'ALL' &&
+              groupFilter !== 'Chưa có tổ' &&
+              groupFilter !== 'Chưa phân tổ' && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteGroupOpen(true)}
+                  title={`Xóa "${groupFilter}" (chuyển thành viên sang Chưa phân tổ)`}
+                  aria-label={`Xóa ${groupFilter}`}
+                  className="min-h-[26px] inline-flex items-center gap-1 rounded-full bg-m3-error-container px-2.5 text-[0.65rem] font-semibold text-m3-error hover:bg-m3-error hover:text-white m3-transition whitespace-nowrap shrink-0"
+                >
+                  <Trash2 className="w-3 h-3 shrink-0" />
+                  <span>Xóa {groupFilter}</span>
+                </button>
+              )}
+          </div>
+        )}
 
         {isSubsetCategorySelected && (
           <div className="flex flex-wrap items-center gap-1.5">
@@ -1438,7 +1502,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 key={cat}
                 type="button"
                 onClick={() => toggleCategory(cat)}
-                className="inline-flex items-center gap-1 rounded-full bg-m3-primary-container px-3 py-1.5 text-[0.65rem] font-medium text-m3-on-primary-container hover:brightness-95 m3-transition"
+                className="inline-flex items-center gap-1 rounded-full bg-m3-primary-container px-3 py-1 text-[0.65rem] font-medium text-m3-on-primary-container hover:brightness-95 m3-transition"
                 title={`Bỏ lọc ${cat}`}
               >
                 <span>{cat}</span>
@@ -1456,7 +1520,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         )}
 
         {!canEdit && (
-          <div className="flex items-center gap-2 rounded-2xl bg-m3-tertiary-container px-3.5 py-2.5 text-xs text-m3-on-tertiary-container">
+          <div className="flex items-center gap-2 rounded-xl bg-m3-tertiary-container px-3 py-2 text-xs text-m3-on-tertiary-container">
             <Lock className="w-3.5 h-3.5 shrink-0" />
             <span>
               <strong>Chỉ xem</strong> — Chỉ Quản trị viên mới được thêm, sửa hoặc xóa thành viên.
@@ -1464,97 +1528,8 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           </div>
         )}
 
-        {(statusCounts.left > 0 ||
-          duplicateIndex.size > 0 ||
-          monthStatusFilter !== 'ALL' ||
-          filteredMembers.length !== baseFilteredMembers.length ||
-          (canEdit && selectedIds.size > 0) ||
-          (canEdit &&
-            canDelete &&
-            onDeleteGroup &&
-            groupFilter !== 'ALL' &&
-            groupFilter !== 'Chưa có tổ' &&
-            groupFilter !== 'Chưa phân tổ')) && (
-          <div className="flex items-center justify-between gap-2 text-xs text-m3-on-variant flex-wrap min-w-0 max-w-full">
-            <div className="flex items-center gap-1.5 flex-wrap min-w-0 max-w-full">
-              {statusCounts.left > 0 && (
-                <span className="text-[0.65rem] text-m3-on-variant/90 min-w-0 break-words">
-                  (-{statusCounts.left} rời đi · hồ sơ gốc: <strong className="tabular-nums text-m3-on-surface">{baseFilteredMembers.length}</strong> để xem/chỉnh lại)
-                </span>
-              )}
-              {duplicateIndex.size > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setDupOnly((v) => !v)}
-                  className={`rounded-full px-2.5 py-0.5 text-[0.65rem] font-bold m3-transition max-w-full whitespace-nowrap shrink-0 ${
-                    dupOnly ? 'bg-red-600 text-white' : 'bg-red-100 text-red-700 dark:bg-red-500/25 dark:text-red-200'
-                  }`}
-                  title="Bấm để lọc chỉ người trùng tên"
-                >
-                  ⚠ {duplicateIndex.size} trường hợp trùng tên
-                </button>
-              )}
-              {(monthStatusFilter !== 'ALL' || filteredMembers.length !== baseFilteredMembers.length) && (
-                <span className="text-[0.65rem] text-m3-on-variant whitespace-nowrap shrink-0">
-                  · Đang hiển thị <strong className="text-m3-on-surface tabular-nums">{filteredMembers.length}</strong>
-                </span>
-              )}
-              {canEdit &&
-                canDelete &&
-                onDeleteGroup &&
-                groupFilter !== 'ALL' &&
-                groupFilter !== 'Chưa có tổ' &&
-                groupFilter !== 'Chưa phân tổ' && (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDeleteGroupOpen(true)}
-                    title={`Xóa "${groupFilter}" (chuyển thành viên sang Chưa phân tổ)`}
-                    aria-label={`Xóa ${groupFilter}`}
-                    className="min-h-[28px] min-w-[28px] shrink-0 inline-flex items-center justify-center rounded-full bg-m3-error-container text-m3-error hover:bg-m3-error hover:text-white m3-transition"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              {canEdit && selectedIds.size > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setBulkGroup('');
-                    setBulkCategory('');
-                    setBulkNsv('KEEP');
-                    setBulkKind('KEEP');
-                    setBulkStatus('KEEP');
-                    setBulkEditOpen(true);
-                  }}
-                  className="min-h-[28px] shrink-0 inline-flex items-center justify-center gap-1 rounded-full bg-m3-primary px-2.5 text-[0.65rem] font-medium text-m3-on-primary hover:brightness-95 m3-transition whitespace-nowrap"
-                >
-                  <span>Sửa hàng loạt ({selectedIds.size})</span>
-                </button>
-              )}
-              {canEdit && canDelete && selectedIds.size > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setConfirmDeleteOpen(true)}
-                  className="min-h-[28px] shrink-0 inline-flex items-center justify-center gap-1 rounded-full bg-m3-error px-2.5 text-[0.65rem] font-medium text-white hover:brightness-95 m3-transition whitespace-nowrap"
-                >
-                  <Trash2 className="w-3 h-3 shrink-0" />
-                  <span>Xóa ({selectedIds.size})</span>
-                </button>
-              )}
-            </div>
-            {canEdit && selectedIds.size > 0 && (
-              <button
-                type="button"
-                onClick={() => setSelectedIds(new Set())}
-                className="text-m3-primary font-medium hover:underline whitespace-nowrap shrink-0 text-[0.65rem]"
-              >
-                Bỏ chọn tất cả
-              </button>
-            )}
-          </div>
-        )}
         {hasAnyFilterActive && activeFilterLabels.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 min-w-0 max-w-full rounded-xl bg-m3-primary-container/35 border border-m3-primary/20 px-2.5 py-1 text-[0.65rem] text-m3-on-surface">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 min-w-0 max-w-full rounded-xl bg-m3-primary-container/35 border border-m3-primary/20 px-2.5 py-1.5 text-[0.6875rem] text-m3-on-surface">
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0 break-words">
               <span className="text-m3-on-variant font-medium shrink-0">Đang lọc:</span>
               <span className="font-semibold text-m3-on-surface break-words [overflow-wrap:anywhere]">
@@ -1567,29 +1542,11 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             <button
               type="button"
               onClick={handleClearAllFilters}
-              className="inline-flex items-center gap-1 rounded-full bg-m3-surface-lowest/90 hover:bg-m3-surface-lowest px-2 py-0.5 text-[0.65rem] font-semibold text-m3-primary border border-m3-primary/25 whitespace-nowrap shrink-0 m3-transition"
+              className="inline-flex items-center gap-1 rounded-full bg-m3-surface-lowest/90 hover:bg-m3-surface-lowest px-2.5 py-0.5 text-[0.65rem] font-semibold text-m3-primary border border-m3-primary/25 whitespace-nowrap shrink-0 m3-transition"
             >
               <X className="w-3 h-3 shrink-0" />
               <span>Xóa lọc</span>
             </button>
-          </div>
-        )}
-        {listScope === 'official' && (
-          <div className="min-w-0 max-w-full overflow-hidden flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-xl bg-m3-surface-low border border-m3-outline-variant/60 px-2.5 py-1.5">
-            <span className="text-sm font-semibold text-m3-on-surface tabular-nums whitespace-nowrap">
-              Danh sách T{monthLedger.month}/{monthLedger.year}:{' '}
-              <strong className="font-bold text-m3-primary tabular-nums">
-                {monthLedger.closingCount}
-              </strong>
-            </span>
-            <span className="not-italic text-xs font-normal text-m3-on-variant tabular-nums break-words min-w-0">
-              (Đầu tháng {monthLedger.openingCount} + BT mới {monthLedger.newBaptisms} − Rời đi {monthLedger.transfersOut} + Thêm vào {monthLedger.transfersIn} = Cuối tháng {monthLedger.closingCount})
-            </span>
-            {monthLedger.existingBaptized > 0 && (
-              <span className="not-italic text-xs font-normal text-m3-on-variant break-words min-w-0">
-                (+{monthLedger.existingBaptized} BT có sẵn, không cộng trùng)
-              </span>
-            )}
           </div>
         )}
       </div>
@@ -1609,6 +1566,22 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               >
                 {allVisibleSelected ? 'Bỏ chọn hết' : `Chọn tất cả (${filteredMembers.length})`}
               </button>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBulkGroup('');
+                    setBulkCategory('');
+                    setBulkNsv('KEEP');
+                    setBulkKind('KEEP');
+                    setBulkStatus('KEEP');
+                    setBulkEditOpen(true);
+                  }}
+                  className="min-h-[30px] inline-flex items-center gap-1 px-3 rounded-full bg-m3-primary text-m3-on-primary text-[0.65rem] font-semibold hover:brightness-95 m3-transition whitespace-nowrap"
+                >
+                  <span>Sửa hàng loạt ({selectedIds.size})</span>
+                </button>
+              )}
               {canDelete && (
               <button
                 type="button"

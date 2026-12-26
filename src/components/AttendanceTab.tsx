@@ -557,7 +557,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
         </div>
 
         {isViewer && (
-          <div className="flex items-center gap-2 rounded-2xl bg-m3-tertiary-container px-3 py-2 text-[0.65rem] text-m3-on-tertiary-container">
+          <div className="flex items-center gap-2 rounded-xl bg-m3-tertiary-container px-3 py-2 text-[0.65rem] text-m3-on-tertiary-container">
             <Lock className="w-3 h-3 shrink-0" />
             <span>
               <strong>Chỉ xem</strong> — Tài khoản của bạn chỉ có quyền xem dữ liệu, không thể chỉnh sửa điểm danh.
@@ -566,7 +566,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
         )}
 
         {isLeader && hasAnyReadOnly && (
-          <div className="flex items-center gap-2 rounded-2xl bg-m3-tertiary-container px-3 py-2 text-[0.65rem] text-m3-on-tertiary-container">
+          <div className="flex items-center gap-2 rounded-xl bg-m3-tertiary-container px-3 py-2 text-[0.65rem] text-m3-on-tertiary-container">
             <Lock className="w-3 h-3 shrink-0" />
             <span>
               {isViewFullyReadOnly ? (
@@ -585,8 +585,8 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
       </div>
 
       {viewMode === 'week' && weeklyTargetPills.length > 0 && (
-        <div className="space-y-1 min-w-0 max-w-full">
-          <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 min-w-0 max-w-full">
+        <div className="rounded-xl bg-m3-surface border border-m3-outline-variant/45 px-2.5 sm:px-3 py-2 space-y-1.5 min-w-0 max-w-full">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
             {weeklyTargetPills.map((pill) => {
               const met = pill.actual >= pill.target;
               const scopeText =
@@ -594,7 +594,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               return (
                 <span
                   key={pill.key}
-                  className={`inline-flex flex-wrap items-center gap-x-1 rounded-full px-2 sm:px-2.5 py-0.5 text-[clamp(0.625rem,2.6vw,0.7rem)] font-semibold tabular-nums border max-w-full [overflow-wrap:anywhere] ${
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold tabular-nums border max-w-full whitespace-nowrap ${
                     met
                       ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-200 dark:border-emerald-800/70'
                       : 'bg-m3-surface-low text-m3-on-surface border-m3-outline-variant/60'
@@ -615,7 +615,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               );
             })}
           </div>
-          <p className="text-[clamp(0.625rem,2.4vw,0.6875rem)] text-m3-on-variant/80 leading-snug px-0.5 break-words min-w-0">
+          <p className="text-[0.65rem] text-m3-on-variant/85 leading-snug break-words min-w-0">
             Ghi chú: Đây là{' '}
             <span className="font-semibold text-m3-on-surface">số đạt được</span>{' '}
             so với{' '}

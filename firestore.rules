@@ -61,6 +61,33 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(userEmail())).data.role == 'viewer';
     }
 
+    // 5. Member (self check-in only) check from /users/{email}
+    function isMember() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/users/$(userEmail()))
+        && get(/databases/$(database)/documents/users/$(userEmail())).data.role == 'member';
+    }
+
+    function memberLinkedId() {
+      let data = get(/databases/$(database)/documents/users/$(userEmail())).data;
+      return ('linkedMemberId' in data && data.linkedMemberId is string)
+        ? data.linkedMemberId
+        : '';
+    }
+
+    function canMemberAccessWorkspace(workspaceId) {
+      return isValidWorkspaceId(workspaceId)
+        && isMember()
+        && (workspaceId in userAllowedWorkspaces());
+    }
+
+    function isSelfCheckinSessionOpen(workspaceId, weekKey) {
+      let path = /databases/$(database)/documents/workspaces/$(workspaceId)/selfCheckinSession/current;
+      return exists(path)
+        && get(path).data.isOpen == true
+        && get(path).data.weekKey == weekKey;
+    }
+
     function canLeaderWriteGroup(groupName) {
       return isVerifiedUser()
         && exists(/databases/$(database)/documents/users/$(userEmail()))
@@ -142,14 +169,17 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'email', 'role', 'assignedGroups', 'allowedWorkspaces', 'displayName',
+          'linkedMemberId', 'linkedMemberName',
           'createdAt', 'updatedAt', 'updatedBy'
         ])
         && data.email is string && isValidEmailDocId(data.email)
-        && data.role in ['admin', 'leader', 'viewer']
+        && data.role in ['admin', 'leader', 'viewer', 'member']
         && data.assignedGroups is list
         && data.assignedGroups.size() <= 30
         && (data.assignedGroups.size() == 0 || (data.assignedGroups[0] is string && data.assignedGroups[0].size() >= 1 && data.assignedGroups[0].size() <= 40))
         && (!('allowedWorkspaces' in data) || (data.allowedWorkspaces is list && data.allowedWorkspaces.size() <= 10))
+        && (!('linkedMemberId' in data) || (data.linkedMemberId is string && data.linkedMemberId.size() <= 128))
+        && (!('linkedMemberName' in data) || (data.linkedMemberName is string && data.linkedMemberName.size() <= 100))
         && data.displayName is string && data.displayName.size() <= 80
         && data.createdAt is timestamp
         && data.updatedAt is timestamp
@@ -346,7 +376,8 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'role', 'assignedGroups', 'allowedWorkspaces', 'displayName', 'updatedAt', 'updatedBy'
+          'role', 'assignedGroups', 'allowedWorkspaces', 'displayName',
+          'linkedMemberId', 'linkedMemberName', 'updatedAt', 'updatedBy'
         ]);
 
       allow delete: if isAssignedAdmin()
@@ -361,7 +392,7 @@ service cloud.firestore {
 
       allow get: if isSignedIn()
         && isValidId(workspaceId)
-        && canReadWorkspace(workspaceId);
+        && (canReadWorkspace(workspaceId) || canMemberAccessWorkspace(workspaceId));
       allow list: if false;
 
       allow create: if canAdminWriteWorkspace(workspaceId)
@@ -381,11 +412,16 @@ service cloud.firestore {
 
       allow delete: if false;
 
-      // ---------- Members (Admin write, authorized workspace read) ----------
+      // ---------- Members (Admin write, authorized workspace read, member reads ONLY own doc) ----------
       match /members/{memberId} {
         allow read, write: if isAdmin();
 
-        allow get: if isValidId(workspaceId) && isValidId(memberId) && canReadWorkspace(workspaceId);
+        allow get: if isValidId(workspaceId)
+          && isValidId(memberId)
+          && (
+            canReadWorkspace(workspaceId)
+            || (canMemberAccessWorkspace(workspaceId) && memberId == memberLinkedId())
+          );
         allow list: if isValidId(workspaceId) && canReadWorkspace(workspaceId);
 
         allow create: if isValidId(workspaceId)
@@ -532,6 +568,95 @@ service cloud.firestore {
 
         allow delete: if isValidId(workspaceId)
           && isValidId(followupId)
+          && canAdminWriteWorkspace(workspaceId);
+      }
+
+      // ---------- Self Check-in Weekly Session (Admin opens/closes 1 week at a time) ----------
+      match /selfCheckinSession/{docId} {
+        allow read, write: if isAdmin();
+
+        allow get: if isValidId(workspaceId)
+          && docId == 'current'
+          && (canReadWorkspace(workspaceId) || canMemberAccessWorkspace(workspaceId));
+        allow list: if false;
+
+        allow create, update: if isValidId(workspaceId)
+          && docId == 'current'
+          && canAdminWriteWorkspace(workspaceId)
+          && incoming().keys().hasAll(['isOpen', 'weekKey', 'updatedAt', 'updatedBy'])
+          && incoming().keys().hasOnly(['isOpen', 'weekKey', 'note', 'updatedAt', 'updatedBy'])
+          && incoming().isOpen is bool
+          && incoming().weekKey is string && incoming().weekKey.size() <= 16
+          && (!('note' in incoming()) || (incoming().note is string && incoming().note.size() <= 200))
+          && incoming().updatedAt == request.time
+          && incoming().updatedBy == request.auth.uid;
+
+        allow delete: if false;
+      }
+
+      // ---------- Member Self Check-ins (Google-verified member writes ONLY own doc when week open) ----------
+      match /selfCheckins/{docId} {
+        allow read, write: if isAdmin();
+
+        allow get: if isValidId(workspaceId)
+          && isValidId(docId)
+          && (
+            canAdminWriteWorkspace(workspaceId)
+            || (isLeader() && workspaceId in userAllowedWorkspaces())
+            || (
+              canMemberAccessWorkspace(workspaceId)
+              && memberLinkedId() != ''
+              && docId.matches('^[0-9]{4}-W[0-9]{2}__' + memberLinkedId() + '$')
+            )
+          );
+
+        allow list: if isValidId(workspaceId)
+          && (
+            canAdminWriteWorkspace(workspaceId)
+            || (isLeader() && workspaceId in userAllowedWorkspaces())
+          );
+
+        allow create, update: if isValidId(workspaceId)
+          && isValidId(docId)
+          && (
+            (
+              canMemberAccessWorkspace(workspaceId)
+              && memberLinkedId() != ''
+              && incoming().keys().hasAll([
+                'weekKey', 'memberId', 'memberName', 'group',
+                'mask', 'status', 'submittedByEmail', 'updatedAt', 'updatedBy'
+              ])
+              && incoming().keys().hasOnly([
+                'weekKey', 'memberId', 'memberName', 'group',
+                'mask', 'status', 'submittedByEmail', 'updatedAt', 'updatedBy'
+              ])
+              && incoming().memberId == memberLinkedId()
+              && incoming().weekKey is string
+              && incoming().weekKey.matches('^[0-9]{4}-W[0-9]{2}$')
+              && docId == (incoming().weekKey + '__' + memberLinkedId())
+              && isSelfCheckinSessionOpen(workspaceId, incoming().weekKey)
+              && incoming().mask is int && incoming().mask >= 0 && incoming().mask <= 127
+              && incoming().status == 'pending'
+              && incoming().submittedByEmail == userEmail()
+              && incoming().memberName is string && incoming().memberName.size() <= 100
+              && incoming().group is string && incoming().group.size() <= 40
+              && incoming().updatedAt == request.time
+              && incoming().updatedBy == request.auth.uid
+            )
+            || (
+              (
+                canAdminWriteWorkspace(workspaceId)
+                || canLeaderWriteWorkspaceGroup(workspaceId, existing().group)
+              )
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt', 'updatedBy'])
+              && incoming().status in ['pending', 'approved', 'rejected']
+              && incoming().updatedAt == request.time
+              && incoming().updatedBy == request.auth.uid
+            )
+          );
+
+        allow delete: if isValidId(workspaceId)
+          && isValidId(docId)
           && canAdminWriteWorkspace(workspaceId);
       }
     }

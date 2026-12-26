@@ -28,14 +28,17 @@ import {
   saveAttendanceGroupCloud,
   saveFollowUpCloud,
   saveMemberCloud,
+  saveSelfCheckinSessionCloud,
   saveTargetsCloud,
   saveUserPermissionCloud,
   saveWorkspaceNameCloud,
   saveWorkspacePasswordCloud,
   subscribeAppConfig,
+  subscribeSelfCheckinSession,
   subscribeUserPermissions,
   fetchWorkspaceCached,
   subscribeWorkspace,
+  updateSelfCheckinStatusCloud,
   updateWorkspaceLeaders,
 } from '../services/dataService';
 import type { ParsedImportResult } from '../utils/excelImport';
@@ -55,6 +58,8 @@ import {
   makeWorkspaceFileSlug,
   MEETINGS,
   Member,
+  SelfCheckinDoc,
+  SelfCheckinSession,
   TargetYearDoc,
   toggleMeetingBit,
   UserPermissionDoc,
@@ -133,6 +138,12 @@ export function useAppData() {
   const [userRole, setUserRole] = useState<AppUserRole>('guest');
   const [assignedGroups, setAssignedGroups] = useState<string[]>([]);
   const [roleDisplayName, setRoleDisplayName] = useState<string>('');
+  const [linkedMemberId, setLinkedMemberId] = useState<string>('');
+  const [linkedMemberName, setLinkedMemberName] = useState<string>('');
+  const [selfCheckinSession, setSelfCheckinSession] = useState<SelfCheckinSession>({
+    isOpen: false,
+    weekKey: '',
+  });
   const [userPermissions, setUserPermissions] = useState<UserPermissionDoc[]>([]);
   const [passcodeViewerActive, setPasscodeViewerActive] = useState(false);
   const passcodeViewerRef = useRef(false);
@@ -272,6 +283,7 @@ export function useAppData() {
     let unsubscribeData: (() => void) | null = null;
     let unsubscribePerms: (() => void) | null = null;
     let unsubscribeAppConfig: (() => void) | null = null;
+    let unsubscribeSelfSession: (() => void) | null = null;
 
     setSyncStatus((prev) => ({ ...prev, loading: true, error: null }));
 
@@ -284,10 +296,13 @@ export function useAppData() {
         setAssignedGroups(resolved.assignedGroups);
         setAllowedWorkspaces(resolved.allowedWorkspaces);
         setRoleDisplayName(resolved.displayName);
+        setLinkedMemberId(resolved.linkedMemberId || '');
+        setLinkedMemberName(resolved.linkedMemberName || '');
 
         if (resolved.role === 'unauthorized' || !resolved.workspace) {
           setWorkspace(null);
           setUserPermissions([]);
+          setSelfCheckinSession({ isOpen: false, weekKey: '' });
           setStore(emptyStoreState());
           setSyncStatus({
             mode: 'cloud',
@@ -319,6 +334,14 @@ export function useAppData() {
           isWorkspaceOwner: resolved.isOwner,
           error: null,
         });
+
+        // Member self check-in mode: zero realtime listeners, MemberSelfCheckinView loads 1 member + session
+        if (resolved.role === 'member') {
+          setUserPermissions([]);
+          setViewerPasswords({ ...DEFAULT_WORKSPACE_PASSWORDS });
+          setSelfCheckinSession({ isOpen: false, weekKey: '' });
+          return;
+        }
 
         if (resolved.role === 'viewer') {
           void fetchWorkspaceCached(resolved.workspace.id)
@@ -371,6 +394,13 @@ export function useAppData() {
                 ...prev,
                 error: formatFirestoreErrorForUser(err, 'Đọc/đồng bộ dữ liệu Cloud'),
               }));
+            }
+          );
+          unsubscribeSelfSession = subscribeSelfCheckinSession(
+            resolved.workspace.id as WorkspaceId,
+            (session) => {
+              if (!active) return;
+              setSelfCheckinSession(session);
             }
           );
         }
@@ -431,6 +461,7 @@ export function useAppData() {
       if (unsubscribeData) unsubscribeData();
       if (unsubscribePerms) unsubscribePerms();
       if (unsubscribeAppConfig) unsubscribeAppConfig();
+      if (unsubscribeSelfSession) unsubscribeSelfSession();
     };
   }, [authReady, user, activeWorkspaceId, showToast, clearAttendanceHistory]);
 
@@ -547,6 +578,8 @@ export function useAppData() {
     userRole === 'viewer' && syncStatus.mode === 'cloud' && !!workspace;
   const isPasscodeViewer = passcodeViewerActive;
   const isViewer = isCloudViewer || isPasscodeViewer;
+  const isMember =
+    !passcodeViewerActive && userRole === 'member' && syncStatus.mode === 'cloud' && !!workspace;
   const isUnauthorized = !passcodeViewerActive && userRole === 'unauthorized';
   const canEditStructure = !passcodeViewerActive && isAdmin;
   const isSuperAdmin =
@@ -1528,6 +1561,141 @@ export function useAppData() {
     [isAdmin, showToast, clearSyncError, reportWriteError]
   );
 
+  const saveSelfCheckinSession = useCallback(
+    async (session: SelfCheckinSession) => {
+      if (!isAdmin || !user || !workspace) {
+        showToast('Chỉ Quản trị viên mới có quyền mở/đóng phòng tự điểm danh.', 'error');
+        return false;
+      }
+      try {
+        await saveSelfCheckinSessionCloud(workspace.id as WorkspaceId, user.uid, session);
+        clearSyncError();
+        showToast(
+          session.isOpen
+            ? `Đã mở tự điểm danh cho tuần ${getWeekInfoFromKey(session.weekKey).label}.`
+            : 'Đã đóng phòng tự điểm danh.',
+          'success'
+        );
+        return true;
+      } catch (err) {
+        reportWriteError(err, 'Cập nhật phòng tự điểm danh');
+        return false;
+      }
+    },
+    [isAdmin, user, workspace, showToast, clearSyncError, reportWriteError]
+  );
+
+  const applySelfCheckinToGroup = useCallback(
+    async (weekKey: string, items: SelfCheckinDoc[]) => {
+      if (!user || !workspace || items.length === 0) return;
+      const weekInfo = getWeekInfoFromKey(weekKey);
+      const byGroup = new Map<string, SelfCheckinDoc[]>();
+      items.forEach((it) => {
+        const grp = it.group || 'Chưa phân tổ';
+        if (!canEditGroup(grp)) return;
+        const arr = byGroup.get(grp) ?? [];
+        arr.push(it);
+        byGroup.set(grp, arr);
+      });
+
+      const currentDoc: AttendanceWeekDoc = store.attendance[weekKey] ?? {
+        weekKey,
+        year: weekInfo.year,
+        month: weekInfo.month,
+        records: {},
+      };
+
+      const memberGroupById = new Map(store.members.map((m) => [m.id, m.group || 'Chưa phân tổ']));
+
+      for (const [grp, groupItems] of byGroup.entries()) {
+        const groupRecords: Record<string, number> = {};
+        Object.entries(currentDoc.records).forEach(([mid, msk]) => {
+          if ((memberGroupById.get(mid) || 'Chưa phân tổ') === grp && msk > 0) {
+            groupRecords[mid] = msk;
+          }
+        });
+        groupItems.forEach((it) => {
+          if (it.mask > 0) {
+            groupRecords[it.memberId] = it.mask;
+          } else {
+            delete groupRecords[it.memberId];
+          }
+        });
+        const groupDoc: AttendanceGroupDoc = {
+          weekKey,
+          year: weekInfo.year,
+          month: weekInfo.month,
+          group: grp,
+          records: groupRecords,
+        };
+        await saveAttendanceGroupCloud(workspace.id, user.uid, groupDoc);
+      }
+
+      for (const it of items) {
+        if (!canEditGroup(it.group || 'Chưa phân tổ')) continue;
+        await updateSelfCheckinStatusCloud(workspace.id as WorkspaceId, user.uid, it.id, 'approved');
+      }
+    },
+    [user, workspace, store.attendance, store.members, canEditGroup]
+  );
+
+  const approveSelfCheckin = useCallback(
+    async (item: SelfCheckinDoc) => {
+      if (!canEditGroup(item.group || 'Chưa phân tổ')) {
+        showToast('Bạn không có quyền duyệt thành viên của tổ này.', 'error');
+        return false;
+      }
+      try {
+        await applySelfCheckinToGroup(item.weekKey, [item]);
+        clearSyncError();
+        showToast(`Đã duyệt điểm danh của ${item.memberName}.`, 'success');
+        return true;
+      } catch (err) {
+        reportWriteError(err, 'Duyệt tự điểm danh');
+        return false;
+      }
+    },
+    [canEditGroup, applySelfCheckinToGroup, showToast, clearSyncError, reportWriteError]
+  );
+
+  const approveAllSelfCheckins = useCallback(
+    async (items: SelfCheckinDoc[]) => {
+      const allowed = items.filter(
+        (it) => it.status === 'pending' && canEditGroup(it.group || 'Chưa phân tổ')
+      );
+      if (allowed.length === 0) return false;
+      try {
+        await applySelfCheckinToGroup(allowed[0].weekKey, allowed);
+        clearSyncError();
+        showToast(`Đã duyệt ${allowed.length} lượt tự điểm danh.`, 'success');
+        return true;
+      } catch (err) {
+        reportWriteError(err, 'Duyệt tất cả tự điểm danh');
+        return false;
+      }
+    },
+    [canEditGroup, applySelfCheckinToGroup, showToast, clearSyncError, reportWriteError]
+  );
+
+  const rejectSelfCheckin = useCallback(
+    async (item: SelfCheckinDoc) => {
+      if (!user || !workspace || !canEditGroup(item.group || 'Chưa phân tổ')) {
+        showToast('Bạn không có quyền từ chối mục này.', 'error');
+        return false;
+      }
+      try {
+        await updateSelfCheckinStatusCloud(workspace.id as WorkspaceId, user.uid, item.id, 'rejected');
+        clearSyncError();
+        showToast(`Đã từ chối lượt gửi của ${item.memberName}.`, 'info');
+        return true;
+      } catch (err) {
+        reportWriteError(err, 'Từ chối tự điểm danh');
+        return false;
+      }
+    },
+    [user, workspace, canEditGroup, showToast, clearSyncError, reportWriteError]
+  );
+
   const saveLeaders = useCallback(
     async (emails: string[]) => {
       if (!workspace || !user) return;
@@ -1672,11 +1840,15 @@ export function useAppData() {
     userRole,
     assignedGroups,
     roleDisplayName,
+    linkedMemberId,
+    linkedMemberName,
+    selfCheckinSession,
     userPermissions,
     isAdmin,
     isSuperAdmin,
     isLeader,
     isViewer,
+    isMember,
     isPasscodeViewer,
     viewerPassword,
     isUnauthorized,
@@ -1712,6 +1884,10 @@ export function useAppData() {
     deleteFollowUp,
     saveUserPermission,
     deleteUserPermission,
+    saveSelfCheckinSession,
+    approveSelfCheckin,
+    approveAllSelfCheckins,
+    rejectSelfCheckin,
     saveLeaders,
     importExcelData,
     restoreFromBackup,

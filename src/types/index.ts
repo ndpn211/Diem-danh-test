@@ -321,8 +321,8 @@ export interface WorkspaceMeta {
   leaderEmails: string[];
 }
 
-export type UserRoleType = 'admin' | 'leader' | 'viewer';
-export type AppUserRole = 'guest' | 'unauthorized' | 'viewer' | 'leader' | 'admin';
+export type UserRoleType = 'admin' | 'leader' | 'viewer' | 'member';
+export type AppUserRole = 'guest' | 'unauthorized' | 'viewer' | 'leader' | 'admin' | 'member';
 
 export interface UserPermissionDoc {
   email: string; // lowercase email (doc ID in /users/{email})
@@ -330,6 +330,32 @@ export interface UserPermissionDoc {
   assignedGroups: string[]; // e.g. ['Tổ 1', 'Tổ 4']
   allowedWorkspaces?: string[]; // e.g. ['tan-phu', 'pn-2']
   displayName: string;
+  linkedMemberId?: string; // only used when role === 'member'
+  linkedMemberName?: string; // cached label for admin UI
+}
+
+export interface SelfCheckinSession {
+  isOpen: boolean;
+  weekKey: string; // e.g. '2026-W52'
+  note?: string;
+}
+
+export type SelfCheckinStatus = 'pending' | 'approved' | 'rejected';
+
+export interface SelfCheckinDoc {
+  id: string; // `${weekKey}__${memberId}`
+  weekKey: string;
+  memberId: string;
+  memberName: string;
+  group: string;
+  mask: number; // 7-bit bitmask (0..127)
+  status: SelfCheckinStatus;
+  submittedByEmail: string;
+  updatedAtMs?: number;
+}
+
+export function makeSelfCheckinDocId(weekKey: string, memberId: string): string {
+  return `${weekKey}__${memberId}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
 }
 
 export interface AttendanceGroupDoc {

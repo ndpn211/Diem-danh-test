@@ -51,6 +51,9 @@ const ReportsTab = lazy(loadReportsTab);
 const AccountModal = lazy(() =>
   import('./components/AccountModal').then((m) => ({ default: m.AccountModal }))
 );
+const MemberSelfCheckinView = lazy(() =>
+  import('./components/MemberSelfCheckinView').then((m) => ({ default: m.MemberSelfCheckinView }))
+);
 const AccessSummaryModal = lazy(() =>
   import('./components/AccessSummaryModal').then((m) => ({ default: m.AccessSummaryModal }))
 );
@@ -128,11 +131,15 @@ function AppContent() {
     selectWorkspace,
     syncStatus,
     assignedGroups,
+    linkedMemberId,
+    linkedMemberName,
+    selfCheckinSession,
     userPermissions,
     isAdmin,
     isSuperAdmin,
     isLeader,
     isViewer,
+    isMember,
     isPasscodeViewer,
     viewerPassword,
     isUnauthorized,
@@ -164,6 +171,10 @@ function AppContent() {
     saveTargets,
     saveUserPermission,
     deleteUserPermission,
+    saveSelfCheckinSession,
+    approveSelfCheckin,
+    approveAllSelfCheckins,
+    rejectSelfCheckin,
     importExcelData,
     restoreFromBackup,
   } = useAppData();
@@ -299,7 +310,7 @@ function AppContent() {
   const hasGoogleSession = !!user && !user.isAnonymous;
   const showSignInGate = !hasGoogleSession && !isPasscodeViewer;
   const showUnauthorizedGate = hasGoogleSession && isUnauthorized && !isPasscodeViewer;
-  const canAccessTabs = !showSignInGate && !showUnauthorizedGate;
+  const canAccessTabs = !showSignInGate && !showUnauthorizedGate && !isMember;
 
   const handleLockPasscodeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -346,6 +357,28 @@ function AppContent() {
       : 'Chỉ xem';
     void logAccessOncePerSession({ ten, vaiTro });
   }, [canAccessTabs, hasGoogleSession, user?.displayName, user?.email, accountRoleLabel, activeWorkspaceShortName]);
+
+  if (hasGoogleSession && isMember && !isPasscodeViewer && user?.email) {
+    return (
+      <Suspense fallback={null}>
+        <MemberSelfCheckinView
+          workspaceId={activeWorkspaceId}
+          workspaceName={activeWorkspaceName}
+          userUid={user.uid}
+          userEmail={user.email}
+          linkedMemberId={linkedMemberId}
+          linkedMemberName={linkedMemberName}
+          onSignOut={handleSignOut}
+          onToast={showToast}
+        />
+        {toast && (
+          <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-full bg-m3-inverse-surface text-m3-inverse-on-surface text-xs font-medium shadow-lg">
+            {toast.message}
+          </div>
+        )}
+      </Suspense>
+    );
+  }
 
   return (
     <div className="min-h-dvh w-full max-w-full overflow-x-clip bg-m3-bg text-m3-on-surface flex m3-transition">
@@ -825,12 +858,19 @@ function AppContent() {
                     lastAction={lastAttendanceAction}
                     displayPrefs={displayPrefs}
                     isLeader={isLeader}
+                    isAdmin={isAdmin}
                     isViewer={isViewer}
                     assignedGroups={assignedGroups}
                     roleReady={!syncStatus.loading}
                     userKey={user?.email?.toLowerCase() ?? 'guest'}
                     canEditGroup={canEditGroup}
                     onSaveMember={canEditStructure ? saveMember : undefined}
+                    workspaceId={activeWorkspaceId}
+                    selfCheckinSession={selfCheckinSession}
+                    onSaveSelfCheckinSession={isAdmin ? saveSelfCheckinSession : undefined}
+                    onApproveSelfCheckin={approveSelfCheckin}
+                    onApproveAllSelfCheckins={approveAllSelfCheckins}
+                    onRejectSelfCheckin={rejectSelfCheckin}
                   />
                 </div>
               )}
@@ -1021,6 +1061,7 @@ function AppContent() {
             isUnauthorized={isUnauthorized}
             assignedGroups={assignedGroups}
             allGroups={allGroups}
+            members={store.members}
             userPermissions={userPermissions}
             onSignIn={handleSignIn}
             onSignOut={handleSignOut}

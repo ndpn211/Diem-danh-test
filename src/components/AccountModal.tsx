@@ -27,6 +27,7 @@ import { isValidEmail } from '../services/dataService';
 import {
   DEFAULT_WORKSPACE_NAMES,
   DEFAULT_WORKSPACE_PASSWORDS,
+  Member,
   UserPermissionDoc,
   UserRoleType,
   VALID_WORKSPACE_IDS,
@@ -58,6 +59,7 @@ interface AccountModalProps {
   isUnauthorized: boolean;
   assignedGroups: string[];
   allGroups: string[];
+  members?: Member[];
   userPermissions: UserPermissionDoc[];
   onSignIn: () => Promise<void>;
   onSignOut: () => Promise<void>;
@@ -92,6 +94,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   isUnauthorized,
   assignedGroups,
   allGroups,
+  members = [],
   userPermissions,
   onSignIn,
   onSignOut,
@@ -113,6 +116,9 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   const [roleInput, setRoleInput] = useState<UserRoleType>('leader');
   const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
   const [selectedWorkspaces, setSelectedWorkspaces] = useState<string[]>([activeWorkspaceId]);
+  const [linkedMemberIdInput, setLinkedMemberIdInput] = useState('');
+  const [linkedMemberNameInput, setLinkedMemberNameInput] = useState('');
+  const [memberSearchQuery, setMemberSearchQuery] = useState('');
   const [editingEmail, setEditingEmail] = useState<string | null>(null);
   const [formErr, setFormErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -209,6 +215,9 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     setRoleInput('leader');
     setSelectedGroups([]);
     setSelectedWorkspaces([activeWorkspaceId]);
+    setLinkedMemberIdInput('');
+    setLinkedMemberNameInput('');
+    setMemberSearchQuery('');
     setEditingEmail(null);
     setFormErr('');
   };
@@ -240,6 +249,9 @@ export const AccountModal: React.FC<AccountModalProps> = ({
         ? [...perm.allowedWorkspaces]
         : ['tan-phu']
     );
+    setLinkedMemberIdInput(perm.role === 'member' ? perm.linkedMemberId || '' : '');
+    setLinkedMemberNameInput(perm.role === 'member' ? perm.linkedMemberName || '' : '');
+    setMemberSearchQuery('');
     setFormErr('');
   };
 
@@ -255,6 +267,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({
       setFormErr('Vui lòng chọn ít nhất 1 Tổ phụ trách cho Tổ trưởng.');
       return;
     }
+    if (finalRole === 'member' && !linkedMemberIdInput) {
+      setFormErr('Vui lòng chọn thành viên gắn với email Google này.');
+      return;
+    }
     if (selectedWorkspaces.length === 0) {
       setFormErr('Vui lòng chọn ít nhất 1 Phòng nhóm được phép truy cập.');
       return;
@@ -263,6 +279,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     setFormErr('');
     setBusy(true);
     try {
+      const matchedMember = members.find((m) => m.id === linkedMemberIdInput);
       const ok = await onSaveUserPermission({
         email: cleaned,
         role: finalRole,
@@ -270,6 +287,12 @@ export const AccountModal: React.FC<AccountModalProps> = ({
         allowedWorkspaces:
           cleaned === BOOTSTRAP_ADMIN_EMAIL ? [...VALID_WORKSPACE_IDS] : selectedWorkspaces,
         displayName: nameInput.trim(),
+        ...(finalRole === 'member'
+          ? {
+              linkedMemberId: linkedMemberIdInput,
+              linkedMemberName: matchedMember?.fullName || linkedMemberNameInput,
+            }
+          : {}),
       });
       if (ok) resetForm();
     } finally {
@@ -634,6 +657,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                     className="w-full min-h-[42px] rounded-full bg-m3-surface-high px-4 text-sm font-medium text-m3-on-surface disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
                   >
                     <option value="viewer">Chỉ xem (viewer)</option>
+                    <option value="member">Thành viên tự điểm danh (member)</option>
                     <option value="leader">Tổ trưởng (leader)</option>
                     <option value="admin">Quản trị viên (admin)</option>
                   </select>
@@ -716,6 +740,55 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   </div>
                 )}
 
+                {roleInput === 'member' && editingEmail !== BOOTSTRAP_ADMIN_EMAIL && (
+                  <div className="space-y-1.5">
+                    <label className="block text-[0.65rem] font-semibold text-m3-on-surface-variant">
+                      Thành viên gắn với email này <span className="text-m3-error">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={memberSearchQuery}
+                      onChange={(e) => setMemberSearchQuery(e.target.value)}
+                      placeholder="Tìm nhanh theo tên hoặc tổ..."
+                      className="w-full min-h-[38px] rounded-full bg-m3-surface-high px-4 text-xs text-m3-on-surface placeholder:text-m3-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                    />
+                    <select
+                      value={linkedMemberIdInput}
+                      onChange={(e) => {
+                        const nextId = e.target.value;
+                        setLinkedMemberIdInput(nextId);
+                        const found = members.find((m) => m.id === nextId);
+                        setLinkedMemberNameInput(found?.fullName || '');
+                        if (found && !nameInput.trim()) {
+                          setNameInput(found.fullName);
+                        }
+                      }}
+                      className="w-full min-h-[42px] rounded-full bg-m3-surface-high px-4 text-xs font-medium text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                    >
+                      <option value="">-- Chọn thành viên trong phòng nhóm hiện tại --</option>
+                      {members
+                        .filter((m) => {
+                          const q = memberSearchQuery.trim().toLowerCase();
+                          if (!q) return true;
+                          return (
+                            m.fullName.toLowerCase().includes(q) ||
+                            (m.group || '').toLowerCase().includes(q) ||
+                            (m.category || '').toLowerCase().includes(q)
+                          );
+                        })
+                        .sort((a, b) => a.fullName.localeCompare(b.fullName, 'vi'))
+                        .map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.fullName} — {m.group} ({m.category})
+                          </option>
+                        ))}
+                    </select>
+                    <p className="text-[0.6rem] text-m3-on-surface-variant">
+                      Email này sẽ chỉ được phép tự điểm danh cho đúng 1 thành viên đã chọn khi Admin mở phòng tuần.
+                    </p>
+                  </div>
+                )}
+
                 {formErr && <p className="text-xs font-medium text-m3-error">{formErr}</p>}
 
                 <div className="flex items-center gap-2 pt-1">
@@ -770,6 +843,17 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                           ) : perm.role === 'viewer' ? (
                             <span className="font-medium text-m3-on-surface">
                               Chỉ xem · Không chỉnh sửa
+                            </span>
+                          ) : perm.role === 'member' ? (
+                            <span>
+                              <strong className="font-medium text-emerald-700 dark:text-emerald-300">
+                                Tự điểm danh
+                              </strong>
+                              {' · '}
+                              {perm.linkedMemberName ||
+                                members.find((m) => m.id === perm.linkedMemberId)?.fullName ||
+                                perm.linkedMemberId ||
+                                'Chưa gắn thành viên'}
                             </span>
                           ) : (
                             <span>

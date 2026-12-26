@@ -11,6 +11,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
   writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
@@ -24,10 +25,14 @@ import {
   FollowUpItem,
   isValidWorkspaceId,
   makeAttendanceGroupDocId,
+  makeSelfCheckinDocId,
   Member,
   MemberCategory,
   MEMBER_CATEGORIES,
   METRICS,
+  SelfCheckinDoc,
+  SelfCheckinSession,
+  SelfCheckinStatus,
   TargetYearDoc,
   UserPermissionDoc,
   UserRoleType,
@@ -102,10 +107,12 @@ export function isValidEmail(email: string): boolean {
 }
 
 export interface ResolvedUserAccess {
-  role: 'admin' | 'leader' | 'viewer' | 'unauthorized';
+  role: 'admin' | 'leader' | 'viewer' | 'member' | 'unauthorized';
   assignedGroups: string[];
   allowedWorkspaces: WorkspaceId[];
   displayName: string;
+  linkedMemberId?: string;
+  linkedMemberName?: string;
   workspace: WorkspaceMeta | null;
   isShared: boolean;
   isOwner: boolean;
@@ -215,13 +222,15 @@ export async function resolveUserAccess(
     assignedGroups: string[];
     allowedWorkspaces: WorkspaceId[];
     displayName: string;
+    linkedMemberId?: string;
+    linkedMemberName?: string;
   } | null = null;
   try {
     const roleSnap = await getDoc(doc(db, 'users', normalizedEmail));
     if (roleSnap.exists()) {
       const d = roleSnap.data();
       const rawRole = d.role;
-      if (rawRole === 'admin' || rawRole === 'leader' || rawRole === 'viewer') {
+      if (rawRole === 'admin' || rawRole === 'leader' || rawRole === 'viewer' || rawRole === 'member') {
         const groups = Array.isArray(d.assignedGroups)
           ? d.assignedGroups
               .map((g) => clip(String(g), 40))
@@ -233,6 +242,8 @@ export async function resolveUserAccess(
           assignedGroups: groups,
           allowedWorkspaces: sanitizeAllowedWorkspaces(d.allowedWorkspaces),
           displayName: clip(String(d.displayName || ''), 80),
+          linkedMemberId: d.linkedMemberId ? clip(String(d.linkedMemberId), 128) : undefined,
+          linkedMemberName: d.linkedMemberName ? clip(String(d.linkedMemberName), 100) : undefined,
         };
       }
     }
@@ -267,6 +278,8 @@ export async function resolveUserAccess(
       assignedGroups: roleData.role === 'leader' ? roleData.assignedGroups : [],
       allowedWorkspaces: roleData.allowedWorkspaces,
       displayName: roleData.displayName,
+      linkedMemberId: roleData.role === 'member' ? roleData.linkedMemberId : undefined,
+      linkedMemberName: roleData.role === 'member' ? roleData.linkedMemberName : undefined,
       workspace,
       isShared: !!workspace,
       isOwner: workspace?.ownerUid === uid,
@@ -288,7 +301,13 @@ export function subscribeUserPermissions(
         .map((d) => {
           const v = d.data();
           const role: UserRoleType =
-            v.role === 'admin' ? 'admin' : v.role === 'viewer' ? 'viewer' : 'leader';
+            v.role === 'admin'
+              ? 'admin'
+              : v.role === 'viewer'
+              ? 'viewer'
+              : v.role === 'member'
+              ? 'member'
+              : 'leader';
           const assignedGroups = Array.isArray(v.assignedGroups)
             ? v.assignedGroups.map((g) => clip(String(g), 40)).filter(Boolean)
             : [];
@@ -299,10 +318,12 @@ export function subscribeUserPermissions(
             assignedGroups,
             allowedWorkspaces,
             displayName: clip(String(v.displayName || ''), 80),
+            ...(v.linkedMemberId ? { linkedMemberId: clip(String(v.linkedMemberId), 128) } : {}),
+            ...(v.linkedMemberName ? { linkedMemberName: clip(String(v.linkedMemberName), 100) } : {}),
           };
         })
         .sort((a, b) => {
-          const rank: Record<UserRoleType, number> = { admin: 0, leader: 1, viewer: 2 };
+          const rank: Record<UserRoleType, number> = { admin: 0, leader: 1, viewer: 2, member: 3 };
           if (a.role !== b.role) return rank[a.role] - rank[b.role];
           return a.email.localeCompare(b.email);
         });
@@ -337,6 +358,10 @@ export async function saveUserPermissionCloud(
       ? [...VALID_WORKSPACE_IDS]
       : sanitizeAllowedWorkspaces(perm.allowedWorkspaces);
   const displayName = clip(perm.displayName, 80);
+  const linkedMemberId =
+    role === 'member' && perm.linkedMemberId ? clip(perm.linkedMemberId, 128) : '';
+  const linkedMemberName =
+    role === 'member' && perm.linkedMemberName ? clip(perm.linkedMemberName, 100) : '';
   const ref = doc(db, 'users', email);
   const path = `users/${email}`;
 
@@ -349,6 +374,9 @@ export async function saveUserPermissionCloud(
         assignedGroups,
         allowedWorkspaces,
         displayName,
+        ...(role === 'member' && linkedMemberId
+          ? { linkedMemberId, linkedMemberName }
+          : {}),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
         updatedBy: adminUid,
@@ -359,6 +387,8 @@ export async function saveUserPermissionCloud(
         assignedGroups,
         allowedWorkspaces,
         displayName,
+        linkedMemberId: role === 'member' && linkedMemberId ? linkedMemberId : deleteField(),
+        linkedMemberName: role === 'member' && linkedMemberName ? linkedMemberName : deleteField(),
         updatedAt: serverTimestamp(),
         updatedBy: adminUid,
       });
@@ -2389,3 +2419,218 @@ export async function fetchOtherWorkspaceMembers(params: {
     })
   );
 }
+
+// ---------- Self Check-in (Member Google-account linked, weekly open/close) ----------
+
+function parseSelfCheckinSession(raw: Record<string, unknown> | undefined): SelfCheckinSession {
+  if (!raw) return { isOpen: false, weekKey: '' };
+  return {
+    isOpen: raw.isOpen === true,
+    weekKey: String(raw.weekKey || ''),
+    note: raw.note ? clip(String(raw.note), 200) : undefined,
+  };
+}
+
+function parseSelfCheckinDoc(id: string, v: Record<string, unknown>): SelfCheckinDoc {
+  const rawStatus = String(v.status || 'pending');
+  const status: SelfCheckinStatus =
+    rawStatus === 'approved' || rawStatus === 'rejected' ? rawStatus : 'pending';
+  const rawMask = Number(v.mask);
+  const mask = Number.isInteger(rawMask) && rawMask >= 0 && rawMask <= 127 ? rawMask : 0;
+  const updatedAtObj = v.updatedAt as { toMillis?: () => number } | undefined;
+  return {
+    id,
+    weekKey: String(v.weekKey || ''),
+    memberId: String(v.memberId || ''),
+    memberName: String(v.memberName || ''),
+    group: String(v.group || 'Chưa phân tổ'),
+    mask,
+    status,
+    submittedByEmail: sanitizeEmail(String(v.submittedByEmail || '')),
+    updatedAtMs: typeof updatedAtObj?.toMillis === 'function' ? updatedAtObj.toMillis() : undefined,
+  };
+}
+
+export async function fetchSelfCheckinSession(
+  workspaceId: WorkspaceId
+): Promise<SelfCheckinSession> {
+  const ref = doc(db, 'workspaces', workspaceId, 'selfCheckinSession', 'current');
+  const snap = await getDoc(ref);
+  return snap.exists() ? parseSelfCheckinSession(snap.data()) : { isOpen: false, weekKey: '' };
+}
+
+export function subscribeSelfCheckinSession(
+  workspaceId: WorkspaceId,
+  onChange: (session: SelfCheckinSession) => void
+): Unsubscribe {
+  const ref = doc(db, 'workspaces', workspaceId, 'selfCheckinSession', 'current');
+  return onSnapshot(
+    ref,
+    (snap) => {
+      onChange(snap.exists() ? parseSelfCheckinSession(snap.data()) : { isOpen: false, weekKey: '' });
+    },
+    () => {
+      onChange({ isOpen: false, weekKey: '' });
+    }
+  );
+}
+
+export async function saveSelfCheckinSessionCloud(
+  workspaceId: WorkspaceId,
+  adminUid: string,
+  session: SelfCheckinSession
+): Promise<void> {
+  const path = `workspaces/${workspaceId}/selfCheckinSession/current`;
+  const ref = doc(db, 'workspaces', workspaceId, 'selfCheckinSession', 'current');
+  try {
+    await setDoc(ref, {
+      isOpen: session.isOpen === true,
+      weekKey: clip(session.weekKey, 16),
+      note: clip(session.note || '', 200),
+      updatedAt: serverTimestamp(),
+      updatedBy: adminUid,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function fetchMemberSelfCheckinBundle(
+  workspaceId: WorkspaceId,
+  memberId: string
+): Promise<{
+  session: SelfCheckinSession;
+  member: Member | null;
+  checkin: SelfCheckinDoc | null;
+}> {
+  const session = await fetchSelfCheckinSession(workspaceId);
+  const memberRef = doc(db, 'workspaces', workspaceId, 'members', memberId);
+  const memberSnap = await getDoc(memberRef);
+  const member: Member | null = memberSnap.exists()
+    ? (() => {
+        const v = memberSnap.data();
+        return {
+          id: memberSnap.id,
+          fullName: String(v.fullName || ''),
+          group: String(v.group || 'Chưa phân tổ'),
+          category: sanitizeCategory(String(v.category || 'Mới')),
+          baptismDate: String(v.baptismDate || ''),
+          phone: String(v.phone || ''),
+          note: String(v.note || ''),
+          isActive: v.isActive !== false,
+        };
+      })()
+    : null;
+
+  let checkin: SelfCheckinDoc | null = null;
+  if (session.weekKey) {
+    const docId = makeSelfCheckinDocId(session.weekKey, memberId);
+    const checkinRef = doc(db, 'workspaces', workspaceId, 'selfCheckins', docId);
+    const checkinSnap = await getDoc(checkinRef);
+    if (checkinSnap.exists()) {
+      checkin = parseSelfCheckinDoc(checkinSnap.id, checkinSnap.data());
+    }
+  }
+
+  return { session, member, checkin };
+}
+
+export async function submitSelfCheckinCloud(
+  workspaceId: WorkspaceId,
+  uid: string,
+  email: string,
+  payload: {
+    weekKey: string;
+    memberId: string;
+    memberName: string;
+    group: string;
+    mask: number;
+  }
+): Promise<SelfCheckinDoc> {
+  const docId = makeSelfCheckinDocId(payload.weekKey, payload.memberId);
+  const path = `workspaces/${workspaceId}/selfCheckins/${docId}`;
+  const ref = doc(db, 'workspaces', workspaceId, 'selfCheckins', docId);
+  const cleanMask = Math.max(0, Math.min(127, Math.trunc(payload.mask)));
+  const cleanEmail = sanitizeEmail(email);
+
+  try {
+    await setDoc(ref, {
+      weekKey: clip(payload.weekKey, 16),
+      memberId: clip(payload.memberId, 128),
+      memberName: clip(payload.memberName, 100),
+      group: clip(payload.group || 'Chưa phân tổ', 40),
+      mask: cleanMask,
+      status: 'pending',
+      submittedByEmail: cleanEmail,
+      updatedAt: serverTimestamp(),
+      updatedBy: uid,
+    });
+    return {
+      id: docId,
+      weekKey: payload.weekKey,
+      memberId: payload.memberId,
+      memberName: payload.memberName,
+      group: payload.group || 'Chưa phân tổ',
+      mask: cleanMask,
+      status: 'pending',
+      submittedByEmail: cleanEmail,
+      updatedAtMs: Date.now(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export function subscribeSelfCheckinsForWeek(
+  workspaceId: WorkspaceId,
+  weekKey: string,
+  onList: (items: SelfCheckinDoc[]) => void
+): Unsubscribe {
+  if (!weekKey) {
+    onList([]);
+    return () => {};
+  }
+  const q = query(
+    collection(db, 'workspaces', workspaceId, 'selfCheckins'),
+    where('weekKey', '==', weekKey),
+    limit(400)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs
+        .map((d) => parseSelfCheckinDoc(d.id, d.data()))
+        .sort((a, b) => {
+          if (a.status !== b.status) {
+            const rank: Record<SelfCheckinStatus, number> = { pending: 0, approved: 1, rejected: 2 };
+            return rank[a.status] - rank[b.status];
+          }
+          return a.memberName.localeCompare(b.memberName, 'vi');
+        });
+      onList(list);
+    },
+    () => {
+      onList([]);
+    }
+  );
+}
+
+export async function updateSelfCheckinStatusCloud(
+  workspaceId: WorkspaceId,
+  uid: string,
+  docId: string,
+  status: SelfCheckinStatus
+): Promise<void> {
+  const path = `workspaces/${workspaceId}/selfCheckins/${docId}`;
+  const ref = doc(db, 'workspaces', workspaceId, 'selfCheckins', docId);
+  try {
+    await updateDoc(ref, {
+      status,
+      updatedAt: serverTimestamp(),
+      updatedBy: uid,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+

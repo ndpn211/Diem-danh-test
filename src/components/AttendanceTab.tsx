@@ -21,8 +21,12 @@ import {
   MeetingKey,
   MEETINGS,
   Member,
+  SelfCheckinDoc,
+  SelfCheckinSession,
   TargetYearDoc,
+  WorkspaceId,
 } from '../types';
+import { SelfCheckinReviewBar } from './SelfCheckinReviewBar';
 import {
   formatDateVN,
   formatMonthYearLabel,
@@ -89,12 +93,19 @@ interface AttendanceTabProps {
   lastAction?: AttendanceHistoryEntry | null;
   displayPrefs: DisplayPreferences;
   isLeader?: boolean;
+  isAdmin?: boolean;
   isViewer?: boolean;
   assignedGroups?: string[];
   roleReady?: boolean;
   userKey?: string;
   canEditGroup?: (group: string) => boolean;
   onSaveMember?: (member: Member, isNew: boolean) => Promise<void>;
+  workspaceId?: WorkspaceId;
+  selfCheckinSession?: SelfCheckinSession;
+  onSaveSelfCheckinSession?: (session: SelfCheckinSession) => Promise<boolean>;
+  onApproveSelfCheckin?: (item: SelfCheckinDoc) => Promise<boolean>;
+  onApproveAllSelfCheckins?: (items: SelfCheckinDoc[]) => Promise<boolean>;
+  onRejectSelfCheckin?: (item: SelfCheckinDoc) => Promise<boolean>;
 }
 
 export const AttendanceTab: React.FC<AttendanceTabProps> = ({
@@ -116,12 +127,19 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   lastAction = null,
   displayPrefs,
   isLeader = false,
+  isAdmin = false,
   isViewer = false,
   assignedGroups = [],
   roleReady = true,
   userKey = 'guest',
   canEditGroup = () => true,
   onSaveMember,
+  workspaceId,
+  selfCheckinSession,
+  onSaveSelfCheckinSession,
+  onApproveSelfCheckin,
+  onApproveAllSelfCheckins,
+  onRejectSelfCheckin,
 }) => {
   const [viewMode, setViewMode] = useState<'week' | 'month'>(() => {
     if (typeof window === 'undefined') return 'week';
@@ -583,6 +601,22 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           </div>
         )}
       </div>
+
+      {viewMode === 'week' && workspaceId && selfCheckinSession && (
+        <SelfCheckinReviewBar
+          workspaceId={workspaceId}
+          weekKey={selectedWeekKey}
+          weekLabel={weekInfo.label}
+          isAdmin={isAdmin}
+          isLeader={isLeader}
+          canEditGroup={canEditGroup}
+          session={selfCheckinSession}
+          onSaveSession={onSaveSelfCheckinSession}
+          onApprove={onApproveSelfCheckin}
+          onApproveAll={onApproveAllSelfCheckins}
+          onReject={onRejectSelfCheckin}
+        />
+      )}
 
       {viewMode === 'week' && weeklyTargetPills.length > 0 && (
         <div className="rounded-xl bg-m3-surface border border-m3-outline-variant/45 px-2.5 sm:px-3 py-2 space-y-1.5 min-w-0 max-w-full">

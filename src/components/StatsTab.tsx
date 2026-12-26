@@ -15,6 +15,7 @@ import {
 import {
   AttendanceWeekDoc,
   FollowUpItem,
+  isExcludedInactiveGroup,
   isInStudentDorm,
   Member,
   TargetYearDoc,
@@ -272,7 +273,10 @@ export const StatsTab: React.FC<StatsTabProps> = ({
   }, [currentWeekInfo.year]);
 
   const effectiveMembers = useMemo(
-    () => (nsvOnly ? members.filter((m) => isInStudentDorm(m)) : members),
+    () =>
+      members.filter(
+        (m) => !isExcludedInactiveGroup(m.group) && (!nsvOnly || isInStudentDorm(m))
+      ),
     [members, nsvOnly]
   );
 

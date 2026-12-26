@@ -310,25 +310,6 @@ function AppContent() {
     nonce: number;
   } | null>(null);
 
-  const handleTriggerReportExport = (
-    action:
-      | 'members_pdf'
-      | 'stats_pdf'
-      | 'targets_year_pdf'
-      | 'targets_year_share'
-      | 'targets_group_pdf'
-      | 'targets_group_share'
-  ) => {
-    setPendingReportExport({ action, nonce: Date.now() });
-    if (action === 'members_pdf') {
-      handleSelectTab('members');
-    } else if (action === 'stats_pdf') {
-      handleSelectTab('stats');
-    } else {
-      handleSelectTab('targets');
-    }
-  };
-
   const hasGoogleSession = !!user && !user.isAnonymous;
   const showSignInGate = !hasGoogleSession && !isPasscodeViewer;
   const showUnauthorizedGate = hasGoogleSession && isUnauthorized && !isPasscodeViewer;
@@ -1025,7 +1006,6 @@ function AppContent() {
                       workspaceShortName={activeWorkspaceShortName}
                       workspaceSlug={activeWorkspaceSlug}
                       canExportWestRegion={canExportWestRegion}
-                      onTriggerExport={handleTriggerReportExport}
                       onToast={showToast}
                     />
                   </div>

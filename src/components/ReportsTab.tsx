@@ -9,7 +9,6 @@ import {
   FileSpreadsheet,
   FileText,
   GraduationCap,
-  Home,
   Loader2,
   Lock,
   RefreshCw,
@@ -46,14 +45,6 @@ import { MonthlyReportExportModal } from './MonthlyReportExportModal';
 import { StudentExportModal } from './StudentExportModal';
 import { WestDormExportModal } from './WestDormExportModal';
 
-export type ReportExportAction =
-  | 'members_pdf'
-  | 'stats_pdf'
-  | 'targets_year_pdf'
-  | 'targets_year_share'
-  | 'targets_group_pdf'
-  | 'targets_group_share';
-
 interface ReportsTabProps {
   defaultYear: number;
   defaultMonth: number;
@@ -69,7 +60,6 @@ interface ReportsTabProps {
   workspaceShortName: string;
   workspaceSlug: string;
   canExportWestRegion: boolean;
-  onTriggerExport?: (action: ReportExportAction) => void;
   onToast: (message: string, type?: 'success' | 'error' | 'info') => void;
 }
 

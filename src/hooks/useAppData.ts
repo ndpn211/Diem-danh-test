@@ -34,6 +34,7 @@ import {
   saveWorkspacePasswordCloud,
   subscribeAppConfig,
   subscribeUserPermissions,
+  fetchWorkspaceCached,
   subscribeWorkspace,
   updateWorkspaceLeaders,
 } from '../services/dataService';
@@ -319,36 +320,60 @@ export function useAppData() {
           error: null,
         });
 
-        unsubscribeData = subscribeWorkspace(
-          resolved.workspace.id,
-          (meta) => {
-            if (!active) return;
-            setWorkspace(meta);
-          },
-          (members) => {
-            if (!active) return;
-            setStore((prev) => ({ ...prev, members }));
-          },
-          (attendance) => {
-            if (!active) return;
-            setStore((prev) => ({ ...prev, attendance }));
-          },
-          (targets) => {
-            if (!active) return;
-            setStore((prev) => ({ ...prev, targets }));
-          },
-          (followups) => {
-            if (!active) return;
-            setStore((prev) => ({ ...prev, followups }));
-          },
-          (err) => {
-            if (!active) return;
-            setSyncStatus((prev) => ({
-              ...prev,
-              error: formatFirestoreErrorForUser(err, 'Đọc/đồng bộ dữ liệu Cloud'),
-            }));
-          }
-        );
+        if (resolved.role === 'viewer') {
+          void fetchWorkspaceCached(resolved.workspace.id)
+            .then(({ data }) => {
+              if (!active) return;
+              if (data.meta) setWorkspace(data.meta);
+              setStore((prev) => ({
+                ...prev,
+                members: data.members,
+                attendance: data.attendance,
+                targets: data.targets,
+                followups: {},
+              }));
+              setSyncStatus((prev) => ({ ...prev, loading: false, mode: 'cloud' }));
+            })
+            .catch((err) => {
+              if (!active) return;
+              setSyncStatus((prev) => ({
+                ...prev,
+                loading: false,
+                error: formatFirestoreErrorForUser(err, 'Tải dữ liệu chế độ Chỉ xem'),
+              }));
+            });
+        } else {
+          unsubscribeData = subscribeWorkspace(
+            resolved.workspace.id,
+            (meta) => {
+              if (!active) return;
+              setWorkspace(meta);
+            },
+            (members) => {
+              if (!active) return;
+              setStore((prev) => ({ ...prev, members }));
+            },
+            (attendance) => {
+              if (!active) return;
+              setStore((prev) => ({ ...prev, attendance }));
+            },
+            (targets) => {
+              if (!active) return;
+              setStore((prev) => ({ ...prev, targets }));
+            },
+            (followups) => {
+              if (!active) return;
+              setStore((prev) => ({ ...prev, followups }));
+            },
+            (err) => {
+              if (!active) return;
+              setSyncStatus((prev) => ({
+                ...prev,
+                error: formatFirestoreErrorForUser(err, 'Đọc/đồng bộ dữ liệu Cloud'),
+              }));
+            }
+          );
+        }
 
         if (resolved.role === 'admin') {
           unsubscribePerms = subscribeUserPermissions(
@@ -435,34 +460,20 @@ export function useAppData() {
       leaderEmails: [],
     });
 
-    const unsubscribeViewer = subscribeWorkspace(
-      activeWorkspaceId,
-      (meta) => {
+    void fetchWorkspaceCached(activeWorkspaceId)
+      .then(({ data }) => {
         if (!active) return;
-        setWorkspace(meta);
+        if (data.meta) setWorkspace(data.meta);
+        setStore((prev) => ({
+          ...prev,
+          members: data.members,
+          attendance: data.attendance,
+          targets: data.targets,
+          followups: {},
+        }));
         setSyncStatus((prev) => ({ ...prev, loading: false, mode: 'cloud' }));
-      },
-      (members) => {
-        if (!active) return;
-        setStore((prev) => ({ ...prev, members }));
-        setSyncStatus((prev) => ({ ...prev, loading: false, mode: 'cloud' }));
-      },
-      (attendance) => {
-        if (!active) return;
-        setStore((prev) => ({ ...prev, attendance }));
-        setSyncStatus((prev) => ({ ...prev, loading: false, mode: 'cloud' }));
-      },
-      (targets) => {
-        if (!active) return;
-        setStore((prev) => ({ ...prev, targets }));
-        setSyncStatus((prev) => ({ ...prev, loading: false, mode: 'cloud' }));
-      },
-      (followups) => {
-        if (!active) return;
-        setStore((prev) => ({ ...prev, followups }));
-        setSyncStatus((prev) => ({ ...prev, loading: false, mode: 'cloud' }));
-      },
-      (err) => {
+      })
+      .catch((err) => {
         if (!active) return;
         const info = formatFirestoreErrorForUser(
           err,
@@ -474,8 +485,7 @@ export function useAppData() {
           mode: 'cloud',
           error: info,
         }));
-      }
-    );
+      });
 
     const loadingTimer = window.setTimeout(() => {
       if (!active) return;
@@ -485,7 +495,6 @@ export function useAppData() {
     return () => {
       active = false;
       window.clearTimeout(loadingTimer);
-      unsubscribeViewer();
     };
   }, [authReady, passcodeViewerActive, user, activeWorkspaceId, workspaceNames]);
 

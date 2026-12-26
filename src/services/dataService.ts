@@ -667,6 +667,204 @@ export function subscribeWorkspace(
   };
 }
 
+export const VIEWER_CACHE_TTL_MS = 10 * 60 * 1000;
+
+export interface CachedWorkspacePayload {
+  cachedAt: number;
+  meta: WorkspaceMeta | null;
+  members: Member[];
+  attendance: Record<string, AttendanceWeekDoc>;
+  targets: Record<number, TargetYearDoc>;
+}
+
+/**
+ * One-shot read-only loader for Viewer mode (cloud viewer & passcode viewer).
+ * - Uses a 10-minute localStorage cache to avoid re-reading Firestore on refreshes / workspace switches.
+ * - Uses getDoc/getDocs instead of onSnapshot so edits by Admins/Leaders do NOT fan out reads to 300 viewers.
+ * - Skips `followups` and `userPermissions` collections completely.
+ */
+export async function fetchWorkspaceCached(
+  workspaceId: string,
+  options?: { forceRefresh?: boolean; ttlMs?: number }
+): Promise<{ data: CachedWorkspacePayload; fromCache: boolean }> {
+  const ttlMs = options?.ttlMs ?? VIEWER_CACHE_TTL_MS;
+  const cacheKey = `viewer_ws_cache_v1_${workspaceId}`;
+
+  if (!options?.forceRefresh && typeof window !== 'undefined') {
+    try {
+      const raw = window.localStorage.getItem(cacheKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as CachedWorkspacePayload;
+        if (
+          parsed &&
+          typeof parsed.cachedAt === 'number' &&
+          Date.now() - parsed.cachedAt < ttlMs &&
+          Array.isArray(parsed.members) &&
+          parsed.attendance &&
+          typeof parsed.attendance === 'object' &&
+          parsed.targets &&
+          typeof parsed.targets === 'object'
+        ) {
+          return { data: parsed, fromCache: true };
+        }
+      }
+    } catch {
+      // Ignore corrupt cache or storage errors
+    }
+  }
+
+  const [wsSnap, mSnap, attSnap, attGrpSnap, tgtSnap] = await Promise.all([
+    getDoc(doc(db, 'workspaces', workspaceId)),
+    getDocs(query(collection(db, 'workspaces', workspaceId, 'members'), limit(450))),
+    getDocs(query(collection(db, 'workspaces', workspaceId, 'attendance'), limit(160))),
+    getDocs(query(collection(db, 'workspaces', workspaceId, 'attendanceGroups'), limit(500))),
+    getDocs(query(collection(db, 'workspaces', workspaceId, 'targets'), limit(20))),
+  ]);
+
+  let meta: WorkspaceMeta | null = null;
+  if (wsSnap.exists()) {
+    const d = wsSnap.data();
+    meta = {
+      id: workspaceId,
+      name: String(d.name || 'Hội Thánh Tân Phú'),
+      ownerUid: String(d.ownerUid || ''),
+      ownerEmail: String(d.ownerEmail || ''),
+      leaderEmails: Array.isArray(d.leaderEmails) ? d.leaderEmails.map(String) : [],
+    };
+  }
+
+  const members: Member[] = mSnap.docs.map((d) => {
+    const v = d.data();
+    const membershipStatus = sanitizeMembershipStatus(v.membershipStatus);
+    const monthlyStatuses = sanitizeMonthlyStatuses(v.monthlyStatuses);
+    const activeMonths = sanitizeActiveMonths(v.activeMonths);
+    return {
+      id: d.id,
+      fullName: String(v.fullName || ''),
+      group: String(v.group || 'Chưa phân tổ'),
+      category: sanitizeCategory(String(v.category || 'Mới')),
+      baptismDate: String(v.baptismDate || ''),
+      phone: String(v.phone || ''),
+      note: String(v.note || ''),
+      isActive: v.isActive !== false,
+      ...(typeof v.inStudentDorm === 'boolean' ? { inStudentDorm: v.inStudentDorm } : {}),
+      ...(typeof v.isStarUnlisted === 'boolean' ? { isStarUnlisted: v.isStarUnlisted } : {}),
+      ...(membershipStatus ? { membershipStatus } : {}),
+      ...(monthlyStatuses !== undefined ? { monthlyStatuses } : {}),
+      ...(activeMonths !== undefined ? { activeMonths } : {}),
+      ...(typeof v.isBaptized === 'boolean' ? { isBaptized: v.isBaptized } : {}),
+      ...(v.baptismYear !== undefined && v.baptismYear !== null && String(v.baptismYear).trim() !== ''
+        ? { baptismYear: String(v.baptismYear).trim() }
+        : {}),
+    } as Member;
+  });
+  members.sort((a, b) => {
+    const ma = a.id.match(/^tp_(\d+)$/);
+    const mb = b.id.match(/^tp_(\d+)$/);
+    if (ma && mb) return Number(ma[1]) - Number(mb[1]);
+    if (ma) return -1;
+    if (mb) return 1;
+    return a.fullName.localeCompare(b.fullName, 'vi');
+  });
+
+  const memberGroupMap = new Map<string, string>();
+  members.forEach((m) => memberGroupMap.set(m.id, m.group));
+
+  const attendance: Record<string, AttendanceWeekDoc> = {};
+  attSnap.docs.forEach((d) => {
+    const v = d.data();
+    const recs: Record<string, number> = {};
+    if (v.records && typeof v.records === 'object') {
+      Object.entries(v.records as Record<string, unknown>).forEach(([k, val]) => {
+        if (typeof val === 'number' && val >= 0 && val <= 127) {
+          recs[k] = Math.floor(val);
+        }
+      });
+    }
+    attendance[d.id] = {
+      weekKey: String(v.weekKey || d.id),
+      year: Number(v.year || 2026),
+      month: Number(v.month || 1),
+      records: recs,
+    };
+  });
+
+  attGrpSnap.docs.forEach((d) => {
+    const v = d.data();
+    const weekKey = String(v.weekKey || '');
+    if (!weekKey) return;
+    const group = String(v.group || 'Chưa phân tổ');
+    const recs: Record<string, number> = {};
+    if (v.records && typeof v.records === 'object') {
+      Object.entries(v.records as Record<string, unknown>).forEach(([k, val]) => {
+        if (typeof val === 'number' && val > 0 && val <= 127) {
+          recs[k] = Math.floor(val);
+        }
+      });
+    }
+    if (!attendance[weekKey]) {
+      attendance[weekKey] = {
+        weekKey,
+        year: Number(v.year || 2026),
+        month: Number(v.month || 1),
+        records: {},
+      };
+    }
+    const targetRecs = attendance[weekKey].records;
+    Object.keys(targetRecs).forEach((mid) => {
+      if (memberGroupMap.get(mid) === group) delete targetRecs[mid];
+    });
+    Object.entries(recs).forEach(([mid, mask]) => {
+      if (memberGroupMap.size === 0 || memberGroupMap.get(mid) === group) {
+        if (mask > 0 && mask <= 127) targetRecs[mid] = mask;
+      }
+    });
+  });
+
+  const targets: Record<number, TargetYearDoc> = {};
+  tgtSnap.docs.forEach((d) => {
+    const v = d.data();
+    const yr = Number(v.year || d.id);
+    const base = createEmptyTargets(yr);
+    if (v.items && typeof v.items === 'object') {
+      const raw = v.items as Record<string, { annual?: number; monthly?: number; weekly?: number }>;
+      for (const m of METRICS) {
+        if (raw[m.key]) {
+          base.items[m.key] = {
+            annual: Number(raw[m.key].annual) || 0,
+            monthly: Number(raw[m.key].monthly) || 0,
+            ...(raw[m.key].weekly !== undefined && raw[m.key].weekly !== null
+              ? { weekly: Number(raw[m.key].weekly) || 0 }
+              : {}),
+          };
+        }
+      }
+    }
+    if (v.groupTargets && typeof v.groupTargets === 'object') {
+      base.groupTargets = v.groupTargets as TargetYearDoc['groupTargets'];
+    }
+    targets[yr] = base;
+  });
+
+  const payload: CachedWorkspacePayload = {
+    cachedAt: Date.now(),
+    meta,
+    members,
+    attendance,
+    targets,
+  };
+
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(cacheKey, JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  return { data: payload, fromCache: false };
+}
+
 export async function saveMemberCloud(
   workspaceId: string,
   uid: string,

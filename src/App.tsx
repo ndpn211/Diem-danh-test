@@ -172,9 +172,6 @@ function AppContent() {
     saveUserPermission,
     deleteUserPermission,
     saveSelfCheckinSession,
-    approveSelfCheckin,
-    approveAllSelfCheckins,
-    rejectSelfCheckin,
     importExcelData,
     restoreFromBackup,
   } = useAppData();
@@ -868,9 +865,6 @@ function AppContent() {
                     workspaceId={activeWorkspaceId}
                     selfCheckinSession={selfCheckinSession}
                     onSaveSelfCheckinSession={isAdmin ? saveSelfCheckinSession : undefined}
-                    onApproveSelfCheckin={approveSelfCheckin}
-                    onApproveAllSelfCheckins={approveAllSelfCheckins}
-                    onRejectSelfCheckin={rejectSelfCheckin}
                   />
                 </div>
               )}

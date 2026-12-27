@@ -1,13 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  Check,
-  CheckCheck,
-  ChevronDown,
-  ChevronUp,
-  Lock,
-  Unlock,
-  X,
-} from 'lucide-react';
+import { Bell, ChevronDown, ChevronUp, Lock, Unlock } from 'lucide-react';
 import { subscribeSelfCheckinsForWeek } from '../services/dataService';
 import {
   isAttending,
@@ -27,9 +19,38 @@ interface SelfCheckinReviewBarProps {
   canEditGroup: (group: string) => boolean;
   session: SelfCheckinSession;
   onSaveSession?: (session: SelfCheckinSession) => Promise<boolean>;
-  onApprove?: (item: SelfCheckinDoc) => Promise<boolean>;
-  onApproveAll?: (items: SelfCheckinDoc[]) => Promise<boolean>;
-  onReject?: (item: SelfCheckinDoc) => Promise<boolean>;
+}
+
+function seenStorageKey(workspaceId: string, weekKey: string): string {
+  return `self_checkin_seen_ms_${workspaceId}_${weekKey}`;
+}
+
+function readSeenMs(workspaceId: string, weekKey: string): number {
+  try {
+    const raw = window.localStorage.getItem(seenStorageKey(workspaceId, weekKey));
+    const n = raw ? Number(raw) : 0;
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function writeSeenMs(workspaceId: string, weekKey: string, ms: number): void {
+  try {
+    window.localStorage.setItem(seenStorageKey(workspaceId, weekKey), String(ms));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function formatCheckinTime(ms?: number): string {
+  if (!ms) return '';
+  return new Date(ms).toLocaleString('vi-VN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    day: '2-digit',
+    month: '2-digit',
+  });
 }
 
 export const SelfCheckinReviewBar: React.FC<SelfCheckinReviewBarProps> = ({
@@ -41,16 +62,18 @@ export const SelfCheckinReviewBar: React.FC<SelfCheckinReviewBarProps> = ({
   canEditGroup,
   session,
   onSaveSession,
-  onApprove,
-  onApproveAll,
-  onReject,
 }) => {
   const [items, setItems] = useState<SelfCheckinDoc[]>([]);
   const [expanded, setExpanded] = useState(false);
-  const [busyId, setBusyId] = useState<string | null>(null);
   const [toggling, setToggling] = useState(false);
+  const [seenMs, setSeenMs] = useState<number>(() => readSeenMs(workspaceId, weekKey));
 
   const shouldListen = (isAdmin || isLeader) && Boolean(workspaceId) && Boolean(weekKey);
+
+  useEffect(() => {
+    setSeenMs(readSeenMs(workspaceId, weekKey));
+    setExpanded(false);
+  }, [workspaceId, weekKey]);
 
   useEffect(() => {
     if (!shouldListen) {
@@ -63,15 +86,34 @@ export const SelfCheckinReviewBar: React.FC<SelfCheckinReviewBarProps> = ({
     return () => unsub();
   }, [shouldListen, workspaceId, weekKey]);
 
-  const editableItems = useMemo(
-    () => items.filter((it) => canEditGroup(it.group || 'Chưa phân tổ')),
-    [items, canEditGroup]
+  const visibleItems = useMemo(
+    () => items.filter((it) => isAdmin || canEditGroup(it.group || 'Chưa phân tổ')),
+    [items, isAdmin, canEditGroup]
   );
 
-  const pendingItems = useMemo(
-    () => editableItems.filter((it) => it.status === 'pending'),
-    [editableItems]
+  const unreadCount = useMemo(
+    () => visibleItems.filter((it) => (it.updatedAtMs ?? 0) > seenMs).length,
+    [visibleItems, seenMs]
   );
+
+  const markAllSeen = () => {
+    const latestMs = visibleItems.reduce(
+      (max, it) => Math.max(max, it.updatedAtMs ?? 0),
+      Date.now()
+    );
+    setSeenMs(latestMs);
+    writeSeenMs(workspaceId, weekKey, latestMs);
+  };
+
+  const handleToggleExpand = () => {
+    setExpanded((prev) => {
+      const next = !prev;
+      if (next && unreadCount > 0) {
+        markAllSeen();
+      }
+      return next;
+    });
+  };
 
   if (!isAdmin && !isLeader) return null;
 
@@ -102,38 +144,8 @@ export const SelfCheckinReviewBar: React.FC<SelfCheckinReviewBarProps> = ({
     }
   };
 
-  const handleApproveOne = async (it: SelfCheckinDoc) => {
-    if (!onApprove) return;
-    setBusyId(it.id);
-    try {
-      await onApprove(it);
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const handleRejectOne = async (it: SelfCheckinDoc) => {
-    if (!onReject) return;
-    setBusyId(it.id);
-    try {
-      await onReject(it);
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const handleApproveAll = async () => {
-    if (!onApproveAll || pendingItems.length === 0) return;
-    setBusyId('__ALL__');
-    try {
-      await onApproveAll(pendingItems);
-    } finally {
-      setBusyId(null);
-    }
-  };
-
   // Hide completely for leaders if nothing submitted and room isn't open for this week
-  if (!isAdmin && !isThisWeekOpen && editableItems.length === 0) return null;
+  if (!isAdmin && !isThisWeekOpen && visibleItems.length === 0) return null;
 
   return (
     <div className="rounded-xl bg-m3-surface border border-m3-outline-variant/45 overflow-hidden">
@@ -172,27 +184,27 @@ export const SelfCheckinReviewBar: React.FC<SelfCheckinReviewBarProps> = ({
               </button>
             </span>
           )}
-
-          {pendingItems.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setExpanded((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200 px-2.5 py-0.5 text-[11px] font-semibold hover:opacity-90"
-            >
-              <span>Chờ duyệt ({pendingItems.length})</span>
-              {expanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-            </button>
-          )}
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {editableItems.length > 0 && pendingItems.length === 0 && (
+          {visibleItems.length > 0 && (
             <button
               type="button"
-              onClick={() => setExpanded((v) => !v)}
-              className="h-8 px-2.5 inline-flex items-center gap-1 rounded-full bg-m3-surface-high text-[11px] font-medium text-m3-on-surface hover:bg-m3-surface-highest"
+              onClick={handleToggleExpand}
+              className={`h-8 px-2.5 inline-flex items-center gap-1.5 rounded-full text-[11px] font-semibold transition-colors ${
+                unreadCount > 0
+                  ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200 hover:opacity-90'
+                  : 'bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest'
+              }`}
+              title="Xem thông báo thành viên vừa tự điểm danh"
             >
-              <span>Đã gửi ({editableItems.length})</span>
+              <Bell className="w-3.5 h-3.5" />
+              <span>Đã tự điểm danh ({visibleItems.length})</span>
+              {unreadCount > 0 && (
+                <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold tabular-nums">
+                  {unreadCount}
+                </span>
+              )}
               {expanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
             </button>
           )}
@@ -229,32 +241,14 @@ export const SelfCheckinReviewBar: React.FC<SelfCheckinReviewBarProps> = ({
         </div>
       </div>
 
-      {expanded && editableItems.length > 0 && (
-        <div className="border-t border-m3-outline-variant/40 bg-m3-surface-low/60 p-3 space-y-2">
-          {pendingItems.length > 1 && onApproveAll && (
-            <div className="flex justify-end">
-              <button
-                type="button"
-                disabled={busyId !== null}
-                onClick={() => void handleApproveAll()}
-                className="h-8 px-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-700 text-white text-xs font-semibold hover:opacity-90 disabled:opacity-50"
-              >
-                <CheckCheck className="w-3.5 h-3.5" />
-                <span>
-                  {busyId === '__ALL__'
-                    ? 'Đang duyệt...'
-                    : `Duyệt tất cả (${pendingItems.length})`}
-                </span>
-              </button>
-            </div>
-          )}
-
+      {expanded && visibleItems.length > 0 && (
+        <div className="border-t border-m3-outline-variant/40 bg-m3-surface-low/60 p-3">
           <div className="divide-y divide-m3-outline-variant/35 rounded-xl bg-m3-surface border border-m3-outline-variant/40 max-h-[280px] overflow-y-auto">
-            {editableItems.map((it) => {
+            {visibleItems.map((it) => {
               const checkedLabels = MEETINGS.filter((m) => isAttending(it.mask, m.bit)).map(
                 (m) => m.shortLabel
               );
-              const isBusy = busyId === it.id || busyId === '__ALL__';
+              const timeStr = formatCheckinTime(it.updatedAtMs);
               return (
                 <div
                   key={it.id}
@@ -264,46 +258,17 @@ export const SelfCheckinReviewBar: React.FC<SelfCheckinReviewBarProps> = ({
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-semibold text-m3-on-surface">{it.memberName}</span>
                       <span className="text-[11px] text-m3-on-surface-variant">{it.group}</span>
-                      {it.status === 'approved' && (
-                        <span className="rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200 px-1.5 py-0.5 text-[10px] font-semibold">
-                          Đã duyệt
-                        </span>
-                      )}
-                      {it.status === 'rejected' && (
-                        <span className="rounded-full bg-m3-error-container text-m3-on-error-container px-1.5 py-0.5 text-[10px] font-semibold">
-                          Đã từ chối
-                        </span>
-                      )}
                     </div>
                     <div className="mt-0.5 text-[11px] text-m3-on-surface-variant">
                       {checkedLabels.length > 0
-                        ? `Tham dự (${checkedLabels.length}/7): ${checkedLabels.join(', ')}`
-                        : 'Chưa tích buổi nào (0/7)'}
+                        ? `Vừa điểm danh (${checkedLabels.length}/7): ${checkedLabels.join(', ')}`
+                        : 'Đã bỏ chọn tất cả (0/7)'}
                     </div>
                   </div>
-
-                  {it.status === 'pending' && (
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => void handleApproveOne(it)}
-                        className="h-7 px-2.5 inline-flex items-center gap-1 rounded-full bg-emerald-700 text-white text-[11px] font-semibold hover:opacity-90 disabled:opacity-50"
-                      >
-                        <Check className="w-3 h-3" />
-                        <span>Duyệt</span>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => void handleRejectOne(it)}
-                        className="h-7 w-7 inline-flex items-center justify-center rounded-full bg-m3-surface-high text-m3-on-surface-variant hover:bg-m3-error-container hover:text-m3-on-error-container disabled:opacity-50"
-                        title="Từ chối"
-                        aria-label={`Từ chối ${it.memberName}`}
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                  {timeStr && (
+                    <span className="text-[10px] text-m3-on-surface-variant tabular-nums shrink-0">
+                      {timeStr}
+                    </span>
                   )}
                 </div>
               );

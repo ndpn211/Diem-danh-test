@@ -38,7 +38,6 @@ import {
   subscribeUserPermissions,
   fetchWorkspaceCached,
   subscribeWorkspace,
-  updateSelfCheckinStatusCloud,
   updateWorkspaceLeaders,
 } from '../services/dataService';
 import type { ParsedImportResult } from '../utils/excelImport';
@@ -58,7 +57,6 @@ import {
   makeWorkspaceFileSlug,
   MEETINGS,
   Member,
-  SelfCheckinDoc,
   SelfCheckinSession,
   TargetYearDoc,
   toggleMeetingBit,
@@ -1585,117 +1583,6 @@ export function useAppData() {
     [isAdmin, user, workspace, showToast, clearSyncError, reportWriteError]
   );
 
-  const applySelfCheckinToGroup = useCallback(
-    async (weekKey: string, items: SelfCheckinDoc[]) => {
-      if (!user || !workspace || items.length === 0) return;
-      const weekInfo = getWeekInfoFromKey(weekKey);
-      const byGroup = new Map<string, SelfCheckinDoc[]>();
-      items.forEach((it) => {
-        const grp = it.group || 'Chưa phân tổ';
-        if (!canEditGroup(grp)) return;
-        const arr = byGroup.get(grp) ?? [];
-        arr.push(it);
-        byGroup.set(grp, arr);
-      });
-
-      const currentDoc: AttendanceWeekDoc = store.attendance[weekKey] ?? {
-        weekKey,
-        year: weekInfo.year,
-        month: weekInfo.month,
-        records: {},
-      };
-
-      const memberGroupById = new Map(store.members.map((m) => [m.id, m.group || 'Chưa phân tổ']));
-
-      for (const [grp, groupItems] of byGroup.entries()) {
-        const groupRecords: Record<string, number> = {};
-        Object.entries(currentDoc.records).forEach(([mid, msk]) => {
-          if ((memberGroupById.get(mid) || 'Chưa phân tổ') === grp && msk > 0) {
-            groupRecords[mid] = msk;
-          }
-        });
-        groupItems.forEach((it) => {
-          if (it.mask > 0) {
-            groupRecords[it.memberId] = it.mask;
-          } else {
-            delete groupRecords[it.memberId];
-          }
-        });
-        const groupDoc: AttendanceGroupDoc = {
-          weekKey,
-          year: weekInfo.year,
-          month: weekInfo.month,
-          group: grp,
-          records: groupRecords,
-        };
-        await saveAttendanceGroupCloud(workspace.id, user.uid, groupDoc);
-      }
-
-      for (const it of items) {
-        if (!canEditGroup(it.group || 'Chưa phân tổ')) continue;
-        await updateSelfCheckinStatusCloud(workspace.id as WorkspaceId, user.uid, it.id, 'approved');
-      }
-    },
-    [user, workspace, store.attendance, store.members, canEditGroup]
-  );
-
-  const approveSelfCheckin = useCallback(
-    async (item: SelfCheckinDoc) => {
-      if (!canEditGroup(item.group || 'Chưa phân tổ')) {
-        showToast('Bạn không có quyền duyệt thành viên của tổ này.', 'error');
-        return false;
-      }
-      try {
-        await applySelfCheckinToGroup(item.weekKey, [item]);
-        clearSyncError();
-        showToast(`Đã duyệt điểm danh của ${item.memberName}.`, 'success');
-        return true;
-      } catch (err) {
-        reportWriteError(err, 'Duyệt tự điểm danh');
-        return false;
-      }
-    },
-    [canEditGroup, applySelfCheckinToGroup, showToast, clearSyncError, reportWriteError]
-  );
-
-  const approveAllSelfCheckins = useCallback(
-    async (items: SelfCheckinDoc[]) => {
-      const allowed = items.filter(
-        (it) => it.status === 'pending' && canEditGroup(it.group || 'Chưa phân tổ')
-      );
-      if (allowed.length === 0) return false;
-      try {
-        await applySelfCheckinToGroup(allowed[0].weekKey, allowed);
-        clearSyncError();
-        showToast(`Đã duyệt ${allowed.length} lượt tự điểm danh.`, 'success');
-        return true;
-      } catch (err) {
-        reportWriteError(err, 'Duyệt tất cả tự điểm danh');
-        return false;
-      }
-    },
-    [canEditGroup, applySelfCheckinToGroup, showToast, clearSyncError, reportWriteError]
-  );
-
-  const rejectSelfCheckin = useCallback(
-    async (item: SelfCheckinDoc) => {
-      if (!user || !workspace || !canEditGroup(item.group || 'Chưa phân tổ')) {
-        showToast('Bạn không có quyền từ chối mục này.', 'error');
-        return false;
-      }
-      try {
-        await updateSelfCheckinStatusCloud(workspace.id as WorkspaceId, user.uid, item.id, 'rejected');
-        clearSyncError();
-        showToast(`Đã từ chối lượt gửi của ${item.memberName}.`, 'info');
-        return true;
-      } catch (err) {
-        reportWriteError(err, 'Từ chối tự điểm danh');
-        return false;
-      }
-    },
-    [user, workspace, canEditGroup, showToast, clearSyncError, reportWriteError]
-  );
-
   const saveLeaders = useCallback(
     async (emails: string[]) => {
       if (!workspace || !user) return;
@@ -1885,9 +1772,6 @@ export function useAppData() {
     saveUserPermission,
     deleteUserPermission,
     saveSelfCheckinSession,
-    approveSelfCheckin,
-    approveAllSelfCheckins,
-    rejectSelfCheckin,
     saveLeaders,
     importExcelData,
     restoreFromBackup,

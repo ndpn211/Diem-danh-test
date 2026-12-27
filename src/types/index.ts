@@ -340,8 +340,6 @@ export interface SelfCheckinSession {
   note?: string;
 }
 
-export type SelfCheckinStatus = 'pending' | 'approved' | 'rejected';
-
 export interface SelfCheckinDoc {
   id: string; // `${weekKey}__${memberId}`
   weekKey: string;
@@ -349,7 +347,6 @@ export interface SelfCheckinDoc {
   memberName: string;
   group: string;
   mask: number; // 7-bit bitmask (0..127)
-  status: SelfCheckinStatus;
   submittedByEmail: string;
   updatedAtMs?: number;
 }

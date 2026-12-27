@@ -21,7 +21,6 @@ import {
   MeetingKey,
   MEETINGS,
   Member,
-  SelfCheckinDoc,
   SelfCheckinSession,
   TargetYearDoc,
   WorkspaceId,
@@ -103,9 +102,6 @@ interface AttendanceTabProps {
   workspaceId?: WorkspaceId;
   selfCheckinSession?: SelfCheckinSession;
   onSaveSelfCheckinSession?: (session: SelfCheckinSession) => Promise<boolean>;
-  onApproveSelfCheckin?: (item: SelfCheckinDoc) => Promise<boolean>;
-  onApproveAllSelfCheckins?: (items: SelfCheckinDoc[]) => Promise<boolean>;
-  onRejectSelfCheckin?: (item: SelfCheckinDoc) => Promise<boolean>;
 }
 
 export const AttendanceTab: React.FC<AttendanceTabProps> = ({
@@ -137,9 +133,6 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   workspaceId,
   selfCheckinSession,
   onSaveSelfCheckinSession,
-  onApproveSelfCheckin,
-  onApproveAllSelfCheckins,
-  onRejectSelfCheckin,
 }) => {
   const [viewMode, setViewMode] = useState<'week' | 'month'>(() => {
     if (typeof window === 'undefined') return 'week';
@@ -612,9 +605,6 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           canEditGroup={canEditGroup}
           session={selfCheckinSession}
           onSaveSession={onSaveSelfCheckinSession}
-          onApprove={onApproveSelfCheckin}
-          onApproveAll={onApproveAllSelfCheckins}
-          onReject={onRejectSelfCheckin}
         />
       )}
 

@@ -32,7 +32,6 @@ import {
   METRICS,
   SelfCheckinDoc,
   SelfCheckinSession,
-  SelfCheckinStatus,
   TargetYearDoc,
   UserPermissionDoc,
   UserRoleType,
@@ -2432,9 +2431,6 @@ function parseSelfCheckinSession(raw: Record<string, unknown> | undefined): Self
 }
 
 function parseSelfCheckinDoc(id: string, v: Record<string, unknown>): SelfCheckinDoc {
-  const rawStatus = String(v.status || 'pending');
-  const status: SelfCheckinStatus =
-    rawStatus === 'approved' || rawStatus === 'rejected' ? rawStatus : 'pending';
   const rawMask = Number(v.mask);
   const mask = Number.isInteger(rawMask) && rawMask >= 0 && rawMask <= 127 ? rawMask : 0;
   const updatedAtObj = v.updatedAt as { toMillis?: () => number } | undefined;
@@ -2445,7 +2441,6 @@ function parseSelfCheckinDoc(id: string, v: Record<string, unknown>): SelfChecki
     memberName: String(v.memberName || ''),
     group: String(v.group || 'Chưa phân tổ'),
     mask,
-    status,
     submittedByEmail: sanitizeEmail(String(v.submittedByEmail || '')),
     updatedAtMs: typeof updatedAtObj?.toMillis === 'function' ? updatedAtObj.toMillis() : undefined,
   };
@@ -2541,43 +2536,74 @@ export async function submitSelfCheckinCloud(
   email: string,
   payload: {
     weekKey: string;
+    year: number;
+    month: number;
     memberId: string;
     memberName: string;
     group: string;
     mask: number;
   }
 ): Promise<SelfCheckinDoc> {
-  const docId = makeSelfCheckinDocId(payload.weekKey, payload.memberId);
-  const path = `workspaces/${workspaceId}/selfCheckins/${docId}`;
-  const ref = doc(db, 'workspaces', workspaceId, 'selfCheckins', docId);
+  const cleanGroup = clip(payload.group || 'Chưa phân tổ', 40);
   const cleanMask = Math.max(0, Math.min(127, Math.trunc(payload.mask)));
   const cleanEmail = sanitizeEmail(email);
+  const cleanWeekKey = clip(payload.weekKey, 16);
+  const cleanMemberId = clip(payload.memberId, 128);
+  const cleanMemberName = clip(payload.memberName, 100);
+
+  const attendanceDocId = makeAttendanceGroupDocId(cleanWeekKey, cleanGroup);
+  const attendancePath = `workspaces/${workspaceId}/attendanceGroups/${attendanceDocId}`;
+  const attendanceRef = doc(db, 'workspaces', workspaceId, 'attendanceGroups', attendanceDocId);
+
+  const notifDocId = makeSelfCheckinDocId(cleanWeekKey, cleanMemberId);
+  const notifPath = `workspaces/${workspaceId}/selfCheckins/${notifDocId}`;
+  const notifRef = doc(db, 'workspaces', workspaceId, 'selfCheckins', notifDocId);
 
   try {
-    await setDoc(ref, {
-      weekKey: clip(payload.weekKey, 16),
-      memberId: clip(payload.memberId, 128),
-      memberName: clip(payload.memberName, 100),
-      group: clip(payload.group || 'Chưa phân tổ', 40),
+    // 1. Write directly into the main attendanceGroups doc for this member's key ONLY
+    await setDoc(
+      attendanceRef,
+      {
+        weekKey: cleanWeekKey,
+        year: Math.trunc(payload.year),
+        month: Math.trunc(payload.month),
+        group: cleanGroup,
+        records: {
+          [cleanMemberId]: cleanMask > 0 ? cleanMask : deleteField(),
+        },
+        updatedAt: serverTimestamp(),
+        updatedBy: uid,
+      },
+      { merge: true }
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, attendancePath);
+  }
+
+  try {
+    // 2. Write short notification/log record for Admin & Leader recent activity
+    await setDoc(notifRef, {
+      weekKey: cleanWeekKey,
+      memberId: cleanMemberId,
+      memberName: cleanMemberName,
+      group: cleanGroup,
       mask: cleanMask,
-      status: 'pending',
       submittedByEmail: cleanEmail,
       updatedAt: serverTimestamp(),
       updatedBy: uid,
     });
     return {
-      id: docId,
-      weekKey: payload.weekKey,
-      memberId: payload.memberId,
-      memberName: payload.memberName,
-      group: payload.group || 'Chưa phân tổ',
+      id: notifDocId,
+      weekKey: cleanWeekKey,
+      memberId: cleanMemberId,
+      memberName: cleanMemberName,
+      group: cleanGroup,
       mask: cleanMask,
-      status: 'pending',
       submittedByEmail: cleanEmail,
       updatedAtMs: Date.now(),
     };
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
+    handleFirestoreError(error, OperationType.WRITE, notifPath);
   }
 }
 
@@ -2601,10 +2627,8 @@ export function subscribeSelfCheckinsForWeek(
       const list = snap.docs
         .map((d) => parseSelfCheckinDoc(d.id, d.data()))
         .sort((a, b) => {
-          if (a.status !== b.status) {
-            const rank: Record<SelfCheckinStatus, number> = { pending: 0, approved: 1, rejected: 2 };
-            return rank[a.status] - rank[b.status];
-          }
+          const tDiff = (b.updatedAtMs ?? 0) - (a.updatedAtMs ?? 0);
+          if (tDiff !== 0) return tDiff;
           return a.memberName.localeCompare(b.memberName, 'vi');
         });
       onList(list);
@@ -2615,22 +2639,4 @@ export function subscribeSelfCheckinsForWeek(
   );
 }
 
-export async function updateSelfCheckinStatusCloud(
-  workspaceId: WorkspaceId,
-  uid: string,
-  docId: string,
-  status: SelfCheckinStatus
-): Promise<void> {
-  const path = `workspaces/${workspaceId}/selfCheckins/${docId}`;
-  const ref = doc(db, 'workspaces', workspaceId, 'selfCheckins', docId);
-  try {
-    await updateDoc(ref, {
-      status,
-      updatedAt: serverTimestamp(),
-      updatedBy: uid,
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, path);
-  }
-}
 

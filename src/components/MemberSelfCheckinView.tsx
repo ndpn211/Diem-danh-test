@@ -2,13 +2,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   Check,
   CheckCircle2,
-  Clock,
   Lock,
   LogOut,
   RefreshCw,
   Send,
   UserCheck,
-  XCircle,
 } from 'lucide-react';
 import {
   fetchMemberSelfCheckinBundle,
@@ -86,21 +84,24 @@ export const MemberSelfCheckinView: React.FC<MemberSelfCheckinViewProps> = ({
 
   const handleSubmit = async () => {
     if (!session.isOpen || !session.weekKey || !linkedMemberId) return;
+    const wkInfo = getWeekInfoFromKey(session.weekKey);
     const displayName = member?.fullName || linkedMemberName || userEmail;
     const displayGroup = member?.group || 'Chưa phân tổ';
     setSubmitting(true);
     try {
       const saved = await submitSelfCheckinCloud(workspaceId, userUid, userEmail, {
         weekKey: session.weekKey,
+        year: wkInfo.year,
+        month: wkInfo.month,
         memberId: linkedMemberId,
         memberName: displayName,
         group: displayGroup,
         mask: draftMask,
       });
       setCheckin(saved);
-      onToast('Đã gửi điểm danh tuần — đang chờ Tổ trưởng/Admin duyệt.', 'success');
+      onToast('Đã lưu trực tiếp điểm danh tuần của bạn.', 'success');
     } catch {
-      onToast('Không gửi được điểm danh. Có thể phòng tuần đã đóng hoặc mạng bị lỗi.', 'error');
+      onToast('Không lưu được điểm danh. Có thể phòng tuần đã đóng hoặc mạng bị lỗi.', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -214,31 +215,20 @@ export const MemberSelfCheckinView: React.FC<MemberSelfCheckinViewProps> = ({
               </div>
 
               {checkin && (
-                <div
-                  className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium ${
-                    checkin.status === 'approved'
-                      ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200'
-                      : checkin.status === 'rejected'
-                      ? 'bg-m3-error-container text-m3-on-error-container'
-                      : 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200'
-                  }`}
-                >
-                  {checkin.status === 'approved' ? (
-                    <>
-                      <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      <span>Tổ trưởng/Admin đã duyệt bản gửi trước đó. Bạn có thể gửi lại nếu cần cập nhật.</span>
-                    </>
-                  ) : checkin.status === 'rejected' ? (
-                    <>
-                      <XCircle className="w-4 h-4 shrink-0" />
-                      <span>Bản gửi trước chưa được duyệt. Vui lòng kiểm tra lại và gửi lại.</span>
-                    </>
-                  ) : (
-                    <>
-                      <Clock className="w-4 h-4 shrink-0" />
-                      <span>Đã gửi — đang chờ Tổ trưởng/Admin kiểm tra và duyệt.</span>
-                    </>
-                  )}
+                <div className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>
+                    Đã ghi nhận điểm danh tuần vào bảng chính
+                    {checkin.updatedAtMs
+                      ? ` lúc ${new Date(checkin.updatedAtMs).toLocaleString('vi-VN', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          day: '2-digit',
+                          month: '2-digit',
+                        })}`
+                      : ''}
+                    . Bạn có thể cập nhật lại trong khi phòng tuần đang mở.
+                  </span>
                 </div>
               )}
 

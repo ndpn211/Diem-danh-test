@@ -88,6 +88,12 @@ service cloud.firestore {
         && get(path).data.weekKey == weekKey;
     }
 
+    function isActivityOpen(workspaceId, activityId) {
+      let path = /databases/$(database)/documents/workspaces/$(workspaceId)/activities/$(activityId);
+      return exists(path)
+        && get(path).data.isOpen == true;
+    }
+
     function canLeaderWriteGroup(groupName) {
       return isVerifiedUser()
         && exists(/databases/$(database)/documents/users/$(userEmail()))
@@ -672,6 +678,118 @@ service cloud.firestore {
         allow delete: if isValidId(workspaceId)
           && isValidId(docId)
           && canAdminWriteWorkspace(workspaceId);
+      }
+
+      // ---------- Activities / Events (Admin manages, authorized users & members read) ----------
+      match /activities/{activityId} {
+        allow read, write: if isAdmin();
+
+        allow get: if isValidId(workspaceId)
+          && isValidId(activityId)
+          && (canReadWorkspace(workspaceId) || canMemberAccessWorkspace(workspaceId));
+        allow list: if isValidId(workspaceId)
+          && (canReadWorkspace(workspaceId) || canMemberAccessWorkspace(workspaceId));
+
+        allow create: if isValidId(workspaceId)
+          && isValidId(activityId)
+          && canAdminWriteWorkspace(workspaceId)
+          && incoming().keys().hasAll(['title', 'isOpen', 'createdAt', 'updatedAt', 'updatedBy'])
+          && incoming().keys().hasOnly([
+            'title', 'eventDateTime', 'location', 'description', 'notes',
+            'maxParticipants', 'isOpen', 'createdAt', 'updatedAt', 'updatedBy'
+          ])
+          && incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 120
+          && (!('eventDateTime' in incoming()) || (incoming().eventDateTime is string && incoming().eventDateTime.size() <= 100))
+          && (!('location' in incoming()) || (incoming().location is string && incoming().location.size() <= 160))
+          && (!('description' in incoming()) || (incoming().description is string && incoming().description.size() <= 2000))
+          && (!('notes' in incoming()) || (incoming().notes is string && incoming().notes.size() <= 1000))
+          && (!('maxParticipants' in incoming()) || (incoming().maxParticipants is int && incoming().maxParticipants >= 0))
+          && incoming().isOpen is bool
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && incoming().updatedBy == request.auth.uid;
+
+        allow update: if isValidId(workspaceId)
+          && isValidId(activityId)
+          && canAdminWriteWorkspace(workspaceId)
+          && incoming().keys().hasOnly([
+            'title', 'eventDateTime', 'location', 'description', 'notes',
+            'maxParticipants', 'isOpen', 'createdAt', 'updatedAt', 'updatedBy'
+          ])
+          && incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 120
+          && (!('eventDateTime' in incoming()) || (incoming().eventDateTime is string && incoming().eventDateTime.size() <= 100))
+          && (!('location' in incoming()) || (incoming().location is string && incoming().location.size() <= 160))
+          && (!('description' in incoming()) || (incoming().description is string && incoming().description.size() <= 2000))
+          && (!('notes' in incoming()) || (incoming().notes is string && incoming().notes.size() <= 1000))
+          && (!('maxParticipants' in incoming()) || (incoming().maxParticipants is int && incoming().maxParticipants >= 0))
+          && incoming().isOpen is bool
+          && incoming().updatedAt == request.time
+          && incoming().updatedBy == request.auth.uid;
+
+        allow delete: if isValidId(workspaceId)
+          && isValidId(activityId)
+          && canAdminWriteWorkspace(workspaceId);
+      }
+
+      // ---------- Activity Registrations (Member writes/updates/deletes ONLY own doc when activity open) ----------
+      match /activityRegistrations/{docId} {
+        allow read, write: if isAdmin();
+
+        allow get: if isValidId(workspaceId)
+          && isValidId(docId)
+          && (
+            canAdminWriteWorkspace(workspaceId)
+            || (isLeader() && workspaceId in userAllowedWorkspaces())
+            || (
+              canMemberAccessWorkspace(workspaceId)
+              && memberLinkedId() != ''
+              && docId.matches('^.+__' + memberLinkedId() + '$')
+            )
+          );
+
+        allow list: if isValidId(workspaceId)
+          && (
+            canAdminWriteWorkspace(workspaceId)
+            || (isLeader() && workspaceId in userAllowedWorkspaces())
+          );
+
+        allow create, update: if isValidId(workspaceId)
+          && isValidId(docId)
+          && canMemberAccessWorkspace(workspaceId)
+          && memberLinkedId() != ''
+          && incoming().keys().hasAll([
+            'activityId', 'activityTitle', 'memberId', 'memberName',
+            'group', 'status', 'submittedByEmail', 'updatedAt', 'updatedBy'
+          ])
+          && incoming().keys().hasOnly([
+            'activityId', 'activityTitle', 'memberId', 'memberName',
+            'group', 'status', 'action', 'note', 'submittedByEmail', 'updatedAt', 'updatedBy'
+          ])
+          && incoming().memberId == memberLinkedId()
+          && incoming().activityId is string && isValidId(incoming().activityId)
+          && docId == (incoming().activityId + '__' + memberLinkedId())
+          && isActivityOpen(workspaceId, incoming().activityId)
+          && incoming().status in ['going', 'not_going']
+          && (!('action' in incoming()) || incoming().action in ['create', 'update'])
+          && (!('note' in incoming()) || (incoming().note is string && incoming().note.size() <= 200))
+          && incoming().submittedByEmail == userEmail()
+          && incoming().activityTitle is string && incoming().activityTitle.size() <= 120
+          && incoming().memberName is string && incoming().memberName.size() <= 100
+          && incoming().group is string && incoming().group.size() <= 40
+          && incoming().updatedAt == request.time
+          && incoming().updatedBy == request.auth.uid;
+
+        allow delete: if isValidId(workspaceId)
+          && isValidId(docId)
+          && (
+            canAdminWriteWorkspace(workspaceId)
+            || (
+              canMemberAccessWorkspace(workspaceId)
+              && memberLinkedId() != ''
+              && existing().memberId == memberLinkedId()
+              && isActivityOpen(workspaceId, existing().activityId)
+            )
+          );
       }
     }
 

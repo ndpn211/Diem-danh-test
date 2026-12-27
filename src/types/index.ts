@@ -356,6 +356,39 @@ export function makeSelfCheckinDocId(weekKey: string, memberId: string): string 
   return `${weekKey}__${memberId}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
 }
 
+export interface ActivityEvent {
+  id: string;
+  title: string;
+  eventDateTime?: string;
+  location?: string;
+  description?: string; // multiline text (whitespace-pre-line)
+  notes?: string; // multiline participant notes (whitespace-pre-line)
+  maxParticipants?: number; // 0 or undefined = unlimited
+  isOpen: boolean;
+  createdAtMs?: number;
+  updatedAtMs?: number;
+}
+
+export type ActivityRegistrationStatus = 'going' | 'not_going';
+
+export interface ActivityRegistration {
+  id: string; // `${activityId}__${memberId}`
+  activityId: string;
+  activityTitle: string;
+  memberId: string;
+  memberName: string;
+  group: string;
+  status: ActivityRegistrationStatus;
+  action?: 'create' | 'update';
+  note?: string;
+  submittedByEmail: string;
+  updatedAtMs?: number;
+}
+
+export function makeActivityRegistrationDocId(activityId: string, memberId: string): string {
+  return `${activityId}__${memberId}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+}
+
 export interface AttendanceGroupDoc {
   weekKey: string;
   year: number;

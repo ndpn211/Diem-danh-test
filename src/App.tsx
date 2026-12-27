@@ -863,8 +863,10 @@ function AppContent() {
                     canEditGroup={canEditGroup}
                     onSaveMember={canEditStructure ? saveMember : undefined}
                     workspaceId={activeWorkspaceId}
+                    adminUid={user?.uid}
                     selfCheckinSession={selfCheckinSession}
                     onSaveSelfCheckinSession={isAdmin ? saveSelfCheckinSession : undefined}
+                    onToast={showToast}
                   />
                 </div>
               )}

@@ -17,6 +17,9 @@ import {
 } from 'firebase/firestore';
 import { markAccessEditedOncePerSession } from './accessLogService';
 import {
+  ActivityEvent,
+  ActivityRegistration,
+  ActivityRegistrationStatus,
   AttendanceGroupDoc,
   AttendanceWeekDoc,
   createEmptyTargets,
@@ -24,6 +27,7 @@ import {
   DEFAULT_WORKSPACE_PASSWORDS,
   FollowUpItem,
   isValidWorkspaceId,
+  makeActivityRegistrationDocId,
   makeAttendanceGroupDocId,
   makeSelfCheckinDocId,
   Member,
@@ -2644,5 +2648,262 @@ export function subscribeSelfCheckinsForWeek(
     }
   );
 }
+
+// ---------- Activity / Event Registration (Admin open/close, direct member registration) ----------
+
+function clipMultiline(raw: unknown, maxLen: number): string {
+  return String(raw ?? '')
+    .replace(/\r\n/g, '\n')
+    .slice(0, maxLen)
+    .trim();
+}
+
+function parseActivityDoc(id: string, v: Record<string, unknown>): ActivityEvent {
+  const createdAtObj = v.createdAt as { toMillis?: () => number } | undefined;
+  const updatedAtObj = v.updatedAt as { toMillis?: () => number } | undefined;
+  const maxRaw = Number(v.maxParticipants);
+  const maxParticipants = Number.isInteger(maxRaw) && maxRaw > 0 ? maxRaw : undefined;
+  return {
+    id,
+    title: String(v.title || ''),
+    eventDateTime: v.eventDateTime ? String(v.eventDateTime) : undefined,
+    location: v.location ? String(v.location) : undefined,
+    description: v.description ? String(v.description) : undefined,
+    notes: v.notes ? String(v.notes) : undefined,
+    maxParticipants,
+    isOpen: v.isOpen === true,
+    createdAtMs: typeof createdAtObj?.toMillis === 'function' ? createdAtObj.toMillis() : undefined,
+    updatedAtMs: typeof updatedAtObj?.toMillis === 'function' ? updatedAtObj.toMillis() : undefined,
+  };
+}
+
+function parseActivityRegistrationDoc(id: string, v: Record<string, unknown>): ActivityRegistration {
+  const updatedAtObj = v.updatedAt as { toMillis?: () => number } | undefined;
+  const status: ActivityRegistrationStatus = v.status === 'not_going' ? 'not_going' : 'going';
+  const action: 'create' | 'update' = v.action === 'update' ? 'update' : 'create';
+  return {
+    id,
+    activityId: String(v.activityId || ''),
+    activityTitle: String(v.activityTitle || ''),
+    memberId: String(v.memberId || ''),
+    memberName: String(v.memberName || ''),
+    group: String(v.group || 'Chưa phân tổ'),
+    status,
+    action,
+    note: v.note ? String(v.note) : undefined,
+    submittedByEmail: sanitizeEmail(String(v.submittedByEmail || '')),
+    updatedAtMs: typeof updatedAtObj?.toMillis === 'function' ? updatedAtObj.toMillis() : undefined,
+  };
+}
+
+export function subscribeActivities(
+  workspaceId: WorkspaceId,
+  onList: (items: ActivityEvent[]) => void
+): Unsubscribe {
+  const q = query(collection(db, 'workspaces', workspaceId, 'activities'), limit(100));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs
+        .map((d) => parseActivityDoc(d.id, d.data()))
+        .sort((a, b) => {
+          if (a.isOpen !== b.isOpen) return a.isOpen ? -1 : 1;
+          return (b.updatedAtMs ?? 0) - (a.updatedAtMs ?? 0);
+        });
+      onList(list);
+    },
+    () => {
+      onList([]);
+    }
+  );
+}
+
+export async function fetchOpenActivities(
+  workspaceId: WorkspaceId
+): Promise<ActivityEvent[]> {
+  const q = query(
+    collection(db, 'workspaces', workspaceId, 'activities'),
+    where('isOpen', '==', true),
+    limit(50)
+  );
+  const snap = await getDocs(q);
+  return snap.docs
+    .map((d) => parseActivityDoc(d.id, d.data()))
+    .sort((a, b) => (b.updatedAtMs ?? 0) - (a.updatedAtMs ?? 0));
+}
+
+export async function saveActivityCloud(
+  workspaceId: WorkspaceId,
+  adminUid: string,
+  activity: Omit<ActivityEvent, 'createdAtMs' | 'updatedAtMs'>,
+  isNew: boolean
+): Promise<void> {
+  const cleanId = activity.id.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
+  const path = `workspaces/${workspaceId}/activities/${cleanId}`;
+  const ref = doc(db, 'workspaces', workspaceId, 'activities', cleanId);
+  const maxRaw = activity.maxParticipants ? Math.trunc(activity.maxParticipants) : 0;
+
+  const payload = {
+    title: clip(activity.title, 120),
+    eventDateTime: clip(activity.eventDateTime || '', 100),
+    location: clip(activity.location || '', 160),
+    description: clipMultiline(activity.description, 2000),
+    notes: clipMultiline(activity.notes, 1000),
+    maxParticipants: maxRaw > 0 ? maxRaw : 0,
+    isOpen: activity.isOpen === true,
+    updatedAt: serverTimestamp(),
+    updatedBy: adminUid,
+  };
+
+  try {
+    if (isNew) {
+      await setDoc(ref, {
+        ...payload,
+        createdAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(ref, payload);
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteActivityCloud(
+  workspaceId: WorkspaceId,
+  activityId: string
+): Promise<void> {
+  const path = `workspaces/${workspaceId}/activities/${activityId}`;
+  const ref = doc(db, 'workspaces', workspaceId, 'activities', activityId);
+  try {
+    await deleteDoc(ref);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function fetchMemberActivityRegistrations(
+  workspaceId: WorkspaceId,
+  memberId: string,
+  activityIds: string[]
+): Promise<Record<string, ActivityRegistration>> {
+  const out: Record<string, ActivityRegistration> = {};
+  if (!memberId || activityIds.length === 0) return out;
+  await Promise.all(
+    activityIds.map(async (actId) => {
+      const docId = makeActivityRegistrationDocId(actId, memberId);
+      try {
+        const snap = await getDoc(doc(db, 'workspaces', workspaceId, 'activityRegistrations', docId));
+        if (snap.exists()) {
+          out[actId] = parseActivityRegistrationDoc(snap.id, snap.data());
+        }
+      } catch {
+        // ignore single doc read errors
+      }
+    })
+  );
+  return out;
+}
+
+export async function submitActivityRegistrationCloud(
+  workspaceId: WorkspaceId,
+  uid: string,
+  email: string,
+  payload: {
+    activityId: string;
+    activityTitle: string;
+    memberId: string;
+    memberName: string;
+    group: string;
+    status: ActivityRegistrationStatus;
+    action: 'create' | 'update';
+    note?: string;
+  }
+): Promise<ActivityRegistration> {
+  const cleanActivityId = clip(payload.activityId, 64);
+  const cleanMemberId = clip(payload.memberId, 128);
+  const cleanTitle = clip(payload.activityTitle, 120);
+  const cleanName = clip(payload.memberName, 100);
+  const cleanGroup = clip(payload.group || 'Chưa phân tổ', 40);
+  const cleanNote = clip(payload.note || '', 200);
+  const cleanEmail = sanitizeEmail(email);
+  const cleanStatus: ActivityRegistrationStatus = payload.status === 'not_going' ? 'not_going' : 'going';
+  const cleanAction: 'create' | 'update' = payload.action === 'update' ? 'update' : 'create';
+
+  const docId = makeActivityRegistrationDocId(cleanActivityId, cleanMemberId);
+  const path = `workspaces/${workspaceId}/activityRegistrations/${docId}`;
+  const ref = doc(db, 'workspaces', workspaceId, 'activityRegistrations', docId);
+
+  try {
+    await setDoc(ref, {
+      activityId: cleanActivityId,
+      activityTitle: cleanTitle,
+      memberId: cleanMemberId,
+      memberName: cleanName,
+      group: cleanGroup,
+      status: cleanStatus,
+      action: cleanAction,
+      note: cleanNote,
+      submittedByEmail: cleanEmail,
+      updatedAt: serverTimestamp(),
+      updatedBy: uid,
+    });
+    return {
+      id: docId,
+      activityId: cleanActivityId,
+      activityTitle: cleanTitle,
+      memberId: cleanMemberId,
+      memberName: cleanName,
+      group: cleanGroup,
+      status: cleanStatus,
+      action: cleanAction,
+      note: cleanNote || undefined,
+      submittedByEmail: cleanEmail,
+      updatedAtMs: Date.now(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteActivityRegistrationCloud(
+  workspaceId: WorkspaceId,
+  docId: string
+): Promise<void> {
+  const path = `workspaces/${workspaceId}/activityRegistrations/${docId}`;
+  const ref = doc(db, 'workspaces', workspaceId, 'activityRegistrations', docId);
+  try {
+    await deleteDoc(ref);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export function subscribeActivityRegistrationsForWorkspace(
+  workspaceId: WorkspaceId,
+  onList: (items: ActivityRegistration[]) => void
+): Unsubscribe {
+  const q = query(
+    collection(db, 'workspaces', workspaceId, 'activityRegistrations'),
+    limit(500)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs
+        .map((d) => parseActivityRegistrationDoc(d.id, d.data()))
+        .sort((a, b) => {
+          const tDiff = (b.updatedAtMs ?? 0) - (a.updatedAtMs ?? 0);
+          if (tDiff !== 0) return tDiff;
+          return a.memberName.localeCompare(b.memberName, 'vi');
+        });
+      onList(list);
+    },
+    () => {
+      onList([]);
+    }
+  );
+}
+
 
 

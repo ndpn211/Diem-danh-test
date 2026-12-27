@@ -26,6 +26,7 @@ import {
   WorkspaceId,
 } from '../types';
 import { SelfCheckinReviewBar } from './SelfCheckinReviewBar';
+import { ActivitiesManagerBar } from './ActivitiesManagerBar';
 import {
   formatDateVN,
   formatMonthYearLabel,
@@ -100,8 +101,10 @@ interface AttendanceTabProps {
   canEditGroup?: (group: string) => boolean;
   onSaveMember?: (member: Member, isNew: boolean) => Promise<void>;
   workspaceId?: WorkspaceId;
+  adminUid?: string;
   selfCheckinSession?: SelfCheckinSession;
   onSaveSelfCheckinSession?: (session: SelfCheckinSession) => Promise<boolean>;
+  onToast?: (message: string, type?: 'success' | 'error' | 'info') => void;
 }
 
 export const AttendanceTab: React.FC<AttendanceTabProps> = ({
@@ -131,8 +134,10 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   canEditGroup = () => true,
   onSaveMember,
   workspaceId,
+  adminUid,
   selfCheckinSession,
   onSaveSelfCheckinSession,
+  onToast,
 }) => {
   const [viewMode, setViewMode] = useState<'week' | 'month'>(() => {
     if (typeof window === 'undefined') return 'week';
@@ -605,6 +610,18 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           canEditGroup={canEditGroup}
           session={selfCheckinSession}
           onSaveSession={onSaveSelfCheckinSession}
+        />
+      )}
+
+      {workspaceId && (isAdmin || isLeader) && (
+        <ActivitiesManagerBar
+          workspaceId={workspaceId}
+          adminUid={adminUid}
+          isAdmin={isAdmin}
+          isLeader={isLeader}
+          groups={groups}
+          canEditGroup={canEditGroup}
+          onToast={onToast}
         />
       )}
 

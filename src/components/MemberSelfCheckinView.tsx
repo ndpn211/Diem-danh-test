@@ -87,6 +87,7 @@ export const MemberSelfCheckinView: React.FC<MemberSelfCheckinViewProps> = ({
     const wkInfo = getWeekInfoFromKey(session.weekKey);
     const displayName = member?.fullName || linkedMemberName || userEmail;
     const displayGroup = member?.group || 'Chưa phân tổ';
+    const isUpdate = Boolean(checkin);
     setSubmitting(true);
     try {
       const saved = await submitSelfCheckinCloud(workspaceId, userUid, userEmail, {
@@ -97,9 +98,15 @@ export const MemberSelfCheckinView: React.FC<MemberSelfCheckinViewProps> = ({
         memberName: displayName,
         group: displayGroup,
         mask: draftMask,
+        action: isUpdate ? 'update' : 'create',
       });
       setCheckin(saved);
-      onToast('Đã lưu trực tiếp điểm danh tuần của bạn.', 'success');
+      onToast(
+        isUpdate
+          ? 'Đã cập nhật điểm danh tuần của bạn.'
+          : 'Đã lưu trực tiếp điểm danh tuần của bạn.',
+        'success'
+      );
     } catch {
       onToast('Không lưu được điểm danh. Có thể phòng tuần đã đóng hoặc mạng bị lỗi.', 'error');
     } finally {
@@ -109,7 +116,6 @@ export const MemberSelfCheckinView: React.FC<MemberSelfCheckinViewProps> = ({
 
   const weekInfo = session.weekKey ? getWeekInfoFromKey(session.weekKey) : null;
   const checkedCount = MEETINGS.filter((m) => isAttending(draftMask, m.bit)).length;
-  const hasUnsavedChanges = checkin ? checkin.mask !== draftMask : draftMask > 0;
   const displayName = member?.fullName || linkedMemberName || 'Thành viên';
 
   return (
@@ -270,11 +276,11 @@ export const MemberSelfCheckinView: React.FC<MemberSelfCheckinViewProps> = ({
                 <Send className="w-4 h-4" />
                 <span>
                   {submitting
-                    ? 'Đang gửi...'
+                    ? checkin
+                      ? 'Đang cập nhật...'
+                      : 'Đang gửi...'
                     : checkin
-                    ? hasUnsavedChanges
-                      ? 'Cập nhật điểm danh đã gửi'
-                      : 'Gửi lại điểm danh'
+                    ? 'Cập nhật điểm danh'
                     : 'Gửi điểm danh tuần'}
                 </span>
               </button>

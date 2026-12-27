@@ -2433,6 +2433,7 @@ function parseSelfCheckinSession(raw: Record<string, unknown> | undefined): Self
 function parseSelfCheckinDoc(id: string, v: Record<string, unknown>): SelfCheckinDoc {
   const rawMask = Number(v.mask);
   const mask = Number.isInteger(rawMask) && rawMask >= 0 && rawMask <= 127 ? rawMask : 0;
+  const action: 'create' | 'update' = v.action === 'update' ? 'update' : 'create';
   const updatedAtObj = v.updatedAt as { toMillis?: () => number } | undefined;
   return {
     id,
@@ -2441,6 +2442,7 @@ function parseSelfCheckinDoc(id: string, v: Record<string, unknown>): SelfChecki
     memberName: String(v.memberName || ''),
     group: String(v.group || 'Chưa phân tổ'),
     mask,
+    action,
     submittedByEmail: sanitizeEmail(String(v.submittedByEmail || '')),
     updatedAtMs: typeof updatedAtObj?.toMillis === 'function' ? updatedAtObj.toMillis() : undefined,
   };
@@ -2542,6 +2544,7 @@ export async function submitSelfCheckinCloud(
     memberName: string;
     group: string;
     mask: number;
+    action?: 'create' | 'update';
   }
 ): Promise<SelfCheckinDoc> {
   const cleanGroup = clip(payload.group || 'Chưa phân tổ', 40);
@@ -2550,6 +2553,7 @@ export async function submitSelfCheckinCloud(
   const cleanWeekKey = clip(payload.weekKey, 16);
   const cleanMemberId = clip(payload.memberId, 128);
   const cleanMemberName = clip(payload.memberName, 100);
+  const cleanAction: 'create' | 'update' = payload.action === 'update' ? 'update' : 'create';
 
   const attendanceDocId = makeAttendanceGroupDocId(cleanWeekKey, cleanGroup);
   const attendancePath = `workspaces/${workspaceId}/attendanceGroups/${attendanceDocId}`;
@@ -2588,6 +2592,7 @@ export async function submitSelfCheckinCloud(
       memberName: cleanMemberName,
       group: cleanGroup,
       mask: cleanMask,
+      action: cleanAction,
       submittedByEmail: cleanEmail,
       updatedAt: serverTimestamp(),
       updatedBy: uid,
@@ -2599,6 +2604,7 @@ export async function submitSelfCheckinCloud(
       memberName: cleanMemberName,
       group: cleanGroup,
       mask: cleanMask,
+      action: cleanAction,
       submittedByEmail: cleanEmail,
       updatedAtMs: Date.now(),
     };

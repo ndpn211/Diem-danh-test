@@ -258,11 +258,16 @@ export const SelfCheckinReviewBar: React.FC<SelfCheckinReviewBarProps> = ({
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-semibold text-m3-on-surface">{it.memberName}</span>
                       <span className="text-[11px] text-m3-on-surface-variant">{it.group}</span>
+                      {it.action === 'update' && (
+                        <span className="rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-200 px-1.5 py-0.5 text-[10px] font-semibold">
+                          Cập nhật
+                        </span>
+                      )}
                     </div>
                     <div className="mt-0.5 text-[11px] text-m3-on-surface-variant">
                       {checkedLabels.length > 0
-                        ? `Vừa điểm danh (${checkedLabels.length}/7): ${checkedLabels.join(', ')}`
-                        : 'Đã bỏ chọn tất cả (0/7)'}
+                        ? `${it.action === 'update' ? 'Cập nhật lại' : 'Vừa điểm danh'} (${checkedLabels.length}/7): ${checkedLabels.join(', ')}`
+                        : `${it.action === 'update' ? 'Cập nhật lại — đã bỏ chọn tất cả' : 'Đã bỏ chọn tất cả'} (0/7)`}
                     </div>
                   </div>
                   {timeStr && (

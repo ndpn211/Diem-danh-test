@@ -347,6 +347,7 @@ export interface SelfCheckinDoc {
   memberName: string;
   group: string;
   mask: number; // 7-bit bitmask (0..127)
+  action?: 'create' | 'update';
   submittedByEmail: string;
   updatedAtMs?: number;
 }

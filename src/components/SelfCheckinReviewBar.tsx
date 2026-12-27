@@ -173,7 +173,7 @@ export const SelfCheckinReviewBar: React.FC<SelfCheckinReviewBarProps> = ({
 
           {isOtherWeekOpen && isAdmin && (
             <span className="text-[11px] text-amber-700 dark:text-amber-300">
-              Tuần {otherWeekLabel} đang mở ·{' '}
+              {otherWeekLabel} đang mở ·{' '}
               <button
                 type="button"
                 disabled={toggling}
@@ -221,8 +221,8 @@ export const SelfCheckinReviewBar: React.FC<SelfCheckinReviewBarProps> = ({
               }`}
               title={
                 isThisWeekOpen
-                  ? `Đóng phòng tự điểm danh tuần ${weekLabel}`
-                  : `Mở tự điểm danh cho tuần ${weekLabel}`
+                  ? `Đóng phòng tự điểm danh ${weekLabel}`
+                  : `Mở tự điểm danh cho ${weekLabel}`
               }
             >
               {isThisWeekOpen ? (

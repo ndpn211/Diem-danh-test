@@ -212,7 +212,7 @@ export const MemberSelfCheckinView: React.FC<MemberSelfCheckinViewProps> = ({
                     Đang mở tự điểm danh
                   </div>
                   <h2 className="text-base font-bold text-m3-on-surface">
-                    Tuần {weekInfo.label}
+                    {weekInfo.label}
                   </h2>
                 </div>
                 <span className="inline-flex items-center rounded-full bg-m3-primary-container px-2.5 py-1 text-xs font-semibold text-m3-on-primary-container tabular-nums">

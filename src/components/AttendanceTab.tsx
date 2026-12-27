@@ -623,7 +623,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                       ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-200 dark:border-emerald-800/70'
                       : 'bg-m3-surface-low text-m3-on-surface border-m3-outline-variant/60'
                   }`}
-                  title={`${pill.label} (${scopeText}) — Tuần ${weekInfo.label}: đạt được ${pill.actual} / mục tiêu ${pill.target} (nguồn: ${pill.source}).`}
+                  title={`${pill.label} (${scopeText}) — ${weekInfo.label}: đạt được ${pill.actual} / mục tiêu ${pill.target} (nguồn: ${pill.source}).`}
                 >
                   <span className="text-m3-on-variant font-medium">{pill.shortLabel}:</span>
                   <span className="inline-flex items-center">

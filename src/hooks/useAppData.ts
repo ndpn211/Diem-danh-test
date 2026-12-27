@@ -1570,7 +1570,7 @@ export function useAppData() {
         clearSyncError();
         showToast(
           session.isOpen
-            ? `Đã mở tự điểm danh cho tuần ${getWeekInfoFromKey(session.weekKey).label}.`
+            ? `Đã mở tự điểm danh cho ${getWeekInfoFromKey(session.weekKey).label}.`
             : 'Đã đóng phòng tự điểm danh.',
           'success'
         );

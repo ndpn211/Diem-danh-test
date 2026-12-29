@@ -1380,8 +1380,14 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           </button>
         </div>
 
-        {/* Concise formula note */}
-        <div className="rounded-xl bg-m3-surface border border-m3-outline-variant/45 px-3 py-2 min-w-0 max-w-full">
+        {/* Monthly list count + concise formula note */}
+        <div className="rounded-xl bg-m3-surface border border-m3-outline-variant/45 px-3 py-2 min-w-0 max-w-full flex flex-col gap-0.5">
+          <span className="text-sm font-semibold text-m3-on-surface tabular-nums whitespace-nowrap">
+            Danh sách T{monthLedger.month}/{monthLedger.year}:{' '}
+            <strong className="font-bold text-m3-primary tabular-nums">
+              {monthLedger.closingCount}
+            </strong>
+          </span>
           <p className="text-xs text-m3-on-variant leading-relaxed break-words">
             Danh sách = Danh sách chính + Danh sách phụ + Báp-tem tháng trước - Rời đi tháng trước
           </p>

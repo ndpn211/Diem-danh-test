@@ -55,6 +55,10 @@ import {
   makeMonthKey,
   shiftMonthKey,
 } from '../utils/memberTurnover';
+import {
+  buildActiveMemberIdsInLastYear,
+  classifyMemberActivityList,
+} from '../utils/activityList';
 import { DisplayPreferences } from '../hooks/useDisplayPrefs';
 import { useBackButton } from '../hooks/useBackButton';
 import {
@@ -289,9 +293,18 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     const raw = readMembersUrlParams()?.get('mst');
     return raw === 'ACTIVE' || raw === 'JOINED' || raw === 'LEFT' ? raw : 'ALL';
   });
-  const [listScope, setListScope] = useState<'official' | 'star' | 'inactive' | 'baptism2026' | 'all'>(() => {
+  const [listScope, setListScope] = useState<
+    'official' | 'star' | 'dsChinh' | 'dsPhu' | 'inactive' | 'baptism2026' | 'all'
+  >(() => {
     const raw = readMembersUrlParams()?.get('scope');
-    return raw === 'star' || raw === 'inactive' || raw === 'baptism2026' || raw === 'all' ? raw : 'official';
+    return raw === 'star' ||
+      raw === 'dsChinh' ||
+      raw === 'dsPhu' ||
+      raw === 'inactive' ||
+      raw === 'baptism2026' ||
+      raw === 'all'
+      ? raw
+      : 'official';
   });
   const [baptismFilter, setBaptismFilter] = useState<string>(() => {
     const raw = readMembersUrlParams()?.get('bt');
@@ -444,16 +457,25 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     return map;
   }, [attendance, filterYear, filterMonth]);
 
+  const activeIdsInLastYear = useMemo(
+    () => buildActiveMemberIdsInLastYear(attendance),
+    [attendance]
+  );
+
   const {
     officialMembers,
     officialCurrentCount,
     starMembers,
+    dsChinhMembers,
+    dsPhuMembers,
     inactiveGroupMembers,
     baptismYearMembers,
     scopedMembers,
   } = useMemo(() => {
     const official: Member[] = [];
     const star: Member[] = [];
+    const dsChinh: Member[] = [];
+    const dsPhu: Member[] = [];
     const inactive: Member[] = [];
     const btYear: Member[] = [];
     let officialCurrent = 0;
@@ -470,6 +492,11 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           officialCurrent += 1;
         }
       }
+      if (classifyMemberActivityList(m, activeIdsInLastYear) === 'main') {
+        dsChinh.push(m);
+      } else {
+        dsPhu.push(m);
+      }
       const info = baptismInfoByMember.get(m.id);
       if (info?.isBaptized && info.year === targetYearStr) {
         btYear.push(m);
@@ -480,6 +507,10 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         ? official
         : listScope === 'star'
         ? star
+        : listScope === 'dsChinh'
+        ? dsChinh
+        : listScope === 'dsPhu'
+        ? dsPhu
         : listScope === 'inactive'
         ? inactive
         : listScope === 'baptism2026'
@@ -489,11 +520,13 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       officialMembers: official,
       officialCurrentCount: officialCurrent,
       starMembers: star,
+      dsChinhMembers: dsChinh,
+      dsPhuMembers: dsPhu,
       inactiveGroupMembers: inactive,
       baptismYearMembers: btYear,
       scopedMembers: scoped,
     };
-  }, [baseFilteredMembers, listScope, baptismInfoByMember, filterYear, filterMonthKey]);
+  }, [baseFilteredMembers, listScope, baptismInfoByMember, filterYear, filterMonthKey, activeIdsInLastYear]);
 
   const statusCounts = useMemo(() => {
     let active = 0;
@@ -677,6 +710,8 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   const activeFilterLabels = useMemo(() => {
     const labels: string[] = [];
     if (listScope === 'star') labels.push('Thành viên phụ');
+    else if (listScope === 'dsChinh') labels.push('Danh sách chính (12T)');
+    else if (listScope === 'dsPhu') labels.push('Danh sách phụ (>1 năm)');
     else if (listScope === 'inactive') labels.push('Ngừng sinh hoạt');
     else if (listScope === 'baptism2026') labels.push(`Báp-tem ${filterYear}`);
     else if (listScope === 'all') labels.push('Tất cả');
@@ -1308,6 +1343,34 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             title="Thiếu nhi, ấu nhi, thiếu niên chưa báp-têm (đánh dấu *)"
           >
             Thành viên phụ ({starMembers.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={listScope === 'dsChinh'}
+            onClick={() => setListScope('dsChinh')}
+            className={`inline-flex min-h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 sm:px-3.5 text-xs sm:text-[13px] font-semibold leading-none m3-transition select-none ${
+              listScope === 'dsChinh'
+                ? 'bg-m3-primary-container text-m3-on-primary-container'
+                : 'bg-transparent text-m3-on-variant hover:text-m3-on-surface hover:bg-black/5 dark:hover:bg-white/5'
+            }`}
+            title="DS CHÍNH: có ít nhất 1 lần điểm danh trong 12 tháng (365 ngày) gần nhất, hoặc mới thêm trong vòng 1 năm"
+          >
+            Danh sách chính ({dsChinhMembers.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={listScope === 'dsPhu'}
+            onClick={() => setListScope('dsPhu')}
+            className={`inline-flex min-h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 sm:px-3.5 text-xs sm:text-[13px] font-semibold leading-none m3-transition select-none ${
+              listScope === 'dsPhu'
+                ? 'bg-m3-primary-container text-m3-on-primary-container'
+                : 'bg-transparent text-m3-on-variant hover:text-m3-on-surface hover:bg-black/5 dark:hover:bg-white/5'
+            }`}
+            title="DS PHỤ: không có lượt điểm danh nào trong 12 tháng (365 ngày) gần nhất — tự động về DS CHÍNH khi có điểm danh mới"
+          >
+            Danh sách phụ ({dsPhuMembers.length})
           </button>
           <button
             type="button"

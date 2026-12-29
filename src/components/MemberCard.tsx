@@ -11,7 +11,7 @@ export interface MemberCardProps {
   checked: boolean;
   canEdit: boolean;
   isSelectionMode: boolean;
-  listScope: 'official' | 'star' | 'inactive' | 'baptism2026' | 'all';
+  listScope: 'official' | 'star' | 'dsChinh' | 'dsPhu' | 'inactive' | 'baptism2026' | 'all';
   dup?: DuplicateInfo;
   baptismBadge: { label: string; monthLabel?: string; title: string } | null;
   matchedBaptismSheet?: string;

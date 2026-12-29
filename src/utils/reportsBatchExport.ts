@@ -17,6 +17,10 @@ import { buildAnalyticsSnapshot } from './statsAnalytics';
 import { computeMonthlyTargetProgress } from './statistics';
 import { compareGroupsNatural, compareMembersByGroupThenNameAZ } from './sort';
 import { getMemberStatusForMonth, makeMonthKey } from './memberTurnover';
+import {
+  buildActiveMemberIdsInLastYear,
+  classifyMemberActivityList,
+} from './activityList';
 
 const HEADER_FILL = { type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb: 'FF4F6D5A' } };
 const SUBHEADER_FILL = { type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb: 'FFE7E2D9' } };
@@ -72,19 +76,25 @@ async function downloadWorkbook(workbook: ExcelJS.Workbook, fileName: string): P
   return safeName;
 }
 
-/** Mục 2 — Xuất Excel Danh sách thành viên gồm 3 sheet: Tất cả thành viên, Thành viên chính, Thành viên phụ. */
+/** Mục 2 — Xuất Excel Danh sách thành viên gồm 3 sheet: Tất cả thành viên, DS CHÍNH, DS PHỤ (theo quy tắc 12 tháng / 365 ngày). */
 export async function exportMembersListExcel(params: {
   members: Member[];
+  attendance?: Record<string, AttendanceWeekDoc>;
   year: number;
   month: number;
   workspaceLabel: string;
   workspaceSlug: string;
 }): Promise<string> {
-  const { members, year, month, workspaceLabel, workspaceSlug } = params;
+  const { members, attendance, year, month, workspaceLabel, workspaceSlug } = params;
   const monthKey = makeMonthKey(year, month);
   const eligible = [...members].sort(compareMembersByGroupThenNameAZ);
-  const official = getChurchReportMembers(eligible);
-  const secondary = eligible.filter((m) => isStarAuxiliaryMember(m));
+  const activeIds = attendance ? buildActiveMemberIdsInLastYear(attendance) : null;
+  const isMainMember = (m: Member): boolean =>
+    activeIds
+      ? classifyMemberActivityList(m, activeIds) === 'main'
+      : !isStarAuxiliaryMember(m);
+  const mainList = eligible.filter((m) => isMainMember(m));
+  const secondaryList = eligible.filter((m) => !isMainMember(m));
 
   const wb = new ExcelJS.Workbook();
   const buildMemberSheet = (
@@ -98,7 +108,7 @@ export async function exportMembersListExcel(params: {
       'STT',
       'Họ và tên',
       'Tổ',
-      ...(includeKindColumn ? ['Loại thành viên'] : []),
+      ...(includeKindColumn ? ['Danh sách'] : []),
       'Phân loại',
       'Ở NSV',
       `Trạng thái T${month}/${year}`,
@@ -111,7 +121,7 @@ export async function exportMembersListExcel(params: {
     styleTitleRow(
       ws,
       `${title} — ${workspaceLabel.toUpperCase()}`,
-      `Kỳ: Tháng ${month}/${year} · Hiện tại: ${currentCount} người · Rời đi: ${leftCount} · Tổng danh sách tháng: ${list.length} · Ngày xuất: ${formatDateVN(new Date())}`,
+      `Kỳ: Tháng ${month}/${year} · Hiện tại: ${currentCount} người · Rời đi: ${leftCount} · Tổng: ${list.length} · Quy tắc: 12 tháng (365 ngày) gần nhất · Ngày xuất: ${formatDateVN(new Date())}`,
       headers.length
     );
 
@@ -131,7 +141,7 @@ export async function exportMembersListExcel(params: {
         const st = getMemberStatusForMonth(m, monthKey);
         const statusText =
           st === 'new_transfer' ? 'Mới vào' : st === 'left' ? 'Đã rời đi' : 'Đang sinh hoạt';
-        const kindLabel = isStarAuxiliaryMember(m) ? 'TV phụ' : 'TV chính';
+        const kindLabel = isMainMember(m) ? 'DS CHÍNH' : 'DS PHỤ';
         const row = ws.addRow([
           idx + 1,
           m.fullName,
@@ -169,7 +179,7 @@ export async function exportMembersListExcel(params: {
       { width: 7 },
       { width: 26 },
       { width: 12 },
-      ...(includeKindColumn ? [{ width: 16 }] : []),
+      ...(includeKindColumn ? [{ width: 14 }] : []),
       { width: 16 },
       { width: 8 },
       { width: 18 },
@@ -181,8 +191,8 @@ export async function exportMembersListExcel(params: {
   };
 
   buildMemberSheet('Tất cả thành viên', 'DANH SÁCH TẤT CẢ THÀNH VIÊN', eligible, true);
-  buildMemberSheet('Thành viên chính', 'DANH SÁCH THÀNH VIÊN CHÍNH', official, false);
-  buildMemberSheet('Thành viên phụ', 'DANH SÁCH THÀNH VIÊN PHỤ', secondary, false);
+  buildMemberSheet('DS CHÍNH', 'DANH SÁCH CHÍNH (CÓ ĐIỂM DANH TRONG 12 THÁNG)', mainList, false);
+  buildMemberSheet('DS PHỤ', 'DANH SÁCH PHỤ (VẮNG TRÊN 12 THÁNG)', secondaryList, false);
 
   const mm = String(month).padStart(2, '0');
   return downloadWorkbook(wb, `DanhSachThanhVien_${workspaceSlug}_${year}-${mm}.xlsx`);

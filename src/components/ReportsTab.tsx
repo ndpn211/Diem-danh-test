@@ -210,6 +210,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
       if (itemStt === 2) {
         savedName = await exportMembersListExcel({
           members: allMembers ?? members,
+          attendance,
           year: defaultYear,
           month: defaultMonth,
           workspaceLabel,

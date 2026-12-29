@@ -300,7 +300,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
     {
       stt: 2,
       title: 'Danh sách thành viên',
-      description: 'Xuất file Excel gồm 3 sheet: Tất cả thành viên, Thành viên chính và Thành viên phụ.',
+      description: 'Xuất file Excel gồm 3 sheet: Tất cả thành viên, DS CHÍNH và DS PHỤ.',
       icon: Users,
       iconWrapClass: 'bg-m3-primary-container text-m3-on-primary-container',
       onClick: () => void handleItemExcelExport(2),

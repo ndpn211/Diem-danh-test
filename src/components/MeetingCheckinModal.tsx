@@ -493,7 +493,7 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                   [
                     { id: 'all', label: 'Tất cả', count: kindCounts.all },
                     { id: 'official', label: 'Thành viên hiện tại', count: kindCounts.official },
-                    { id: 'secondary', label: 'Thành viên phụ', count: kindCounts.secondary },
+                    { id: 'secondary', label: 'Trẻ em', count: kindCounts.secondary },
                   ] as { id: 'all' | MemberKind; label: string; count: number }[]
                 ).map((tab) => {
                   const active = kindFilter === tab.id;
@@ -639,10 +639,10 @@ export const MeetingCheckinModal: React.FC<MeetingCheckinModalProps> = ({
                           {m.fullName}
                           {isStarAuxiliaryMember(m) && (
                             <span
-                              title="Thành viên phụ — không cộng vào mục tiêu tuần/tháng hay báo cáo gửi Hội Thánh"
+                              title="Trẻ em — không cộng vào mục tiêu tuần/tháng hay báo cáo gửi Hội Thánh"
                               className="ml-1 inline-flex items-center rounded px-1.5 py-0.5 text-[0.6rem] font-semibold leading-none align-middle bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
                             >
-                              Phụ
+                              Trẻ em
                             </span>
                           )}
                         </div>

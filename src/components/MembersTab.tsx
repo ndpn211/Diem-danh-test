@@ -298,13 +298,14 @@ export const MembersTab: React.FC<MembersTabProps> = ({
   >(() => {
     const raw = readMembersUrlParams()?.get('scope');
     if (raw === 'inactive') return 'dsPhu';
-    return raw === 'star' ||
+    return raw === 'official' ||
+      raw === 'star' ||
       raw === 'dsChinh' ||
       raw === 'dsPhu' ||
       raw === 'baptism2026' ||
       raw === 'all'
       ? raw
-      : 'official';
+      : 'dsChinh';
   });
   const [baptismFilter, setBaptismFilter] = useState<string>(() => {
     const raw = readMembersUrlParams()?.get('bt');
@@ -701,7 +702,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
 
   const activeFilterLabels = useMemo(() => {
     const labels: string[] = [];
-    if (listScope === 'star') labels.push('Thành viên phụ');
+    if (listScope === 'star') labels.push('Trẻ em');
     else if (listScope === 'dsChinh') labels.push('Danh sách chính (12T)');
     else if (listScope === 'dsPhu') labels.push('Danh sách phụ (>1 năm)');
     else if (listScope === 'baptism2026') labels.push(`Báp-tem ${filterYear}`);
@@ -1300,41 +1301,13 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           </div>
         </div>
 
-        {/* Row 2: 4 scope tabs strictly on 1 scrollable horizontal row */}
+        {/* Row 2: 5 scope tabs strictly on 1 scrollable horizontal row */}
         <div
           role="tablist"
           aria-label="Phân loại thành viên"
           className="flex w-full sm:w-fit max-w-full flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain scroll-smooth rounded-full bg-m3-surface-high p-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={listScope === 'official'}
-            onClick={() => setListScope('official')}
-            className={`inline-flex min-h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 sm:px-3.5 text-xs sm:text-[13px] font-semibold leading-none m3-transition select-none ${
-              listScope === 'official'
-                ? 'bg-m3-primary-container text-m3-on-primary-container'
-                : 'bg-transparent text-m3-on-variant hover:text-m3-on-surface hover:bg-black/5 dark:hover:bg-white/5'
-            }`}
-            title="Thành viên chính thức (1/0) — mẫu số duy nhất cho điểm danh & thống kê"
-          >
-            Thành viên hiện tại ({officialCurrentCount})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={listScope === 'star'}
-            onClick={() => setListScope('star')}
-            className={`inline-flex min-h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 sm:px-3.5 text-xs sm:text-[13px] font-semibold leading-none m3-transition select-none ${
-              listScope === 'star'
-                ? 'bg-m3-primary-container text-m3-on-primary-container'
-                : 'bg-transparent text-m3-on-variant hover:text-m3-on-surface hover:bg-black/5 dark:hover:bg-white/5'
-            }`}
-            title="Thiếu nhi, ấu nhi, thiếu niên chưa báp-têm (đánh dấu *)"
-          >
-            Thành viên phụ ({starMembers.length})
-          </button>
           <button
             type="button"
             role="tab"
@@ -1348,20 +1321,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             title="DS CHÍNH: có ít nhất 1 lần điểm danh trong 12 tháng (365 ngày) gần nhất, hoặc mới thêm trong vòng 1 năm"
           >
             Danh sách chính ({dsChinhMembers.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={listScope === 'dsPhu'}
-            onClick={() => setListScope('dsPhu')}
-            className={`inline-flex min-h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 sm:px-3.5 text-xs sm:text-[13px] font-semibold leading-none m3-transition select-none ${
-              listScope === 'dsPhu'
-                ? 'bg-m3-primary-container text-m3-on-primary-container'
-                : 'bg-transparent text-m3-on-variant hover:text-m3-on-surface hover:bg-black/5 dark:hover:bg-white/5'
-            }`}
-            title="DS PHỤ: không có lượt điểm danh nào trong 12 tháng (365 ngày) gần nhất — tự động về DS CHÍNH khi có điểm danh mới"
-          >
-            Danh sách phụ ({dsPhuMembers.length})
           </button>
           <button
             type="button"
@@ -1380,6 +1339,34 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           <button
             type="button"
             role="tab"
+            aria-selected={listScope === 'dsPhu'}
+            onClick={() => setListScope('dsPhu')}
+            className={`inline-flex min-h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 sm:px-3.5 text-xs sm:text-[13px] font-semibold leading-none m3-transition select-none ${
+              listScope === 'dsPhu'
+                ? 'bg-m3-primary-container text-m3-on-primary-container'
+                : 'bg-transparent text-m3-on-variant hover:text-m3-on-surface hover:bg-black/5 dark:hover:bg-white/5'
+            }`}
+            title="DS PHỤ: không có lượt điểm danh nào trong 12 tháng (365 ngày) gần nhất — tự động về DS CHÍNH khi có điểm danh mới"
+          >
+            Danh sách phụ ({dsPhuMembers.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={listScope === 'star'}
+            onClick={() => setListScope('star')}
+            className={`inline-flex min-h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 sm:px-3.5 text-xs sm:text-[13px] font-semibold leading-none m3-transition select-none ${
+              listScope === 'star'
+                ? 'bg-m3-primary-container text-m3-on-primary-container'
+                : 'bg-transparent text-m3-on-variant hover:text-m3-on-surface hover:bg-black/5 dark:hover:bg-white/5'
+            }`}
+            title="Trẻ em (Thiếu nhi, ấu nhi, thiếu niên chưa báp-têm — đánh dấu *)"
+          >
+            Trẻ em ({starMembers.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={listScope === 'all'}
             onClick={() => setListScope('all')}
             className={`inline-flex min-h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 sm:px-3.5 text-xs sm:text-[13px] font-semibold leading-none m3-transition select-none ${
@@ -1387,7 +1374,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 ? 'bg-m3-primary-container text-m3-on-primary-container'
                 : 'bg-transparent text-m3-on-variant hover:text-m3-on-surface hover:bg-black/5 dark:hover:bg-white/5'
             }`}
-            title="Toàn bộ thành viên trong workspace (gồm cả 1/0 lẫn *)"
+            title="Toàn bộ thành viên trong workspace"
           >
             Tất cả ({baseFilteredMembers.length})
           </button>
@@ -1446,7 +1433,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
               }}
               className="inline-flex items-center gap-1 rounded-full bg-m3-surface-high hover:bg-m3-surface-highest px-2.5 py-0.5 text-m3-on-surface tabular-nums whitespace-nowrap m3-transition"
             >
-              <span className="text-m3-on-variant">TV phụ:</span>
+              <span className="text-m3-on-variant">Trẻ em:</span>
               <strong className="font-semibold">{reconcileCounts.starCount}</strong>
             </button>
             <span className="text-m3-on-variant/70 text-xs font-medium px-0.5" aria-hidden="true">=</span>
@@ -1957,13 +1944,13 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 text-sm font-semibold text-m3-on-surface flex-wrap">
-                      <span>Thành viên phụ</span>
+                      <span>Trẻ em</span>
                       <span className="inline-flex items-center rounded-full bg-slate-200/80 dark:bg-slate-700/70 px-1.5 py-[1px] text-[10px] font-semibold leading-none text-slate-700 dark:text-slate-200">
-                        * Phụ
+                        * Trẻ em
                       </span>
                     </div>
                     <div className="text-[0.6875rem] text-m3-on-variant leading-tight mt-0.5">
-                      Ấu nhi, Thiếu nhi, chưa báp-têm — tách khỏi Thành viên chính và hiển thị ở tab Thành viên phụ.
+                      Ấu nhi, Thiếu nhi, chưa báp-têm — tách khỏi Thành viên chính và hiển thị ở tab Trẻ em.
                     </div>
                   </div>
                   <input
@@ -3258,7 +3245,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 >
                   <option value="KEEP">— Không đổi —</option>
                   <option value="OFFICIAL">Thành viên chính</option>
-                  <option value="SECONDARY">Thành viên phụ (*)</option>
+                  <option value="SECONDARY">Trẻ em (*)</option>
                 </select>
               </div>
 

@@ -1542,7 +1542,7 @@ export async function parseImportFile(
     const noteIdx = findColumnIndex(headers, ['Ghi chú', 'Note']);
     const activeIdx = findColumnIndex(headers, ['Thường xuyên', 'Hoạt động', 'Active']);
     const dormIdx = findColumnIndex(headers, ['Ở NSV', 'NSV', 'Nhà sinh viên', 'inStudentDorm']);
-    const starIdx = findColumnIndex(headers, ['Thành viên phụ', 'TV phụ', 'Danh sách phụ', '* Phụ', 'isStarUnlisted']);
+    const starIdx = findColumnIndex(headers, ['Thành viên phụ', 'TV phụ', 'Trẻ em', 'Danh sách phụ', '* Phụ', 'isStarUnlisted']);
     const statusIdx = findColumnIndex(headers, ['Trạng thái', 'Trang thai', 'Status', 'membershipStatus']);
 
     if (nameIdx === -1) {

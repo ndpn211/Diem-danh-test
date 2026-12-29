@@ -75,7 +75,7 @@ const STATS_CATEGORY_OPTIONS: { id: AnalyticsCategoryFilter; label: string }[] =
   { id: 'Gia đình trẻ', label: 'Gia đình trẻ' },
   { id: 'Trung lão', label: 'Trung lão' },
   { id: 'Mới', label: 'Mới' },
-  { id: 'Thành viên phụ', label: 'Thành viên phụ' },
+  { id: 'Thành viên phụ', label: 'Trẻ em' },
 ];
 
 function formatSignedNumber(n: number): string {

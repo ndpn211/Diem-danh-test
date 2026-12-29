@@ -121,10 +121,10 @@ export const MemberCard = React.memo<MemberCardProps>(
             {inDorm && <NsvBadge />}
             {(listScope === 'all' || listScope === 'star') && isStarAuxiliaryMember(m) && (
               <span
-                title="Danh sách phụ (*) — không tính vào mẫu số điểm danh chính thức"
+                title="Trẻ em — không tính vào mẫu số điểm danh chính thức"
                 className="inline-flex items-center align-middle rounded-full bg-m3-surface-high text-m3-on-variant border border-m3-outline-variant/60 px-1.5 py-[1px] text-[10px] font-semibold leading-none tracking-tight whitespace-nowrap shrink-0"
               >
-                * Phụ
+                Trẻ em
               </span>
             )}
           </div>

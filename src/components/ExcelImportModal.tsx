@@ -259,7 +259,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                     1. Tải file Excel mẫu chuẩn
                   </div>
                   <p className="mt-1 text-xs text-m3-on-surface-variant leading-relaxed">
-                    Gồm sẵn 3 sheet dữ liệu: <strong className="text-m3-on-surface">ThanhVien</strong> (đủ cột Tổ, Phân loại, Ở NSV, TV phụ, Trạng thái, Báp-têm…),{' '}
+                    Gồm sẵn 3 sheet dữ liệu: <strong className="text-m3-on-surface">ThanhVien</strong> (đủ cột Tổ, Phân loại, Ở NSV, Trẻ em, Trạng thái, Báp-têm…),{' '}
                     <strong className="text-m3-on-surface">DiemDanh</strong> (1/0 hoặc Có/Không),{' '}
                     <strong className="text-m3-on-surface">MucTieu</strong> và sheet <strong className="text-m3-on-surface">HuongDan</strong>.
                   </p>

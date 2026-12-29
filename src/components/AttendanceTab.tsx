@@ -902,10 +902,10 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                             </span>
                             {isStarAuxiliaryMember(member) && (
                               <span
-                                title="Thành viên phụ — không cộng vào mục tiêu tuần/tháng hay báo cáo gửi Hội Thánh"
+                                title="Trẻ em — không cộng vào mục tiêu tuần/tháng hay báo cáo gửi Hội Thánh"
                                 className="inline-flex items-center rounded px-1.5 py-0.5 text-[0.6rem] font-semibold leading-none bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 shrink-0"
                               >
-                                Phụ
+                                Trẻ em
                               </span>
                             )}
                           </div>

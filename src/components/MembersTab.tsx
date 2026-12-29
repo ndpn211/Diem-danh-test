@@ -1380,75 +1380,11 @@ export const MembersTab: React.FC<MembersTabProps> = ({
           </button>
         </div>
 
-        {/* Unified Summary Card: Month Ledger + Reconciliation Pills */}
-        <div className="rounded-xl bg-m3-surface border border-m3-outline-variant/45 px-2.5 sm:px-3 py-2 space-y-2 min-w-0 max-w-full">
-          {listScope === 'official' && (
-            <div className="min-w-0 max-w-full flex flex-wrap items-baseline gap-x-2 gap-y-0.5 pb-1.5 border-b border-m3-outline-variant/40">
-              <span className="text-sm font-semibold text-m3-on-surface tabular-nums whitespace-nowrap">
-                Danh sách T{monthLedger.month}/{monthLedger.year}:{' '}
-                <strong className="font-bold text-m3-primary tabular-nums">
-                  {monthLedger.closingCount}
-                </strong>
-              </span>
-              <span className="not-italic text-xs font-normal text-m3-on-variant tabular-nums break-words min-w-0">
-                (Đầu tháng {monthLedger.openingCount} + BT mới {monthLedger.newBaptisms} − Rời đi {monthLedger.transfersOut} + Thêm vào {monthLedger.transfersIn} = Cuối tháng {monthLedger.closingCount})
-              </span>
-              {monthLedger.existingBaptized > 0 && (
-                <span className="not-italic text-xs font-normal text-m3-on-variant break-words min-w-0">
-                  (+{monthLedger.existingBaptized} BT có sẵn, không cộng trùng)
-                </span>
-              )}
-            </div>
-          )}
-
-          {/* Clickable reconciliation pills: X + Y + Z = Total */}
-          <div className="flex flex-wrap items-center gap-1.5 text-[0.6875rem] min-w-0">
-            <button
-              type="button"
-              onClick={() => {
-                setListScope('official');
-                setMonthStatusFilter('ACTIVE');
-              }}
-              className="inline-flex items-center gap-1 rounded-full bg-m3-primary-container/55 hover:bg-m3-primary-container px-2.5 py-0.5 text-m3-on-surface tabular-nums whitespace-nowrap m3-transition"
-            >
-              <span className="text-m3-on-variant">Đang SH:</span>
-              <strong className="font-bold text-m3-primary">{reconcileCounts.officialActive}</strong>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setListScope('official');
-                setMonthStatusFilter('LEFT');
-              }}
-              className="inline-flex items-center gap-1 rounded-full bg-m3-error-container/50 hover:bg-m3-error-container px-2.5 py-0.5 text-m3-on-surface tabular-nums whitespace-nowrap m3-transition"
-            >
-              <span className="text-m3-on-variant">Rời đi:</span>
-              <strong className="font-bold text-m3-error">{reconcileCounts.officialLeft}</strong>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setListScope('star');
-                setMonthStatusFilter('ALL');
-              }}
-              className="inline-flex items-center gap-1 rounded-full bg-m3-surface-high hover:bg-m3-surface-highest px-2.5 py-0.5 text-m3-on-surface tabular-nums whitespace-nowrap m3-transition"
-            >
-              <span className="text-m3-on-variant">Trẻ em:</span>
-              <strong className="font-semibold">{reconcileCounts.starCount}</strong>
-            </button>
-            <span className="text-m3-on-variant/70 text-xs font-medium px-0.5" aria-hidden="true">=</span>
-            <button
-              type="button"
-              onClick={() => {
-                setListScope('all');
-                setMonthStatusFilter('ALL');
-              }}
-              className="inline-flex items-center gap-1 rounded-full bg-m3-surface-lowest border border-m3-outline-variant/60 hover:border-m3-primary/50 px-2.5 py-0.5 text-m3-on-surface tabular-nums whitespace-nowrap m3-transition"
-            >
-              <span className="text-m3-on-variant">Tổng hồ sơ:</span>
-              <strong className="font-bold text-m3-on-surface">{reconcileCounts.total}</strong>
-            </button>
-          </div>
+        {/* Concise formula note */}
+        <div className="rounded-xl bg-m3-surface border border-m3-outline-variant/45 px-3 py-2 min-w-0 max-w-full">
+          <p className="text-xs text-m3-on-variant leading-relaxed break-words">
+            Danh sách = Danh sách chính + Danh sách phụ + Báp-tem tháng trước - Rời đi tháng trước
+          </p>
         </div>
 
         {/* Data quality alerts & deletable group icon (only rendered when needed) */}

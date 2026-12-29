@@ -294,13 +294,13 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     return raw === 'ACTIVE' || raw === 'JOINED' || raw === 'LEFT' ? raw : 'ALL';
   });
   const [listScope, setListScope] = useState<
-    'official' | 'star' | 'dsChinh' | 'dsPhu' | 'inactive' | 'baptism2026' | 'all'
+    'official' | 'star' | 'dsChinh' | 'dsPhu' | 'baptism2026' | 'all'
   >(() => {
     const raw = readMembersUrlParams()?.get('scope');
+    if (raw === 'inactive') return 'dsPhu';
     return raw === 'star' ||
       raw === 'dsChinh' ||
       raw === 'dsPhu' ||
-      raw === 'inactive' ||
       raw === 'baptism2026' ||
       raw === 'all'
       ? raw
@@ -468,7 +468,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     starMembers,
     dsChinhMembers,
     dsPhuMembers,
-    inactiveGroupMembers,
     baptismYearMembers,
     scopedMembers,
   } = useMemo(() => {
@@ -476,14 +475,10 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     const star: Member[] = [];
     const dsChinh: Member[] = [];
     const dsPhu: Member[] = [];
-    const inactive: Member[] = [];
     const btYear: Member[] = [];
     let officialCurrent = 0;
     const targetYearStr = String(filterYear);
     for (const m of baseFilteredMembers) {
-      if (isExcludedInactiveGroup(m.group)) {
-        inactive.push(m);
-      }
       if (isStarAuxiliaryMember(m)) {
         star.push(m);
       } else {
@@ -511,8 +506,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
         ? dsChinh
         : listScope === 'dsPhu'
         ? dsPhu
-        : listScope === 'inactive'
-        ? inactive
         : listScope === 'baptism2026'
         ? btYear
         : baseFilteredMembers;
@@ -522,7 +515,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
       starMembers: star,
       dsChinhMembers: dsChinh,
       dsPhuMembers: dsPhu,
-      inactiveGroupMembers: inactive,
       baptismYearMembers: btYear,
       scopedMembers: scoped,
     };
@@ -712,7 +704,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
     if (listScope === 'star') labels.push('Thành viên phụ');
     else if (listScope === 'dsChinh') labels.push('Danh sách chính (12T)');
     else if (listScope === 'dsPhu') labels.push('Danh sách phụ (>1 năm)');
-    else if (listScope === 'inactive') labels.push('Ngừng sinh hoạt');
     else if (listScope === 'baptism2026') labels.push(`Báp-tem ${filterYear}`);
     else if (listScope === 'all') labels.push('Tất cả');
     if (groupFilter !== 'ALL') labels.push(groupFilter);
@@ -1371,20 +1362,6 @@ export const MembersTab: React.FC<MembersTabProps> = ({
             title="DS PHỤ: không có lượt điểm danh nào trong 12 tháng (365 ngày) gần nhất — tự động về DS CHÍNH khi có điểm danh mới"
           >
             Danh sách phụ ({dsPhuMembers.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={listScope === 'inactive'}
-            onClick={() => setListScope('inactive')}
-            className={`inline-flex min-h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 sm:px-3.5 text-xs sm:text-[13px] font-semibold leading-none m3-transition select-none ${
-              listScope === 'inactive'
-                ? 'bg-m3-primary-container text-m3-on-primary-container'
-                : 'bg-transparent text-m3-on-variant hover:text-m3-on-surface hover:bg-black/5 dark:hover:bg-white/5'
-            }`}
-            title="Các thành viên thuộc Tổ 99 và Tổ 100 (ngừng sinh hoạt)"
-          >
-            Ngừng sinh hoạt ({inactiveGroupMembers.length})
           </button>
           <button
             type="button"

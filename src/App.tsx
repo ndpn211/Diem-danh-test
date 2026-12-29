@@ -994,13 +994,13 @@ function AppContent() {
 
       {/* Floating action buttons (Search + Add Member) are grouped in FloatingQuickSearch inside MembersTab to prevent overlap */}
 
-      {/* M3 Mobile Bottom Navigation Bar (pill active indicator, tonal surface) */}
+      {/* M3 Mobile Bottom Navigation Bar (pill active indicator, tonal surface — fixed px size immune to font scaling) */}
       {canAccessTabs && (
         <nav
           aria-label="Thanh điều hướng di động"
           className="print-hidden landscape:hidden xl:hidden fixed bottom-0 left-0 right-0 z-40 bg-m3-surface-low/95 backdrop-blur-md border-t border-m3-outline-variant/40 pb-safe m3-transition"
         >
-          <div className="grid grid-cols-5 items-center min-h-[64px] py-1.5 gap-0.5">
+          <div className="grid grid-cols-5 items-center h-[64px] py-[6px] gap-[2px]">
             {NAV_TABS.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
@@ -1010,10 +1010,10 @@ function AppContent() {
                   type="button"
                   onClick={() => handleSelectTab(tab.id)}
                   aria-current={active ? 'page' : undefined}
-                  className="min-w-0 min-h-[48px] flex flex-col items-center justify-center gap-1 px-0.5 focus-visible:outline-none"
+                  className="min-w-0 h-[48px] flex flex-col items-center justify-center gap-[4px] px-[2px] focus-visible:outline-none"
                 >
                   <span
-                    className={`w-12 h-7 rounded-full flex items-center justify-center shrink-0 m3-transition ${
+                    className={`w-[48px] h-[28px] rounded-full flex items-center justify-center shrink-0 m3-transition ${
                       active
                         ? 'bg-m3-primary-container text-m3-on-primary-container'
                         : 'text-m3-on-variant'
@@ -1022,7 +1022,7 @@ function AppContent() {
                     <Icon className={`w-[19px] h-[19px] ${active ? 'stroke-[2.3]' : 'stroke-[1.8]'}`} />
                   </span>
                   <span
-                    className={`text-[0.6rem] leading-tight max-w-full truncate px-0.5 ${
+                    className={`text-[10px] leading-[12px] max-w-full truncate px-[2px] whitespace-nowrap ${
                       active ? 'font-semibold text-m3-on-surface' : 'font-medium text-m3-on-variant'
                     }`}
                   >
